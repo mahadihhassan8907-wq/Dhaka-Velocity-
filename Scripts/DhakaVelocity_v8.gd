@@ -1536,9 +1536,9 @@ func _build_phone_menu(layer: CanvasLayer) -> void:
 
 	phone_menu_panel = PanelContainer.new()
 	phone_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-	phone_menu_panel.position = Vector2(-165, -230)
-	phone_menu_panel.size = Vector2(330, 460)
-	phone_menu_panel.custom_minimum_size = Vector2(330, 460)
+	phone_menu_panel.position = Vector2(-165, -240)
+	phone_menu_panel.size = Vector2(330, 480)
+	phone_menu_panel.custom_minimum_size = Vector2(330, 480)
 	phone_menu_panel.visible = false
 	phone_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(phone_menu_panel)
@@ -1552,34 +1552,54 @@ func _build_phone_menu(layer: CanvasLayer) -> void:
 	heading.add_theme_font_size_override("font_size", 20)
 	content.add_child(heading)
 	var note := Label.new()
-	note.text = "Dial a cheat number. Cheat Codes must be ON."
+	note.text = "Choose a contact or dial manually. Cheats must be ON."
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 12)
 	content.add_child(note)
 	phone_number_input = LineEdit.new()
-	phone_number_input.placeholder_text = "Enter number"
+	phone_number_input.placeholder_text = "Enter phone number"
 	phone_number_input.max_length = 18
-	phone_number_input.custom_minimum_size.y = 42
+	phone_number_input.custom_minimum_size.y = 38
 	phone_number_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(phone_number_input)
 	var keypad := GridContainer.new()
 	keypad.columns = 3
 	keypad.add_theme_constant_override("h_separation", 6)
-	keypad.add_theme_constant_override("v_separation", 5)
+	keypad.add_theme_constant_override("v_separation", 4)
 	content.add_child(keypad)
 	for digit in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]:
 		var key := _make_button(digit, 88)
-		key.custom_minimum_size = Vector2(88, 42)
+		key.custom_minimum_size = Vector2(88, 34)
+		key.add_theme_font_size_override("font_size", 15)
 		keypad.add_child(key)
-		if digit.is_valid_int():
-			key.pressed.connect(_phone_add_digit.bind(digit))
-		else:
-			key.pressed.connect(_phone_add_digit.bind(digit))
-	var contacts := Label.new()
-	contacts.text = "CHEAT CONTACTS  •  1-999-666-3969 MONEY\n1-999-733-4555 REFILL  •  1-999-648-7669 NITRO\n1-999-329-0001 DAY  •  1-999-466-8444 NIGHT"
-	contacts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	contacts.add_theme_font_size_override("font_size", 12)
-	content.add_child(contacts)
+		key.pressed.connect(_phone_add_digit.bind(digit))
+	var contact_scroll := ScrollContainer.new()
+	contact_scroll.custom_minimum_size = Vector2(0, 94)
+	contact_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	contact_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(contact_scroll)
+	var contact_grid := GridContainer.new()
+	contact_grid.columns = 2
+	contact_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	contact_grid.add_theme_constant_override("h_separation", 5)
+	contact_grid.add_theme_constant_override("v_separation", 4)
+	contact_scroll.add_child(contact_grid)
+	var phone_contacts: Array[Dictionary] = [
+		{"label": "MONEY  •  666-3969", "number": "1-999-666-3969"},
+		{"label": "REFILL  •  733-4555", "number": "1-999-733-4555"},
+		{"label": "NITRO  •  648-7669", "number": "1-999-648-7669"},
+		{"label": "DAY  •  329-0001", "number": "1-999-329-0001"},
+		{"label": "NIGHT  •  466-8444", "number": "1-999-466-8444"},
+		{"label": "FIX CAR  •  349-2277", "number": "1-999-349-2277"},
+		{"label": "FLIP CAR  •  354-7227", "number": "1-999-354-7227"}
+	]
+	for contact in phone_contacts:
+		var contact_button := _make_button(String(contact["label"]), 148)
+		contact_button.custom_minimum_size = Vector2(148, 34)
+		contact_button.add_theme_font_size_override("font_size", 11)
+		contact_grid.add_child(contact_button)
+		contact_button.pressed.connect(_select_phone_contact.bind(String(contact["number"])))
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
 	content.add_child(actions)
@@ -1605,6 +1625,11 @@ func _toggle_phone_menu() -> void:
 func _phone_add_digit(digit: String) -> void:
 	if is_instance_valid(phone_number_input):
 		phone_number_input.text += digit
+
+func _select_phone_contact(number: String) -> void:
+	if is_instance_valid(phone_number_input):
+		phone_number_input.text = number
+		phone_number_input.caret_column = phone_number_input.text.length()
 
 
 func _dial_phone_cheat() -> void:
