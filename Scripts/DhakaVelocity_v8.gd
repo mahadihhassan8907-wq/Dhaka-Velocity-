@@ -259,6 +259,8 @@ var life_profile_label: Label
 var life_mission_label: Label
 var life_track_button: Button
 var home_rest_button: Button
+var phone_menu_panel: PanelContainer
+var phone_number_input: LineEdit
 
 func _ready() -> void:
 	_load_saved_settings()
@@ -1458,6 +1460,7 @@ func _build_ui() -> void:
 	zoom_out_button.pressed.connect(_zoom_out)
 	_build_pause_menu(layer)
 	_build_life_menu(layer)
+	_build_phone_menu(layer)
 
 
 func _build_pause_menu(layer: CanvasLayer) -> void:
@@ -1520,6 +1523,107 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	menu_content.add_child(close_button)
 	close_button.pressed.connect(_toggle_pause_menu)
 	_update_cheat_codes_button()
+
+
+func _build_phone_menu(layer: CanvasLayer) -> void:
+	var phone_button := _make_button("PHONE", 104)
+	phone_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	phone_button.position = Vector2(12, 160)
+	phone_button.size = Vector2(104, 42)
+	phone_button.custom_minimum_size = Vector2(104, 42)
+	layer.add_child(phone_button)
+	phone_button.pressed.connect(_toggle_phone_menu)
+
+	phone_menu_panel = PanelContainer.new()
+	phone_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+	phone_menu_panel.position = Vector2(-165, -230)
+	phone_menu_panel.size = Vector2(330, 460)
+	phone_menu_panel.custom_minimum_size = Vector2(330, 460)
+	phone_menu_panel.visible = false
+	phone_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(phone_menu_panel)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 7)
+	phone_menu_panel.add_child(content)
+	var heading := Label.new()
+	heading.text = "DHAKA PHONE  •  CONTACTS"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 20)
+	content.add_child(heading)
+	var note := Label.new()
+	note.text = "Dial a cheat number. Cheat Codes must be ON."
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(note)
+	phone_number_input = LineEdit.new()
+	phone_number_input.placeholder_text = "Enter number"
+	phone_number_input.max_length = 18
+	phone_number_input.custom_minimum_size.y = 42
+	phone_number_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(phone_number_input)
+	var keypad := GridContainer.new()
+	keypad.columns = 3
+	keypad.add_theme_constant_override("h_separation", 6)
+	keypad.add_theme_constant_override("v_separation", 5)
+	content.add_child(keypad)
+	for digit in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]:
+		var key := _make_button(digit, 88)
+		key.custom_minimum_size = Vector2(88, 42)
+		keypad.add_child(key)
+		if digit.is_valid_int():
+			key.pressed.connect(_phone_add_digit.bind(digit))
+		else:
+			key.pressed.connect(_phone_add_digit.bind(digit))
+	var contacts := Label.new()
+	contacts.text = "CHEAT CONTACTS  •  1-999-666-3969 MONEY\n1-999-733-4555 REFILL  •  1-999-648-7669 NITRO\n1-999-329-0001 DAY  •  1-999-466-8444 NIGHT"
+	contacts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	contacts.add_theme_font_size_override("font_size", 12)
+	content.add_child(contacts)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	content.add_child(actions)
+	var clear_button := _make_button("CLEAR", 100)
+	var call_button := _make_button("CALL", 100)
+	var close_button := _make_button("CLOSE", 100)
+	actions.add_child(clear_button)
+	actions.add_child(call_button)
+	actions.add_child(close_button)
+	clear_button.pressed.connect(func(): phone_number_input.clear())
+	call_button.pressed.connect(_dial_phone_cheat)
+	close_button.pressed.connect(_toggle_phone_menu)
+
+
+func _toggle_phone_menu() -> void:
+	if not is_instance_valid(phone_menu_panel):
+		return
+	phone_menu_panel.visible = not phone_menu_panel.visible
+	if phone_menu_panel.visible:
+		phone_number_input.grab_focus()
+
+
+func _phone_add_digit(digit: String) -> void:
+	if is_instance_valid(phone_number_input):
+		phone_number_input.text += digit
+
+
+func _dial_phone_cheat() -> void:
+	if not is_instance_valid(phone_number_input):
+		return
+	var number := phone_number_input.text.replace("-", "").replace(" ", "")
+	var phone_cheats := {
+		"19996663969": "MONEY",
+		"19997334555": "REFILL",
+		"19996487669": "NITRO",
+		"19993290001": "DAY",
+		"19994668444": "NIGHT"
+	}
+	if not phone_cheats.has(number):
+		status_label.text = "PHONE  •  Number not recognised"
+		return
+	cheat_code_input.text = String(phone_cheats[number])
+	_apply_cheat_code()
+	phone_number_input.clear()
 
 
 func _build_life_menu(layer: CanvasLayer) -> void:
