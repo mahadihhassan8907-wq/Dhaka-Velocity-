@@ -1616,7 +1616,9 @@ func _dial_phone_cheat() -> void:
 		"19997334555": "REFILL",
 		"19996487669": "NITRO",
 		"19993290001": "DAY",
-		"19994668444": "NIGHT"
+		"19994668444": "NIGHT",
+		"19993492277": "FIXCAR",
+		"19993547227": "FLIPCAR"
 	}
 	if not phone_cheats.has(number):
 		status_label.text = "PHONE  •  Number not recognised"
@@ -1924,8 +1926,21 @@ func _apply_cheat_code() -> void:
 			_update_day_night_button()
 			_save_game_settings()
 			status_label.text = "CHEAT ACTIVATED  •  Dhaka nighttime"
+		"FIXCAR":
+			speed = 0.0
+			car.velocity = Vector3.ZERO
+			car.rotation.x = 0.0
+			car.rotation.z = 0.0
+			car.global_position.y = maxf(car.global_position.y, 0.8)
+			status_label.text = "CHEAT ACTIVATED  •  Vehicle reset"
+		"FLIPCAR":
+			car.velocity = Vector3.ZERO
+			car.rotation = Vector3(0.0, car.rotation.y, 0.0)
+			car.global_position.y = maxf(car.global_position.y, 0.8)
+			speed = 0.0
+			status_label.text = "CHEAT ACTIVATED  •  Vehicle flipped upright"
 		_:
-			status_label.text = "UNKNOWN CODE  •  Try MONEY, REFILL, NITRO, DAY or NIGHT"
+			status_label.text = "UNKNOWN CODE  •  Check the phone contacts for available cheats"
 	if is_instance_valid(cheat_code_input):
 		cheat_code_input.clear()
 
