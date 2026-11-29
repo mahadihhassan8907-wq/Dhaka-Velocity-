@@ -1960,7 +1960,7 @@ func _refresh_wallet() -> void:
 
 func _buy_shop_water() -> void:
 	if cash_balance < 20:
-			status_label.text = "SHOP  •  Not enough cash"
+		status_label.text = "SHOP  •  Not enough cash"
 		return
 	cash_balance -= 20
 	water_bottles += 1
