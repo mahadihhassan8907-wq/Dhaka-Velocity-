@@ -1928,18 +1928,24 @@ func _apply_cheat_code() -> void:
 			_save_game_settings()
 			status_label.text = "CHEAT ACTIVATED  •  Dhaka nighttime"
 		"FIXCAR":
-			speed = 0.0
-			car.velocity = Vector3.ZERO
-			car.rotation.x = 0.0
-			car.rotation.z = 0.0
-			car.global_position.y = maxf(car.global_position.y, 0.8)
-			status_label.text = "CHEAT ACTIVATED  •  Vehicle reset"
+			if not is_instance_valid(car):
+				status_label.text = "VEHICLE RESET  •  No vehicle available"
+			else:
+				speed = 0.0
+				car.velocity = Vector3.ZERO
+				car.rotation.x = 0.0
+				car.rotation.z = 0.0
+				car.global_position.y = maxf(car.global_position.y, 0.8)
+				status_label.text = "CHEAT ACTIVATED  •  Vehicle reset"
 		"FLIPCAR":
-			car.velocity = Vector3.ZERO
-			car.rotation = Vector3(0.0, car.rotation.y, 0.0)
-			car.global_position.y = maxf(car.global_position.y, 0.8)
-			speed = 0.0
-			status_label.text = "CHEAT ACTIVATED  •  Vehicle flipped upright"
+			if not is_instance_valid(car):
+				status_label.text = "VEHICLE FLIP  •  No vehicle available"
+			else:
+				car.velocity = Vector3.ZERO
+				car.rotation = Vector3(0.0, car.rotation.y, 0.0)
+				car.global_position.y = maxf(car.global_position.y, 0.8)
+				speed = 0.0
+				status_label.text = "CHEAT ACTIVATED  •  Vehicle flipped upright"
 		_:
 			status_label.text = "UNKNOWN CODE  •  Check the phone contacts for available cheats"
 	if is_instance_valid(cheat_code_input):
