@@ -273,6 +273,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_ui()
 	_build_vehicle_audio()
+	_apply_graphics_upgrade()
 	steering_mode_button.text = "STEER: WHEEL" if steering_mode == 1 else "STEER: BUTTONS"
 	steering_wheel.visible = steering_mode == 1
 	for button in steering_buttons:
@@ -284,6 +285,50 @@ func _ready() -> void:
 		if lamp_material:
 			lamp_material.emission_energy_multiplier = 0.7 if headlights_enabled else 0.0
 	_update_control_visibility()
+
+func _apply_graphics_upgrade() -> void:
+	# Mobile-friendly sky, restrained distance haze and filmic color grading.
+	if city_environment != null:
+		var sky := Sky.new()
+		var sky_material := ProceduralSkyMaterial.new()
+		sky_material.sky_top_color = Color(0.12, 0.29, 0.48)
+		sky_material.sky_horizon_color = Color(0.68, 0.76, 0.82)
+		sky_material.ground_bottom_color = Color(0.10, 0.12, 0.13)
+		sky_material.ground_horizon_color = Color(0.48, 0.50, 0.48)
+		sky_material.use_debanding = true
+		sky.sky_material = sky_material
+		city_environment.sky = sky
+		city_environment.background_mode = Environment.BG_SKY
+		city_environment.fog_enabled = true
+		city_environment.fog_light_color = Color(0.62, 0.69, 0.74)
+		city_environment.fog_density = 0.0012
+		city_environment.fog_sky_affect = 0.18
+		city_environment.glow_enabled = true
+		city_environment.glow_intensity = 0.28
+		city_environment.glow_strength = 0.42
+		city_environment.glow_bloom = 0.035
+		city_environment.adjustment_enabled = true
+		city_environment.adjustment_contrast = 1.045
+		city_environment.adjustment_saturation = 1.07
+	if is_instance_valid(city_sun):
+		city_sun.shadow_enabled = true
+		city_sun.shadow_bias = 0.055
+		city_sun.directional_shadow_max_distance = 78.0
+		city_sun.light_angular_distance = 0.35
+	# Improve material response on the two player vehicles without changing their saved paint.
+	for vehicle_root in [car, suv_visual]:
+		if not is_instance_valid(vehicle_root):
+			continue
+		for mesh_node in vehicle_root.find_children("*", "MeshInstance3D", true, false):
+			var mesh_instance := mesh_node as MeshInstance3D
+			var material := mesh_instance.material_override as StandardMaterial3D
+			if material == null:
+				continue
+			if material.albedo_color.r > 0.25 and material.albedo_color.b < 0.35:
+				material.metallic = maxf(material.metallic, 0.32)
+				material.roughness = minf(material.roughness, 0.34)
+	_update_day_night_visuals()
+
 
 func _load_saved_settings() -> void:
 	var config := ConfigFile.new()
@@ -493,6 +538,50 @@ func _build_city() -> void:
 	_update_day_night_visuals()
 
 
+func _add_city_detail_multimesh(parent: Node3D, mesh_size: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
+	if transforms.is_empty():
+		return
+	var detail_mesh := BoxMesh.new()
+	detail_mesh.size = mesh_size
+	var detail_multimesh := MultiMesh.new()
+	detail_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	detail_multimesh.mesh = detail_mesh
+	detail_multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		detail_multimesh.set_instance_transform(index, transforms[index])
+	var detail_instance := MultiMeshInstance3D.new()
+	detail_instance.multimesh = detail_multimesh
+	detail_instance.material_override = material
+	parent.add_child(detail_instance)
+
+
+func _add_building_visual_details(building: StaticBody3D, width: float, depth: float, height: float, facade_color: Color) -> void:
+	# Shared MultiMesh batches keep added facade detail to a few draw calls per building.
+	var band_transforms: Array[Transform3D] = []
+	var column_transforms: Array[Transform3D] = []
+	var side_window_transforms: Array[Transform3D] = []
+	var floor_count := maxi(1, int(floor((height - 1.0) / 3.1)))
+	for floor_index in range(floor_count):
+		var floor_y := 2.9 + float(floor_index) * 3.1
+		if floor_y >= height - 0.25:
+			continue
+		band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, floor_y, -depth * 0.5 - 0.12)))
+		for side_z in [-1.0, 1.0]:
+			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(width * 0.5 + 0.065, floor_y - 0.65, side_z * depth * 0.24)))
+			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-width * 0.5 - 0.065, floor_y - 0.65, side_z * depth * 0.24)))
+	for side_x in [-1.0, 1.0]:
+		column_transforms.append(Transform3D(Basis.IDENTITY, Vector3(side_x * (width * 0.5 - 0.18), height * 0.5, -depth * 0.5 - 0.12)))
+	var trim_material := _city_material(Color(0.20, 0.23, 0.26))
+	var glass_material := _city_material(Color(0.055, 0.16, 0.23))
+	_add_city_detail_multimesh(building, Vector3(width + 0.16, 0.075, 0.14), trim_material, band_transforms)
+	_add_city_detail_multimesh(building, Vector3(0.16, height - 0.4, 0.14), trim_material, column_transforms)
+	_add_city_detail_multimesh(building, Vector3(0.10, 1.22, 1.45), glass_material, side_window_transforms)
+	# Roof parapet caps and facade color accents make each block read as a finished building.
+	_city_box(building, Vector3(width + 0.42, 0.18, depth + 0.42), Vector3(0.0, height + 0.50, 0.0), Color(0.27, 0.29, 0.31))
+	var accent := facade_color.lightened(0.16)
+	_city_box(building, Vector3(width * 0.72, 0.12, 0.16), Vector3(0.0, 1.05, -depth * 0.5 - 0.14), accent)
+
+
 func _build_city_building(world_position: Vector3, width: float, depth: float, height: float, facade_color: Color, is_shop: bool) -> void:
 	var building := StaticBody3D.new()
 	building.name = "Shop_Building" if is_shop else "City_Building"
@@ -533,6 +622,7 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 	if is_shop:
 		_city_box(building, Vector3(width * 0.72, 0.75, 0.18), Vector3(0.0, 3.15, -depth * 0.5 - 0.10), Color(0.12, 0.34, 0.43))
 		_city_box(building, Vector3(width * 0.78, 0.16, 0.35), Vector3(0.0, 2.55, -depth * 0.5 - 0.18), Color(0.86, 0.56, 0.20))
+	_add_building_visual_details(building, width, depth, height, facade_color)
 
 
 
@@ -946,6 +1036,7 @@ func _build_car() -> void:
 			sport_wheel_pivots.append(wheel_pivot)
 	_make_vehicle_lights(car)
 	_add_car_detail_package(car, false)
+	_add_premium_vehicle_details(car, false)
 	var car_collision := CollisionShape3D.new()
 	var car_shape := BoxShape3D.new()
 	car_shape.size = Vector3(1.85, 0.8, 3.55)
@@ -975,6 +1066,7 @@ func _build_car() -> void:
 			suv_wheel_pivots.append(wheel_pivot)
 	_make_vehicle_lights(suv_visual)
 	_add_car_detail_package(suv_visual, true)
+	_add_premium_vehicle_details(suv_visual, true)
 	suv_visual.visible = selected_suv
 	car_paint.visible = not selected_suv
 	_refresh_car_paint()
@@ -1043,6 +1135,40 @@ func _add_car_detail_package(parent: Node3D, is_suv: bool) -> void:
 	_box(parent, Vector3(0.72, 0.025, 0.72), Vector3(0.0, cabin_height + 0.27, 0.02), trim)
 	for side in [-1.0, 1.0]:
 		_box(parent, Vector3(0.035, 0.018, 0.72), Vector3(side * 0.56, 0.37, -1.28), chrome)
+
+func _add_premium_vehicle_details(parent: Node3D, is_suv: bool) -> void:
+	var dark_trim := _mat(Color(0.025, 0.032, 0.04))
+	dark_trim.roughness = 0.34
+	var bright_trim := _mat(Color(0.62, 0.69, 0.74))
+	bright_trim.metallic = 0.78
+	bright_trim.roughness = 0.24
+	# Sculpted hood creases, front splitter, lower grille and rear diffuser.
+	for side in [-1.0, 1.0]:
+		var hood_line := _box(parent, Vector3(0.035, 0.018, 0.88), Vector3(side * 0.60, 0.365, -1.12), Color(0.30, 0.32, 0.34))
+		hood_line.material_override = bright_trim
+		_box(parent, Vector3(0.07, 0.16, 0.30), Vector3(side * 0.84, -0.28, -1.86), Color(0.04, 0.05, 0.06))
+		_box(parent, Vector3(0.08, 0.13, 0.22), Vector3(side * 0.84, -0.27, 1.86), Color(0.04, 0.05, 0.06))
+		var handle := _box(parent, Vector3(0.035, 0.055, 0.22), Vector3(side * 1.015, 0.28, -0.18), Color(0.72, 0.76, 0.79))
+		handle.material_override = bright_trim
+		_box(parent, Vector3(0.045, 0.035, 0.92), Vector3(side * 1.005, -0.29, 0.18), Color(0.035, 0.04, 0.045))
+	# Front plate, rear plate and small roof antenna.
+	var plate_size := Vector3(0.58, 0.16, 0.025) if not is_suv else Vector3(0.62, 0.17, 0.025)
+	_box(parent, plate_size, Vector3(0.0, -0.12, -2.035), Color(0.82, 0.84, 0.82))
+	_box(parent, plate_size, Vector3(0.0, -0.12, 2.025), Color(0.82, 0.84, 0.82))
+	var antenna := MeshInstance3D.new()
+	var antenna_mesh := CylinderMesh.new()
+	antenna_mesh.top_radius = 0.012
+	antenna_mesh.bottom_radius = 0.025
+	antenna_mesh.height = 0.28
+	antenna.mesh = antenna_mesh
+	antenna.position = Vector3(0.0, 1.28 if is_suv else 1.05, 0.58)
+	antenna.material_override = dark_trim
+	parent.add_child(antenna)
+	# A subtle rear diffuser and exhaust surround complete the lower body.
+	_box(parent, Vector3(1.45, 0.12, 0.16), Vector3(0.0, -0.34, 1.91), Color(0.035, 0.04, 0.045))
+	for fin_x in [-0.48, -0.16, 0.16, 0.48]:
+		_box(parent, Vector3(0.045, 0.13, 0.20), Vector3(fin_x, -0.39, 1.88), Color(0.075, 0.08, 0.09))
+
 
 func _make_tone_wav(frequency: float, duration: float, engine_tone: bool) -> AudioStreamWAV:
 	var sample_rate := 22050
