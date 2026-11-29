@@ -654,7 +654,7 @@ func _build_enterable_shop_structure(building: StaticBody3D, width: float, depth
 	]
 	for shelf_x in [-4.35, 4.35]:
 		for product_index in range(4):
-			var product_x := shelf_x - 1.35 + float(product_index) * 0.9
+			var product_x: float = float(shelf_x) - 1.35 + float(product_index) * 0.9
 			var product_color: Color = product_colors[product_index]
 			_box(building, Vector3(0.48, 0.48, 0.34), Vector3(product_x, 2.08, 0.72), product_color)
 			_box(building, Vector3(0.52, 0.08, 0.38), Vector3(product_x, 2.36, 0.72), Color(0.88, 0.88, 0.82))
@@ -2430,9 +2430,9 @@ func _physics_process(delta: float) -> void:
 			stamina = minf(100.0, stamina + 12.0 * delta)
 		if is_instance_valid(stamina_label):
 			stamina_label.text = "STAMINA  %d%%" % int(stamina)
-		var base_walk_speed := [4.5, 5.0, 4.2][character_index]
-		var sprint_speed := [7.0, 8.0, 7.5][character_index]
-		var walk_speed := sprint_speed if run_pressed and stamina > 0.0 else base_walk_speed
+		var base_walk_speed: float = float([4.5, 5.0, 4.2][character_index])
+		var sprint_speed: float = float([7.0, 8.0, 7.5][character_index])
+		var walk_speed: float = sprint_speed if run_pressed and stamina > 0.0 else base_walk_speed
 		player.velocity.x = direction.x * walk_speed
 		player.velocity.z = direction.z * walk_speed
 		if direction.length_squared() > 0.001:
