@@ -241,6 +241,7 @@ var character_visuals: Array[Node3D] = []
 var character_button: Button
 var pause_menu_panel: PanelContainer
 var cheat_codes_button: Button
+var cheat_code_input: LineEdit
 var cheat_codes_enabled := false
 var character_home_positions: Array[Vector3] = [Vector3(-112, 0, -112), Vector3(112, 0, -112), Vector3(-112, 0, 112)]
 var character_home_names: Array[String] = ["MARCUS' FAMILY HOME", "FELIX' CITY APARTMENT", "DAMIAN'S RIVERSIDE HOUSE"]
@@ -1470,9 +1471,9 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 
 	pause_menu_panel = PanelContainer.new()
 	pause_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_menu_panel.position = Vector2(-165, -180)
-	pause_menu_panel.size = Vector2(330, 360)
-	pause_menu_panel.custom_minimum_size = Vector2(330, 360)
+	pause_menu_panel.position = Vector2(-180, -235)
+	pause_menu_panel.size = Vector2(360, 470)
+	pause_menu_panel.custom_minimum_size = Vector2(360, 470)
 	pause_menu_panel.visible = false
 	pause_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(pause_menu_panel)
@@ -1499,6 +1500,17 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	cheat_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cheat_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu_content.add_child(cheat_info)
+
+	cheat_code_input = LineEdit.new()
+	cheat_code_input.placeholder_text = "Enter code: MONEY / REFILL / NITRO / DAY / NIGHT"
+	cheat_code_input.max_length = 24
+	cheat_code_input.custom_minimum_size = Vector2(280, 42)
+	cheat_code_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_content.add_child(cheat_code_input)
+	var apply_cheat_button := _make_button("APPLY CHEAT CODE", 280)
+	menu_content.add_child(apply_cheat_button)
+	apply_cheat_button.pressed.connect(_apply_cheat_code)
+	cheat_code_input.text_submitted.connect(func(_value: String) -> void: _apply_cheat_code())
 
 	day_night_button = _make_button("SKIP TO NIGHT", 280)
 	menu_content.add_child(day_night_button)
@@ -1770,6 +1782,48 @@ func _toggle_cheat_codes() -> void:
 	_save_game_settings()
 	if is_instance_valid(status_label):
 		status_label.text = "CHEAT CODES  •  %s" % ("ENABLED" if cheat_codes_enabled else "DISABLED")
+
+
+func _apply_cheat_code() -> void:
+	if not cheat_codes_enabled:
+		status_label.text = "CHEATS DISABLED  •  Turn CHEAT CODES ON first"
+		return
+	var code := cheat_code_input.text.strip_edges().to_upper()
+	match code:
+		"MONEY":
+			cash_balance += 1000
+			character_cash[character_index] = cash_balance
+			_refresh_wallet()
+			_save_game_settings()
+			status_label.text = "CHEAT ACTIVATED  •  $1,000 added to this character"
+		"REFILL":
+			stamina = 100.0
+			water_bottles += 3
+			nitro_energy = 3.0
+			_refresh_wallet()
+			_save_game_settings()
+			status_label.text = "CHEAT ACTIVATED  •  Stamina, water and nitro refilled"
+		"NITRO":
+			nitro_energy = 3.0
+			status_label.text = "CHEAT ACTIVATED  •  Nitro refilled"
+		"DAY":
+			time_of_day = 0.32
+			_update_day_night_visuals()
+			_update_world_clock()
+			_update_day_night_button()
+			_save_game_settings()
+			status_label.text = "CHEAT ACTIVATED  •  Dhaka daytime"
+		"NIGHT":
+			time_of_day = 0.82
+			_update_day_night_visuals()
+			_update_world_clock()
+			_update_day_night_button()
+			_save_game_settings()
+			status_label.text = "CHEAT ACTIVATED  •  Dhaka nighttime"
+		_:
+			status_label.text = "UNKNOWN CODE  •  Try MONEY, REFILL, NITRO, DAY or NIGHT"
+	if is_instance_valid(cheat_code_input):
+		cheat_code_input.clear()
 
 
 func _update_cheat_codes_button() -> void:
