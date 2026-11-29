@@ -1723,6 +1723,7 @@ func _get_personal_missions(index: int) -> Array[Dictionary]:
 				{"title": "OLD DEBT", "detail": "Find the contact on the west side of the district.", "target": Vector3(-96, 0, 0), "reward": 160},
 				{"title": "QUIET PICKUP", "detail": "Reach the south avenue and collect the hidden package.", "target": Vector3(0, 0, 96), "reward": 240},
 				{"title": "SAFE HOUSE", "detail": "Return to your own house to finish the job.", "target": character_home_positions[2] + Vector3(0, 0, -7.5), "reward": 320}
+			]
 
 
 func _update_life_menu() -> void:
