@@ -133,6 +133,7 @@ var city_tank_pipe_mesh: CylinderMesh
 var city_streetlight_pole_mesh: CylinderMesh
 var city_tree_trunk_mesh: CylinderMesh
 var city_tree_canopy_mesh: SphereMesh
+var traffic_wheel_pivots: Array[Node3D] = []
 var city_sun: DirectionalLight3D
 var city_environment: Environment
 var time_of_day := 0.36
@@ -1778,18 +1779,21 @@ func _build_traffic() -> void:
 		# Four rubber tyres and metallic hubs are shared across all traffic vehicles.
 		for wheel_x in [-0.86, 0.86]:
 			for wheel_z in [-0.96, 0.96]:
+				var wheel_pivot := Node3D.new()
+				wheel_pivot.position = Vector3(wheel_x, -0.22, wheel_z)
+				wheel_pivot.set_meta("spin_direction", 1.0 if i % 2 == 0 else -1.0)
+				traffic.add_child(wheel_pivot)
 				var tyre := MeshInstance3D.new()
 				tyre.mesh = traffic_tire_mesh
-				tyre.position = Vector3(wheel_x, -0.22, wheel_z)
 				tyre.rotation.z = PI * 0.5
 				tyre.material_override = traffic_tire_material
-				traffic.add_child(tyre)
+				wheel_pivot.add_child(tyre)
 				var hub := MeshInstance3D.new()
 				hub.mesh = traffic_rim_mesh
-				hub.position = Vector3(wheel_x, -0.22, wheel_z)
 				hub.rotation.z = PI * 0.5
 				hub.material_override = traffic_rim_material
-				traffic.add_child(hub)
+				wheel_pivot.add_child(hub)
+				traffic_wheel_pivots.append(wheel_pivot)
 		# Front and rear lamps provide a clear vehicle orientation, including oncoming traffic.
 		for lamp_x in [-0.52, 0.52]:
 			_city_box(traffic, Vector3(0.30, 0.12, 0.055), Vector3(lamp_x, 0.08, -1.53), Color(1.0, 0.83, 0.48))
@@ -3220,6 +3224,8 @@ func _move_traffic(delta: float) -> void:
 			traffic.position.z = -48.0
 		elif traffic.position.z < -48.0:
 			traffic.position.z = 48.0
+	for wheel_pivot in traffic_wheel_pivots:
+		wheel_pivot.rotation.x += delta * 3.2 * float(wheel_pivot.get_meta("spin_direction", 1.0))
 
 func _physics_process(delta: float) -> void:
 	_move_traffic(delta)
