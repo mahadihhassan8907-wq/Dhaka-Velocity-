@@ -500,7 +500,7 @@ func _build_city() -> void:
 	# First open-world district: a 260 m x 260 m connected street grid.
 	# Buildings use simple shared gameplay geometry for the mobile prototype;
 	# detailed interiors, NPC routines and streamed districts come in later phases.
-	_city_solid_box(self, Vector3(260.0, 0.3, 260.0), Vector3(0.0, -0.2, 0.0), Color(0.20, 0.42, 0.25))
+	_city_solid_box(self, Vector3(900.0, 0.3, 900.0), Vector3(0.0, -0.2, 0.0), Color(0.20, 0.42, 0.25))
 
 	var road_coordinates: Array[float] = [-96.0, -48.0, 0.0, 48.0, 96.0]
 	for road_coordinate in road_coordinates:
@@ -558,6 +558,7 @@ func _build_city() -> void:
 		_build_city_streetlight(Vector3(street_position, 0.0, 10.5))
 
 	_build_city_service_stations()
+	_build_outer_districts()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -576,6 +577,116 @@ func _build_city() -> void:
 	add_child(environment_node)
 	_update_day_night_visuals()
 
+
+
+func _add_district_sign(parent: Node3D, text_value: String, position: Vector3, color: Color = Color(0.35, 0.92, 1.0)) -> void:
+	var sign := Label3D.new()
+	sign.text = text_value
+	sign.position = position
+	sign.font_size = 34
+	sign.pixel_size = 0.012
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.modulate = color
+	parent.add_child(sign)
+
+
+func _build_outer_districts() -> void:
+	# Expand the playable map with recognizable destinations beyond the starter city.
+	# Landmarks use shared procedural meshes and sparse collision to remain mobile-friendly.
+
+	# EAST: international airport with runway, taxi lanes, terminal and a parked passenger jet.
+	var airport := Node3D.new()
+	airport.name = "East_Dhaka_International_Airport"
+	airport.position = Vector3(300.0, 0.0, 0.0)
+	add_child(airport)
+	_city_solid_box(airport, Vector3(210.0, 0.12, 150.0), Vector3.ZERO, Color(0.30, 0.36, 0.31))
+	_city_solid_box(airport, Vector3(170.0, 0.10, 24.0), Vector3(0.0, 0.12, -38.0), Color(0.12, 0.13, 0.14))
+	for stripe_x in range(-78, 79, 18):
+		_city_box(airport, Vector3(9.0, 0.025, 0.28), Vector3(float(stripe_x), 0.19, -38.0), Color(0.92, 0.91, 0.78))
+	_city_solid_box(airport, Vector3(82.0, 7.0, 17.0), Vector3(22.0, 3.5, 34.0), Color(0.58, 0.66, 0.69))
+	_city_box(airport, Vector3(86.0, 1.0, 20.0), Vector3(22.0, 7.3, 34.0), Color(0.12, 0.36, 0.48))
+	_city_box(airport, Vector3(56.0, 3.0, 0.5), Vector3(22.0, 3.4, 25.2), Color(0.10, 0.23, 0.29))
+	for gate_x in [-2.0, 12.0, 26.0, 40.0]:
+		_city_box(airport, Vector3(1.0, 3.0, 8.0), Vector3(gate_x, 1.5, 21.0), Color(0.72, 0.75, 0.76))
+	# Stylized parked jet: fuselage, wings, tail and twin engines.
+	_city_box(airport, Vector3(4.2, 3.0, 39.0), Vector3(-55.0, 3.0, 34.0), Color(0.82, 0.84, 0.85))
+	_city_box(airport, Vector3(34.0, 0.7, 8.0), Vector3(-55.0, 2.7, 34.0), Color(0.78, 0.81, 0.84))
+	_city_box(airport, Vector3(13.0, 0.6, 4.0), Vector3(-55.0, 4.0, 15.0), Color(0.82, 0.84, 0.85))
+	for engine_z in [25.0, 43.0]:
+		var engine := MeshInstance3D.new()
+		var engine_mesh := CylinderMesh.new()
+		engine_mesh.top_radius = 1.05
+		engine_mesh.bottom_radius = 1.05
+		engine_mesh.height = 3.2
+		engine.mesh = engine_mesh
+		engine.position = Vector3(-55.0, 1.9, engine_z)
+		engine.rotation_degrees.x = 90.0
+		engine.material_override = _city_material(Color(0.18, 0.20, 0.22))
+		airport.add_child(engine)
+	_add_district_sign(airport, "DHAKA INTERNATIONAL AIRPORT", Vector3(20.0, 12.0, 48.0))
+
+	# WEST: fictional military installation. It is a visual restricted zone, not a combat system.
+	var base := Node3D.new()
+	base.name = "West_Military_Base"
+	base.position = Vector3(-300.0, 0.0, 0.0)
+	add_child(base)
+	_city_solid_box(base, Vector3(150.0, 0.12, 120.0), Vector3.ZERO, Color(0.25, 0.32, 0.24))
+	for fence_x in range(-72, 73, 8):
+		_city_box(base, Vector3(0.35, 2.8, 0.35), Vector3(float(fence_x), 1.4, -57.0), Color(0.30, 0.34, 0.28))
+		_city_box(base, Vector3(0.35, 2.8, 0.35), Vector3(float(fence_x), 1.4, 57.0), Color(0.30, 0.34, 0.28))
+	for fence_z in range(-56, 57, 8):
+		_city_box(base, Vector3(0.35, 2.8, 0.35), Vector3(-72.0, 1.4, float(fence_z)), Color(0.30, 0.34, 0.28))
+		_city_box(base, Vector3(0.35, 2.8, 0.35), Vector3(72.0, 1.4, float(fence_z)), Color(0.30, 0.34, 0.28))
+	_city_box(base, Vector3(146.0, 0.22, 0.3), Vector3(0.0, 2.5, -57.0), Color(0.65, 0.68, 0.57))
+	_city_box(base, Vector3(146.0, 0.22, 0.3), Vector3(0.0, 2.5, 57.0), Color(0.65, 0.68, 0.57))
+	_city_box(base, Vector3(0.3, 0.22, 114.0), Vector3(-72.0, 2.5, 0.0), Color(0.65, 0.68, 0.57))
+	_city_box(base, Vector3(0.3, 0.22, 114.0), Vector3(72.0, 2.5, 0.0), Color(0.65, 0.68, 0.57))
+	_city_solid_box(base, Vector3(36.0, 8.0, 20.0), Vector3(-25.0, 4.0, -24.0), Color(0.38, 0.43, 0.34))
+	_city_solid_box(base, Vector3(36.0, 8.0, 20.0), Vector3(25.0, 4.0, 24.0), Color(0.38, 0.43, 0.34))
+	_city_box(base, Vector3(18.0, 1.0, 14.0), Vector3(0.0, 8.5, 0.0), Color(0.22, 0.27, 0.22))
+	_city_solid_box(base, Vector3(12.0, 4.0, 9.0), Vector3(0.0, 2.0, -48.0), Color(0.48, 0.52, 0.43))
+	_add_district_sign(base, "DEFENCE TRAINING AREA  •  RESTRICTED", Vector3(0.0, 13.0, -44.0), Color(0.92, 0.78, 0.35))
+
+	# SOUTH: river port with container stacks, warehouse and quay.
+	var port := Node3D.new()
+	port.name = "South_River_Port"
+	port.position = Vector3(0.0, 0.0, 300.0)
+	add_child(port)
+	_city_solid_box(port, Vector3(180.0, 0.12, 100.0), Vector3.ZERO, Color(0.34, 0.38, 0.32))
+	_city_solid_box(port, Vector3(180.0, 0.25, 24.0), Vector3(0.0, 0.16, 38.0), Color(0.35, 0.37, 0.36))
+	for row in range(3):
+		for column in range(6):
+			var container_color: Color = [Color(0.72, 0.22, 0.13), Color(0.12, 0.35, 0.58), Color(0.72, 0.58, 0.18)][(row + column) % 3]
+			_city_box(port, Vector3(12.0, 5.0, 5.0), Vector3(-65.0 + float(column) * 24.0, 2.5 + float(row % 2) * 5.1, -25.0 + float(row) * 13.0), container_color)
+	_city_solid_box(port, Vector3(54.0, 10.0, 28.0), Vector3(48.0, 5.0, -18.0), Color(0.46, 0.49, 0.47))
+	_city_box(port, Vector3(58.0, 1.0, 32.0), Vector3(48.0, 10.5, -18.0), Color(0.17, 0.23, 0.27))
+	_add_district_sign(port, "BURIGANGA FREIGHT TERMINAL", Vector3(0.0, 16.0, 5.0))
+
+	# NORTH: industrial estate and logistics yards.
+	var industrial := Node3D.new()
+	industrial.name = "North_Industrial_Estate"
+	industrial.position = Vector3(0.0, 0.0, -300.0)
+	add_child(industrial)
+	_city_solid_box(industrial, Vector3(180.0, 0.12, 100.0), Vector3.ZERO, Color(0.37, 0.39, 0.34))
+	for index in range(4):
+		var factory_x := -63.0 + float(index) * 42.0
+		_city_solid_box(industrial, Vector3(32.0, 9.0, 28.0), Vector3(factory_x, 4.5, 0.0), Color(0.48, 0.49, 0.46))
+		_city_box(industrial, Vector3(34.0, 1.0, 30.0), Vector3(factory_x, 9.5, 0.0), Color(0.22, 0.27, 0.29))
+		_city_box(industrial, Vector3(3.0, 5.0, 3.0), Vector3(factory_x + 10.0, 12.0, -8.0), Color(0.32, 0.34, 0.34))
+	_add_district_sign(industrial, "NORTH INDUSTRIAL ESTATE", Vector3(0.0, 16.0, 38.0))
+
+	# FAR EAST: low-density lakeside park and countryside edge.
+	var park := Node3D.new()
+	park.name = "East_Lakeside_Park"
+	park.position = Vector3(300.0, 0.0, 260.0)
+	add_child(park)
+	_city_solid_box(park, Vector3(140.0, 0.12, 110.0), Vector3.ZERO, Color(0.20, 0.43, 0.27))
+	_city_solid_box(park, Vector3(52.0, 0.10, 30.0), Vector3(28.0, 0.12, -10.0), Color(0.12, 0.40, 0.52))
+	for tree_x in [-52.0, -28.0, -4.0, 20.0, 44.0, 58.0]:
+		_city_box(park, Vector3(0.8, 5.0, 0.8), Vector3(tree_x, 2.5, 34.0), Color(0.30, 0.20, 0.12))
+		var crown := _city_box(park, Vector3(5.0, 5.0, 5.0), Vector3(tree_x, 6.0, 34.0), Color(0.12, 0.36, 0.18))
+		crown.mesh = SphereMesh.new()
+	_add_district_sign(park, "LAKESIDE PARK", Vector3(0.0, 12.0, 0.0))
 
 func _add_city_detail_multimesh(parent: Node3D, mesh_size: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
 	if transforms.is_empty():
