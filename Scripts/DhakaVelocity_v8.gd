@@ -196,6 +196,9 @@ var mission_points: Array[Vector3] = [
 var mission_names: Array[String] = ["FIRST DRIVE", "NORTH GATE", "WEST AVENUE"]
 var traffic_cars: Array[Node3D] = []
 var pedestrians: Array[Dictionary] = []
+var npc_talk_button: Button
+var nearest_pedestrian_index := -1
+var pedestrian_dialogue_counts: Array[int] = [0, 0, 0, 0, 0, 0]
 var interactive_shop_created := false
 var shop_door_pivot: Node3D
 var shop_entrance_position := Vector3.ZERO
@@ -354,6 +357,9 @@ func _load_saved_settings() -> void:
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
 	cheat_codes_enabled = bool(config.get_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled))
 	time_of_day = clampf(float(config.get_value("world", "time_of_day", time_of_day)), 0.0, 1.0)
+	var saved_talk_counts: Array = config.get_value("city", "pedestrian_dialogue_counts", [])
+	for i in range(mini(6, saved_talk_counts.size())):
+		pedestrian_dialogue_counts[i] = maxi(0, int(saved_talk_counts[i]))
 	var saved_positions: Array = config.get_value("characters", "world_positions", [])
 	for i in range(mini(3, saved_positions.size())):
 		if typeof(saved_positions[i]) == TYPE_VECTOR3:
@@ -389,6 +395,7 @@ func _save_game_settings() -> void:
 	config.set_value("economy", "water_bottles", water_bottles)
 	config.set_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled)
 	config.set_value("world", "time_of_day", time_of_day)
+	config.set_value("city", "pedestrian_dialogue_counts", pedestrian_dialogue_counts)
 	config.set_value("story", "mission_steps", character_mission_steps)
 	config.set_value("story", "mission_active", character_mission_active)
 	config.set_value("story", "mission_completed", character_mission_completed)
@@ -835,12 +842,12 @@ func _build_city_streetlight(world_position: Vector3) -> void:
 func _build_pedestrians() -> void:
 	# Lightweight ambient pedestrians establish everyday city life on the sidewalks.
 	var pedestrian_specs: Array[Dictionary] = [
-		{"position": Vector3(-9.5, 0.0, -34.0), "axis": Vector3(0.0, 0.0, 1.0), "min": -43.0, "max": -19.0, "speed": 1.15, "jacket": Color(0.16, 0.38, 0.68), "pants": Color(0.12, 0.14, 0.18)},
-		{"position": Vector3(9.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.05, "jacket": Color(0.62, 0.25, 0.16), "pants": Color(0.18, 0.19, 0.22)},
-		{"position": Vector3(-34.0, 0.0, 9.5), "axis": Vector3(1.0, 0.0, 0.0), "min": -43.0, "max": -19.0, "speed": 1.0, "jacket": Color(0.18, 0.48, 0.32), "pants": Color(0.14, 0.16, 0.19)},
-		{"position": Vector3(34.0, 0.0, -9.5), "axis": Vector3(-1.0, 0.0, 0.0), "min": 19.0, "max": 43.0, "speed": 1.2, "jacket": Color(0.58, 0.48, 0.20), "pants": Color(0.15, 0.17, 0.20)},
-		{"position": Vector3(-57.5, 0.0, -34.0), "axis": Vector3(0.0, 0.0, 1.0), "min": -43.0, "max": -19.0, "speed": 0.95, "jacket": Color(0.48, 0.24, 0.50), "pants": Color(0.13, 0.15, 0.18)},
-		{"position": Vector3(57.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.1, "jacket": Color(0.20, 0.46, 0.54), "pants": Color(0.16, 0.16, 0.17)}
+		{"name": "Rafi", "dialogue": ["Morning! The roads get busy after sunset.", "The corner shop sells water if you run out.", "Keep an eye on your stamina when sprinting."], "position": Vector3(-9.5, 0.0, -34.0), "axis": Vector3(0.0, 0.0, 1.0), "min": -43.0, "max": -19.0, "speed": 1.15, "jacket": Color(0.16, 0.38, 0.68), "pants": Color(0.12, 0.14, 0.18)},
+		{"name": "Nila", "dialogue": ["I like walking this avenue before the traffic builds.", "You can save your progress when you rest at home.", "Try switching characters to see their own homes."], "position": Vector3(9.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.05, "jacket": Color(0.62, 0.25, 0.16), "pants": Color(0.18, 0.19, 0.22)},
+		{"name": "Imran", "dialogue": ["That red car looks quick. The garage lets you change its paint.", "Metallic paint and alloy rims are in the garage panel.", "Drive carefully around moving traffic."], "position": Vector3(-34.0, 0.0, 9.5), "axis": Vector3(1.0, 0.0, 0.0), "min": -43.0, "max": -19.0, "speed": 1.0, "jacket": Color(0.18, 0.48, 0.32), "pants": Color(0.14, 0.16, 0.19)},
+		{"name": "Sadia", "dialogue": ["The city clock keeps moving, even while you explore.", "Streetlights and home lights turn on after dark.", "You can skip between day and night from the pause menu."], "position": Vector3(34.0, 0.0, -9.5), "axis": Vector3(-1.0, 0.0, 0.0), "min": 19.0, "max": 43.0, "speed": 1.2, "jacket": Color(0.58, 0.48, 0.20), "pants": Color(0.15, 0.17, 0.20)},
+		{"name": "Kamal", "dialogue": ["Each character has a separate personal story.", "Look for the active mission marker to find your next destination.", "Finish a story task to earn cash for your character."], "position": Vector3(-57.5, 0.0, -34.0), "axis": Vector3(0.0, 0.0, 1.0), "min": -43.0, "max": -19.0, "speed": 0.95, "jacket": Color(0.48, 0.24, 0.50), "pants": Color(0.13, 0.15, 0.18)},
+		{"name": "Tania", "dialogue": ["Need a break? Head home and use REST / SAVE.", "Your home position and wallet are saved separately.", "The phone has contacts for optional cheat codes."], "position": Vector3(57.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.1, "jacket": Color(0.20, 0.46, 0.54), "pants": Color(0.16, 0.16, 0.17)}
 	]
 	for spec in pedestrian_specs:
 		var pedestrian := CharacterBody3D.new()
@@ -862,6 +869,9 @@ func _build_pedestrians() -> void:
 		_character_capsule(pedestrian, 0.09, 0.62, Vector3(0.31, 1.18, 0.0), spec["jacket"])
 		pedestrians.append({
 			"body": pedestrian,
+			"name": spec["name"],
+			"dialogue": spec["dialogue"],
+			"dialogue_index": pedestrian_dialogue_counts[pedestrians.size()],
 			"axis": spec["axis"],
 			"min": spec["min"],
 			"max": spec["max"],
@@ -1548,6 +1558,14 @@ func _build_ui() -> void:
 	layer.add_child(shop_drink_button)
 	shop_drink_button.visible = false
 	shop_drink_button.pressed.connect(_drink_shop_water)
+	npc_talk_button = _make_button("TALK", 150)
+	npc_talk_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	npc_talk_button.position = Vector2(-356, -132)
+	npc_talk_button.size = Vector2(150, 48)
+	npc_talk_button.custom_minimum_size = Vector2(150, 48)
+	layer.add_child(npc_talk_button)
+	npc_talk_button.visible = false
+	npc_talk_button.pressed.connect(_talk_to_nearest_pedestrian)
 	home_rest_button = _make_button("REST / SAVE", 156)
 	home_rest_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	home_rest_button.position = Vector2(-178, -394)
@@ -2524,12 +2542,37 @@ func _process(delta: float) -> void:
 		shop_drink_button.visible = not driving and water_bottles > 0
 	if is_instance_valid(home_rest_button):
 		home_rest_button.visible = not driving and player.global_position.distance_to(character_home_positions[character_index]) < 9.0
+	nearest_pedestrian_index = -1
+	var nearest_pedestrian_distance := 4.2
+	if not driving:
+		for i in range(pedestrians.size()):
+			var pedestrian_body := pedestrians[i]["body"] as CharacterBody3D
+			var distance_to_pedestrian := player.global_position.distance_to(pedestrian_body.global_position)
+			if distance_to_pedestrian < nearest_pedestrian_distance:
+				nearest_pedestrian_distance = distance_to_pedestrian
+				nearest_pedestrian_index = i
+	if is_instance_valid(npc_talk_button):
+		npc_talk_button.visible = nearest_pedestrian_index >= 0 and not driving
+		if nearest_pedestrian_index >= 0:
+			npc_talk_button.text = "TALK • " + String(pedestrians[nearest_pedestrian_index]["name"])
 	_update_personal_life()
 	character_autosave_timer += delta
 	if character_autosave_timer >= 15.0 and is_instance_valid(player):
 		character_autosave_timer = 0.0
 		character_world_positions[character_index] = player.global_position
 		_save_game_settings()
+func _talk_to_nearest_pedestrian() -> void:
+	if driving or nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
+		return
+	var pedestrian: Dictionary = pedestrians[nearest_pedestrian_index]
+	var lines: Array = pedestrian["dialogue"]
+	if lines.is_empty():
+		return
+	var dialogue_index := pedestrian_dialogue_counts[nearest_pedestrian_index] % lines.size()
+	status_label.text = "%s  •  \"%s\"" % [String(pedestrian["name"]).to_upper(), String(lines[dialogue_index])]
+	pedestrian_dialogue_counts[nearest_pedestrian_index] += 1
+	_save_game_settings()
+
 func _move_traffic(delta: float) -> void:
 	for i in range(traffic_cars.size()):
 		var traffic := traffic_cars[i]
