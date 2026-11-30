@@ -912,6 +912,7 @@ func _build_pedestrians() -> void:
 			"role": ["student", "shop assistant", "mechanic", "commuter", "delivery worker", "resident"][pedestrians.size()],
 			"relationship": pedestrian_relationships[pedestrians.size()],
 			"alert_timer": 0.0,
+			"last_player_event": "",
 			"routine_state": "commuting",
 			"left_leg": left_leg,
 			"right_leg": right_leg
@@ -921,7 +922,7 @@ func _build_pedestrians() -> void:
 func _move_pedestrians(delta: float) -> void:
 	var walk_time := float(Time.get_ticks_msec()) * 0.001
 	var is_night := time_of_day < 0.22 or time_of_day >= 0.78
-	# NPC decisions are refreshed at a low frequency to keep the city affordable on entry-level phones.
+	# Routine decisions run once per second; movement stays lightweight for 3 GB devices.
 	npc_ai_refresh += delta
 	if npc_ai_refresh >= 1.0:
 		npc_ai_refresh = 0.0
@@ -956,9 +957,9 @@ func _move_pedestrians(delta: float) -> void:
 			axis = -axis
 		pedestrian["axis"] = axis
 		var walk_speed := float(pedestrian["speed"]) * pedestrian_pace
-		# A nearby horn startles pedestrians; their response lasts briefly and then they resume their routine.
+		# NPCs remember being startled and can refer to that event in their next conversation.
 		var alert_timer := maxf(0.0, float(pedestrian["alert_timer"]) - delta)
-		if horn_pressed and driving and body.global_position.distance_to(car.global_position) < 14.0:
+		if horn_pressed and driving and alert_timer <= delta and body.global_position.distance_to(car.global_position) < 14.0:
 			var escape_direction := body.global_position - car.global_position
 			escape_direction.y = 0.0
 			if escape_direction.length_squared() > 0.01:
@@ -966,6 +967,8 @@ func _move_pedestrians(delta: float) -> void:
 				pedestrian["axis"] = axis
 				alert_timer = 1.8
 				pedestrian["routine_state"] = "startled"
+				pedestrian["last_player_event"] = "horn"
+				pedestrian_relationships[pedestrians.find(pedestrian)] = maxi(0, pedestrian_relationships[pedestrians.find(pedestrian)] - 3)
 		if alert_timer > 0.0:
 			walk_speed *= 2.0
 		elif String(pedestrian["routine_state"]) == "heading home":
@@ -2796,7 +2799,11 @@ func _talk_to_nearest_pedestrian() -> void:
 	if lines.is_empty():
 		return
 	var dialogue_index := pedestrian_dialogue_counts[npc_index] % lines.size()
-	var message := "%s  •  \"%s\"" % [String(pedestrian["name"]).to_upper(), String(lines[dialogue_index])]
+	var spoken_line := String(lines[dialogue_index])
+	if String(pedestrian.get("last_player_event", "")) == "horn":
+		spoken_line = "Please be careful with the horn! You startled me earlier."
+		pedestrian["last_player_event"] = ""
+	var message := "%s  •  \"%s\"" % [String(pedestrian["name"]).to_upper(), spoken_line]
 	pedestrian_dialogue_counts[npc_index] += 1
 	pedestrian_relationships[npc_index] = mini(100, pedestrian_relationships[npc_index] + 5)
 	pedestrian["relationship"] = pedestrian_relationships[npc_index]
