@@ -860,12 +860,12 @@ func _build_city_streetlight(world_position: Vector3) -> void:
 func _build_pedestrians() -> void:
 	# Lightweight ambient pedestrians establish everyday city life on the sidewalks.
 	var pedestrian_specs: Array[Dictionary] = [
-		{"name": "Rafi", "dialogue": ["Morning! The roads get busy after sunset.", "The corner shop sells water if you run out.", "Keep an eye on your stamina when sprinting."], "position": Vector3(-9.5, 0.0, -34.0), "axis": Vector3(0.0, 0.0, 1.0), "min": -43.0, "max": -19.0, "speed": 1.15, "jacket": Color(0.16, 0.38, 0.68), "pants": Color(0.12, 0.14, 0.18)},
-		{"name": "Nila", "dialogue": ["I like walking this avenue before the traffic builds.", "You can save your progress when you rest at home.", "Try switching characters to see their own homes."], "position": Vector3(9.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.05, "jacket": Color(0.62, 0.25, 0.16), "pants": Color(0.18, 0.19, 0.22)},
-		{"name": "Imran", "dialogue": ["That red car looks quick. The garage lets you change its paint.", "Metallic paint and alloy rims are in the garage panel.", "Drive carefully around moving traffic."], "position": Vector3(-34.0, 0.0, 9.5), "axis": Vector3(1.0, 0.0, 0.0), "min": -43.0, "max": -19.0, "speed": 1.0, "jacket": Color(0.18, 0.48, 0.32), "pants": Color(0.14, 0.16, 0.19)},
-		{"name": "Sadia", "dialogue": ["The city clock keeps moving, even while you explore.", "Streetlights and home lights turn on after dark.", "You can skip between day and night from the pause menu."], "position": Vector3(34.0, 0.0, -9.5), "axis": Vector3(-1.0, 0.0, 0.0), "min": 19.0, "max": 43.0, "speed": 1.2, "jacket": Color(0.58, 0.48, 0.20), "pants": Color(0.15, 0.17, 0.20)},
-		{"name": "Kamal", "dialogue": ["Each character has a separate personal story.", "Look for the active mission marker to find your next destination.", "Finish a story task to earn cash for your character."], "position": Vector3(-57.5, 0.0, -34.0), "axis": Vector3(0.0, 0.0, 1.0), "min": -43.0, "max": -19.0, "speed": 0.95, "jacket": Color(0.48, 0.24, 0.50), "pants": Color(0.13, 0.15, 0.18)},
-		{"name": "Tania", "dialogue": ["Need a break? Head home and use REST / SAVE.", "Your home position and wallet are saved separately.", "The phone has contacts for optional cheat codes."], "position": Vector3(57.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.1, "jacket": Color(0.20, 0.46, 0.54), "pants": Color(0.16, 0.16, 0.17)}
+		{"name": "Rafi", "dialogue": ["Morning! The roads get busy after sunset.", "The corner shop sells water if you run out.", "Fuel and repairs are available at the three roadside service bays.", "Keep an eye on your stamina when sprinting."], "position": Vector3(-9.5, 0.0, -34.0), "axis": Vector3(0.0, 0.0, 1.0), "min": -43.0, "max": -19.0, "speed": 1.15, "jacket": Color(0.16, 0.38, 0.68), "pants": Color(0.12, 0.14, 0.18)},
+		{"name": "Nila", "dialogue": ["I like walking this avenue before the traffic builds.", "You can save your progress when you rest at home.", "Try switching characters to see their own homes.", "Traffic moves faster during the morning and evening rush."], "position": Vector3(9.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.05, "jacket": Color(0.62, 0.25, 0.16), "pants": Color(0.18, 0.19, 0.22)},
+		{"name": "Imran", "dialogue": ["That red car looks quick. The garage lets you change its paint.", "Metallic paint and alloy rims are in the garage panel.", "Drive carefully around moving traffic.", "The garage offers engine power and fuel economy upgrades."], "position": Vector3(-34.0, 0.0, 9.5), "axis": Vector3(1.0, 0.0, 0.0), "min": -43.0, "max": -19.0, "speed": 1.0, "jacket": Color(0.18, 0.48, 0.32), "pants": Color(0.14, 0.16, 0.19)},
+		{"name": "Sadia", "dialogue": ["The city clock keeps moving, even while you explore.", "Streetlights and home lights turn on after dark.", "You can skip between day and night from the pause menu.", "City traffic slows down at night and speeds up during rush hour."], "position": Vector3(34.0, 0.0, -9.5), "axis": Vector3(-1.0, 0.0, 0.0), "min": 19.0, "max": 43.0, "speed": 1.2, "jacket": Color(0.58, 0.48, 0.20), "pants": Color(0.15, 0.17, 0.20)},
+		{"name": "Kamal", "dialogue": ["Each character has a separate personal story.", "Look for the active mission marker to find your next destination.", "Finish a story task to earn cash for your character.", "Your mission HUD now shows the distance to the active waypoint."], "position": Vector3(-57.5, 0.0, -34.0), "axis": Vector3(0.0, 0.0, 1.0), "min": -43.0, "max": -19.0, "speed": 0.95, "jacket": Color(0.48, 0.24, 0.50), "pants": Color(0.13, 0.15, 0.18)},
+		{"name": "Tania", "dialogue": ["Need a break? Head home and use REST / SAVE.", "Your home position and wallet are saved separately.", "The phone has contacts for optional cheat codes.", "Service bills combine fuel refill and vehicle repair costs."], "position": Vector3(57.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.1, "jacket": Color(0.20, 0.46, 0.54), "pants": Color(0.16, 0.16, 0.17)}
 	]
 	for spec in pedestrian_specs:
 		var pedestrian := CharacterBody3D.new()
@@ -2234,7 +2234,9 @@ func _service_vehicle() -> void:
 	if station_distance >= 9.0:
 		status_label.text = "SERVICE  •  Park inside a marked service bay"
 		return
-	var cost := _get_service_cost()
+	var fuel_bill := int(ceil((100.0 - fuel_level) * 2.0))
+	var repair_bill := int(ceil((100.0 - vehicle_condition) * 3.0))
+	var cost := fuel_bill + repair_bill
 	if cost <= 0:
 		status_label.text = "SERVICE  •  Fuel and vehicle condition are already full"
 		return
@@ -2248,7 +2250,7 @@ func _service_vehicle() -> void:
 	if is_instance_valid(vehicle_status_label):
 		vehicle_status_label.text = "FUEL 100%  •  CONDITION 100%"
 	_save_game_settings()
-	status_label.text = "SERVICE COMPLETE  •  Fuel full, vehicle repaired  •  -$%d" % cost
+	status_label.text = "SERVICE COMPLETE  •  Fuel $%d  +  Repair $%d  •  Total -$%d" % [fuel_bill, repair_bill, cost]
 
 func _get_wallet_text() -> String:
 	return "WALLET  $%d    WATER  x%d" % [cash_balance, water_bottles]
