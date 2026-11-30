@@ -148,6 +148,8 @@ var city_environment: Environment
 var time_of_day := 0.36
 var day_night_visual_refresh := 0.0
 var city_light_culling_refresh := 0.0
+var graphics_quality := 1 # 0 = performance, 1 = balanced, 2 = quality
+var graphics_quality_button: Button
 var day_night_button: Button
 var city_street_lights: Array[OmniLight3D] = []
 var home_interior_lights: Array[OmniLight3D] = []
@@ -333,17 +335,17 @@ func _apply_graphics_upgrade() -> void:
 		city_environment.fog_light_color = Color(0.62, 0.69, 0.74)
 		city_environment.fog_density = 0.0012
 		city_environment.fog_sky_affect = 0.18
-		city_environment.glow_enabled = true
-		city_environment.glow_intensity = 0.28
+		city_environment.glow_enabled = graphics_quality >= 1
+		city_environment.glow_intensity = [0.0, 0.28, 0.36][graphics_quality]
 		city_environment.glow_strength = 0.42
 		city_environment.glow_bloom = 0.035
 		city_environment.adjustment_enabled = true
 		city_environment.adjustment_contrast = 1.045
 		city_environment.adjustment_saturation = 1.07
 	if is_instance_valid(city_sun):
-		city_sun.shadow_enabled = true
+		city_sun.shadow_enabled = graphics_quality >= 1
 		city_sun.shadow_bias = 0.055
-		city_sun.directional_shadow_max_distance = 78.0
+		city_sun.directional_shadow_max_distance = [48.0, 78.0, 110.0][graphics_quality]
 		city_sun.light_angular_distance = 0.35
 	# Improve material response on the two player vehicles without changing their saved paint.
 	for vehicle_root in [car, suv_visual]:
@@ -358,12 +360,14 @@ func _apply_graphics_upgrade() -> void:
 				material.metallic = maxf(material.metallic, 0.32)
 				material.roughness = minf(material.roughness, 0.34)
 	_update_day_night_visuals()
+	_update_graphics_quality_button()
 
 
 func _load_saved_settings() -> void:
 	var config := ConfigFile.new()
 	if config.load("user://dhaka_velocity.cfg") != OK:
 		return
+	graphics_quality = clampi(int(config.get_value("graphics", "quality", graphics_quality)), 0, 2)
 	paint_index = clampi(int(config.get_value("garage", "paint_index", paint_index)), 0, paint_colors.size() - 1)
 	current_paint_color = config.get_value("garage", "paint_color", paint_colors[paint_index])
 	finish_index = clampi(int(config.get_value("garage", "finish_index", finish_index)), 0, finish_names.size() - 1)
@@ -415,6 +419,7 @@ func _load_saved_settings() -> void:
 
 func _save_game_settings() -> void:
 	var config := ConfigFile.new()
+	config.set_value("graphics", "quality", graphics_quality)
 	config.set_value("garage", "paint_index", paint_index)
 	config.set_value("garage", "paint_color", current_paint_color)
 	config.set_value("garage", "finish_index", finish_index)
@@ -2238,9 +2243,9 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 
 	pause_menu_panel = PanelContainer.new()
 	pause_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_menu_panel.position = Vector2(-180, -235)
-	pause_menu_panel.size = Vector2(360, 470)
-	pause_menu_panel.custom_minimum_size = Vector2(360, 470)
+	pause_menu_panel.position = Vector2(-180, -260)
+	pause_menu_panel.size = Vector2(360, 520)
+	pause_menu_panel.custom_minimum_size = Vector2(360, 520)
 	pause_menu_panel.visible = false
 	pause_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(pause_menu_panel)
@@ -2283,10 +2288,15 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	menu_content.add_child(day_night_button)
 	day_night_button.pressed.connect(_toggle_day_night)
 
+	graphics_quality_button = _make_button("GRAPHICS: BALANCED", 280)
+	menu_content.add_child(graphics_quality_button)
+	graphics_quality_button.pressed.connect(_cycle_graphics_quality)
+
 	var close_button := _make_button("CLOSE MENU", 280)
 	menu_content.add_child(close_button)
 	close_button.pressed.connect(_toggle_pause_menu)
 	_update_cheat_codes_button()
+	_update_graphics_quality_button()
 
 
 func _build_phone_menu(layer: CanvasLayer) -> void:
@@ -2681,10 +2691,27 @@ func _refresh_nearby_city_lights() -> void:
 	elif is_instance_valid(player):
 		actor_position = player.global_position
 	var enable_night_lights := night_lighting_state == 1
+	var street_radius: float = [55.0, 90.0, 120.0][graphics_quality]
+	var home_radius: float = [40.0, 65.0, 85.0][graphics_quality]
 	for street_light in city_street_lights:
-		street_light.visible = enable_night_lights and street_light.global_position.distance_squared_to(actor_position) <= 8100.0
+		street_light.visible = enable_night_lights and street_light.global_position.distance_squared_to(actor_position) <= street_radius * street_radius
 	for home_light in home_interior_lights:
-		home_light.visible = enable_night_lights and home_light.global_position.distance_squared_to(actor_position) <= 4225.0
+		home_light.visible = enable_night_lights and home_light.global_position.distance_squared_to(actor_position) <= home_radius * home_radius
+
+
+func _update_graphics_quality_button() -> void:
+	if is_instance_valid(graphics_quality_button):
+		var names: Array[String] = ["PERFORMANCE", "BALANCED", "QUALITY"]
+		graphics_quality_button.text = "GRAPHICS: " + names[graphics_quality]
+
+
+func _cycle_graphics_quality() -> void:
+	graphics_quality = (graphics_quality + 1) % 3
+	_apply_graphics_upgrade()
+	_update_graphics_quality_button()
+	_save_game_settings()
+	if is_instance_valid(status_label):
+		status_label.text = "GRAPHICS PRESET  •  " + ["PERFORMANCE", "BALANCED", "QUALITY"][graphics_quality]
 
 func _toggle_cheat_codes() -> void:
 	cheat_codes_enabled = not cheat_codes_enabled
