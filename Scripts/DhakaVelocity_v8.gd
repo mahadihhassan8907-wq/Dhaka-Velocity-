@@ -2688,11 +2688,12 @@ func _physics_process(delta: float) -> void:
 		_update_reverse_lights(throttle_input < 0.0 and absf(speed) < 5.0)
 		var target_speed := 0.0 if brake_pressed else (24.0 if using_nitro else 16.0) if throttle_input > 0.0 else throttle_input * 8.0
 		if vehicle_condition <= 0.0:
-			target_speed = 0.0
+			target_speed = 3.0 if throttle_input > 0.0 else 0.0
 		elif vehicle_condition < 30.0:
 			target_speed *= 0.65
+		# Emergency limp mode prevents a depleted car from becoming permanently stranded.
 		if fuel_level <= 0.0:
-			target_speed = 0.0
+			target_speed = 2.4 if throttle_input > 0.0 else 0.0
 		var acceleration := 28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0
 		var traffic_blocked := false
 		for traffic in traffic_cars:
@@ -2747,7 +2748,7 @@ func _physics_process(delta: float) -> void:
 		if collision_feedback_timer > 0.0:
 			status_label.text = "COLLISION  •  Vehicle impact detected!"
 		elif fuel_level <= 0.0:
-			status_label.text = "OUT OF FUEL  •  Tow or push to a service station"
+			status_label.text = "OUT OF FUEL  •  Limp to a service station"
 		elif vehicle_condition <= 0.0:
 			status_label.text = "ENGINE DAMAGED  •  Visit a service station"
 		elif traffic_blocked:
