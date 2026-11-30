@@ -146,6 +146,7 @@ var city_sun: DirectionalLight3D
 var city_environment: Environment
 var time_of_day := 0.36
 var day_night_visual_refresh := 0.0
+var city_light_culling_refresh := 0.0
 var day_night_button: Button
 var city_street_lights: Array[OmniLight3D] = []
 var home_interior_lights: Array[OmniLight3D] = []
@@ -2643,13 +2644,24 @@ func _update_day_night_visuals() -> void:
 	city_environment.ambient_light_sky_contribution = lerpf(0.12, 0.38, daylight)
 	var desired_night_lighting := 1 if night_factor > 0.62 else 0
 	if desired_night_lighting != night_lighting_state:
-		for street_light in city_street_lights:
-			street_light.visible = desired_night_lighting == 1
-		for home_light in home_interior_lights:
-			home_light.visible = desired_night_lighting == 1
 		night_lighting_state = desired_night_lighting
+		_refresh_nearby_city_lights()
 	if is_instance_valid(day_night_button):
 		_update_day_night_button()
+
+
+func _refresh_nearby_city_lights() -> void:
+	# Keep only local point lights active; distant lamps add cost without helping the current view.
+	var actor_position := Vector3.ZERO
+	if driving and is_instance_valid(car):
+		actor_position = car.global_position
+	elif is_instance_valid(player):
+		actor_position = player.global_position
+	var enable_night_lights := night_lighting_state == 1
+	for street_light in city_street_lights:
+		street_light.visible = enable_night_lights and street_light.global_position.distance_squared_to(actor_position) <= 8100.0
+	for home_light in home_interior_lights:
+		home_light.visible = enable_night_lights and home_light.global_position.distance_squared_to(actor_position) <= 4225.0
 
 func _toggle_cheat_codes() -> void:
 	cheat_codes_enabled = not cheat_codes_enabled
@@ -3224,6 +3236,11 @@ func _process(delta: float) -> void:
 	if day_night_visual_refresh >= 0.25:
 		day_night_visual_refresh = 0.0
 		_update_day_night_visuals()
+	if night_lighting_state == 1:
+		city_light_culling_refresh += delta
+		if city_light_culling_refresh >= 0.5:
+			city_light_culling_refresh = 0.0
+			_refresh_nearby_city_lights()
 	world_clock_refresh += delta
 	if world_clock_refresh >= 1.0:
 		world_clock_refresh = 0.0
