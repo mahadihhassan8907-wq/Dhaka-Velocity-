@@ -2625,7 +2625,7 @@ func _process(delta: float) -> void:
 					near_service = true
 					break
 		service_button.visible = near_service
-			service_button.text = "SERVICE  •  $%d" % _get_service_cost()
+		service_button.text = "SERVICE  •  $%d" % _get_service_cost()
 	if is_instance_valid(home_rest_button):
 		home_rest_button.visible = not driving and player.global_position.distance_to(character_home_positions[character_index]) < 9.0
 	nearest_pedestrian_index = -1
