@@ -1375,16 +1375,23 @@ func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
-	var panel := GridContainer.new()
-	panel.columns = 3
-	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	panel.offset_top = -170
-	panel.offset_bottom = -8
-	panel.offset_left = 8
-	panel.offset_right = -8
-	panel.add_theme_constant_override("h_separation", 6)
-	panel.add_theme_constant_override("v_separation", 4)
-	layer.add_child(panel)
+	# Landscape mobile HUD: compact, separated left/right control clusters.
+	var left_panel := GridContainer.new()
+	left_panel.columns = 2
+	left_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	left_panel.position = Vector2(12, -132)
+	left_panel.size = Vector2(190, 112)
+	left_panel.add_theme_constant_override("h_separation", 6)
+	left_panel.add_theme_constant_override("v_separation", 6)
+	layer.add_child(left_panel)
+	var right_panel := GridContainer.new()
+	right_panel.columns = 2
+	right_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	right_panel.position = Vector2(-220, -132)
+	right_panel.size = Vector2(208, 112)
+	right_panel.add_theme_constant_override("h_separation", 6)
+	right_panel.add_theme_constant_override("v_separation", 6)
+	layer.add_child(right_panel)
 	var left := _make_button("◀", 52)
 	var forward := _make_button("GO", 52)
 	var back := _make_button("REV", 52)
@@ -1404,9 +1411,16 @@ func _build_ui() -> void:
 	var drift := _make_button("DRIFT", 64)
 	var horn := _make_button("HORN", 64)
 	for button in [left, forward, back, right, brake, drift, nitro, horn]:
-		button.custom_minimum_size = Vector2(0, 50)
+		button.custom_minimum_size = Vector2(90, 52)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.add_child(button)
+	left_panel.add_child(left)
+	left_panel.add_child(right)
+	left_panel.add_child(forward)
+	left_panel.add_child(back)
+	right_panel.add_child(brake)
+	right_panel.add_child(drift)
+	right_panel.add_child(nitro)
+	right_panel.add_child(horn)
 	layer.add_child(enter)
 	vehicle_buttons = [left, forward, back, right, brake, drift, nitro, horn]
 	steering_buttons = [left, right]
@@ -2168,9 +2182,34 @@ func _set_wheel_steering(value: float) -> void:
 func _make_button(caption: String, button_width: float) -> Button:
 	var button := MultiTouchButton.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(button_width, 44)
+	button.custom_minimum_size = Vector2(button_width, 48)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 17)
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_color_override("font_color", Color(0.91, 0.96, 1.0))
+	button.add_theme_color_override("font_hover_color", Color(0.34, 0.91, 1.0))
+	button.add_theme_color_override("font_pressed_color", Color(0.025, 0.08, 0.12))
+	button.add_theme_color_override("font_disabled_color", Color(0.48, 0.54, 0.60))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.025, 0.065, 0.105, 0.86)
+	normal.border_color = Color(0.16, 0.66, 0.82, 0.88)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(12)
+	normal.content_margin_left = 9.0
+	normal.content_margin_right = 9.0
+	normal.content_margin_top = 5.0
+	normal.content_margin_bottom = 5.0
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.055, 0.17, 0.23, 0.94)
+	hover.border_color = Color(0.32, 0.86, 1.0, 1.0)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.22, 0.72, 0.86, 0.96)
+	pressed.border_color = Color(0.72, 0.95, 1.0, 1.0)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", normal)
+	button.add_theme_stylebox_override("disabled", normal)
 	return button
 
 func _set_move(value: Vector2) -> void:
