@@ -1340,6 +1340,7 @@ func _build_pedestrians() -> void:
 			"dialogue": spec["dialogue"],
 			"dialogue_index": pedestrian_dialogue_counts[pedestrians.size()],
 			"axis": spec["axis"],
+			"patrol_axis": spec["axis"],
 			"min": spec["min"],
 			"max": spec["max"],
 			"speed": spec["speed"],
@@ -1378,19 +1379,23 @@ func _move_pedestrians(delta: float) -> void:
 		var pedestrian: Dictionary = pedestrians[pedestrian_index]
 		var body := pedestrian["body"] as CharacterBody3D
 		var axis: Vector3 = pedestrian["axis"]
-		var coordinate := body.position.x if absf(axis.x) > 0.5 else body.position.z
-		if coordinate >= float(pedestrian["max"]):
-			if absf(axis.x) > 0.5:
-				body.position.x = float(pedestrian["max"])
-			else:
-				body.position.z = float(pedestrian["max"])
-			axis = -axis
-		elif coordinate <= float(pedestrian["min"]):
-			if absf(axis.x) > 0.5:
-				body.position.x = float(pedestrian["min"])
-			else:
-				body.position.z = float(pedestrian["min"])
-			axis = -axis
+		# Patrol bounds apply only to the fixed patrol lane, never to temporary avoidance directions.
+		if float(pedestrian["alert_timer"]) <= 0.0:
+			axis = pedestrian["patrol_axis"]
+			var coordinate := body.position.x if absf(axis.x) > 0.5 else body.position.z
+			if coordinate >= float(pedestrian["max"]):
+				if absf(axis.x) > 0.5:
+					body.position.x = float(pedestrian["max"])
+				else:
+					body.position.z = float(pedestrian["max"])
+				axis = -axis
+			elif coordinate <= float(pedestrian["min"]):
+				if absf(axis.x) > 0.5:
+					body.position.x = float(pedestrian["min"])
+				else:
+					body.position.z = float(pedestrian["min"])
+				axis = -axis
+			pedestrian["patrol_axis"] = axis
 		pedestrian["axis"] = axis
 		var walk_speed := float(pedestrian["speed"]) * pedestrian_pace
 		# Nearby pedestrians step aside from an approaching car; horn reactions are remembered separately.
