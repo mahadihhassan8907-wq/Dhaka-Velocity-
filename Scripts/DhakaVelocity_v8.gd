@@ -155,6 +155,8 @@ var sport_spoiler: Node3D
 var spoiler_enabled := true
 var engine_upgrade_level := 0
 var engine_upgrade_button: Button
+var fuel_efficiency_level := 0
+var fuel_efficiency_button: Button
 var nitro_pressed := false
 var nitro_energy := 3.0
 var drift_pressed := false
@@ -351,6 +353,7 @@ func _load_saved_settings() -> void:
 	selected_suv = bool(config.get_value("garage", "selected_suv", selected_suv))
 	spoiler_enabled = bool(config.get_value("garage", "spoiler_enabled", spoiler_enabled))
 	engine_upgrade_level = clampi(int(config.get_value("garage", "engine_upgrade_level", engine_upgrade_level)), 0, 3)
+	fuel_efficiency_level = clampi(int(config.get_value("garage", "fuel_efficiency_level", fuel_efficiency_level)), 0, 3)
 	headlights_enabled = bool(config.get_value("garage", "headlights_enabled", headlights_enabled))
 	steering_mode = clampi(int(config.get_value("controls", "steering_mode", steering_mode)), 0, 1)
 	character_index = clampi(int(config.get_value("characters", "selected", character_index)), 0, 2)
@@ -394,6 +397,7 @@ func _save_game_settings() -> void:
 	config.set_value("garage", "selected_suv", selected_suv)
 	config.set_value("garage", "spoiler_enabled", spoiler_enabled)
 	config.set_value("garage", "engine_upgrade_level", engine_upgrade_level)
+	config.set_value("garage", "fuel_efficiency_level", fuel_efficiency_level)
 	config.set_value("garage", "headlights_enabled", headlights_enabled)
 	config.set_value("controls", "steering_mode", steering_mode)
 	config.set_value("characters", "selected", character_index)
@@ -1494,6 +1498,7 @@ func _build_ui() -> void:
 	var spoiler := _make_button("SPOILER: ON", 128)
 	var lights := _make_button("LIGHTS: ON", 128)
 	engine_upgrade_button = _make_button("ENGINE: STOCK" if engine_upgrade_level == 0 else "ENGINE: STAGE %d" % engine_upgrade_level, 128)
+	fuel_efficiency_button = _make_button("ECO TUNE: STOCK" if fuel_efficiency_level == 0 else "ECO TUNE: STAGE %d" % fuel_efficiency_level, 128)
 	var mix_color := ColorPickerButton.new()
 	mix_color.text = "MIX COLOR"
 	mix_color.custom_minimum_size = Vector2(128, 46)
@@ -1509,6 +1514,7 @@ func _build_ui() -> void:
 	garage_panel.add_child(spoiler)
 	garage_panel.add_child(lights)
 	garage_panel.add_child(engine_upgrade_button)
+	garage_panel.add_child(fuel_efficiency_button)
 	paint.pressed.connect(_cycle_car_paint)
 	next_car.pressed.connect(_cycle_vehicle_model)
 	silver.pressed.connect(_apply_silver_paint)
@@ -1518,6 +1524,7 @@ func _build_ui() -> void:
 	spoiler.pressed.connect(_toggle_spoiler)
 	lights.pressed.connect(_toggle_headlights)
 	engine_upgrade_button.pressed.connect(_upgrade_engine)
+	fuel_efficiency_button.pressed.connect(_upgrade_fuel_efficiency)
 	steering_wheel = VirtualSteeringWheel.new()
 	steering_wheel.name = "VirtualSteeringWheel"
 	steering_wheel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -2179,7 +2186,7 @@ func _update_cheat_codes_button() -> void:
 
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
-	service_station_positions = [Vector3(-20.0, 0.0, -20.0), Vector3(20.0, 0.0, 20.0), Vector3(20.0, 0.0, -20.0)]
+	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
 	for index in range(service_station_positions.size()):
 		var station := Node3D.new()
 		station.name = "ServiceStation_%02d" % (index + 1)
@@ -2195,6 +2202,13 @@ func _build_city_service_stations() -> void:
 			_city_box(station, Vector3(0.46, 0.22, 0.08), Vector3(pump_x, 1.08, -0.34), Color(0.08, 0.72, 0.82))
 			_city_box(station, Vector3(0.12, 0.75, 0.12), Vector3(pump_x + 0.34, 0.35, -0.35), Color(0.035, 0.04, 0.045))
 		_city_box(station, Vector3(2.0, 0.72, 0.16), Vector3(0.0, 3.45, -2.52), Color(0.04, 0.12, 0.16))
+		var station_sign := Label3D.new()
+		station_sign.text = "FUEL  •  REPAIR"
+		station_sign.font_size = 28
+		station_sign.pixel_size = 0.008
+		station_sign.position = Vector3(0.0, 3.55, -2.62)
+		station_sign.modulate = Color(0.35, 0.95, 1.0)
+		station.add_child(station_sign)
 
 
 func _get_service_cost() -> int:
@@ -2440,6 +2454,26 @@ func _upgrade_engine() -> void:
 	_refresh_wallet()
 	_save_game_settings()
 	status_label.text = "ENGINE TUNED  •  Stage %d installed  •  +8%% top speed" % engine_upgrade_level
+
+
+func _upgrade_fuel_efficiency() -> void:
+	if not driving and player.global_position.distance_to(car.global_position) > 6.5:
+		status_label.text = "GARAGE  •  Move closer to your vehicle to tune fuel economy"
+		return
+	if fuel_efficiency_level >= 3:
+		status_label.text = "GARAGE  •  Fuel economy is already at maximum stage"
+		return
+	var costs: Array[int] = [250, 450, 700]
+	var cost := costs[fuel_efficiency_level]
+	if cash_balance < cost:
+		status_label.text = "GARAGE  •  Eco tune needs $%d" % cost
+		return
+	cash_balance -= cost
+	fuel_efficiency_level += 1
+	fuel_efficiency_button.text = "ECO TUNE: STAGE %d" % fuel_efficiency_level
+	_refresh_wallet()
+	_save_game_settings()
+	status_label.text = "ECO TUNE INSTALLED  •  Fuel use reduced by %d%%" % (fuel_efficiency_level * 14)
 
 func _cycle_vehicle_model() -> void:
 	if driving:
@@ -2750,7 +2784,7 @@ func _physics_process(delta: float) -> void:
 		car.velocity = forward_velocity + drift_slide
 		car.move_and_slide()
 		if absf(speed) > 0.1 and fuel_level > 0.0:
-			fuel_level = maxf(0.0, fuel_level - delta * (0.018 + absf(speed) * 0.0012) * (1.35 if using_nitro else 1.0))
+			fuel_level = maxf(0.0, fuel_level - delta * (0.018 + absf(speed) * 0.0012) * (1.35 if using_nitro else 1.0) * (1.0 - float(fuel_efficiency_level) * 0.14))
 		if is_instance_valid(vehicle_status_label):
 			vehicle_status_label.text = "FUEL %d%%  •  CONDITION %d%%" % [int(fuel_level), int(vehicle_condition)]
 		var impact_detected := false
