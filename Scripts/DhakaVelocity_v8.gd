@@ -153,6 +153,8 @@ var suv_paint: MeshInstance3D
 var selected_suv := false
 var sport_spoiler: Node3D
 var spoiler_enabled := true
+var engine_upgrade_level := 0
+var engine_upgrade_button: Button
 var nitro_pressed := false
 var nitro_energy := 3.0
 var drift_pressed := false
@@ -348,6 +350,7 @@ func _load_saved_settings() -> void:
 	rim_index = clampi(int(config.get_value("garage", "rim_index", rim_index)), 0, rim_colors.size() - 1)
 	selected_suv = bool(config.get_value("garage", "selected_suv", selected_suv))
 	spoiler_enabled = bool(config.get_value("garage", "spoiler_enabled", spoiler_enabled))
+	engine_upgrade_level = clampi(int(config.get_value("garage", "engine_upgrade_level", engine_upgrade_level)), 0, 3)
 	headlights_enabled = bool(config.get_value("garage", "headlights_enabled", headlights_enabled))
 	steering_mode = clampi(int(config.get_value("controls", "steering_mode", steering_mode)), 0, 1)
 	character_index = clampi(int(config.get_value("characters", "selected", character_index)), 0, 2)
@@ -390,6 +393,7 @@ func _save_game_settings() -> void:
 	config.set_value("garage", "rim_index", rim_index)
 	config.set_value("garage", "selected_suv", selected_suv)
 	config.set_value("garage", "spoiler_enabled", spoiler_enabled)
+	config.set_value("garage", "engine_upgrade_level", engine_upgrade_level)
 	config.set_value("garage", "headlights_enabled", headlights_enabled)
 	config.set_value("controls", "steering_mode", steering_mode)
 	config.set_value("characters", "selected", character_index)
@@ -1489,6 +1493,7 @@ func _build_ui() -> void:
 	var rims := _make_button("RIMS: SILVER", 128)
 	var spoiler := _make_button("SPOILER: ON", 128)
 	var lights := _make_button("LIGHTS: ON", 128)
+	engine_upgrade_button = _make_button("ENGINE: STOCK" if engine_upgrade_level == 0 else "ENGINE: STAGE %d" % engine_upgrade_level, 128)
 	var mix_color := ColorPickerButton.new()
 	mix_color.text = "MIX COLOR"
 	mix_color.custom_minimum_size = Vector2(128, 46)
@@ -1503,6 +1508,7 @@ func _build_ui() -> void:
 	garage_panel.add_child(rims)
 	garage_panel.add_child(spoiler)
 	garage_panel.add_child(lights)
+	garage_panel.add_child(engine_upgrade_button)
 	paint.pressed.connect(_cycle_car_paint)
 	next_car.pressed.connect(_cycle_vehicle_model)
 	silver.pressed.connect(_apply_silver_paint)
@@ -1511,6 +1517,7 @@ func _build_ui() -> void:
 	rims.pressed.connect(_cycle_rim_color)
 	spoiler.pressed.connect(_toggle_spoiler)
 	lights.pressed.connect(_toggle_headlights)
+	engine_upgrade_button.pressed.connect(_upgrade_engine)
 	steering_wheel = VirtualSteeringWheel.new()
 	steering_wheel.name = "VirtualSteeringWheel"
 	steering_wheel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -2414,6 +2421,26 @@ func _toggle_spoiler() -> void:
 	status_label.text = "GARAGE  •  Rear spoiler %s" % ("installed" if spoiler_enabled else "removed")
 	_save_game_settings()
 
+
+func _upgrade_engine() -> void:
+	if not driving and player.global_position.distance_to(car.global_position) > 6.5:
+		status_label.text = "GARAGE  •  Move closer to your vehicle to tune the engine"
+		return
+	if engine_upgrade_level >= 3:
+		status_label.text = "GARAGE  •  Engine is already at maximum stage"
+		return
+	var costs: Array[int] = [350, 600, 900]
+	var cost := costs[engine_upgrade_level]
+	if cash_balance < cost:
+		status_label.text = "GARAGE  •  Engine upgrade needs $%d" % cost
+		return
+	cash_balance -= cost
+	engine_upgrade_level += 1
+	engine_upgrade_button.text = "ENGINE: STAGE %d" % engine_upgrade_level
+	_refresh_wallet()
+	_save_game_settings()
+	status_label.text = "ENGINE TUNED  •  Stage %d installed  •  +8%% top speed" % engine_upgrade_level
+
 func _cycle_vehicle_model() -> void:
 	if driving:
 		status_label.text = "Exit the car before switching models"
@@ -2686,7 +2713,7 @@ func _physics_process(delta: float) -> void:
 			engine_audio.pitch_scale = 0.82 + clampf(absf(speed) / 22.0, 0.0, 1.0) * 0.95 + (0.18 if using_nitro else 0.0)
 		_update_turn_signals(delta)
 		_update_reverse_lights(throttle_input < 0.0 and absf(speed) < 5.0)
-		var target_speed := 0.0 if brake_pressed else (24.0 if using_nitro else 16.0) if throttle_input > 0.0 else throttle_input * 8.0
+		var target_speed := 0.0 if brake_pressed else ((24.0 if using_nitro else 16.0) * (1.0 + float(engine_upgrade_level) * 0.08)) if throttle_input > 0.0 else throttle_input * 8.0
 		if vehicle_condition <= 0.0:
 			target_speed = 3.0 if throttle_input > 0.0 else 0.0
 		elif vehicle_condition < 30.0:
@@ -2695,6 +2722,8 @@ func _physics_process(delta: float) -> void:
 		if fuel_level <= 0.0:
 			target_speed = 2.4 if throttle_input > 0.0 else 0.0
 		var acceleration := 28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0
+		if throttle_input > 0.0:
+			acceleration *= 1.0 + float(engine_upgrade_level) * 0.12
 		var traffic_blocked := false
 		for traffic in traffic_cars:
 			var local_traffic := car.to_local(traffic.global_position)
@@ -2703,9 +2732,8 @@ func _physics_process(delta: float) -> void:
 				traffic_blocked = true
 				break
 		if fuel_level <= 0.0:
-			target_speed = 0.0
 			acceleration = 24.0
-			status_label.text = "OUT OF FUEL  •  Find a service station"
+			status_label.text = "OUT OF FUEL  •  Limp to a service station"
 		if traffic_blocked:
 			speed = move_toward(speed, 0.0, 24.0 * delta)
 		else:
@@ -2730,7 +2758,7 @@ func _physics_process(delta: float) -> void:
 			var hit := car.get_slide_collision(collision_index)
 			var collider := hit.get_collider()
 			var horizontal_impact := absf(hit.get_normal().y) < 0.65
-			if horizontal_impact and collider != null:
+			if horizontal_impact and collider != null and collision_feedback_timer <= 0.0:
 				var traffic_hit := collider is AnimatableBody3D and String(collider.name).begins_with("Traffic_")
 				if traffic_hit:
 					vehicle_condition = maxf(0.0, vehicle_condition - 14.0)
