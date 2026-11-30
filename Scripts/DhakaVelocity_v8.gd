@@ -509,6 +509,10 @@ func _build_city() -> void:
 	var crosswalk_standard_road_transforms: Array[Transform3D] = []
 	var crosswalk_wide_cross_transforms: Array[Transform3D] = []
 	var crosswalk_standard_cross_transforms: Array[Transform3D] = []
+	var stopline_wide_road_transforms: Array[Transform3D] = []
+	var stopline_standard_road_transforms: Array[Transform3D] = []
+	var stopline_wide_cross_transforms: Array[Transform3D] = []
+	var stopline_standard_cross_transforms: Array[Transform3D] = []
 	for road_coordinate in road_coordinates:
 		var road_width := 16.0 if is_zero_approx(road_coordinate) else 11.0
 		_city_solid_box(self, Vector3(road_width, 0.08, 260.0), Vector3(road_coordinate, 0.0, 0.0), Color(0.105, 0.115, 0.13))
@@ -552,11 +556,27 @@ func _build_city() -> void:
 						crosswalk_wide_cross_transforms.append(stripe_transform)
 					else:
 						crosswalk_standard_cross_transforms.append(stripe_transform)
+				var stopline_z: float = crossing_z - approach_side * 3.8
+				var stopline_road_transform := Transform3D(Basis.IDENTITY, Vector3(intersection_x, 0.063, stopline_z))
+				if is_zero_approx(intersection_x):
+					stopline_wide_road_transforms.append(stopline_road_transform)
+				else:
+					stopline_standard_road_transforms.append(stopline_road_transform)
+				var stopline_x: float = crossing_x - approach_side * 3.8
+				var stopline_cross_transform := Transform3D(Basis.IDENTITY, Vector3(stopline_x, 0.063, intersection_z))
+				if is_zero_approx(intersection_z):
+					stopline_wide_cross_transforms.append(stopline_cross_transform)
+				else:
+					stopline_standard_cross_transforms.append(stopline_cross_transform)
 	var crosswalk_material := _city_material(Color(0.88, 0.88, 0.82))
 	_add_city_detail_multimesh(self, Vector3(14.8, 0.035, 0.62), crosswalk_material, crosswalk_wide_road_transforms)
 	_add_city_detail_multimesh(self, Vector3(9.8, 0.035, 0.62), crosswalk_material, crosswalk_standard_road_transforms)
 	_add_city_detail_multimesh(self, Vector3(0.62, 0.035, 14.8), crosswalk_material, crosswalk_wide_cross_transforms)
 	_add_city_detail_multimesh(self, Vector3(0.62, 0.035, 9.8), crosswalk_material, crosswalk_standard_cross_transforms)
+	_add_city_detail_multimesh(self, Vector3(14.8, 0.035, 0.18), crosswalk_material, stopline_wide_road_transforms)
+	_add_city_detail_multimesh(self, Vector3(9.8, 0.035, 0.18), crosswalk_material, stopline_standard_road_transforms)
+	_add_city_detail_multimesh(self, Vector3(0.18, 0.035, 14.8), crosswalk_material, stopline_wide_cross_transforms)
+	_add_city_detail_multimesh(self, Vector3(0.18, 0.035, 9.8), crosswalk_material, stopline_standard_cross_transforms)
 
 	# Clearly marked enterable shop near the player's starting area.
 	_build_city_building(Vector3(-15.0, 0.0, 15.0), 13.0, 13.0, 18.0, Color(0.18, 0.38, 0.43), true)
