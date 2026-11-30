@@ -31,6 +31,10 @@ jobs:
           godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
             --headless --editor --path . --quit \
             2>&1 | tee build/godot-validation.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' build/godot-validation.log; then
+            echo 'Godot script validation reported an error.'
+            exit 1
+          fi
 
       - name: Launch game scene for a short smoke test
         run: |
@@ -38,6 +42,10 @@ jobs:
           godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
             --headless --path . --quit-after 120 \
             2>&1 | tee build/godot-smoke-test.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' build/godot-smoke-test.log; then
+            echo 'Godot smoke test reported a script error.'
+            exit 1
+          fi
 
       - name: Upload validation logs
         if: always()
