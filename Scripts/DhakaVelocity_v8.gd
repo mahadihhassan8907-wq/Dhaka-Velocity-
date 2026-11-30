@@ -749,6 +749,8 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 	var balcony_slabs: Array[Transform3D] = []
 	var balcony_posts: Array[Transform3D] = []
 	var balcony_rails: Array[Transform3D] = []
+	var ac_unit_transforms: Array[Transform3D] = []
+	var ac_vent_transforms: Array[Transform3D] = []
 	var floor_count := maxi(1, int(floor((height - 1.0) / 3.1)))
 	for floor_index in range(floor_count):
 		var floor_y := 2.9 + float(floor_index) * 3.1
@@ -764,6 +766,12 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 		for window_index in range(3):
 			var window_x := -width * 0.32 + float(window_index) * width * 0.32
 			var front_z := -depth * 0.5 - 0.125
+			# External AC condensers are common on Dhaka apartment facades; stagger them to avoid visual repetition.
+			if floor_index % 2 == 1 and window_index != 1 and width >= 9.0:
+				var ac_position := Vector3(window_x, window_y - 1.12, front_z - 0.18)
+				ac_unit_transforms.append(Transform3D(Basis.IDENTITY, ac_position))
+				for vent_index in range(3):
+					ac_vent_transforms.append(Transform3D(Basis.IDENTITY, ac_position + Vector3(-0.22 + float(vent_index) * 0.22, 0.0, -0.19)))
 			front_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(window_x - 0.78, window_y, front_z)))
 			front_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(window_x + 0.78, window_y, front_z)))
 			front_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y - 0.73, front_z)))
@@ -783,6 +791,8 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 	var trim_material := _city_material(Color(0.20, 0.23, 0.26))
 	var frame_material := _city_material(Color(0.68, 0.71, 0.70))
 	var balcony_material := _city_material(Color(0.32, 0.36, 0.38))
+	var ac_material := _city_material(Color(0.72, 0.75, 0.76))
+	var ac_vent_material := _city_material(Color(0.18, 0.22, 0.24))
 	var glass_material := _city_material(Color(0.055, 0.16, 0.23))
 	glass_material.metallic = 0.32
 	glass_material.roughness = 0.18
@@ -797,6 +807,8 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 	_add_city_detail_multimesh(building, Vector3(0.075, 0.72, 0.075), balcony_material, balcony_posts)
 	_add_city_detail_multimesh(building, Vector3(2.40, 0.075, 0.075), balcony_material, balcony_rails)
 	_add_city_detail_multimesh(building, Vector3(0.075, 0.075, 0.72), balcony_material, balcony_rails)
+	_add_city_detail_multimesh(building, Vector3(0.82, 0.48, 0.38), ac_material, ac_unit_transforms)
+	_add_city_detail_multimesh(building, Vector3(0.055, 0.28, 0.035), ac_vent_material, ac_vent_transforms)
 	# Roof parapet caps and facade color accents make each block read as a finished building.
 	_city_box(building, Vector3(width + 0.42, 0.18, depth + 0.42), Vector3(0.0, height + 0.50, 0.0), Color(0.27, 0.29, 0.31))
 	var accent := facade_color.lightened(0.16)
