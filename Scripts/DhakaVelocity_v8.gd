@@ -204,6 +204,8 @@ var npc_talk_button: Button
 var nearest_pedestrian_index := -1
 var pedestrian_dialogue_counts: Array[int] = [0, 0, 0, 0, 0, 0]
 var pedestrian_met: Array[bool] = [false, false, false, false, false, false]
+var pedestrian_relationships: Array[int] = [0, 0, 0, 0, 0, 0]
+var npc_ai_refresh := 0.0
 var city_reputation := 0
 var interactive_shop_created := false
 var shop_door_pivot: Node3D
@@ -378,6 +380,9 @@ func _load_saved_settings() -> void:
 	var saved_met: Array = config.get_value("city", "pedestrian_met", [])
 	for i in range(mini(6, saved_met.size())):
 		pedestrian_met[i] = bool(saved_met[i])
+	var saved_relationships: Array = config.get_value("city", "pedestrian_relationships", [])
+	for i in range(mini(6, saved_relationships.size())):
+		pedestrian_relationships[i] = clampi(int(saved_relationships[i]), 0, 100)
 	city_reputation = maxi(0, int(config.get_value("city", "reputation", city_reputation)))
 	var saved_positions: Array = config.get_value("characters", "world_positions", [])
 	for i in range(mini(3, saved_positions.size())):
@@ -420,6 +425,7 @@ func _save_game_settings() -> void:
 	config.set_value("world", "time_of_day", time_of_day)
 	config.set_value("city", "pedestrian_dialogue_counts", pedestrian_dialogue_counts)
 	config.set_value("city", "pedestrian_met", pedestrian_met)
+	config.set_value("city", "pedestrian_relationships", pedestrian_relationships)
 	config.set_value("city", "reputation", city_reputation)
 	config.set_value("story", "mission_steps", character_mission_steps)
 	config.set_value("story", "mission_active", character_mission_active)
@@ -902,6 +908,11 @@ func _build_pedestrians() -> void:
 			"min": spec["min"],
 			"max": spec["max"],
 			"speed": spec["speed"],
+			"personality": ["friendly", "curious", "cautious", "confident", "helpful", "shy"][pedestrians.size()],
+			"role": ["student", "shop assistant", "mechanic", "commuter", "delivery worker", "resident"][pedestrians.size()],
+			"relationship": pedestrian_relationships[pedestrians.size()],
+			"alert_timer": 0.0,
+			"routine_state": "commuting",
 			"left_leg": left_leg,
 			"right_leg": right_leg
 		})
@@ -910,6 +921,20 @@ func _build_pedestrians() -> void:
 func _move_pedestrians(delta: float) -> void:
 	var walk_time := float(Time.get_ticks_msec()) * 0.001
 	var is_night := time_of_day < 0.22 or time_of_day >= 0.78
+	# NPC decisions are refreshed at a low frequency to keep the city affordable on entry-level phones.
+	npc_ai_refresh += delta
+	if npc_ai_refresh >= 1.0:
+		npc_ai_refresh = 0.0
+		for npc in pedestrians:
+			var hour := time_of_day * 24.0
+			if hour >= 22.0 or hour < 5.0:
+				npc["routine_state"] = "heading home"
+			elif hour >= 7.0 and hour < 10.0:
+				npc["routine_state"] = "morning commute"
+			elif hour >= 16.0 and hour < 19.0:
+				npc["routine_state"] = "evening rush"
+			else:
+				npc["routine_state"] = "daily errands"
 	var pedestrian_pace := 0.72 if is_night else 1.0
 	if (time_of_day >= 0.28 and time_of_day <= 0.38) or (time_of_day >= 0.66 and time_of_day <= 0.76):
 		pedestrian_pace = 1.12
@@ -931,6 +956,21 @@ func _move_pedestrians(delta: float) -> void:
 			axis = -axis
 		pedestrian["axis"] = axis
 		var walk_speed := float(pedestrian["speed"]) * pedestrian_pace
+		# A nearby horn startles pedestrians; their response lasts briefly and then they resume their routine.
+		var alert_timer := maxf(0.0, float(pedestrian["alert_timer"]) - delta)
+		if horn_pressed and driving and body.global_position.distance_to(car.global_position) < 14.0:
+			var escape_direction := body.global_position - car.global_position
+			escape_direction.y = 0.0
+			if escape_direction.length_squared() > 0.01:
+				axis = escape_direction.normalized()
+				pedestrian["axis"] = axis
+				alert_timer = 1.8
+				pedestrian["routine_state"] = "startled"
+		if alert_timer > 0.0:
+			walk_speed *= 2.0
+		elif String(pedestrian["routine_state"]) == "heading home":
+			walk_speed *= 0.72
+		pedestrian["alert_timer"] = alert_timer
 		body.velocity = axis * walk_speed
 		body.move_and_slide()
 		var phase := sin(walk_time * walk_speed * 5.0) * 0.42
@@ -2758,6 +2798,10 @@ func _talk_to_nearest_pedestrian() -> void:
 	var dialogue_index := pedestrian_dialogue_counts[npc_index] % lines.size()
 	var message := "%s  •  \"%s\"" % [String(pedestrian["name"]).to_upper(), String(lines[dialogue_index])]
 	pedestrian_dialogue_counts[npc_index] += 1
+	pedestrian_relationships[npc_index] = mini(100, pedestrian_relationships[npc_index] + 5)
+	pedestrian["relationship"] = pedestrian_relationships[npc_index]
+	var personality_line := "Friendly neighbour" if String(pedestrian["personality"]) in ["friendly", "helpful"] else "Local resident"
+	message += "  •  %s | TRUST %d/100" % [personality_line, pedestrian_relationships[npc_index]]
 	if not pedestrian_met[npc_index]:
 		pedestrian_met[npc_index] = true
 		city_reputation = mini(6, city_reputation + 1)
