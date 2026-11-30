@@ -536,17 +536,17 @@ func _build_city() -> void:
 			var road_width_x := 16.0 if is_zero_approx(intersection_x) else 11.0
 			var road_width_z := 16.0 if is_zero_approx(intersection_z) else 11.0
 			for approach_side in [-1.0, 1.0]:
-				var crossing_z := intersection_z + approach_side * (road_width_z * 0.5 + 1.0)
+				var crossing_z: float = intersection_z + approach_side * (road_width_z * 0.5 + 1.0)
 				for stripe_index in range(6):
-					var stripe_z := crossing_z + (float(stripe_index) - 2.5) * 1.05
+					var stripe_z: float = crossing_z + (float(stripe_index) - 2.5) * 1.05
 					var stripe_transform := Transform3D(Basis.IDENTITY, Vector3(intersection_x, 0.062, stripe_z))
 					if is_zero_approx(intersection_x):
 						crosswalk_wide_road_transforms.append(stripe_transform)
 					else:
 						crosswalk_standard_road_transforms.append(stripe_transform)
-				var crossing_x := intersection_x + approach_side * (road_width_x * 0.5 + 1.0)
+				var crossing_x: float = intersection_x + approach_side * (road_width_x * 0.5 + 1.0)
 				for stripe_index in range(6):
-					var stripe_x := crossing_x + (float(stripe_index) - 2.5) * 1.05
+					var stripe_x: float = crossing_x + (float(stripe_index) - 2.5) * 1.05
 					var stripe_transform := Transform3D(Basis.IDENTITY, Vector3(stripe_x, 0.062, intersection_z))
 					if is_zero_approx(intersection_z):
 						crosswalk_wide_cross_transforms.append(stripe_transform)
