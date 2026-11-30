@@ -710,28 +710,28 @@ func _build_city_traffic_lights() -> void:
 	lamp_mesh.height = 0.28
 	var signal_positions: Array[Vector3] = [Vector3(-8.7, 0.0, -3.8), Vector3(8.7, 0.0, 3.8)]
 	for signal_index in range(signal_positions.size()):
-		var signal := Node3D.new()
-		signal.name = "Traffic_Signal_Positive" if signal_index == 0 else "Traffic_Signal_Negative"
-		signal.position = signal_positions[signal_index]
-		signal.rotation.y = PI if signal_index == 1 else 0.0
-		add_child(signal)
-		_city_box(signal, Vector3(0.16, 4.6, 0.16), Vector3(0.0, 2.3, 0.0), pole_color)
-		_city_box(signal, Vector3(0.62, 1.62, 0.38), Vector3(0.0, 4.65, -0.02), housing_color)
+		var traffic_signal := Node3D.new()
+		traffic_signal.name = "Traffic_Signal_Positive" if signal_index == 0 else "Traffic_Signal_Negative"
+		traffic_signal.position = signal_positions[signal_index]
+		traffic_signal.rotation.y = PI if signal_index == 1 else 0.0
+		add_child(traffic_signal)
+		_city_box(traffic_signal, Vector3(0.16, 4.6, 0.16), Vector3(0.0, 2.3, 0.0), pole_color)
+		_city_box(traffic_signal, Vector3(0.62, 1.62, 0.38), Vector3(0.0, 4.65, -0.02), housing_color)
 		var red_lamp := MeshInstance3D.new()
 		red_lamp.mesh = lamp_mesh
 		red_lamp.position = Vector3(0.0, 5.15, -0.235)
 		red_lamp.material_override = red_material
-		signal.add_child(red_lamp)
+		traffic_signal.add_child(red_lamp)
 		var yellow_lamp := MeshInstance3D.new()
 		yellow_lamp.mesh = lamp_mesh
 		yellow_lamp.position = Vector3(0.0, 4.68, -0.235)
 		yellow_lamp.material_override = yellow_material
-		signal.add_child(yellow_lamp)
+		traffic_signal.add_child(yellow_lamp)
 		var green_lamp := MeshInstance3D.new()
 		green_lamp.mesh = lamp_mesh
 		green_lamp.position = Vector3(0.0, 4.21, -0.235)
 		green_lamp.material_override = green_material
-		signal.add_child(green_lamp)
+		traffic_signal.add_child(green_lamp)
 		if signal_index == 0:
 			traffic_positive_red_lamps.append(red_lamp)
 			traffic_positive_yellow_lamps.append(yellow_lamp)
