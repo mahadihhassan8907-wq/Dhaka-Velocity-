@@ -901,6 +901,10 @@ func _build_pedestrians() -> void:
 
 func _move_pedestrians(delta: float) -> void:
 	var walk_time := float(Time.get_ticks_msec()) * 0.001
+	var is_night := time_of_day < 0.22 or time_of_day >= 0.78
+	var pedestrian_pace := 0.72 if is_night else 1.0
+	if (time_of_day >= 0.28 and time_of_day <= 0.38) or (time_of_day >= 0.66 and time_of_day <= 0.76):
+		pedestrian_pace = 1.12
 	for pedestrian in pedestrians:
 		var body := pedestrian["body"] as CharacterBody3D
 		var axis: Vector3 = pedestrian["axis"]
@@ -918,7 +922,7 @@ func _move_pedestrians(delta: float) -> void:
 				body.position.z = float(pedestrian["min"])
 			axis = -axis
 		pedestrian["axis"] = axis
-		var walk_speed := float(pedestrian["speed"])
+		var walk_speed := float(pedestrian["speed"]) * pedestrian_pace
 		body.velocity = axis * walk_speed
 		body.move_and_slide()
 		var phase := sin(walk_time * walk_speed * 5.0) * 0.42
@@ -2721,10 +2725,14 @@ func _talk_to_nearest_pedestrian() -> void:
 	_save_game_settings()
 
 func _move_traffic(delta: float) -> void:
+	var traffic_pace := 0.78 if time_of_day < 0.22 or time_of_day >= 0.78 else 1.0
+	# Morning and evening rush periods move city traffic more quickly.
+	if (time_of_day >= 0.28 and time_of_day <= 0.38) or (time_of_day >= 0.66 and time_of_day <= 0.76):
+		traffic_pace = 1.18
 	for i in range(traffic_cars.size()):
 		var traffic := traffic_cars[i]
 		var direction := 1.0 if i % 2 == 0 else -1.0
-		traffic.position.z += (5.0 + float(i % 2) * 1.5) * delta * direction
+		traffic.position.z += (5.0 + float(i % 2) * 1.5) * traffic_pace * delta * direction
 		if traffic.position.z > 48.0:
 			traffic.position.z = -48.0
 		elif traffic.position.z < -48.0:
