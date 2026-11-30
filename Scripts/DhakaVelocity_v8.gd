@@ -505,6 +505,10 @@ func _build_city() -> void:
 	_city_solid_box(self, Vector3(900.0, 0.3, 900.0), Vector3(0.0, -0.2, 0.0), Color(0.20, 0.42, 0.25))
 
 	var road_coordinates: Array[float] = [-96.0, -48.0, 0.0, 48.0, 96.0]
+	var crosswalk_wide_road_transforms: Array[Transform3D] = []
+	var crosswalk_standard_road_transforms: Array[Transform3D] = []
+	var crosswalk_wide_cross_transforms: Array[Transform3D] = []
+	var crosswalk_standard_cross_transforms: Array[Transform3D] = []
 	for road_coordinate in road_coordinates:
 		var road_width := 16.0 if is_zero_approx(road_coordinate) else 11.0
 		_city_solid_box(self, Vector3(road_width, 0.08, 260.0), Vector3(road_coordinate, 0.0, 0.0), Color(0.105, 0.115, 0.13))
@@ -525,6 +529,34 @@ func _build_city() -> void:
 				continue
 			_city_box(self, Vector3(0.16, 0.025, 4.2), Vector3(road_coordinate, 0.058, float(segment)), Color(0.92, 0.82, 0.38))
 			_city_box(self, Vector3(4.2, 0.025, 0.16), Vector3(float(segment), 0.058, road_coordinate), Color(0.92, 0.82, 0.38))
+
+	# Zebra crossings at the street-grid junctions improve road readability and pedestrian safety cues.
+	for intersection_x in road_coordinates:
+		for intersection_z in road_coordinates:
+			var road_width_x := 16.0 if is_zero_approx(intersection_x) else 11.0
+			var road_width_z := 16.0 if is_zero_approx(intersection_z) else 11.0
+			for approach_side in [-1.0, 1.0]:
+				var crossing_z := intersection_z + approach_side * (road_width_z * 0.5 + 1.0)
+				for stripe_index in range(6):
+					var stripe_z := crossing_z + (float(stripe_index) - 2.5) * 1.05
+					var stripe_transform := Transform3D(Basis.IDENTITY, Vector3(intersection_x, 0.062, stripe_z))
+					if is_zero_approx(intersection_x):
+						crosswalk_wide_road_transforms.append(stripe_transform)
+					else:
+						crosswalk_standard_road_transforms.append(stripe_transform)
+				var crossing_x := intersection_x + approach_side * (road_width_x * 0.5 + 1.0)
+				for stripe_index in range(6):
+					var stripe_x := crossing_x + (float(stripe_index) - 2.5) * 1.05
+					var stripe_transform := Transform3D(Basis.IDENTITY, Vector3(stripe_x, 0.062, intersection_z))
+					if is_zero_approx(intersection_z):
+						crosswalk_wide_cross_transforms.append(stripe_transform)
+					else:
+						crosswalk_standard_cross_transforms.append(stripe_transform)
+	var crosswalk_material := _city_material(Color(0.88, 0.88, 0.82))
+	_add_city_detail_multimesh(self, Vector3(14.8, 0.035, 0.62), crosswalk_material, crosswalk_wide_road_transforms)
+	_add_city_detail_multimesh(self, Vector3(9.8, 0.035, 0.62), crosswalk_material, crosswalk_standard_road_transforms)
+	_add_city_detail_multimesh(self, Vector3(0.62, 0.035, 14.8), crosswalk_material, crosswalk_wide_cross_transforms)
+	_add_city_detail_multimesh(self, Vector3(0.62, 0.035, 9.8), crosswalk_material, crosswalk_standard_cross_transforms)
 
 	# Clearly marked enterable shop near the player's starting area.
 	_build_city_building(Vector3(-15.0, 0.0, 15.0), 13.0, 13.0, 18.0, Color(0.18, 0.38, 0.43), true)
