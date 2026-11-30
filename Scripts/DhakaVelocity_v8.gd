@@ -744,6 +744,8 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 	var band_transforms: Array[Transform3D] = []
 	var column_transforms: Array[Transform3D] = []
 	var side_window_transforms: Array[Transform3D] = []
+	var front_frame_verticals: Array[Transform3D] = []
+	var front_frame_horizontals: Array[Transform3D] = []
 	var floor_count := maxi(1, int(floor((height - 1.0) / 3.1)))
 	for floor_index in range(floor_count):
 		var floor_y := 2.9 + float(floor_index) * 3.1
@@ -753,13 +755,30 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 		for side_z in [-1.0, 1.0]:
 			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(width * 0.5 + 0.065, floor_y - 0.65, side_z * depth * 0.24)))
 			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-width * 0.5 - 0.065, floor_y - 0.65, side_z * depth * 0.24)))
+		var window_y := 2.2 + float(floor_index) * 3.0
+		if window_y > height - 1.0:
+			continue
+		for window_index in range(3):
+			var window_x := -width * 0.32 + float(window_index) * width * 0.32
+			var front_z := -depth * 0.5 - 0.125
+			front_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(window_x - 0.78, window_y, front_z)))
+			front_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(window_x + 0.78, window_y, front_z)))
+			front_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y - 0.73, front_z)))
+			front_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y + 0.73, front_z)))
 	for side_x in [-1.0, 1.0]:
 		column_transforms.append(Transform3D(Basis.IDENTITY, Vector3(side_x * (width * 0.5 - 0.18), height * 0.5, -depth * 0.5 - 0.12)))
 	var trim_material := _city_material(Color(0.20, 0.23, 0.26))
+	var frame_material := _city_material(Color(0.68, 0.71, 0.70))
 	var glass_material := _city_material(Color(0.055, 0.16, 0.23))
+	glass_material.metallic = 0.32
+	glass_material.roughness = 0.18
+	glass_material.clearcoat_enabled = true
+	glass_material.clearcoat = 0.45
 	_add_city_detail_multimesh(building, Vector3(width + 0.16, 0.075, 0.14), trim_material, band_transforms)
 	_add_city_detail_multimesh(building, Vector3(0.16, height - 0.4, 0.14), trim_material, column_transforms)
 	_add_city_detail_multimesh(building, Vector3(0.10, 1.22, 1.45), glass_material, side_window_transforms)
+	_add_city_detail_multimesh(building, Vector3(0.10, 1.48, 0.16), frame_material, front_frame_verticals)
+	_add_city_detail_multimesh(building, Vector3(1.62, 0.10, 0.16), frame_material, front_frame_horizontals)
 	# Roof parapet caps and facade color accents make each block read as a finished building.
 	_city_box(building, Vector3(width + 0.42, 0.18, depth + 0.42), Vector3(0.0, height + 0.50, 0.0), Color(0.27, 0.29, 0.31))
 	var accent := facade_color.lightened(0.16)
