@@ -828,6 +828,16 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 	_add_city_detail_multimesh(building, Vector3(0.055, 0.045, 1.02), solar_frame_material, solar_frame_transforms)
 	# Roof parapet caps and facade color accents make each block read as a finished building.
 	_city_box(building, Vector3(width + 0.42, 0.18, depth + 0.42), Vector3(0.0, height + 0.50, 0.0), Color(0.27, 0.29, 0.31))
+	# Larger apartment roofs get a compact stair-access room, common on local mid-rise buildings.
+	if width >= 9.0 and depth >= 9.0 and height >= 12.0:
+		var access_x := width * 0.27
+		var access_z := -depth * 0.20
+		var access_material := _city_material(Color(0.66, 0.65, 0.60))
+		var access_trim := _city_material(Color(0.24, 0.28, 0.30))
+		_city_box(building, Vector3(2.9, 2.35, 2.7), Vector3(access_x, height + 1.72, access_z), access_material.albedo_color)
+		_city_box(building, Vector3(3.05, 0.16, 2.85), Vector3(access_x, height + 2.97, access_z), access_trim.albedo_color)
+		_city_box(building, Vector3(0.88, 1.65, 0.10), Vector3(access_x, height + 1.35, access_z - 1.38), access_trim.albedo_color)
+		_city_box(building, Vector3(0.16, 0.16, 0.16), Vector3(access_x + 0.28, height + 1.32, access_z - 1.46), Color(0.78, 0.58, 0.22))
 	var accent := facade_color.lightened(0.16)
 	_city_box(building, Vector3(width * 0.72, 0.12, 0.16), Vector3(0.0, 1.05, -depth * 0.5 - 0.14), accent)
 
