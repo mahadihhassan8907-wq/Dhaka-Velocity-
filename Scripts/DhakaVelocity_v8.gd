@@ -131,6 +131,8 @@ var city_tank_mesh: CylinderMesh
 var city_tank_lid_mesh: CylinderMesh
 var city_tank_pipe_mesh: CylinderMesh
 var city_streetlight_pole_mesh: CylinderMesh
+var city_tree_trunk_mesh: CylinderMesh
+var city_tree_canopy_mesh: SphereMesh
 var city_sun: DirectionalLight3D
 var city_environment: Environment
 var time_of_day := 0.36
@@ -550,6 +552,14 @@ func _build_city() -> void:
 			_build_city_building(Vector3(block_x - 7.0, 0.0, block_z - 7.0), 13.0, 13.0, first_height, first_color, block_seed % 3 == 0)
 			_build_city_building(Vector3(block_x + 7.0, 0.0, block_z + 7.0), 13.0, 13.0, second_height, second_color, block_seed % 4 == 0)
 
+	# Street trees soften the concrete grid and add recognizable Dhaka avenue silhouettes.
+	for avenue in [-96.0, -48.0, 48.0, 96.0]:
+		for tree_z in range(-108, 109, 36):
+			if absf(float(tree_z) - avenue) < 12.0:
+				continue
+			_build_city_tree(self, Vector3(avenue + 10.5, 0.0, float(tree_z)), 0.82 + float(abs(tree_z) % 3) * 0.12)
+			_build_city_tree(self, Vector3(float(tree_z), 0.0, avenue - 10.5), 0.88 + float(abs(avenue) % 2) * 0.1)
+
 	# Simple street furniture on the main avenues; these are visual landmarks for navigation.
 	for street_position in [-96.0, -48.0, 48.0, 96.0]:
 		_build_city_streetlight(Vector3(-10.5, 0.0, street_position))
@@ -577,6 +587,30 @@ func _build_city() -> void:
 	add_child(environment_node)
 	_update_day_night_visuals()
 
+
+
+func _build_city_tree(parent: Node3D, world_position: Vector3, tree_scale: float = 1.0) -> void:
+	# Shared low-poly meshes: two draw calls per tree, no per-tree physics bodies.
+	if city_tree_trunk_mesh == null:
+		city_tree_trunk_mesh = CylinderMesh.new()
+		city_tree_trunk_mesh.top_radius = 0.16
+		city_tree_trunk_mesh.bottom_radius = 0.28
+		city_tree_trunk_mesh.height = 3.2
+		city_tree_canopy_mesh = SphereMesh.new()
+		city_tree_canopy_mesh.radius = 1.55
+		city_tree_canopy_mesh.height = 3.0
+	var trunk := MeshInstance3D.new()
+	trunk.mesh = city_tree_trunk_mesh
+	trunk.position = world_position + Vector3(0.0, 1.6 * tree_scale, 0.0)
+	trunk.scale = Vector3.ONE * tree_scale
+	trunk.material_override = _city_material(Color(0.28, 0.19, 0.12))
+	parent.add_child(trunk)
+	var canopy := MeshInstance3D.new()
+	canopy.mesh = city_tree_canopy_mesh
+	canopy.position = world_position + Vector3(0.0, 4.0 * tree_scale, 0.0)
+	canopy.scale = Vector3(1.0, 0.92, 1.0) * tree_scale
+	canopy.material_override = _city_material(Color(0.13, 0.34, 0.19))
+	parent.add_child(canopy)
 
 
 func _add_district_sign(parent: Node3D, text_value: String, position: Vector3, color: Color = Color(0.35, 0.92, 1.0)) -> void:
