@@ -1740,19 +1740,62 @@ func _make_rim(parent: Node3D, side: float, depth: float) -> MeshInstance3D:
 	return rim
 
 func _build_traffic() -> void:
+	var traffic_tire_mesh := CylinderMesh.new()
+	traffic_tire_mesh.top_radius = 0.31
+	traffic_tire_mesh.bottom_radius = 0.31
+	traffic_tire_mesh.height = 0.18
+	var traffic_rim_mesh := CylinderMesh.new()
+	traffic_rim_mesh.top_radius = 0.16
+	traffic_rim_mesh.bottom_radius = 0.16
+	traffic_rim_mesh.height = 0.20
+	var traffic_tire_material := _city_material(Color(0.025, 0.03, 0.035))
+	var traffic_rim_material := _city_material(Color(0.52, 0.58, 0.62))
+	traffic_rim_material.metallic = 0.72
+	traffic_rim_material.roughness = 0.28
+	var traffic_glass_material := _city_material(Color(0.045, 0.11, 0.15))
+	traffic_glass_material.metallic = 0.24
+	traffic_glass_material.roughness = 0.22
 	for i in range(4):
 		var traffic := AnimatableBody3D.new()
 		traffic.name = "Traffic_%d" % i
 		traffic.position = Vector3(-2.0 if i % 2 == 0 else 2.0, 0.55, -30.0 + float(i) * 18.0)
+		traffic.rotation.y = PI if i % 2 == 0 else 0.0
 		add_child(traffic)
 		var paint: Color = [Color(0.12, 0.42, 0.82), Color(0.82, 0.72, 0.18), Color(0.82, 0.82, 0.78), Color(0.16, 0.58, 0.38)][i]
-		_box(traffic, Vector3(1.65, 0.62, 3.0), Vector3.ZERO, paint)
+		_city_box(traffic, Vector3(1.65, 0.62, 3.0), Vector3.ZERO, paint)
 		var traffic_collision := CollisionShape3D.new()
 		var traffic_shape := BoxShape3D.new()
 		traffic_shape.size = Vector3(1.7, 0.8, 3.1)
 		traffic_collision.shape = traffic_shape
 		traffic.add_child(traffic_collision)
-		_box(traffic, Vector3(1.25, 0.48, 1.35), Vector3(0, 0.5, -0.15), Color(0.12, 0.20, 0.28))
+		_city_box(traffic, Vector3(1.25, 0.48, 1.35), Vector3(0, 0.5, -0.15), Color(0.12, 0.20, 0.28))
+		# Side glazing, windshields and rear glass break up the single-box cabin.
+		for side in [-1.0, 1.0]:
+			_city_box(traffic, Vector3(0.045, 0.30, 0.78), Vector3(side * 0.64, 0.57, -0.16), traffic_glass_material.albedo_color)
+			_city_box(traffic, Vector3(0.045, 0.28, 0.34), Vector3(side * 0.64, 0.56, 0.42), traffic_glass_material.albedo_color)
+		_city_box(traffic, Vector3(1.18, 0.28, 0.055), Vector3(0.0, 0.58, -0.84), traffic_glass_material.albedo_color)
+		_city_box(traffic, Vector3(1.12, 0.25, 0.055), Vector3(0.0, 0.57, 0.57), traffic_glass_material.albedo_color)
+		# Four rubber tyres and metallic hubs are shared across all traffic vehicles.
+		for wheel_x in [-0.86, 0.86]:
+			for wheel_z in [-0.96, 0.96]:
+				var tyre := MeshInstance3D.new()
+				tyre.mesh = traffic_tire_mesh
+				tyre.position = Vector3(wheel_x, -0.22, wheel_z)
+				tyre.rotation.z = PI * 0.5
+				tyre.material_override = traffic_tire_material
+				traffic.add_child(tyre)
+				var hub := MeshInstance3D.new()
+				hub.mesh = traffic_rim_mesh
+				hub.position = Vector3(wheel_x, -0.22, wheel_z)
+				hub.rotation.z = PI * 0.5
+				hub.material_override = traffic_rim_material
+				traffic.add_child(hub)
+		# Front and rear lamps provide a clear vehicle orientation, including oncoming traffic.
+		for lamp_x in [-0.52, 0.52]:
+			_city_box(traffic, Vector3(0.30, 0.12, 0.055), Vector3(lamp_x, 0.08, -1.53), Color(1.0, 0.83, 0.48))
+			_city_box(traffic, Vector3(0.30, 0.12, 0.055), Vector3(lamp_x, 0.08, 1.53), Color(0.72, 0.035, 0.025))
+		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, -1.48), Color(0.08, 0.09, 0.10))
+		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, 1.48), Color(0.08, 0.09, 0.10))
 		traffic_cars.append(traffic)
 
 
