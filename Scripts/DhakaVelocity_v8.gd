@@ -134,6 +134,14 @@ var city_streetlight_pole_mesh: CylinderMesh
 var city_tree_trunk_mesh: CylinderMesh
 var city_tree_canopy_mesh: SphereMesh
 var traffic_wheel_pivots: Array[Node3D] = []
+var traffic_light_phase := 0
+var traffic_light_timer := 0.0
+var traffic_positive_red_lamps: Array[MeshInstance3D] = []
+var traffic_positive_yellow_lamps: Array[MeshInstance3D] = []
+var traffic_positive_green_lamps: Array[MeshInstance3D] = []
+var traffic_negative_red_lamps: Array[MeshInstance3D] = []
+var traffic_negative_yellow_lamps: Array[MeshInstance3D] = []
+var traffic_negative_green_lamps: Array[MeshInstance3D] = []
 var city_sun: DirectionalLight3D
 var city_environment: Environment
 var time_of_day := 0.36
@@ -622,6 +630,7 @@ func _build_city() -> void:
 
 	_build_city_service_stations()
 	_build_city_bus_stops()
+	_build_city_traffic_lights()
 	_build_outer_districts()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
@@ -678,6 +687,90 @@ func _build_city_bus_stops() -> void:
 		stop_label.position = Vector3(-1.0, 2.08, -0.92)
 		stop_label.modulate = Color(0.72, 0.94, 0.94)
 		stop.add_child(stop_label)
+
+
+
+func _build_city_traffic_lights() -> void:
+	var pole_color := Color(0.18, 0.21, 0.23)
+	var housing_color := Color(0.035, 0.045, 0.052)
+	var red_material := _city_material(Color(0.82, 0.025, 0.018))
+	var yellow_material := _city_material(Color(0.98, 0.52, 0.035))
+	var green_material := _city_material(Color(0.025, 0.78, 0.20))
+	red_material.emission_enabled = true
+	red_material.emission = Color(0.9, 0.015, 0.008)
+	red_material.emission_energy_multiplier = 1.35
+	yellow_material.emission_enabled = true
+	yellow_material.emission = Color(1.0, 0.42, 0.015)
+	yellow_material.emission_energy_multiplier = 1.25
+	green_material.emission_enabled = true
+	green_material.emission = Color(0.015, 0.9, 0.12)
+	green_material.emission_energy_multiplier = 1.25
+	var lamp_mesh := SphereMesh.new()
+	lamp_mesh.radius = 0.14
+	lamp_mesh.height = 0.28
+	var signal_positions: Array[Vector3] = [Vector3(-8.7, 0.0, -3.8), Vector3(8.7, 0.0, 3.8)]
+	for signal_index in range(signal_positions.size()):
+		var signal := Node3D.new()
+		signal.name = "Traffic_Signal_Positive" if signal_index == 0 else "Traffic_Signal_Negative"
+		signal.position = signal_positions[signal_index]
+		signal.rotation.y = PI if signal_index == 1 else 0.0
+		add_child(signal)
+		_city_box(signal, Vector3(0.16, 4.6, 0.16), Vector3(0.0, 2.3, 0.0), pole_color)
+		_city_box(signal, Vector3(0.62, 1.62, 0.38), Vector3(0.0, 4.65, -0.02), housing_color)
+		var red_lamp := MeshInstance3D.new()
+		red_lamp.mesh = lamp_mesh
+		red_lamp.position = Vector3(0.0, 5.15, -0.235)
+		red_lamp.material_override = red_material
+		signal.add_child(red_lamp)
+		var yellow_lamp := MeshInstance3D.new()
+		yellow_lamp.mesh = lamp_mesh
+		yellow_lamp.position = Vector3(0.0, 4.68, -0.235)
+		yellow_lamp.material_override = yellow_material
+		signal.add_child(yellow_lamp)
+		var green_lamp := MeshInstance3D.new()
+		green_lamp.mesh = lamp_mesh
+		green_lamp.position = Vector3(0.0, 4.21, -0.235)
+		green_lamp.material_override = green_material
+		signal.add_child(green_lamp)
+		if signal_index == 0:
+			traffic_positive_red_lamps.append(red_lamp)
+			traffic_positive_yellow_lamps.append(yellow_lamp)
+			traffic_positive_green_lamps.append(green_lamp)
+		else:
+			traffic_negative_red_lamps.append(red_lamp)
+			traffic_negative_yellow_lamps.append(yellow_lamp)
+			traffic_negative_green_lamps.append(green_lamp)
+	_refresh_traffic_light_visuals()
+
+
+func _refresh_traffic_light_visuals() -> void:
+	var positive_red := traffic_light_phase >= 2
+	var positive_yellow := traffic_light_phase == 1
+	var positive_green := traffic_light_phase == 0
+	var negative_red := traffic_light_phase <= 1
+	var negative_yellow := traffic_light_phase == 3
+	var negative_green := traffic_light_phase == 2
+	for lamp in traffic_positive_red_lamps:
+		lamp.visible = positive_red
+	for lamp in traffic_positive_yellow_lamps:
+		lamp.visible = positive_yellow
+	for lamp in traffic_positive_green_lamps:
+		lamp.visible = positive_green
+	for lamp in traffic_negative_red_lamps:
+		lamp.visible = negative_red
+	for lamp in traffic_negative_yellow_lamps:
+		lamp.visible = negative_yellow
+	for lamp in traffic_negative_green_lamps:
+		lamp.visible = negative_green
+
+
+func _update_traffic_lights(delta: float) -> void:
+	traffic_light_timer += delta
+	var phase_duration := 10.0 if traffic_light_phase == 0 or traffic_light_phase == 2 else 2.0
+	if traffic_light_timer >= phase_duration:
+		traffic_light_timer -= phase_duration
+		traffic_light_phase = (traffic_light_phase + 1) % 4
+		_refresh_traffic_light_visuals()
 
 
 func _build_city_tree(parent: Node3D, world_position: Vector3, tree_scale: float = 1.0) -> void:
@@ -3219,15 +3312,23 @@ func _move_traffic(delta: float) -> void:
 	for i in range(traffic_cars.size()):
 		var traffic := traffic_cars[i]
 		var direction := 1.0 if i % 2 == 0 else -1.0
-		traffic.position.z += (5.0 + float(i % 2) * 1.5) * traffic_pace * delta * direction
+		var approaching_signal := (i % 2 == 0 and traffic.position.z >= -13.0 and traffic.position.z <= -5.0) or (i % 2 == 1 and traffic.position.z >= 5.0 and traffic.position.z <= 13.0)
+		var green_for_lane := traffic_light_phase == 0 if i % 2 == 0 else traffic_light_phase == 2
+		var should_stop := approaching_signal and not green_for_lane
+		traffic.set_meta("traffic_stopped", should_stop)
+		if not should_stop:
+			traffic.position.z += (5.0 + float(i % 2) * 1.5) * traffic_pace * delta * direction
 		if traffic.position.z > 48.0:
 			traffic.position.z = -48.0
 		elif traffic.position.z < -48.0:
 			traffic.position.z = 48.0
 	for wheel_pivot in traffic_wheel_pivots:
-		wheel_pivot.rotation.x += delta * 3.2 * float(wheel_pivot.get_meta("spin_direction", 1.0))
+		var wheel_parent := wheel_pivot.get_parent()
+		if wheel_parent != null and not bool(wheel_parent.get_meta("traffic_stopped", false)):
+			wheel_pivot.rotation.x += delta * 3.2 * float(wheel_pivot.get_meta("spin_direction", 1.0))
 
 func _physics_process(delta: float) -> void:
+	_update_traffic_lights(delta)
 	_move_traffic(delta)
 	_move_pedestrians(delta)
 	if driving:
