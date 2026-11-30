@@ -2031,7 +2031,10 @@ func _update_personal_life() -> void:
 		personal_mission_marker.visible = true
 	# Personal story destinations can now be reached on foot or while driving.
 	var mission_actor_position: Vector3 = car.global_position if driving and is_instance_valid(car) else player.global_position
-	if mission_actor_position.distance_to(target) <= 5.5:
+	var mission_distance := mission_actor_position.distance_to(target)
+	var travel_mode := "DRIVING" if driving else "ON FOOT"
+	mission_label.text = "%s  •  %s  •  %dm %s" % [character_names[index], String(mission["title"]), int(mission_distance), travel_mode]
+	if mission_distance <= 5.5:
 		var reward := int(mission["reward"])
 		character_mission_steps[index] += 1
 		character_mission_completed[index] += 1
