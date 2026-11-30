@@ -1392,9 +1392,10 @@ func _move_pedestrians(delta: float) -> void:
 			axis = -axis
 		pedestrian["axis"] = axis
 		var walk_speed := float(pedestrian["speed"]) * pedestrian_pace
-		# NPCs remember being startled and can refer to that event in their next conversation.
+		# Nearby pedestrians step aside from an approaching car; horn reactions are remembered separately.
 		var alert_timer := maxf(0.0, float(pedestrian["alert_timer"]) - delta)
-		if horn_pressed and driving and alert_timer <= delta and body.global_position.distance_to(car.global_position) < 14.0:
+		var vehicle_distance := body.global_position.distance_to(car.global_position) if driving else INF
+		if horn_pressed and driving and alert_timer <= delta and vehicle_distance < 14.0:
 			var escape_direction := body.global_position - car.global_position
 			escape_direction.y = 0.0
 			if escape_direction.length_squared() > 0.01:
@@ -1405,6 +1406,14 @@ func _move_pedestrians(delta: float) -> void:
 				pedestrian["last_player_event"] = "horn"
 				pedestrian_relationships[pedestrian_index] = maxi(0, pedestrian_relationships[pedestrian_index] - 3)
 				pedestrian["relationship"] = pedestrian_relationships[pedestrian_index]
+		elif driving and vehicle_distance < 4.5 and alert_timer <= delta:
+			var yield_direction := body.global_position - car.global_position
+			yield_direction.y = 0.0
+			if yield_direction.length_squared() > 0.01:
+				axis = yield_direction.normalized()
+				pedestrian["axis"] = axis
+				alert_timer = 1.2
+				pedestrian["routine_state"] = "yielding to traffic"
 		if alert_timer > 0.0:
 			walk_speed *= 2.0
 		elif String(pedestrian["routine_state"]) == "heading home":
