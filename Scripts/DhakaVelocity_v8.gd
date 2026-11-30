@@ -558,7 +558,7 @@ func _build_city() -> void:
 			if absf(float(tree_z) - avenue) < 12.0:
 				continue
 			_build_city_tree(self, Vector3(avenue + 10.5, 0.0, float(tree_z)), 0.82 + float(abs(tree_z) % 3) * 0.12)
-			_build_city_tree(self, Vector3(float(tree_z), 0.0, avenue - 10.5), 0.88 + float(abs(avenue) % 2) * 0.1)
+			_build_city_tree(self, Vector3(float(tree_z), 0.0, avenue - 10.5), 0.88 + float(abs(int(avenue)) % 2) * 0.1)
 
 	# Simple street furniture on the main avenues; these are visual landmarks for navigation.
 	for street_position in [-96.0, -48.0, 48.0, 96.0]:
