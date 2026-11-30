@@ -1910,7 +1910,7 @@ func _build_traffic() -> void:
 				wheel_pivot.add_child(hub)
 				traffic_wheel_pivots.append(wheel_pivot)
 		# Front lamps and individually controlled rear brake lamps.
-		var brake_material := _city_material(Color(0.72, 0.035, 0.025))
+		var brake_material := _city_material(Color(0.72, 0.035, 0.025)).duplicate() as StandardMaterial3D
 		brake_material.emission_enabled = true
 		brake_material.emission = Color(0.95, 0.015, 0.008)
 		brake_material.emission_energy_multiplier = 0.18
