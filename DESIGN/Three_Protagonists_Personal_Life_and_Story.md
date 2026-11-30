@@ -48,6 +48,7 @@ Dhaka Velocity has one continuous single-player Dhaka world. Story Mode includes
 - Ambient pedestrians smoothly face their walking direction, yield when the player car approaches, and retain a separate patrol lane while avoiding traffic.
 - Horn reactions are remembered for later dialogue and reduce the affected pedestrian's trust; ordinary vehicle yielding does not apply that penalty.
 - World lighting updates are throttled to 4 Hz, and distant street/home point lights are culled by proximity at night to reduce mobile rendering cost.
+- The pause menu offers saved PERFORMANCE, BALANCED and QUALITY graphics presets; PERFORMANCE disables glow and directional shadows for lower-end devices, while QUALITY increases shadow and local-light distances.
 - Signal-controlled traffic vehicles brighten their own rear brake lamps when stopped; per-vehicle materials prevent one car's brake state affecting the others.
 
 ## Full production roadmap (not yet implemented)
