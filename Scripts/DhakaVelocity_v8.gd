@@ -145,6 +145,7 @@ var traffic_negative_green_lamps: Array[MeshInstance3D] = []
 var city_sun: DirectionalLight3D
 var city_environment: Environment
 var time_of_day := 0.36
+var day_night_visual_refresh := 0.0
 var day_night_button: Button
 var city_street_lights: Array[OmniLight3D] = []
 var home_interior_lights: Array[OmniLight3D] = []
@@ -1371,7 +1372,8 @@ func _move_pedestrians(delta: float) -> void:
 	var pedestrian_pace := 0.72 if is_night else 1.0
 	if (time_of_day >= 0.28 and time_of_day <= 0.38) or (time_of_day >= 0.66 and time_of_day <= 0.76):
 		pedestrian_pace = 1.12
-	for pedestrian in pedestrians:
+	for pedestrian_index in range(pedestrians.size()):
+		var pedestrian: Dictionary = pedestrians[pedestrian_index]
 		var body := pedestrian["body"] as CharacterBody3D
 		var axis: Vector3 = pedestrian["axis"]
 		var coordinate := body.position.x if absf(axis.x) > 0.5 else body.position.z
@@ -1400,13 +1402,17 @@ func _move_pedestrians(delta: float) -> void:
 				alert_timer = 1.8
 				pedestrian["routine_state"] = "startled"
 				pedestrian["last_player_event"] = "horn"
-				pedestrian_relationships[pedestrians.find(pedestrian)] = maxi(0, pedestrian_relationships[pedestrians.find(pedestrian)] - 3)
+				pedestrian_relationships[pedestrian_index] = maxi(0, pedestrian_relationships[pedestrian_index] - 3)
+				pedestrian["relationship"] = pedestrian_relationships[pedestrian_index]
 		if alert_timer > 0.0:
 			walk_speed *= 2.0
 		elif String(pedestrian["routine_state"]) == "heading home":
 			walk_speed *= 0.72
 		pedestrian["alert_timer"] = alert_timer
 		body.velocity = axis * walk_speed
+		if axis.length_squared() > 0.01:
+			var facing_yaw := atan2(-axis.x, -axis.z)
+			body.rotation.y = lerp_angle(body.rotation.y, facing_yaw, minf(1.0, delta * 7.0))
 		body.move_and_slide()
 		var phase := sin(walk_time * walk_speed * 5.0) * 0.42
 		(pedestrian["left_leg"] as MeshInstance3D).rotation.x = phase
@@ -3214,7 +3220,10 @@ func _zoom_out() -> void:
 
 func _process(delta: float) -> void:
 	time_of_day = fposmod(time_of_day + delta / 2880.0, 1.0)
-	_update_day_night_visuals()
+	day_night_visual_refresh += delta
+	if day_night_visual_refresh >= 0.25:
+		day_night_visual_refresh = 0.0
+		_update_day_night_visuals()
 	world_clock_refresh += delta
 	if world_clock_refresh >= 1.0:
 		world_clock_refresh = 0.0
