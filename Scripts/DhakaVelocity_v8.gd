@@ -600,6 +600,7 @@ func _build_city() -> void:
 		_build_city_streetlight(Vector3(street_position, 0.0, 10.5))
 
 	_build_city_service_stations()
+	_build_city_bus_stops()
 	_build_outer_districts()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
@@ -619,6 +620,43 @@ func _build_city() -> void:
 	add_child(environment_node)
 	_update_day_night_visuals()
 
+
+
+
+func _build_city_bus_stops() -> void:
+	# Four compact roadside shelters placed on clear outer sidewalks.
+	var stop_positions: Array[Vector3] = [
+		Vector3(-89.5, 0.0, 0.0),
+		Vector3(89.5, 0.0, 0.0),
+		Vector3(0.0, 0.0, -89.5),
+		Vector3(0.0, 0.0, 89.5)
+	]
+	for index in range(stop_positions.size()):
+		var stop := Node3D.new()
+		stop.name = "City_Bus_Stop_%02d" % (index + 1)
+		stop.position = stop_positions[index]
+		if index >= 2:
+			stop.rotation.y = PI * 0.5
+		add_child(stop)
+		# Roof canopy and rear weather panel.
+		_city_box(stop, Vector3(3.6, 0.16, 1.85), Vector3(0.0, 2.55, 0.0), Color(0.12, 0.24, 0.29))
+		_city_box(stop, Vector3(3.35, 1.45, 0.10), Vector3(0.0, 1.35, 0.78), Color(0.34, 0.43, 0.45))
+		# Slim steel supports and a simple public bench.
+		for post_x in [-1.62, 1.62]:
+			for post_z in [-0.76, 0.76]:
+				_city_box(stop, Vector3(0.10, 2.45, 0.10), Vector3(post_x, 1.25, post_z), Color(0.55, 0.59, 0.60))
+		_city_box(stop, Vector3(2.45, 0.14, 0.48), Vector3(0.0, 0.62, -0.18), Color(0.23, 0.27, 0.29))
+		for bench_leg_x in [-1.05, 1.05]:
+			_city_box(stop, Vector3(0.10, 0.58, 0.10), Vector3(bench_leg_x, 0.31, -0.18), Color(0.42, 0.46, 0.47))
+		# A readable sign helps identify the stop from the street.
+		_city_box(stop, Vector3(1.35, 0.62, 0.12), Vector3(-1.0, 2.05, -0.84), Color(0.04, 0.20, 0.25))
+		var stop_label := Label3D.new()
+		stop_label.text = "BUS STOP"
+		stop_label.font_size = 26
+		stop_label.pixel_size = 0.008
+		stop_label.position = Vector3(-1.0, 2.08, -0.92)
+		stop_label.modulate = Color(0.72, 0.94, 0.94)
+		stop.add_child(stop_label)
 
 
 func _build_city_tree(parent: Node3D, world_position: Vector3, tree_scale: float = 1.0) -> void:
