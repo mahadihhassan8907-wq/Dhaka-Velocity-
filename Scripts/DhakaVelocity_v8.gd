@@ -203,6 +203,8 @@ var pedestrians: Array[Dictionary] = []
 var npc_talk_button: Button
 var nearest_pedestrian_index := -1
 var pedestrian_dialogue_counts: Array[int] = [0, 0, 0, 0, 0, 0]
+var pedestrian_met: Array[bool] = [false, false, false, false, false, false]
+var city_reputation := 0
 var interactive_shop_created := false
 var shop_door_pivot: Node3D
 var shop_entrance_position := Vector3.ZERO
@@ -373,6 +375,10 @@ func _load_saved_settings() -> void:
 	var saved_talk_counts: Array = config.get_value("city", "pedestrian_dialogue_counts", [])
 	for i in range(mini(6, saved_talk_counts.size())):
 		pedestrian_dialogue_counts[i] = maxi(0, int(saved_talk_counts[i]))
+	var saved_met: Array = config.get_value("city", "pedestrian_met", [])
+	for i in range(mini(6, saved_met.size())):
+		pedestrian_met[i] = bool(saved_met[i])
+	city_reputation = maxi(0, int(config.get_value("city", "reputation", city_reputation)))
 	var saved_positions: Array = config.get_value("characters", "world_positions", [])
 	for i in range(mini(3, saved_positions.size())):
 		if typeof(saved_positions[i]) == TYPE_VECTOR3:
@@ -413,6 +419,8 @@ func _save_game_settings() -> void:
 	config.set_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled)
 	config.set_value("world", "time_of_day", time_of_day)
 	config.set_value("city", "pedestrian_dialogue_counts", pedestrian_dialogue_counts)
+	config.set_value("city", "pedestrian_met", pedestrian_met)
+	config.set_value("city", "reputation", city_reputation)
 	config.set_value("story", "mission_steps", character_mission_steps)
 	config.set_value("story", "mission_active", character_mission_active)
 	config.set_value("story", "mission_completed", character_mission_completed)
@@ -2253,7 +2261,7 @@ func _service_vehicle() -> void:
 	status_label.text = "SERVICE COMPLETE  •  Fuel $%d  +  Repair $%d  •  Total -$%d" % [fuel_bill, repair_bill, cost]
 
 func _get_wallet_text() -> String:
-	return "WALLET  $%d    WATER  x%d" % [cash_balance, water_bottles]
+	return "WALLET  $%d    WATER  x%d    CITY REP  %d/6" % [cash_balance, water_bottles, city_reputation]
 
 func _refresh_wallet() -> void:
 	if is_instance_valid(wallet_label):
@@ -2720,13 +2728,27 @@ func _process(delta: float) -> void:
 func _talk_to_nearest_pedestrian() -> void:
 	if driving or nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
 		return
-	var pedestrian: Dictionary = pedestrians[nearest_pedestrian_index]
+	var npc_index := nearest_pedestrian_index
+	var pedestrian: Dictionary = pedestrians[npc_index]
 	var lines: Array = pedestrian["dialogue"]
 	if lines.is_empty():
 		return
-	var dialogue_index := pedestrian_dialogue_counts[nearest_pedestrian_index] % lines.size()
-	status_label.text = "%s  •  \"%s\"" % [String(pedestrian["name"]).to_upper(), String(lines[dialogue_index])]
-	pedestrian_dialogue_counts[nearest_pedestrian_index] += 1
+	var dialogue_index := pedestrian_dialogue_counts[npc_index] % lines.size()
+	var message := "%s  •  \"%s\"" % [String(pedestrian["name"]).to_upper(), String(lines[dialogue_index])]
+	pedestrian_dialogue_counts[npc_index] += 1
+	if not pedestrian_met[npc_index]:
+		pedestrian_met[npc_index] = true
+		city_reputation = mini(6, city_reputation + 1)
+		cash_balance += 25
+		message += "  •  FIRST MEETING +$25"
+		if city_reputation == 3:
+			cash_balance += 75
+			message += "  •  NEIGHBOURHOOD TRUST BONUS +$75"
+		elif city_reputation == 6:
+			cash_balance += 150
+			message += "  •  CITYWIDE TRUST BONUS +$150"
+	_refresh_wallet()
+	status_label.text = message
 	_save_game_settings()
 
 func _move_traffic(delta: float) -> void:
