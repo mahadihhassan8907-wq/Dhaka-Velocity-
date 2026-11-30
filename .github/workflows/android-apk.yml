@@ -1,15 +1,6 @@
 name: Dhaka Velocity - Android APK Build
 
 on:
-  push:
-    branches: [godot-cloud-build]
-    paths:
-      - "export_presets.cfg"
-      - ".github/workflows/android-apk.yml"
-      - "project.godot"
-      - "Main.tscn"
-      - "Scripts/**"
-      - "Assets/**"
   workflow_dispatch:
 
 permissions:
