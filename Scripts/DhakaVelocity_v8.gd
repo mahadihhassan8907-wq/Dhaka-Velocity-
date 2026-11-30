@@ -134,6 +134,7 @@ var city_streetlight_pole_mesh: CylinderMesh
 var city_tree_trunk_mesh: CylinderMesh
 var city_tree_canopy_mesh: SphereMesh
 var traffic_wheel_pivots: Array[Node3D] = []
+var traffic_brake_lamps: Array[Array] = []
 var traffic_light_phase := 0
 var traffic_light_timer := 0.0
 var traffic_positive_red_lamps: Array[MeshInstance3D] = []
@@ -1903,10 +1904,18 @@ func _build_traffic() -> void:
 				hub.material_override = traffic_rim_material
 				wheel_pivot.add_child(hub)
 				traffic_wheel_pivots.append(wheel_pivot)
-		# Front and rear lamps provide a clear vehicle orientation, including oncoming traffic.
+		# Front lamps and individually controlled rear brake lamps.
+		var brake_material := _city_material(Color(0.72, 0.035, 0.025))
+		brake_material.emission_enabled = true
+		brake_material.emission = Color(0.95, 0.015, 0.008)
+		brake_material.emission_energy_multiplier = 0.18
+		var car_brake_lamps: Array[MeshInstance3D] = []
 		for lamp_x in [-0.52, 0.52]:
 			_city_box(traffic, Vector3(0.30, 0.12, 0.055), Vector3(lamp_x, 0.08, -1.53), Color(1.0, 0.83, 0.48))
-			_city_box(traffic, Vector3(0.30, 0.12, 0.055), Vector3(lamp_x, 0.08, 1.53), Color(0.72, 0.035, 0.025))
+			var brake_lamp := _city_box(traffic, Vector3(0.30, 0.12, 0.055), Vector3(lamp_x, 0.08, 1.53), Color(0.72, 0.035, 0.025))
+			brake_lamp.material_override = brake_material
+			car_brake_lamps.append(brake_lamp)
+		traffic_brake_lamps.append(car_brake_lamps)
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, -1.48), Color(0.08, 0.09, 0.10))
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, 1.48), Color(0.08, 0.09, 0.10))
 		traffic_cars.append(traffic)
@@ -3351,6 +3360,10 @@ func _move_traffic(delta: float) -> void:
 		var green_for_lane := traffic_light_phase == 0 if i % 2 == 0 else traffic_light_phase == 2
 		var should_stop := approaching_signal and not green_for_lane
 		traffic.set_meta("traffic_stopped", should_stop)
+		for brake_lamp in traffic_brake_lamps[i]:
+			var brake_material := brake_lamp.material_override as StandardMaterial3D
+			if brake_material:
+				brake_material.emission_energy_multiplier = 1.0 if should_stop else 0.18
 		if not should_stop:
 			traffic.position.z += (5.0 + float(i % 2) * 1.5) * traffic_pace * delta * direction
 		if traffic.position.z > 48.0:
