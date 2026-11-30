@@ -208,6 +208,11 @@ var shop_interaction_button: Button
 var shop_purchase_button: Button
 var cash_balance := 250
 var water_bottles := 0
+var fuel_level := 100.0
+var vehicle_condition := 100.0
+var service_station_positions: Array[Vector3] = []
+var service_button: Button
+var vehicle_status_label: Label
 var wallet_label: Label
 var stamina_label: Label
 var shop_drink_button: Button
@@ -355,6 +360,8 @@ func _load_saved_settings() -> void:
 	else:
 		character_cash[character_index] = cash_balance
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
+	fuel_level = clampf(float(config.get_value("vehicle", "fuel", fuel_level)), 0.0, 100.0)
+	vehicle_condition = clampf(float(config.get_value("vehicle", "condition", vehicle_condition)), 0.0, 100.0)
 	cheat_codes_enabled = bool(config.get_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled))
 	time_of_day = clampf(float(config.get_value("world", "time_of_day", time_of_day)), 0.0, 1.0)
 	var saved_talk_counts: Array = config.get_value("city", "pedestrian_dialogue_counts", [])
@@ -393,6 +400,8 @@ func _save_game_settings() -> void:
 	config.set_value("characters", "cash_balances", character_cash)
 	config.set_value("economy", "cash", cash_balance)
 	config.set_value("economy", "water_bottles", water_bottles)
+	config.set_value("vehicle", "fuel", fuel_level)
+	config.set_value("vehicle", "condition", vehicle_condition)
 	config.set_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled)
 	config.set_value("world", "time_of_day", time_of_day)
 	config.set_value("city", "pedestrian_dialogue_counts", pedestrian_dialogue_counts)
@@ -526,6 +535,7 @@ func _build_city() -> void:
 		_build_city_streetlight(Vector3(street_position, 0.0, -10.5))
 		_build_city_streetlight(Vector3(street_position, 0.0, 10.5))
 
+	_build_city_service_stations()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -1558,6 +1568,14 @@ func _build_ui() -> void:
 	layer.add_child(shop_drink_button)
 	shop_drink_button.visible = false
 	shop_drink_button.pressed.connect(_drink_shop_water)
+	service_button = _make_button("SERVICE", 156)
+	service_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	service_button.position = Vector2(-178, -452)
+	service_button.size = Vector2(156, 48)
+	service_button.custom_minimum_size = Vector2(156, 48)
+	layer.add_child(service_button)
+	service_button.visible = false
+	service_button.pressed.connect(_service_vehicle)
 	npc_talk_button = _make_button("TALK", 150)
 	npc_talk_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	npc_talk_button.position = Vector2(-356, -132)
@@ -1597,6 +1615,12 @@ func _build_ui() -> void:
 	stamina_label.add_theme_font_size_override("font_size", 15)
 	stamina_label.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68))
 	layer.add_child(stamina_label)
+	vehicle_status_label = Label.new()
+	vehicle_status_label.text = "FUEL 100%  •  CONDITION 100%"
+	vehicle_status_label.position = Vector2(12, 108)
+	vehicle_status_label.add_theme_font_size_override("font_size", 14)
+	vehicle_status_label.add_theme_color_override("font_color", Color(0.62, 0.86, 1.0))
+	layer.add_child(vehicle_status_label)
 	world_clock_label = Label.new()
 	world_clock_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	world_clock_label.position = Vector2(-194, 106)
@@ -2145,6 +2169,59 @@ func _update_cheat_codes_button() -> void:
 		cheat_codes_button.text = "CHEAT CODES: ON" if cheat_codes_enabled else "CHEAT CODES: OFF"
 
 
+
+func _build_city_service_stations() -> void:
+	# Three compact, reusable roadside service points; all geometry is procedural.
+	service_station_positions = [Vector3(-20.0, 0.0, -20.0), Vector3(20.0, 0.0, 20.0), Vector3(-20.0, 0.0, 20.0)]
+	for index in range(service_station_positions.size()):
+		var station := Node3D.new()
+		station.name = "ServiceStation_%02d" % (index + 1)
+		station.position = service_station_positions[index]
+		add_child(station)
+		_city_box(station, Vector3(7.0, 0.28, 5.0), Vector3(0.0, 0.16, 0.0), Color(0.16, 0.19, 0.22))
+		_city_box(station, Vector3(7.2, 0.18, 5.2), Vector3(0.0, 2.8, 0.0), Color(0.08, 0.28, 0.34))
+		for x in [-3.0, 3.0]:
+			for z in [-1.8, 1.8]:
+				_city_box(station, Vector3(0.18, 2.7, 0.18), Vector3(x, 1.35, z), Color(0.72, 0.75, 0.78))
+		for pump_x in [-1.65, 1.65]:
+			_city_box(station, Vector3(0.72, 1.25, 0.62), Vector3(pump_x, 0.78, 0.0), Color(0.82, 0.84, 0.82))
+			_city_box(station, Vector3(0.46, 0.22, 0.08), Vector3(pump_x, 1.08, -0.34), Color(0.08, 0.72, 0.82))
+			_city_box(station, Vector3(0.12, 0.75, 0.12), Vector3(pump_x + 0.34, 0.35, -0.35), Color(0.035, 0.04, 0.045))
+		_city_box(station, Vector3(2.0, 0.72, 0.16), Vector3(0.0, 3.45, -2.52), Color(0.04, 0.12, 0.16))
+
+
+func _get_service_cost() -> int:
+	var fuel_cost := int(ceil((100.0 - fuel_level) * 2.0))
+	var repair_cost := int(ceil((100.0 - vehicle_condition) * 3.0))
+	return fuel_cost + repair_cost
+
+
+func _service_vehicle() -> void:
+	if not driving or absf(speed) >= 1.5:
+		status_label.text = "SERVICE  •  Stop your vehicle first"
+		return
+	var station_distance := 99999.0
+	for station_position in service_station_positions:
+		station_distance = minf(station_distance, car.global_position.distance_to(station_position))
+	if station_distance >= 9.0:
+		status_label.text = "SERVICE  •  Park inside a marked service bay"
+		return
+	var cost := _get_service_cost()
+	if cost <= 0:
+		status_label.text = "SERVICE  •  Fuel and vehicle condition are already full"
+		return
+	if cash_balance < cost:
+		status_label.text = "SERVICE  •  Need $%d, wallet has $%d" % [cost, cash_balance]
+		return
+	cash_balance -= cost
+	fuel_level = 100.0
+	vehicle_condition = 100.0
+	_refresh_wallet()
+	if is_instance_valid(vehicle_status_label):
+		vehicle_status_label.text = "FUEL 100%  •  CONDITION 100%"
+	_save_game_settings()
+	status_label.text = "SERVICE COMPLETE  •  Fuel full, vehicle repaired  •  -$%d" % cost
+
 func _get_wallet_text() -> String:
 	return "WALLET  $%d    WATER  x%d" % [cash_balance, water_bottles]
 
@@ -2540,6 +2617,15 @@ func _process(delta: float) -> void:
 			shop_purchase_button.visible = false
 	if is_instance_valid(shop_drink_button):
 		shop_drink_button.visible = not driving and water_bottles > 0
+	if is_instance_valid(service_button):
+		var near_service := false
+		if driving and absf(speed) < 1.5:
+			for station_position in service_station_positions:
+				if car.global_position.distance_to(station_position) < 9.0:
+					near_service = true
+					break
+		service_button.visible = near_service
+			service_button.text = "SERVICE  •  $%d" % _get_service_cost()
 	if is_instance_valid(home_rest_button):
 		home_rest_button.visible = not driving and player.global_position.distance_to(character_home_positions[character_index]) < 9.0
 	nearest_pedestrian_index = -1
@@ -2601,6 +2687,12 @@ func _physics_process(delta: float) -> void:
 		_update_turn_signals(delta)
 		_update_reverse_lights(throttle_input < 0.0 and absf(speed) < 5.0)
 		var target_speed := 0.0 if brake_pressed else (24.0 if using_nitro else 16.0) if throttle_input > 0.0 else throttle_input * 8.0
+		if vehicle_condition <= 0.0:
+			target_speed = 0.0
+		elif vehicle_condition < 30.0:
+			target_speed *= 0.65
+		if fuel_level <= 0.0:
+			target_speed = 0.0
 		var acceleration := 28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0
 		var traffic_blocked := false
 		for traffic in traffic_cars:
@@ -2609,6 +2701,10 @@ func _physics_process(delta: float) -> void:
 			if approaching and absf(local_traffic.x) < 2.35 and absf(speed) > 2.0:
 				traffic_blocked = true
 				break
+		if fuel_level <= 0.0:
+			target_speed = 0.0
+			acceleration = 24.0
+			status_label.text = "OUT OF FUEL  •  Find a service station"
 		if traffic_blocked:
 			speed = move_toward(speed, 0.0, 24.0 * delta)
 		else:
@@ -2624,6 +2720,10 @@ func _physics_process(delta: float) -> void:
 		var drift_slide := car.global_basis.x * steer_input * absf(speed) * 0.34 * drift_intensity
 		car.velocity = forward_velocity + drift_slide
 		car.move_and_slide()
+		if absf(speed) > 0.1 and fuel_level > 0.0:
+			fuel_level = maxf(0.0, fuel_level - delta * (0.018 + absf(speed) * 0.0012) * (1.35 if using_nitro else 1.0))
+		if is_instance_valid(vehicle_status_label):
+			vehicle_status_label.text = "FUEL %d%%  •  CONDITION %d%%" % [int(fuel_level), int(vehicle_condition)]
 		var impact_detected := false
 		for collision_index in range(car.get_slide_collision_count()):
 			var hit := car.get_slide_collision(collision_index)
@@ -2632,12 +2732,14 @@ func _physics_process(delta: float) -> void:
 			if horizontal_impact and collider != null:
 				var traffic_hit := collider is AnimatableBody3D and String(collider.name).begins_with("Traffic_")
 				if traffic_hit:
+					vehicle_condition = maxf(0.0, vehicle_condition - 14.0)
 					speed *= 0.25
 					car.velocity = hit.get_normal() * 2.0
 					collision_feedback_timer = 1.0
 					impact_detected = true
 					break
 				elif absf(speed) > 2.0:
+					vehicle_condition = maxf(0.0, vehicle_condition - clampf(absf(speed) * 0.75, 3.0, 18.0))
 					speed *= 0.55
 					collision_feedback_timer = 0.65
 					impact_detected = true
