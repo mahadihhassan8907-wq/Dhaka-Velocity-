@@ -45,6 +45,10 @@ Dhaka Velocity has one continuous single-player Dhaka world. Story Mode includes
 - Each protagonist has a distinct on-foot movement profile and personal funds display.
 - Mission progress, active tracking, character positions, and wallet balances are saved in the local game config.
 - Character position autosaves every 15 seconds during play; home rest also saves immediately.
+- Ambient pedestrians smoothly face their walking direction, yield when the player car approaches, and retain a separate patrol lane while avoiding traffic.
+- Horn reactions are remembered for later dialogue and reduce the affected pedestrian's trust; ordinary vehicle yielding does not apply that penalty.
+- World lighting updates are throttled to 4 Hz, and distant street/home point lights are culled by proximity at night to reduce mobile rendering cost.
+- Signal-controlled traffic vehicles brighten their own rear brake lamps when stopped; per-vehicle materials prevent one car's brake state affecting the others.
 
 ## Full production roadmap (not yet implemented)
 1. Add bespoke high-quality character models, facial identity, clothing variants, voice and animation sets.
