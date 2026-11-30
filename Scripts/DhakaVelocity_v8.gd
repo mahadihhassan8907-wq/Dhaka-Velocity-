@@ -2172,7 +2172,7 @@ func _update_cheat_codes_button() -> void:
 
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
-	service_station_positions = [Vector3(-20.0, 0.0, -20.0), Vector3(20.0, 0.0, 20.0), Vector3(-20.0, 0.0, 20.0)]
+	service_station_positions = [Vector3(-20.0, 0.0, -20.0), Vector3(20.0, 0.0, 20.0), Vector3(20.0, 0.0, -20.0)]
 	for index in range(service_station_positions.size()):
 		var station := Node3D.new()
 		station.name = "ServiceStation_%02d" % (index + 1)
@@ -2746,6 +2746,10 @@ func _physics_process(delta: float) -> void:
 					break
 		if collision_feedback_timer > 0.0:
 			status_label.text = "COLLISION  •  Vehicle impact detected!"
+		elif fuel_level <= 0.0:
+			status_label.text = "OUT OF FUEL  •  Tow or push to a service station"
+		elif vehicle_condition <= 0.0:
+			status_label.text = "ENGINE DAMAGED  •  Visit a service station"
 		elif traffic_blocked:
 			status_label.text = "TRAFFIC AHEAD  •  Slow down!"
 		elif drift_pressed:
