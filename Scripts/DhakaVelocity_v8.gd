@@ -2226,10 +2226,25 @@ func _build_city_service_stations() -> void:
 		station.add_child(station_sign)
 
 
+func _get_reputation_discount_rate() -> float:
+	if city_reputation >= 5:
+		return 0.12
+	if city_reputation >= 3:
+		return 0.07
+	if city_reputation >= 1:
+		return 0.03
+	return 0.0
+
+
+func _get_shop_water_price() -> int:
+	return maxi(1, int(ceil(20.0 * (1.0 - _get_reputation_discount_rate()))))
+
+
 func _get_service_cost() -> int:
 	var fuel_cost := int(ceil((100.0 - fuel_level) * 2.0))
 	var repair_cost := int(ceil((100.0 - vehicle_condition) * 3.0))
-	return fuel_cost + repair_cost
+	var subtotal := fuel_cost + repair_cost
+	return maxi(0, subtotal - int(floor(float(subtotal) * _get_reputation_discount_rate())))
 
 
 func _service_vehicle() -> void:
@@ -2242,8 +2257,11 @@ func _service_vehicle() -> void:
 	if station_distance >= 9.0:
 		status_label.text = "SERVICE  •  Park inside a marked service bay"
 		return
-	var fuel_bill := int(ceil((100.0 - fuel_level) * 2.0))
-	var repair_bill := int(ceil((100.0 - vehicle_condition) * 3.0))
+	var fuel_subtotal := int(ceil((100.0 - fuel_level) * 2.0))
+	var repair_subtotal := int(ceil((100.0 - vehicle_condition) * 3.0))
+	var discount_rate := _get_reputation_discount_rate()
+	var fuel_bill := fuel_subtotal - int(floor(float(fuel_subtotal) * discount_rate))
+	var repair_bill := repair_subtotal - int(floor(float(repair_subtotal) * discount_rate))
 	var cost := fuel_bill + repair_bill
 	if cost <= 0:
 		status_label.text = "SERVICE  •  Fuel and vehicle condition are already full"
@@ -2258,7 +2276,8 @@ func _service_vehicle() -> void:
 	if is_instance_valid(vehicle_status_label):
 		vehicle_status_label.text = "FUEL 100%  •  CONDITION 100%"
 	_save_game_settings()
-	status_label.text = "SERVICE COMPLETE  •  Fuel $%d  +  Repair $%d  •  Total -$%d" % [fuel_bill, repair_bill, cost]
+	var discount_percent := int(round(discount_rate * 100.0))
+	status_label.text = "SERVICE COMPLETE  •  Fuel $%d  +  Repair $%d  •  %d%% REP DISCOUNT  •  Total -$%d" % [fuel_bill, repair_bill, discount_percent, cost]
 
 func _get_wallet_text() -> String:
 	return "WALLET  $%d    WATER  x%d    CITY REP  %d/6" % [cash_balance, water_bottles, city_reputation]
@@ -2268,15 +2287,16 @@ func _refresh_wallet() -> void:
 		wallet_label.text = _get_wallet_text()
 
 func _buy_shop_water() -> void:
-	if cash_balance < 20:
-		status_label.text = "SHOP  •  Not enough cash"
+	var price := _get_shop_water_price()
+	if cash_balance < price:
+		status_label.text = "SHOP  •  Need $%d, wallet has $%d" % [price, cash_balance]
 		return
-	cash_balance -= 20
+	cash_balance -= price
 	water_bottles += 1
 	_refresh_wallet()
 	_save_game_settings()
-	shop_purchase_button.text = "BUY WATER $20"
-	status_label.text = "PURCHASED WATER  •  Bottles: %d  •  Cash: $%d" % [water_bottles, cash_balance]
+	shop_purchase_button.text = "BUY WATER $%d" % price
+	status_label.text = "PURCHASED WATER $%d  •  Bottles: %d  •  Cash: $%d" % [price, water_bottles, cash_balance]
 
 
 func _drink_shop_water() -> void:
@@ -2693,6 +2713,8 @@ func _process(delta: float) -> void:
 			shop_interaction_button.visible = false
 		if is_instance_valid(shop_purchase_button):
 			shop_purchase_button.visible = false
+	if is_instance_valid(shop_purchase_button):
+		shop_purchase_button.text = "BUY WATER $%d" % _get_shop_water_price()
 	if is_instance_valid(shop_drink_button):
 		shop_drink_button.visible = not driving and water_bottles > 0
 	if is_instance_valid(service_button):
@@ -2741,6 +2763,8 @@ func _talk_to_nearest_pedestrian() -> void:
 		city_reputation = mini(6, city_reputation + 1)
 		cash_balance += 25
 		message += "  •  FIRST MEETING +$25"
+		if city_reputation == 1:
+			message += "  •  LOCAL SHOP & SERVICE DISCOUNTS UNLOCKED"
 		if city_reputation == 3:
 			cash_balance += 75
 			message += "  •  NEIGHBOURHOOD TRUST BONUS +$75"
