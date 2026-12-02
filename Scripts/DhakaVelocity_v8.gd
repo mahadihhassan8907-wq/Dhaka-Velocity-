@@ -1327,11 +1327,11 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 		band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, floor_y, -depth * 0.5 - 0.12)))
 		rear_band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, floor_y, depth * 0.5 + 0.12)))
 		for side_z in [-1.0, 1.0]:
-			var side_window_z := side_z * depth * 0.24
+			var side_window_z: float = float(side_z) * depth * 0.24
 			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(width * 0.5 + 0.065, floor_y - 0.65, side_window_z)))
 			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-width * 0.5 - 0.065, floor_y - 0.65, side_window_z)))
 			for side_x in [-1.0, 1.0]:
-				var side_window_x := side_x * (width * 0.5 + 0.13)
+				var side_window_x: float = float(side_x) * (width * 0.5 + 0.13)
 				side_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(side_window_x, floor_y - 0.65, side_window_z - 0.78)))
 				side_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(side_window_x, floor_y - 0.65, side_window_z + 0.78)))
 				side_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(side_window_x, floor_y - 1.38, side_window_z)))
