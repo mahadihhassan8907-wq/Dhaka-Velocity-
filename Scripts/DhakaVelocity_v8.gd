@@ -1971,54 +1971,73 @@ func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
-	# Landscape mobile HUD: compact, separated left/right control clusters.
-	var left_panel := GridContainer.new()
-	left_panel.columns = 2
-	left_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	left_panel.position = Vector2(12, -132)
-	left_panel.size = Vector2(190, 112)
-	left_panel.add_theme_constant_override("h_separation", 6)
-	left_panel.add_theme_constant_override("v_separation", 6)
-	layer.add_child(left_panel)
-	var right_panel := GridContainer.new()
-	right_panel.columns = 2
-	right_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	right_panel.position = Vector2(-220, -132)
-	right_panel.size = Vector2(208, 112)
-	right_panel.add_theme_constant_override("h_separation", 6)
-	right_panel.add_theme_constant_override("v_separation", 6)
-	layer.add_child(right_panel)
-	var left := _make_button("◀", 52)
-	var forward := _make_button("GO", 52)
-	var back := _make_button("REV", 52)
-	var right := _make_button("▶", 52)
-	var brake := _make_button("BRAKE", 64)
-	# Keep enter/exit on the same multi-touch button class as the other mobile controls.
+	# MadOut2-inspired landscape driving layout: steering on the left, pedals on the right.
+	# Controls use screen-corner anchors so they remain reachable across phone aspect ratios.
+	var left := _make_button("◀", 68)
+	left.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	left.position = Vector2(18, -82)
+	left.custom_minimum_size = Vector2(68, 62)
+	left.size = Vector2(68, 62)
+	layer.add_child(left)
+	var right := _make_button("▶", 68)
+	right.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	right.position = Vector2(94, -82)
+	right.custom_minimum_size = Vector2(68, 62)
+	right.size = Vector2(68, 62)
+	layer.add_child(right)
+
+	# Accelerator is the largest pedal; brake and reverse sit just to its left.
+	var forward := _make_button("▲", 82)
+	forward.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	forward.position = Vector2(-100, -112)
+	forward.custom_minimum_size = Vector2(82, 94)
+	forward.size = Vector2(82, 94)
+	layer.add_child(forward)
+	var brake := _make_button("BRAKE", 76)
+	brake.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	brake.position = Vector2(-188, -82)
+	brake.custom_minimum_size = Vector2(76, 62)
+	brake.size = Vector2(76, 62)
+	layer.add_child(brake)
+	var back := _make_button("REV", 76)
+	back.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	back.position = Vector2(-188, -152)
+	back.custom_minimum_size = Vector2(76, 54)
+	back.size = Vector2(76, 54)
+	layer.add_child(back)
+
+	# Compact secondary actions stay above the pedals, away from the driving thumb zone.
+	var nitro := _make_button("NITRO", 68)
+	nitro.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	nitro.position = Vector2(-100, -222)
+	nitro.custom_minimum_size = Vector2(68, 46)
+	nitro.size = Vector2(68, 46)
+	layer.add_child(nitro)
+	var drift := _make_button("DRIFT", 68)
+	drift.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	drift.position = Vector2(-176, -222)
+	drift.custom_minimum_size = Vector2(68, 46)
+	drift.size = Vector2(68, 46)
+	layer.add_child(drift)
+	var horn := _make_button("HORN", 68)
+	horn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	horn.position = Vector2(-252, -222)
+	horn.custom_minimum_size = Vector2(68, 46)
+	horn.size = Vector2(68, 46)
+	layer.add_child(horn)
+
 	var enter := _make_button("ENTER", 112)
-	enter.custom_minimum_size = Vector2(112, 58)
-	enter.size = Vector2(112, 58)
+	enter.custom_minimum_size = Vector2(112, 54)
+	enter.size = Vector2(112, 54)
 	enter.focus_mode = Control.FOCUS_NONE
 	# The custom touch handler owns this button; native GUI handling would double-toggle it.
 	enter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	enter.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	enter.position = Vector2(-126, -236)
+	enter.position = Vector2(-126, -286)
 	enter_exit_button = enter
-	var nitro := _make_button("NITRO", 64)
-	var drift := _make_button("DRIFT", 64)
-	var horn := _make_button("HORN", 64)
-	for button in [left, forward, back, right, brake, drift, nitro, horn]:
-		button.custom_minimum_size = Vector2(90, 52)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_panel.add_child(left)
-	left_panel.add_child(right)
-	left_panel.add_child(forward)
-	left_panel.add_child(back)
-	right_panel.add_child(brake)
-	right_panel.add_child(drift)
-	right_panel.add_child(nitro)
-	right_panel.add_child(horn)
 	layer.add_child(enter)
-	vehicle_buttons = [left, forward, back, right, brake, drift, nitro, horn]
+
+	vehicle_buttons = [left, right, forward, back, brake, drift, nitro, horn]
 	steering_buttons = [left, right]
 	left.button_down.connect(_press_left)
 	left.button_up.connect(_release_left)
