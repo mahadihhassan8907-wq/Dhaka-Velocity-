@@ -98,3 +98,11 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Three graphics presets changing the distance range of batched city details.
 
 **Not yet verified:** real Android device performance, frame rate, touch feel, memory use on a 3 GB phone, and the final visual quality on hardware. The current sport sedan still uses procedural fallback geometry because the optional detailed GLB asset is not bundled.
+
+
+## Metro Core skyline benchmark — 2 December 2026
+
+- Added a Civic Plaza landmark just beyond the north edge of the starter street grid, visually tying Metro Core to the northern arterial.
+- The plaza includes a paired high-rise skyline, shared emissive glass windows, a connected civic podium, landscaped planters, benches and a landmark sign.
+- Both towers have collision volumes; facade windows and mullions are batched with MultiMesh instances to limit draw-call growth.
+- Regression checks now require the plaza and both towers to exist. Visual appearance and frame-time still require review on a real Android device.
