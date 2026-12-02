@@ -37,6 +37,16 @@ func _run_smoke_checks() -> void:
 	_check(homes.size() == 3, "all three protagonist homes must be created")
 
 	_check(game.get("city_environment") != null, "world environment must be initialized")
+	_check(game.get("city_sky_material") != null, "dynamic procedural sky material must be initialized")
+	if game.get("city_sky_material") != null:
+		var sky_material := game.get("city_sky_material") as ProceduralSkyMaterial
+		var noon_sky_color: Color = sky_material.sky_top_color
+		game.set("time_of_day", 0.0)
+		game.call("_update_day_night_visuals")
+		var night_sky_color: Color = sky_material.sky_top_color
+		_check(noon_sky_color != night_sky_color, "sky color must change between daylight and night")
+		game.set("time_of_day", 0.36)
+		game.call("_update_day_night_visuals")
 	_check(is_instance_valid(game.get("graphics_quality_button")), "graphics quality control must exist")
 	_check(is_instance_valid(game.get("pause_menu_panel")), "pause menu must exist")
 	_check(is_instance_valid(game.get("life_menu_panel")), "personal life menu must exist")
