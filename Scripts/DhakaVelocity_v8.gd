@@ -349,6 +349,13 @@ func _apply_graphics_upgrade() -> void:
 		city_sun.shadow_bias = 0.055
 		city_sun.directional_shadow_max_distance = [48.0, 78.0, 110.0][graphics_quality]
 		city_sun.light_angular_distance = 0.35
+	# Give every selected body paint a more convincing automotive finish at higher presets.
+	for paint_mesh in [car_paint, suv_paint]:
+		if is_instance_valid(paint_mesh):
+			var paint_material := paint_mesh.material_override as StandardMaterial3D
+			if paint_material:
+				paint_material.metallic = [0.22, 0.42, 0.58][graphics_quality]
+				paint_material.roughness = [0.48, 0.34, 0.26][graphics_quality]
 	# Improve material response on the two player vehicles without changing their saved paint.
 	for vehicle_root in [car, suv_visual]:
 		if not is_instance_valid(vehicle_root):
