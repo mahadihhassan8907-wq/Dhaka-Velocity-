@@ -55,11 +55,12 @@ func _run_smoke_checks() -> void:
 	_check(game.get_node_or_null("Metro_Core_Grand_City_Mall") != null, "Grand City Mall landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Stadium") != null, "Metro City Stadium landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Starlight_Cinema") != null, "Starlight Cinema landmark blockout must be present")
-	_check(game.get_node_or_null("Airport_Expressway_Connector") != null, "airport arterial must connect the outer district")
-	_check(game.get_node_or_null("Defence_Access_Road") != null, "defence access road must be built")
-	_check(game.get_node_or_null("River_Port_Arterial") != null, "river port arterial must connect the south district")
-	_check(game.get_node_or_null("Industrial_North_Arterial") != null, "industrial arterial must connect the north district")
-	_check(game.get_node_or_null("Airport_Lakeside_Parkway") != null, "lakeside parkway must connect the eastern districts")
+	for connector_name in ["Airport_Expressway_Connector", "Defence_Access_Road", "River_Port_Arterial", "Industrial_North_Arterial", "Airport_Lakeside_Parkway"]:
+		var connector_node := game.get_node_or_null(connector_name)
+		_check(connector_node != null, "%s must connect its outer district" % connector_name)
+		if connector_node != null:
+			var connector_collisions: Array = connector_node.find_children("*", "CollisionShape3D", true, false)
+			_check(not connector_collisions.is_empty(), "%s must have road collision" % connector_name)
 
 	_check(game.get("city_environment") != null, "world environment must be initialized")
 	var road_material := game.get("city_road_material") as ShaderMaterial
