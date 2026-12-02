@@ -1343,6 +1343,39 @@ func _build_city_major_landmarks() -> void:
 		_city_box(cinema, Vector3(7.0, 4.0, 0.22), Vector3(screen_x, 6.0, 10.25), Color(0.08, 0.34, 0.43))
 	_add_district_sign(cinema, "STARLIGHT CINEMA", Vector3(0.0, 19.0, 12.0), Color(1.0, 0.72, 0.42))
 
+	# Cinematic frontage: glazed entrance doors, poster panels and an emissive marquee border.
+	var cinema_front := Node3D.new()
+	cinema_front.name = "Cinema_Frontage_Details"
+	cinema.add_child(cinema_front)
+	var cinema_glass := _city_material(Color(0.035, 0.14, 0.20))
+	cinema_glass.metallic = 0.42
+	cinema_glass.roughness = 0.16
+	var cinema_door_transforms: Array[Transform3D] = []
+	var cinema_door_frame_transforms: Array[Transform3D] = []
+	for door_index in range(3):
+		var door_x := -4.0 + float(door_index) * 4.0
+		cinema_door_transforms.append(Transform3D(Basis.IDENTITY, Vector3(door_x, 1.8, 10.42)))
+		cinema_door_frame_transforms.append(Transform3D(Basis.IDENTITY, Vector3(door_x - 1.1, 1.8, 10.5)))
+		cinema_door_frame_transforms.append(Transform3D(Basis.IDENTITY, Vector3(door_x + 1.1, 1.8, 10.5)))
+	_add_city_detail_multimesh(cinema_front, Vector3(2.0, 3.2, 0.10), cinema_glass, cinema_door_transforms, "Cinema_Entrance_Glazing")
+	_add_city_detail_multimesh(cinema_front, Vector3(0.10, 3.35, 0.16), _city_material(Color(0.72, 0.75, 0.76)), cinema_door_frame_transforms, "Cinema_Entrance_Door_Frames")
+	var marquee_material := _city_material(Color(1.0, 0.54, 0.18))
+	marquee_material.emission_enabled = true
+	marquee_material.emission = Color(1.0, 0.31, 0.08)
+	marquee_material.emission_energy_multiplier = 1.7
+	var marquee_lights: Array[Transform3D] = []
+	for light_index in range(19):
+		marquee_lights.append(Transform3D(Basis.IDENTITY, Vector3(-17.0 + float(light_index) * 1.9, 12.35, 10.92)))
+	_add_city_detail_multimesh(cinema_front, Vector3(0.32, 0.32, 0.22), marquee_material, marquee_lights, "Cinema_Marquee_LED_Border")
+	_city_box(cinema_front, Vector3(24.0, 0.45, 2.4), Vector3(0.0, 4.15, 12.2), Color(0.12, 0.18, 0.23))
+	for canopy_x in [-10.5, 10.5]:
+		_city_box(cinema_front, Vector3(0.32, 4.0, 0.32), Vector3(canopy_x, 2.0, 12.0), Color(0.64, 0.67, 0.68))
+	for poster_index in range(2):
+		var poster_x := -14.0 if poster_index == 0 else 14.0
+		var poster_color := Color(0.16, 0.32, 0.52) if poster_index == 0 else Color(0.54, 0.18, 0.26)
+		_city_box(cinema_front, Vector3(4.4, 5.2, 0.16), Vector3(poster_x, 6.2, 10.62), poster_color)
+		_city_box(cinema_front, Vector3(4.6, 0.14, 0.22), Vector3(poster_x, 8.88, 10.65), Color(0.82, 0.69, 0.42))
+
 func _add_city_detail_multimesh(parent: Node3D, mesh_size: Vector3, material: Material, transforms: Array[Transform3D], detail_name: String = "") -> void:
 	if transforms.is_empty():
 		return
