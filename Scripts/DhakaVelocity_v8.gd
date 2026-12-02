@@ -962,6 +962,38 @@ func _build_outer_districts() -> void:
 	_city_box(port, Vector3(58.0, 1.0, 32.0), Vector3(48.0, 10.5, -18.0), Color(0.17, 0.23, 0.27))
 	_add_district_sign(port, "BURIGANGA FREIGHT TERMINAL", Vector3(0.0, 16.0, 5.0))
 
+	# RIVER SURFACE: a lightweight animated shader plane continues beyond the quay.
+	var river_water := Node3D.new()
+	river_water.name = "Buriganga_River_Water"
+	river_water.position = Vector3(0.0, 0.0, 440.0)
+	add_child(river_water)
+	var river_plane := PlaneMesh.new()
+	river_plane.size = Vector2(220.0, 180.0)
+	river_plane.subdivide_width = 32
+	river_plane.subdivide_depth = 28
+	var river_shader := load("res://Assets/Materials/river_water.gdshader") as Shader
+	var river_material := ShaderMaterial.new()
+	river_material.shader = river_shader
+	var river_surface := MeshInstance3D.new()
+	river_surface.name = "River_Water_Surface"
+	river_surface.mesh = river_plane
+	river_surface.material_override = river_material
+	river_water.add_child(river_surface)
+
+	# A moored cargo launch gives the freight terminal a recognizable river silhouette.
+	var cargo_launch := Node3D.new()
+	cargo_launch.name = "Buriganga_Cargo_Launch"
+	cargo_launch.position = Vector3(-38.0, 0.0, 112.0)
+	port.add_child(cargo_launch)
+	_city_box(cargo_launch, Vector3(28.0, 2.0, 6.2), Vector3(0.0, 1.15, 0.0), Color(0.075, 0.12, 0.16))
+	_city_box(cargo_launch, Vector3(24.0, 0.28, 6.5), Vector3(0.0, 2.18, 0.0), Color(0.62, 0.30, 0.12))
+	_city_box(cargo_launch, Vector3(7.0, 3.4, 4.8), Vector3(7.0, 3.95, 0.0), Color(0.78, 0.80, 0.76))
+	_city_box(cargo_launch, Vector3(5.6, 1.0, 4.2), Vector3(7.0, 6.1, 0.0), Color(0.16, 0.31, 0.38))
+	for cargo_index in range(3):
+		var cargo_color: Color = [Color(0.72, 0.22, 0.13), Color(0.12, 0.35, 0.58), Color(0.72, 0.58, 0.18)][cargo_index]
+		_city_box(cargo_launch, Vector3(4.2, 2.1, 4.8), Vector3(-8.0 + float(cargo_index) * 4.6, 3.35, 0.0), cargo_color)
+	_add_district_sign(cargo_launch, "RIVER CARGO LAUNCH", Vector3(0.0, 8.0, 0.0), Color(0.58, 0.90, 0.94))
+
 	# NORTH: industrial estate and logistics yards.
 	var industrial := Node3D.new()
 	industrial.name = "North_Industrial_Estate"
