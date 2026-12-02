@@ -746,10 +746,15 @@ func _build_city_bus_stops() -> void:
 		_city_box(stop, Vector3(3.6, 0.16, 1.85), Vector3(0.0, 2.55, 0.0), Color(0.12, 0.24, 0.29))
 		_city_box(stop, Vector3(3.35, 1.45, 0.10), Vector3(0.0, 1.35, 0.78), Color(0.34, 0.43, 0.45))
 		# Slim steel supports and a simple public bench.
+		var shelter_post_index := 0
 		for post_x in [-1.62, 1.62]:
 			for post_z in [-0.76, 0.76]:
-				_city_box(stop, Vector3(0.10, 2.45, 0.10), Vector3(post_x, 1.25, post_z), Color(0.55, 0.59, 0.60))
+				var post_position := Vector3(post_x, 1.25, post_z)
+				_city_box(stop, Vector3(0.10, 2.45, 0.10), post_position, Color(0.55, 0.59, 0.60))
+				_city_collision_box(stop, "Shelter_Post_Collision_%02d" % shelter_post_index, Vector3(0.10, 2.45, 0.10), post_position)
+				shelter_post_index += 1
 		_city_box(stop, Vector3(2.45, 0.14, 0.48), Vector3(0.0, 0.62, -0.18), Color(0.23, 0.27, 0.29))
+		_city_collision_box(stop, "Shelter_Bench_Collision", Vector3(2.45, 0.14, 0.48), Vector3(0.0, 0.62, -0.18))
 		for bench_leg_x in [-1.05, 1.05]:
 			_city_box(stop, Vector3(0.10, 0.58, 0.10), Vector3(bench_leg_x, 0.31, -0.18), Color(0.42, 0.46, 0.47))
 		# A readable sign helps identify the stop from the street.
