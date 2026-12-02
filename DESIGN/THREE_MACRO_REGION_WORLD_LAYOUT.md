@@ -161,3 +161,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The starter enterable shop now has a striped canopy, fascia, support posts, framed display windows and a warm entrance light.
 - The shop remains a walk-in location with its existing door, counter, shelves and shopkeeper; the streetfront addition is visual and does not change its interaction flow.
 - Regression checks verify the shop and its streetfront mesh group exist.
+
+
+### Metro Core block variety correction
+
+- The original block seed formula accidentally made every generated block seed divisible by 24, causing the shop-selection rules to classify nearly every building as a shop.
+- The seed now includes a deterministic coordinate interaction term, producing a varied mix of shop-front and residential/commercial apartment facades across the grid.
+- Generic buildings are named separately from the one true enterable starter shop, so world objects and smoke tests can distinguish them reliably.
