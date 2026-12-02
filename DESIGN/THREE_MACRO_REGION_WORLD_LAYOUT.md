@@ -201,3 +201,9 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Added dedicated collision-only StaticBody3D volumes for the Grand City Mall, Starlight Cinema and Metro Stadium bowl.
 - These collision bodies are separate from the visual meshes so they add no duplicate rendering geometry.
 - Regression tests require all three major landmarks to have physical collision shapes; they are still non-enterable buildings/venues at this stage.
+
+
+### Bus shelter collision pass
+
+- The four Metro Core bus shelters now have collision volumes on their four steel support posts and bench, preventing the player from walking through the main structural props.
+- Regression tests require at least five collision shapes per shelter.
