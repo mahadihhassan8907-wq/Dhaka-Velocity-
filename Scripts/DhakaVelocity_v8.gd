@@ -665,7 +665,7 @@ func _build_city() -> void:
 		for block_z in block_centres:
 			if absf(block_x) < 30.0 and absf(block_z) < 30.0:
 				continue
-			var block_seed: int = abs(int(block_x * 3.0 + block_z * 5.0))
+			var block_seed: int = abs(int(block_x * 3.0 + block_z * 5.0 + (block_x * block_z) / 25.0))
 			var first_height := 12.0 + float((block_seed * 7) % 19)
 			var second_height := 10.0 + float((block_seed * 11 + 5) % 17)
 			var first_color: Color = facade_palette[block_seed % facade_palette.size()]
@@ -1452,7 +1452,7 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 
 func _build_city_building(world_position: Vector3, width: float, depth: float, height: float, facade_color: Color, is_shop: bool) -> void:
 	var building := StaticBody3D.new()
-	building.name = "Shop_Building" if is_shop else "City_Apartment_Building"
+	building.name = "Shop_Building" if is_shop and not interactive_shop_created else "City_Apartment_Building"
 	building.position = world_position
 	add_child(building)
 	if is_shop and not interactive_shop_created:
