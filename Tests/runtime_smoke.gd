@@ -75,6 +75,17 @@ func _run_smoke_checks() -> void:
 	_check(asphalt_surfaces.size() >= 15, "central streets and five district connectors must use asphalt surfaces")
 	var shared_road_shapes: Dictionary = game.get("city_road_shape_cache")
 	_check(shared_road_shapes.size() < asphalt_surfaces.size(), "road collision shapes must be shared by matching dimensions")
+	var shared_road_mesh_found := false
+	for first_index in range(asphalt_surfaces.size()):
+		for second_index in range(first_index + 1, asphalt_surfaces.size()):
+			var first_surface := asphalt_surfaces[first_index] as MeshInstance3D
+			var second_surface := asphalt_surfaces[second_index] as MeshInstance3D
+			if first_surface.mesh == second_surface.mesh:
+				shared_road_mesh_found = true
+				break
+		if shared_road_mesh_found:
+			break
+	_check(shared_road_mesh_found, "matching road dimensions must reuse the same mesh resource")
 	_check(game.get("city_sky_material") != null, "dynamic procedural sky material must be initialized")
 	if game.get("city_sky_material") != null:
 		var sky_material := game.get("city_sky_material") as ProceduralSkyMaterial
