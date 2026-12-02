@@ -201,6 +201,8 @@ var camera_zoom := 1.0
 var driving := false
 var move_dir := Vector2.ZERO
 var steer_input := 0.0
+var left_steer_held := false
+var right_steer_held := false
 var throttle_input := 0.0
 var brake_pressed := false
 var speed := 0.0
@@ -1987,37 +1989,42 @@ func _build_ui() -> void:
 	add_child(layer)
 	# MadOut2-inspired landscape driving layout: steering on the left, pedals on the right.
 	# Controls use screen-corner anchors so they remain reachable across phone aspect ratios.
-	var left := _make_button("◀", 68)
+	var left := _make_button("◀", 72)
 	left.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	left.position = Vector2(18, -82)
-	left.custom_minimum_size = Vector2(68, 62)
-	left.size = Vector2(68, 62)
+	left.position = Vector2(22, -104)
+	left.custom_minimum_size = Vector2(72, 72)
+	left.size = Vector2(72, 72)
+	_style_drive_control(left, Color(0.25, 0.78, 0.98))
 	layer.add_child(left)
-	var right := _make_button("▶", 68)
+	var right := _make_button("▶", 72)
 	right.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	right.position = Vector2(94, -82)
-	right.custom_minimum_size = Vector2(68, 62)
-	right.size = Vector2(68, 62)
+	right.position = Vector2(104, -104)
+	right.custom_minimum_size = Vector2(72, 72)
+	right.size = Vector2(72, 72)
+	_style_drive_control(right, Color(0.25, 0.78, 0.98))
 	layer.add_child(right)
 
 	# Accelerator is the largest pedal; brake and reverse sit just to its left.
-	var forward := _make_button("▲", 82)
+	var forward := _make_button("▲", 92)
 	forward.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	forward.position = Vector2(-100, -112)
-	forward.custom_minimum_size = Vector2(82, 94)
-	forward.size = Vector2(82, 94)
+	forward.position = Vector2(-104, -116)
+	forward.custom_minimum_size = Vector2(92, 92)
+	forward.size = Vector2(92, 92)
+	_style_drive_control(forward, Color(0.28, 0.88, 0.55))
 	layer.add_child(forward)
 	var brake := _make_button("BRAKE", 76)
 	brake.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	brake.position = Vector2(-188, -82)
-	brake.custom_minimum_size = Vector2(76, 62)
-	brake.size = Vector2(76, 62)
+	brake.position = Vector2(-190, -92)
+	brake.custom_minimum_size = Vector2(72, 72)
+	brake.size = Vector2(72, 72)
+	_style_drive_control(brake, Color(1.0, 0.36, 0.28))
 	layer.add_child(brake)
 	var back := _make_button("REV", 76)
 	back.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	back.position = Vector2(-188, -152)
-	back.custom_minimum_size = Vector2(76, 54)
-	back.size = Vector2(76, 54)
+	back.position = Vector2(-190, -174)
+	back.custom_minimum_size = Vector2(72, 58)
+	back.size = Vector2(72, 58)
+	_style_drive_control(back, Color(1.0, 0.72, 0.28))
 	layer.add_child(back)
 
 	# Compact secondary actions stay above the pedals, away from the driving thumb zone.
@@ -2657,6 +2664,8 @@ func _toggle_pause_menu() -> void:
 	get_tree().paused = opening
 	if opening:
 		steer_input = 0.0
+		left_steer_held = false
+		right_steer_held = false
 		throttle_input = 0.0
 		move_dir = Vector2.ZERO
 		brake_pressed = false
@@ -2969,6 +2978,28 @@ func _set_wheel_steering(value: float) -> void:
 		if not driving:
 			_set_move(Vector2(value, move_dir.y))
 
+func _style_drive_control(button: Button, accent: Color) -> void:
+	# Rounded, translucent touch controls closer to modern open-world mobile driving HUDs.
+	button.add_theme_font_size_override("font_size", 23 if button.custom_minimum_size.x >= 88.0 else 18)
+	button.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	button.add_theme_color_override("font_pressed_color", Color(0.06, 0.10, 0.13))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.025, 0.045, 0.065, 0.58)
+	normal.border_color = Color(accent.r, accent.g, accent.b, 0.78)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(40)
+	normal.content_margin_left = 5.0
+	normal.content_margin_right = 5.0
+	normal.content_margin_top = 5.0
+	normal.content_margin_bottom = 5.0
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(accent.r, accent.g, accent.b, 0.88)
+	pressed.border_color = Color(1.0, 1.0, 1.0, 0.95)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", normal)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", normal)
+
 func _make_button(caption: String, button_width: float) -> Button:
 	var button := MultiTouchButton.new()
 	button.text = caption
@@ -3005,21 +3036,27 @@ func _make_button(caption: String, button_width: float) -> Button:
 func _set_move(value: Vector2) -> void:
 	move_dir = value.normalized()
 
+func _refresh_button_steering() -> void:
+	if steering_mode != 0:
+		return
+	steer_input = float(right_steer_held) - float(left_steer_held)
+	_set_move(Vector2(steer_input, move_dir.y))
+
 func _press_left() -> void:
-	steer_input = -1.0
-	_set_move(Vector2(-1, move_dir.y))
+	left_steer_held = true
+	_refresh_button_steering()
 
 func _release_left() -> void:
-	steer_input = 0.0
-	_set_move(Vector2(0, move_dir.y))
+	left_steer_held = false
+	_refresh_button_steering()
 
 func _press_right() -> void:
-	steer_input = 1.0
-	_set_move(Vector2(1, move_dir.y))
+	right_steer_held = true
+	_refresh_button_steering()
 
 func _release_right() -> void:
-	steer_input = 0.0
-	_set_move(Vector2(0, move_dir.y))
+	right_steer_held = false
+	_refresh_button_steering()
 
 func _press_forward() -> void:
 	throttle_input = 1.0
