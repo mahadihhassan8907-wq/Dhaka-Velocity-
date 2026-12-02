@@ -113,3 +113,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Each of the five inter-district arterials now receives a roadside destination sign for the airport, defence area, river port, industrial estate or lakeside park.
 - Signs are positioned outside the carriageway and use shared cached box meshes/materials.
 - Regression coverage checks that every connector has both a collidable road and a wayfinding sign, and that both civic towers have collision plus batched facade geometry.
+
+
+### Civic tower facade specification
+
+- Both landmark towers now use four-sided glass-window batches, side-facing panes, vertical mullions and floor bands.
+- A rooftop service core and emissive aviation-style beacon add skyline detail without introducing additional real-time lights.
+- The smoke suite checks for five or more facade MultiMesh batches per tower, including the side glass and architectural trim.
