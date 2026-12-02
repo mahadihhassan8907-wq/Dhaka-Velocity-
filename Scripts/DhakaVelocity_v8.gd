@@ -127,6 +127,7 @@ class VirtualMoveJoystick extends Control:
 
 var city_material_cache: Dictionary = {}
 var city_road_material: ShaderMaterial
+var city_road_shape_cache: Dictionary = {}
 var city_box_mesh_cache: Dictionary = {}
 var city_tank_mesh: CylinderMesh
 var city_tank_lid_mesh: CylinderMesh
@@ -545,15 +546,23 @@ func _city_road_surface(parent: Node3D, size: Vector3, pos: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
 	parent.add_child(body)
-	var road_mesh := BoxMesh.new()
-	road_mesh.size = size
+	var mesh_key := "road_" + str(size)
+	var road_mesh := city_box_mesh_cache.get(mesh_key) as BoxMesh
+	if road_mesh == null:
+		road_mesh = BoxMesh.new()
+		road_mesh.size = size
+		city_box_mesh_cache[mesh_key] = road_mesh
 	var road_instance := MeshInstance3D.new()
 	road_instance.mesh = road_mesh
 	road_instance.material_override = city_road_material
 	body.add_child(road_instance)
+	var shape_key := str(size)
+	var shape := city_road_shape_cache.get(shape_key) as BoxShape3D
+	if shape == null:
+		shape = BoxShape3D.new()
+		shape.size = size
+		city_road_shape_cache[shape_key] = shape
 	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
 	collision.shape = shape
 	body.add_child(collision)
 
