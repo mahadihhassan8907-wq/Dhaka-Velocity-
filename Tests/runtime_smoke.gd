@@ -65,6 +65,34 @@ func _run_smoke_checks() -> void:
 		game.call("_cycle_graphics_quality")
 	_check(int(game.get("graphics_quality")) == starting_quality, "graphics presets must cycle through all three modes")
 
+	# Exercise the shop economy and consumable stamina loop.
+	game.set("cash_balance", 250)
+	game.set("water_bottles", 0)
+	game.set("stamina", 40.0)
+	game.call("_buy_shop_water")
+	_check(int(game.get("water_bottles")) == 1, "shop purchase must add one water bottle")
+	_check(int(game.get("cash_balance")) == 230, "shop purchase must deduct the correct base price")
+	game.call("_drink_shop_water")
+	_check(int(game.get("water_bottles")) == 0, "drinking water must consume one bottle")
+	_check(is_equal_approx(float(game.get("stamina")), 85.0), "drinking water must restore 45 stamina")
+
+	# Complete the first protagonist mission by reaching its destination.
+	var mission_steps: Array = game.get("character_mission_steps")
+	var mission_active: Array = game.get("character_mission_active")
+	var mission_completed: Array = game.get("character_mission_completed")
+	mission_steps[0] = 0
+	mission_active[0] = false
+	mission_completed[0] = 0
+	game.set("character_index", 0)
+	var first_mission: Dictionary = game.call("_get_personal_missions", 0)[0]
+	var mission_target: Vector3 = first_mission["target"]
+	var cash_before_mission := int(game.get("cash_balance"))
+	(game.get("player") as Node3D).global_position = mission_target + Vector3(0.0, 1.0, 0.0)
+	game.call("_toggle_personal_mission")
+	game.call("_update_personal_life")
+	_check(int(mission_steps[0]) == 1, "reaching a personal mission target must advance story progress")
+	_check(int(game.get("cash_balance")) == cash_before_mission + int(first_mission["reward"]), "mission completion must pay its reward")
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
