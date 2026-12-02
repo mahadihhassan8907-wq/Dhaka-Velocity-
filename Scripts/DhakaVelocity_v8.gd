@@ -869,6 +869,66 @@ func _add_district_sign(parent: Node3D, text_value: String, position: Vector3, c
 	parent.add_child(sign)
 
 
+
+func _build_metro_core_civic_plaza() -> void:
+	# A recognizable Metro Core skyline benchmark between the starter grid and northern arterial.
+	var plaza := Node3D.new()
+	plaza.name = "Metro_Core_Civic_Plaza"
+	plaza.position = Vector3(0.0, 0.0, -145.0)
+	add_child(plaza)
+	_city_solid_box(plaza, Vector3(92.0, 0.22, 58.0), Vector3(0.0, 0.0, 0.0), Color(0.34, 0.37, 0.38))
+	_city_box(plaza, Vector3(68.0, 0.12, 24.0), Vector3(0.0, 0.18, 0.0), Color(0.22, 0.26, 0.29))
+	# Low civic podium links both towers and creates a clear landmark silhouette.
+	_city_solid_box(plaza, Vector3(58.0, 8.0, 22.0), Vector3(0.0, 4.0, 0.0), Color(0.43, 0.49, 0.52))
+	_city_box(plaza, Vector3(60.0, 0.55, 24.0), Vector3(0.0, 8.15, 0.0), Color(0.12, 0.22, 0.28))
+	if city_window_material == null:
+		city_window_material = StandardMaterial3D.new()
+		city_window_material.albedo_color = Color(0.10, 0.22, 0.31)
+		city_window_material.metallic = 0.25
+		city_window_material.roughness = 0.2
+		city_window_material.emission_enabled = true
+		city_window_material.emission = Color(1.0, 0.68, 0.32)
+		city_window_material.emission_energy_multiplier = 0.0
+		city_window_materials.append(city_window_material)
+	for tower_index in range(2):
+		var tower_x := -22.0 if tower_index == 0 else 22.0
+		var tower_height := 48.0 if tower_index == 0 else 62.0
+		var tower := StaticBody3D.new()
+		tower.name = "Civic_Tower_West" if tower_index == 0 else "Civic_Tower_East"
+		tower.position = Vector3(tower_x, 0.0, -1.0)
+		plaza.add_child(tower)
+		var tower_collision := CollisionShape3D.new()
+		var tower_shape := BoxShape3D.new()
+		tower_shape.size = Vector3(17.0, tower_height, 17.0)
+		tower_collision.position.y = tower_height * 0.5
+		tower_collision.shape = tower_shape
+		tower.add_child(tower_collision)
+		_city_box(tower, Vector3(17.0, tower_height, 17.0), Vector3(0.0, tower_height * 0.5, 0.0), Color(0.24, 0.34, 0.41))
+		_city_box(tower, Vector3(17.8, 0.65, 17.8), Vector3(0.0, tower_height + 0.32, 0.0), Color(0.16, 0.21, 0.25))
+		var window_transforms: Array[Transform3D] = []
+		var mullion_transforms: Array[Transform3D] = []
+		var floor_count := int(floor((tower_height - 5.0) / 4.0))
+		for floor_index in range(floor_count):
+			var window_y := 3.4 + float(floor_index) * 4.0
+			for window_index in range(4):
+				var window_x := -6.0 + float(window_index) * 4.0
+				window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y, -8.62)))
+				window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y, 8.62)))
+			mullion_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, window_y + 1.9, -8.72)))
+			mullion_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, window_y + 1.9, 8.72)))
+		_add_city_detail_multimesh(tower, Vector3(3.15, 2.55, 0.10), city_window_material, window_transforms)
+		_add_city_detail_multimesh(tower, Vector3(0.16, 3.8, 0.12), _city_material(Color(0.68, 0.74, 0.77)), mullion_transforms)
+	# Landscaped edges, benches and a lit civic sign make the plaza feel like a destination.
+	for planter_x in [-38.0, 38.0]:
+		_city_solid_box(plaza, Vector3(7.0, 0.8, 30.0), Vector3(planter_x, 0.4, 0.0), Color(0.27, 0.31, 0.28))
+		for tree_z in [-10.0, 0.0, 10.0]:
+			_build_city_tree(plaza, Vector3(planter_x, 0.8, tree_z), 4.0)
+	for bench_z in [-18.0, 18.0]:
+		_city_box(plaza, Vector3(8.0, 0.32, 1.1), Vector3(0.0, 0.62, bench_z), Color(0.36, 0.22, 0.13))
+		_city_box(plaza, Vector3(8.0, 0.22, 0.22), Vector3(0.0, 1.05, bench_z + 0.38), Color(0.22, 0.25, 0.27))
+	_add_district_sign(plaza, "METRO CORE  •  CIVIC PLAZA", Vector3(0.0, 12.0, 14.0), Color(0.36, 0.78, 0.92))
+
+
 func _build_region_connector(connector_name: String, center: Vector3, length: float, width: float, north_south: bool) -> void:
 	# Continuous, collidable arterial links join the four outer districts to Metro Core.
 	var connector := Node3D.new()
@@ -1036,6 +1096,7 @@ func _build_outer_districts() -> void:
 	_add_district_sign(park, "LAKESIDE PARK", Vector3(0.0, 12.0, 0.0))
 
 	# CONNECTOR NETWORK: playable roads physically bridge Metro Core and the outer regions.
+	_build_metro_core_civic_plaza()
 	_build_region_connector("Airport_Expressway_Connector", Vector3(162.5, 0.0, 0.0), 65.0, 10.0, false)
 	_build_region_connector("Defence_Access_Road", Vector3(-177.5, 0.0, 0.0), 95.0, 10.0, false)
 	_build_region_connector("River_Port_Arterial", Vector3(0.0, 0.0, 175.0), 150.0, 10.0, true)
