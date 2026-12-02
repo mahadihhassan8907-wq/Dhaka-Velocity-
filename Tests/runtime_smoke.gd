@@ -29,6 +29,13 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var steering_buttons: Array = game.get("steering_buttons")
 	_check(steering_buttons.size() == 2, "two touch steering buttons must exist")
+	var drive_buttons: Array = game.get("vehicle_buttons")
+	_check(drive_buttons.size() >= 8, "accelerator, brake, reverse and secondary driving controls must exist")
+	if drive_buttons.size() >= 5:
+		var accelerator := drive_buttons[2] as Control
+		var brake_control := drive_buttons[4] as Control
+		_check(accelerator.size.x >= 88.0 and accelerator.size.y >= 88.0, "accelerator must be a large thumb-friendly control")
+		_check(brake_control.size.x >= 68.0 and brake_control.size.y >= 68.0, "brake must be a thumb-friendly control")
 	game.call("_press_left")
 	_check(is_equal_approx(float(game.get("steer_input")), -1.0), "left steering button must steer left")
 	game.call("_press_right")
