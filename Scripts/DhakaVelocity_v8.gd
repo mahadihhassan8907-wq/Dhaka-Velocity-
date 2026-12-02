@@ -1299,6 +1299,8 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 	var band_transforms: Array[Transform3D] = []
 	var column_transforms: Array[Transform3D] = []
 	var side_window_transforms: Array[Transform3D] = []
+	var side_frame_verticals: Array[Transform3D] = []
+	var side_frame_horizontals: Array[Transform3D] = []
 	var rear_window_transforms: Array[Transform3D] = []
 	var rear_frame_verticals: Array[Transform3D] = []
 	var rear_frame_horizontals: Array[Transform3D] = []
@@ -1325,8 +1327,15 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 		band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, floor_y, -depth * 0.5 - 0.12)))
 		rear_band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, floor_y, depth * 0.5 + 0.12)))
 		for side_z in [-1.0, 1.0]:
-			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(width * 0.5 + 0.065, floor_y - 0.65, side_z * depth * 0.24)))
-			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-width * 0.5 - 0.065, floor_y - 0.65, side_z * depth * 0.24)))
+			var side_window_z := side_z * depth * 0.24
+			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(width * 0.5 + 0.065, floor_y - 0.65, side_window_z)))
+			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-width * 0.5 - 0.065, floor_y - 0.65, side_window_z)))
+			for side_x in [-1.0, 1.0]:
+				var side_window_x := side_x * (width * 0.5 + 0.13)
+				side_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(side_window_x, floor_y - 0.65, side_window_z - 0.78)))
+				side_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(side_window_x, floor_y - 0.65, side_window_z + 0.78)))
+				side_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(side_window_x, floor_y - 1.38, side_window_z)))
+				side_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(side_window_x, floor_y + 0.08, side_window_z)))
 		var window_y := 2.2 + float(floor_index) * 3.0
 		if window_y > height - 1.0:
 			continue
@@ -1404,6 +1413,8 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 	_add_city_detail_multimesh(building, Vector3(width + 0.16, 0.075, 0.14), trim_material, band_transforms)
 	_add_city_detail_multimesh(building, Vector3(0.16, height - 0.4, 0.14), trim_material, column_transforms)
 	_add_city_detail_multimesh(building, Vector3(0.10, 1.22, 1.45), glass_material, side_window_transforms)
+	_add_city_detail_multimesh(building, Vector3(0.16, 1.48, 0.10), frame_material, side_frame_verticals, "SideFacadeVerticalFrames")
+	_add_city_detail_multimesh(building, Vector3(0.16, 0.10, 1.62), frame_material, side_frame_horizontals, "SideFacadeHorizontalFrames")
 	_add_city_detail_multimesh(building, Vector3(0.10, 1.48, 0.16), frame_material, front_frame_verticals)
 	_add_city_detail_multimesh(building, Vector3(1.45, 1.22, 0.10), glass_material, rear_window_transforms, "RearFacadeWindows")
 	_add_city_detail_multimesh(building, Vector3(0.10, 1.48, 0.16), frame_material, rear_frame_verticals, "RearFacadeVerticalFrames")
