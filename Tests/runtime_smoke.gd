@@ -25,6 +25,11 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	var airport_terminal_glazing := game.find_child("Airport_Terminal_Glazing", true, false) as Node3D
+	_check(airport_terminal_glazing != null, "airport terminal must include panoramic front glazing")
+	if airport_terminal_glazing != null:
+		var terminal_glass_batches: Array = airport_terminal_glazing.find_children("*", "MultiMeshInstance3D", true, false)
+		_check(terminal_glass_batches.size() >= 2, "terminal glass and mullions must use batched meshes")
 	var airport_control_tower := game.find_child("Airport_Air_Traffic_Control_Tower", true, false) as StaticBody3D
 	_check(airport_control_tower != null, "airport must include a physical air traffic control tower")
 	if airport_control_tower != null:
