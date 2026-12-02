@@ -874,7 +874,7 @@ func _build_metro_core_civic_plaza() -> void:
 	# A recognizable Metro Core skyline benchmark between the starter grid and northern arterial.
 	var plaza := Node3D.new()
 	plaza.name = "Metro_Core_Civic_Plaza"
-	plaza.position = Vector3(0.0, 0.0, -145.0)
+	plaza.position = Vector3(-60.0, 0.0, -145.0)
 	add_child(plaza)
 	_city_solid_box(plaza, Vector3(92.0, 0.22, 58.0), Vector3(0.0, 0.0, 0.0), Color(0.34, 0.37, 0.38))
 	_city_box(plaza, Vector3(68.0, 0.12, 24.0), Vector3(0.0, 0.18, 0.0), Color(0.22, 0.26, 0.29))
