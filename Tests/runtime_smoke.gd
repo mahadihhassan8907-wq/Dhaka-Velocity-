@@ -57,6 +57,7 @@ func _run_smoke_checks() -> void:
 	_check(game.get_node_or_null("Metro_Core_Starlight_Cinema") != null, "Starlight Cinema landmark blockout must be present")
 	_check(game.get_node_or_null("Buriganga_River_Water/River_Water_Surface") != null, "south river must have an animated water surface")
 	_check(game.get_node_or_null("South_River_Port/Buriganga_Cargo_Launch") != null, "river port must include its cargo launch")
+	_check(game.get_node_or_null("South_River_Port/River_Port_Container_Crane") != null, "river port must include a container gantry crane")
 	var river_surface := game.get_node_or_null("Buriganga_River_Water/River_Water_Surface") as MeshInstance3D
 	if river_surface != null:
 		var river_material := river_surface.material_override as ShaderMaterial
