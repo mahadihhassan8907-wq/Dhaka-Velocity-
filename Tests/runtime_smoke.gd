@@ -55,6 +55,12 @@ func _run_smoke_checks() -> void:
 	_check(game.get_node_or_null("Metro_Core_Grand_City_Mall") != null, "Grand City Mall landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Stadium") != null, "Metro City Stadium landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Starlight_Cinema") != null, "Starlight Cinema landmark blockout must be present")
+	_check(game.get_node_or_null("Buriganga_River_Water/River_Water_Surface") != null, "south river must have an animated water surface")
+	_check(game.get_node_or_null("South_River_Port/Buriganga_Cargo_Launch") != null, "river port must include its cargo launch")
+	var river_surface := game.get_node_or_null("Buriganga_River_Water/River_Water_Surface") as MeshInstance3D
+	if river_surface != null:
+		var river_material := river_surface.material_override as ShaderMaterial
+		_check(river_material != null and river_material.shader != null, "river water must use the animated water shader")
 	for connector_name in ["Airport_Expressway_Connector", "Defence_Access_Road", "River_Port_Arterial", "Industrial_North_Arterial", "Airport_Lakeside_Parkway"]:
 		var connector_node := game.get_node_or_null(connector_name)
 		_check(connector_node != null, "%s must connect its outer district" % connector_name)
