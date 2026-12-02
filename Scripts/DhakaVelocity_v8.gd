@@ -524,6 +524,19 @@ func _city_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> Mes
 	return node
 
 
+func _city_collision_box(parent: Node3D, collision_name: String, size: Vector3, pos: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = collision_name
+	body.position = pos
+	parent.add_child(body)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	return body
+
+
 func _city_solid_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
@@ -1225,6 +1238,7 @@ func _build_city_major_landmarks() -> void:
 	mall.name = "Metro_Core_Grand_City_Mall"
 	mall.position = Vector3(155.0, 0.0, 145.0)
 	add_child(mall)
+	_city_collision_box(mall, "Mall_Main_Building_Collision", Vector3(58.0, 19.0, 38.0), Vector3(0.0, 9.5, -3.0))
 	_city_solid_box(mall, Vector3(82.0, 0.18, 58.0), Vector3(0.0, 0.0, 0.0), Color(0.25, 0.29, 0.30))
 	_city_solid_box(mall, Vector3(58.0, 19.0, 38.0), Vector3(0.0, 9.5, -3.0), Color(0.58, 0.62, 0.64))
 	_city_box(mall, Vector3(61.0, 1.2, 41.0), Vector3(0.0, 19.4, -3.0), Color(0.13, 0.18, 0.22))
@@ -1268,6 +1282,16 @@ func _build_city_major_landmarks() -> void:
 	stadium.name = "Metro_Core_Stadium"
 	stadium.position = Vector3(-165.0, 0.0, 150.0)
 	add_child(stadium)
+	var stadium_collision := StaticBody3D.new()
+	stadium_collision.name = "Stadium_Bowl_Collision"
+	stadium_collision.position = Vector3(0.0, 6.5, 0.0)
+	stadium.add_child(stadium_collision)
+	var stadium_shape := CylinderShape3D.new()
+	stadium_shape.radius = 43.0
+	stadium_shape.height = 13.0
+	var stadium_collision_shape := CollisionShape3D.new()
+	stadium_collision_shape.shape = stadium_shape
+	stadium_collision.add_child(stadium_collision_shape)
 	_city_solid_box(stadium, Vector3(104.0, 0.18, 82.0), Vector3.ZERO, Color(0.28, 0.32, 0.29))
 	var arena_mesh := CylinderMesh.new()
 	arena_mesh.top_radius = 38.0
@@ -1335,6 +1359,7 @@ func _build_city_major_landmarks() -> void:
 	cinema.name = "Metro_Core_Starlight_Cinema"
 	cinema.position = Vector3(155.0, 0.0, -155.0)
 	add_child(cinema)
+	_city_collision_box(cinema, "Cinema_Main_Building_Collision", Vector3(34.0, 13.0, 24.0), Vector3(0.0, 6.5, -2.0))
 	_city_solid_box(cinema, Vector3(52.0, 0.16, 38.0), Vector3.ZERO, Color(0.24, 0.27, 0.29))
 	_city_solid_box(cinema, Vector3(34.0, 13.0, 24.0), Vector3(0.0, 6.5, -2.0), Color(0.20, 0.22, 0.27))
 	_city_box(cinema, Vector3(36.0, 2.4, 1.0), Vector3(0.0, 11.0, 10.3), Color(0.55, 0.12, 0.20))
