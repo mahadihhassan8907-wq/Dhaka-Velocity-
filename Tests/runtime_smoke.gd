@@ -49,6 +49,22 @@ func _run_smoke_checks() -> void:
 	var wheel_pivots: Array = game.get("traffic_wheel_pivots")
 	_check(wheel_pivots.size() >= 16, "ambient traffic wheels must be created")
 
+	# Exercise all four traffic phases, not just the initial signal state.
+	game.call("_update_traffic_lights", 10.1)
+	_check(int(game.get("traffic_light_phase")) == 1, "north/south traffic must enter yellow after green")
+	game.call("_update_traffic_lights", 2.1)
+	_check(int(game.get("traffic_light_phase")) == 2, "opposing traffic must receive green after yellow")
+	game.call("_update_traffic_lights", 10.1)
+	_check(int(game.get("traffic_light_phase")) == 3, "opposing traffic must enter yellow after green")
+	game.call("_update_traffic_lights", 2.1)
+	_check(int(game.get("traffic_light_phase")) == 0, "traffic cycle must return to its first phase")
+
+	# Cycle all saved graphics presets and verify the cycle is stable.
+	var starting_quality := int(game.get("graphics_quality"))
+	for preset_index in range(3):
+		game.call("_cycle_graphics_quality")
+	_check(int(game.get("graphics_quality")) == starting_quality, "graphics presets must cycle through all three modes")
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
