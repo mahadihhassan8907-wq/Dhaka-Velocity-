@@ -57,6 +57,10 @@ func _run_smoke_checks() -> void:
 	_check(game.get_node_or_null("Metro_Core_Starlight_Cinema") != null, "Starlight Cinema landmark blockout must be present")
 
 	_check(game.get("city_environment") != null, "world environment must be initialized")
+	var road_material := game.get("city_road_material") as ShaderMaterial
+	_check(road_material != null and road_material.shader != null, "shared procedural asphalt shader must be applied to city roads")
+	if road_material != null and road_material.shader != null:
+		_check(road_material.shader.resource_path == "res://Assets/Materials/road_asphalt.gdshader", "city roads must use the authored asphalt material resource")
 	_check(game.get("city_sky_material") != null, "dynamic procedural sky material must be initialized")
 	if game.get("city_sky_material") != null:
 		var sky_material := game.get("city_sky_material") as ProceduralSkyMaterial
