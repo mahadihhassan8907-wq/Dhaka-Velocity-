@@ -99,6 +99,12 @@ func _run_smoke_checks() -> void:
 		var cinema_leds := cinema_frontage.find_child("Cinema_Marquee_LED_Border", true, false) as MultiMeshInstance3D
 		_check(cinema_doors != null and cinema_doors.multimesh != null and cinema_doors.multimesh.instance_count == 3, "cinema must include three batched glass entrance doors")
 		_check(cinema_leds != null and cinema_leds.multimesh != null and cinema_leds.multimesh.instance_count == 19, "cinema marquee must include nineteen emissive LED bulbs")
+	for stop_index in range(1, 5):
+		var bus_stop := game.find_child("City_Bus_Stop_%02d" % stop_index, true, false) as Node3D
+		_check(bus_stop != null, "all four Metro Core bus shelters must exist")
+		if bus_stop != null:
+			var shelter_collisions: Array = bus_stop.find_children("*", "CollisionShape3D", true, false)
+			_check(shelter_collisions.size() >= 5, "bus shelter posts and bench must have physical collision")
 	var mall_collision := game.find_child("Mall_Main_Building_Collision", true, false) as StaticBody3D
 	var cinema_collision := game.find_child("Cinema_Main_Building_Collision", true, false) as StaticBody3D
 	var stadium_collision := game.find_child("Stadium_Bowl_Collision", true, false) as StaticBody3D
