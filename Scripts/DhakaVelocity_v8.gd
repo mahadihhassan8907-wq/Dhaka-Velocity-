@@ -1600,6 +1600,8 @@ func _build_enterable_shop_structure(building: StaticBody3D, width: float, depth
 		_city_box(streetfront, Vector3(2.55, 1.58, 0.10), Vector3(display_x, 1.82, front_z - 0.22), shop_glass.albedo_color).material_override = shop_glass
 		_city_box(streetfront, Vector3(2.72, 0.12, 0.16), Vector3(display_x, 1.02, front_z - 0.30), awning_trim.albedo_color)
 		_city_box(streetfront, Vector3(2.72, 0.12, 0.16), Vector3(display_x, 2.62, front_z - 0.30), awning_trim.albedo_color)
+		for frame_x in [-1.31, 1.31]:
+			_city_box(streetfront, Vector3(0.12, 1.72, 0.16), Vector3(display_x + frame_x, 1.82, front_z - 0.30), awning_trim.albedo_color)
 	# A compact warm strip light illuminates the entrance without adding multiple point lights.
 	var canopy_light := OmniLight3D.new()
 	canopy_light.name = "Shop_Canopy_Light"
