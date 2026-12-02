@@ -134,6 +134,8 @@ func _run_smoke_checks() -> void:
 		game.set("time_of_day", 0.0)
 		game.call("_update_day_night_visuals")
 		var night_sky_color: Color = sky_material.sky_top_color
+		var runway_night_lights := game.find_child("Airport_Runway_Edge_Lights", true, false) as Node3D
+		_check(runway_night_lights != null and runway_night_lights.visible, "airport runway edge lights must switch on at night")
 		_check(noon_sky_color != night_sky_color, "sky color must change between daylight and night")
 		var window_materials: Array = game.get("city_window_materials")
 		_check(not window_materials.is_empty(), "city building windows must have night-light materials")
@@ -143,6 +145,8 @@ func _run_smoke_checks() -> void:
 			_check(first_window.emission_energy_multiplier > 0.0, "building windows must glow at night")
 		game.set("time_of_day", 0.36)
 		game.call("_update_day_night_visuals")
+		var runway_day_lights := game.find_child("Airport_Runway_Edge_Lights", true, false) as Node3D
+		_check(runway_day_lights != null and not runway_day_lights.visible, "airport runway edge lights must switch off in daylight")
 	_check(is_instance_valid(game.get("graphics_quality_button")), "graphics quality control must exist")
 	_check(is_instance_valid(game.get("pause_menu_panel")), "pause menu must exist")
 	_check(is_instance_valid(game.get("life_menu_panel")), "personal life menu must exist")
