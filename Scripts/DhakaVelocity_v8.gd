@@ -950,6 +950,19 @@ func _build_region_connector(connector_name: String, center: Vector3, length: fl
 			_city_box(connector, Vector3(4.2, 0.025, 0.16), Vector3(float(segment), 0.058, 0.0), Color(0.92, 0.82, 0.38))
 
 
+	# Oversized route boards stand beside the carriageway without narrowing the drivable lane.
+	var destination_name := "AIRPORT" if connector_name.contains("Airport_Expressway") else "DEFENCE AREA" if connector_name.contains("Defence") else "RIVER PORT" if connector_name.contains("River_Port") else "INDUSTRIAL ESTATE" if connector_name.contains("Industrial") else "LAKESIDE PARK"
+	var sign_position := Vector3(width * 0.5 + 3.8, 0.0, -length * 0.5 + 13.0) if north_south else Vector3(-length * 0.5 + 13.0, 0.0, width * 0.5 + 3.8)
+	var wayfinding := Node3D.new()
+	wayfinding.name = "Wayfinding_Sign"
+	wayfinding.position = sign_position
+	connector.add_child(wayfinding)
+	_city_box(wayfinding, Vector3(0.32, 5.0, 0.32), Vector3(-1.8, 2.5, 0.0), Color(0.24, 0.27, 0.29))
+	_city_box(wayfinding, Vector3(0.32, 5.0, 0.32), Vector3(1.8, 2.5, 0.0), Color(0.24, 0.27, 0.29))
+	_city_box(wayfinding, Vector3(5.8, 1.8, 0.35), Vector3(0.0, 5.0, 0.0), Color(0.035, 0.22, 0.19))
+	_city_box(wayfinding, Vector3(5.55, 0.08, 0.12), Vector3(0.0, 4.12, -0.20), Color(0.92, 0.78, 0.28))
+	_add_district_sign(wayfinding, destination_name, Vector3(0.0, 5.25, -0.24), Color(0.94, 0.98, 0.88))
+
 func _build_outer_districts() -> void:
 	# Expand the playable map with recognizable destinations beyond the starter city.
 	# Landmarks use shared procedural meshes and sparse collision to remain mobile-friendly.
