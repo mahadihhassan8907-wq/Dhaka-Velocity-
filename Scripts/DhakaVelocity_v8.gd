@@ -134,6 +134,7 @@ var city_streetlight_pole_mesh: CylinderMesh
 var city_tree_trunk_mesh: CylinderMesh
 var city_tree_canopy_mesh: SphereMesh
 var city_window_materials: Array[StandardMaterial3D] = []
+var city_window_material: StandardMaterial3D
 var traffic_wheel_pivots: Array[Node3D] = []
 var traffic_brake_lamps: Array[Array] = []
 var traffic_light_phase := 0
@@ -1103,14 +1104,17 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 		for window_index in range(3):
 			var window_x := -width * 0.32 + float(window_index) * width * 0.32
 			var glass := _city_box(building, Vector3(1.45, 1.35, 0.10), Vector3(window_x, window_y, -depth * 0.5 - 0.06), Color(0.10, 0.22, 0.31))
-			var glass_material := (glass.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-			glass_material.metallic = 0.25
-			glass_material.roughness = 0.2
-			glass_material.emission_enabled = true
-			glass_material.emission = Color(1.0, 0.68, 0.32)
-			glass_material.emission_energy_multiplier = 0.0
-			glass.material_override = glass_material
-			city_window_materials.append(glass_material)
+			# Reuse one emissive material across all city windows to keep mobile memory low.
+			if city_window_material == null:
+				city_window_material = StandardMaterial3D.new()
+				city_window_material.albedo_color = Color(0.10, 0.22, 0.31)
+				city_window_material.metallic = 0.25
+				city_window_material.roughness = 0.2
+				city_window_material.emission_enabled = true
+				city_window_material.emission = Color(1.0, 0.68, 0.32)
+				city_window_material.emission_energy_multiplier = 0.0
+				city_window_materials.append(city_window_material)
+			glass.material_override = city_window_material
 
 	# A visible entrance is a future hook for the reusable interior/door interaction system.
 	_city_box(building, Vector3(1.55, 2.45, 0.12), Vector3(0.0, 1.23, -depth * 0.5 - 0.09), Color(0.16, 0.12, 0.09))
