@@ -64,6 +64,7 @@ func _run_smoke_checks() -> void:
 		_check(noon_sky_color != night_sky_color, "sky color must change between daylight and night")
 		var window_materials: Array = game.get("city_window_materials")
 		_check(not window_materials.is_empty(), "city building windows must have night-light materials")
+		_check(window_materials.size() == 1, "city windows must share one material for mobile memory efficiency")
 		if not window_materials.is_empty():
 			var first_window := window_materials[0] as StandardMaterial3D
 			_check(first_window.emission_energy_multiplier > 0.0, "building windows must glow at night")
