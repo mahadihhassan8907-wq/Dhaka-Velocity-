@@ -997,6 +997,32 @@ func _build_outer_districts() -> void:
 	_city_solid_box(airport, Vector3(170.0, 0.10, 24.0), Vector3(0.0, 0.12, -38.0), Color(0.12, 0.13, 0.14))
 	for stripe_x in range(-78, 79, 18):
 		_city_box(airport, Vector3(9.0, 0.025, 0.28), Vector3(float(stripe_x), 0.19, -38.0), Color(0.92, 0.91, 0.78))
+
+	# Runway threshold piano-key markings and a connected taxiway/apron.
+	for threshold_x in [-1.0, 1.0]:
+		for stripe_index in range(6):
+			var threshold_z := -38.0 + (float(stripe_index) - 2.5) * 2.6
+			_city_box(airport, Vector3(0.24, 0.028, 1.7), Vector3(threshold_x * 78.0, 0.205, threshold_z), Color(0.94, 0.94, 0.88))
+	var taxiway := Node3D.new()
+	taxiway.name = "Airport_Taxiway_And_Apron"
+	airport.add_child(taxiway)
+	_city_solid_box(taxiway, Vector3(78.0, 0.10, 10.0), Vector3(-18.0, 0.13, -7.0), Color(0.20, 0.22, 0.23))
+	_city_solid_box(taxiway, Vector3(64.0, 0.10, 32.0), Vector3(18.0, 0.13, 13.0), Color(0.23, 0.25, 0.26))
+	_city_box(taxiway, Vector3(76.0, 0.028, 0.22), Vector3(-18.0, 0.20, -7.0), Color(0.94, 0.78, 0.30))
+	for apron_stand_x in [-2.0, 12.0, 26.0, 40.0]:
+		_city_box(taxiway, Vector3(0.22, 0.03, 13.0), Vector3(apron_stand_x, 0.205, 13.0), Color(0.92, 0.91, 0.78))
+	var runway_lighting := Node3D.new()
+	runway_lighting.name = "Airport_Runway_Edge_Lights"
+	airport.add_child(runway_lighting)
+	var runway_light_transforms: Array[Transform3D] = []
+	for light_x in range(-78, 79, 12):
+		for light_z in [-50.0, -26.0]:
+			runway_light_transforms.append(Transform3D(Basis.IDENTITY, Vector3(float(light_x), 0.24, light_z)))
+	var runway_light_material := _city_material(Color(0.74, 0.88, 1.0))
+	runway_light_material.emission_enabled = true
+	runway_light_material.emission = Color(0.45, 0.72, 1.0)
+	runway_light_material.emission_energy_multiplier = 1.6
+	_add_city_detail_multimesh(runway_lighting, Vector3(0.34, 0.20, 0.34), runway_light_material, runway_light_transforms)
 	_city_solid_box(airport, Vector3(82.0, 7.0, 17.0), Vector3(22.0, 3.5, 34.0), Color(0.58, 0.66, 0.69))
 	_city_box(airport, Vector3(86.0, 1.0, 20.0), Vector3(22.0, 7.3, 34.0), Color(0.12, 0.36, 0.48))
 	_city_box(airport, Vector3(56.0, 3.0, 0.5), Vector3(22.0, 3.4, 25.2), Color(0.10, 0.23, 0.29))
