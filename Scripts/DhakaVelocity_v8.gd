@@ -3533,7 +3533,10 @@ func _physics_process(delta: float) -> void:
 		if collision_feedback_timer > 0.0:
 			collision_feedback_timer = maxf(0.0, collision_feedback_timer - delta)
 		var steering_strength := clampf(absf(speed) / 4.0, 0.0, 1.0)
-		var steering_rate := 1.75 if drift_pressed else 1.25
+		var speed_ratio := clampf(absf(speed) / 16.0, 0.0, 1.0)
+		var steering_rate := lerpf(1.45, 0.82, speed_ratio)
+		if drift_pressed:
+			steering_rate *= 1.28
 		steering_visual = move_toward(steering_visual, steer_input, delta * 5.0)
 		car.rotate_y(-steering_visual * steering_strength * delta * steering_rate * signf(speed))
 		drift_intensity = move_toward(drift_intensity, 1.0 if drift_pressed and absf(speed) > 5.0 and absf(steer_input) > 0.1 else 0.0, delta * 2.8)
