@@ -134,3 +134,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Added a collidable air traffic control tower with a four-sided glazed control cab, batched window panes and roof beacon.
 - The landmark complements the runway threshold markings, taxiway, apron and stand guidance lines.
 - Regression coverage checks the tower's physical body and batched glazing; aircraft/ATC simulation is not implemented.
+
+
+### Airport terminal facade benchmark
+
+- Added a panoramic reflective-glass frontage, batched mullions, a sheltered canopy and a departures sign to the airport terminal.
+- The terminal windows and frames use MultiMesh batches rather than one node per pane.
+- Regression checks require both glazing batches; interior check-in, boarding gates and passenger flows remain future work.
