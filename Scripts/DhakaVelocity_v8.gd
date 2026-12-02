@@ -145,6 +145,7 @@ var traffic_negative_yellow_lamps: Array[MeshInstance3D] = []
 var traffic_negative_green_lamps: Array[MeshInstance3D] = []
 var city_sun: DirectionalLight3D
 var city_environment: Environment
+var city_sky_material: ProceduralSkyMaterial
 var time_of_day := 0.36
 var day_night_visual_refresh := 0.0
 var city_light_culling_refresh := 0.0
@@ -322,7 +323,8 @@ func _apply_graphics_upgrade() -> void:
 	# Mobile-friendly sky, restrained distance haze and filmic color grading.
 	if city_environment != null:
 		var sky := Sky.new()
-		var sky_material := ProceduralSkyMaterial.new()
+		city_sky_material = ProceduralSkyMaterial.new()
+		var sky_material := city_sky_material
 		sky_material.sky_top_color = Color(0.12, 0.29, 0.48)
 		sky_material.sky_horizon_color = Color(0.68, 0.76, 0.82)
 		sky_material.ground_bottom_color = Color(0.10, 0.12, 0.13)
@@ -333,15 +335,15 @@ func _apply_graphics_upgrade() -> void:
 		city_environment.background_mode = Environment.BG_SKY
 		city_environment.fog_enabled = true
 		city_environment.fog_light_color = Color(0.62, 0.69, 0.74)
-		city_environment.fog_density = 0.0012
-		city_environment.fog_sky_affect = 0.18
+		city_environment.fog_density = [0.0008, 0.0011, 0.00135][graphics_quality]
+		city_environment.fog_sky_affect = 0.22
 		city_environment.glow_enabled = graphics_quality >= 1
-		city_environment.glow_intensity = [0.0, 0.28, 0.36][graphics_quality]
+		city_environment.glow_intensity = [0.0, 0.24, 0.34][graphics_quality]
 		city_environment.glow_strength = 0.42
-		city_environment.glow_bloom = 0.035
+		city_environment.glow_bloom = 0.025
 		city_environment.adjustment_enabled = true
-		city_environment.adjustment_contrast = 1.045
-		city_environment.adjustment_saturation = 1.07
+		city_environment.adjustment_contrast = [1.025, 1.045, 1.075][graphics_quality]
+		city_environment.adjustment_saturation = [1.035, 1.07, 1.12][graphics_quality]
 	if is_instance_valid(city_sun):
 		city_sun.shadow_enabled = graphics_quality >= 1
 		city_sun.shadow_bias = 0.055
@@ -2694,6 +2696,13 @@ func _update_day_night_visuals() -> void:
 	city_environment.ambient_light_color = Color(0.12, 0.17, 0.30).lerp(Color(0.62, 0.68, 0.76), daylight)
 	city_environment.ambient_light_energy = lerpf(0.28, 0.88, daylight)
 	city_environment.ambient_light_sky_contribution = lerpf(0.12, 0.38, daylight)
+	# Blend the procedural sky and distance haze through dawn, daylight and night.
+	if city_sky_material != null:
+		city_sky_material.sky_top_color = Color(0.018, 0.035, 0.095).lerp(Color(0.12, 0.29, 0.48), daylight)
+		city_sky_material.sky_horizon_color = Color(0.12, 0.16, 0.27).lerp(Color(0.68, 0.76, 0.82), daylight)
+		city_sky_material.ground_bottom_color = Color(0.018, 0.022, 0.035).lerp(Color(0.10, 0.12, 0.13), daylight)
+		city_sky_material.ground_horizon_color = Color(0.09, 0.12, 0.19).lerp(Color(0.48, 0.50, 0.48), daylight)
+		city_environment.fog_light_color = Color(0.12, 0.16, 0.25).lerp(Color(0.62, 0.69, 0.74), daylight)
 	var desired_night_lighting := 1 if night_factor > 0.62 else 0
 	if desired_night_lighting != night_lighting_state:
 		night_lighting_state = desired_night_lighting
