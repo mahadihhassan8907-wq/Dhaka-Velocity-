@@ -1,0 +1,82 @@
+# Dhaka Velocity — Three Macro-Region World Layout
+
+Status: world-planning baseline (not a claim that the full world is built).
+
+## World design target
+
+Build three large, connected, fictional country-scale territories. The current Godot prototype is a small procedural seed map; it is not yet a GTA V-sized world. The final layout should expand through streamed regions rather than loading every asset and NPC at once.
+
+## Macro-region A — Metro Core
+
+**Identity:** dense modern South Asian metropolis.
+
+**Planned districts and landmarks**
+- Central high-rise and mixed residential/commercial blocks.
+- Grand City Mall, Starlight Cinema and Metro City Stadium.
+- Police, fire and hospital services.
+- Car dealerships, repair shops, fuel stations and public transport hubs.
+- Dense street network, flyovers, markets, parks and waterfront promenades.
+
+**Prototype seeds already present:** central 260 m street grid, procedural apartments/shops, service stations, bus shelters, traffic lights, six pedestrians and the first blockout pass for mall, stadium and cinema.
+
+## Macro-region B — Airport & Defence Corridor
+
+**Identity:** airport logistics, aviation and restricted government/defence facilities.
+
+**Planned districts and landmarks**
+- International airport terminal, runway, taxiways, hangars and passenger/cargo aprons.
+- Aircraft service and cargo logistics areas.
+- Fictional defence base, training grounds, perimeter roads and controlled gates.
+- Outer suburbs and highway links back to Metro Core.
+
+**Prototype seeds already present:** east airport blockout with runway/terminal/parked aircraft; west fictional defence installation.
+
+## Macro-region C — River-Coast & Green Belt
+
+**Identity:** river port, industry, countryside and natural landscapes.
+
+**Planned districts and landmarks**
+- River freight terminal, container yards and warehouses.
+- Industrial estate and worker housing.
+- Lakeside park, countryside settlements, forests, hills and coastal roads.
+- Future ferry/bridge links and scenic routes.
+
+**Prototype seeds already present:** south river-port blockout, north industrial-estate blockout and east lakeside-park blockout.
+
+## World connectivity and scale
+
+- Connect the three macro-regions with long highways and secondary roads; avoid disconnected showcase islands.
+- Expand the playable footprint in measured tiles. Use a world-coordinate layout and region streaming before increasing map density.
+- Reserve clear space for future bridges, tunnels, rail/metro corridors and mission routes.
+- Keep a consistent road-width, building-scale and landmark-navigation standard.
+
+## Graphics production rule
+
+Create one representative quality benchmark in Metro Core first: one street segment, one detailed vehicle, a small group of buildings, vegetation, street furniture, lighting and shadows. Approve its visual target and mobile frame-time budget before propagating the same asset/material rules to all regions.
+
+Do not simply increase polygon counts or APK size. Prioritize reusable meshes/materials, texture atlases, LODs, occlusion/distance culling, baked/static lighting where practical, and quality tiers for low-memory Android devices.
+
+## Functional-world rule
+
+Treat every major destination in stages:
+1. Recognizable exterior blockout.
+2. Collision and reliable approach/entry.
+3. Functional interior or gameplay interaction.
+4. NPC/service/mission integration.
+5. Performance and device testing.
+
+A visual landmark is not considered fully functional until its interactions are implemented and tested.
+
+## Production order
+
+1. Stabilize vehicle handling, camera and mobile controls.
+2. Lock the three-region macro layout and road connections.
+3. Build and review the Metro Core graphics benchmark.
+4. Improve the existing airport, defence, port, industrial and park blockouts.
+5. Add major city landmarks and functional interiors in priority order.
+6. Stream and optimize regions for the 3 GB RAM target.
+7. Test on actual Android hardware and package release candidates.
+
+## Honest milestone definition
+
+The 31 December target is a playable, clearly scoped itch.io prototype/release candidate if testing and packaging succeed. Full three-territory, GTA V-scale content is a long-term expansion target; do not label the entire game complete based on a limited prototype.
