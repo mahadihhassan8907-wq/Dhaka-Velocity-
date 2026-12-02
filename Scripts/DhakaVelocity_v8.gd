@@ -3064,6 +3064,10 @@ func _update_day_night_visuals() -> void:
 	if desired_night_lighting != night_lighting_state:
 		night_lighting_state = desired_night_lighting
 		_refresh_nearby_city_lights()
+	# Airport edge markers switch on at night without adding dozens of dynamic lights.
+	var airport_runway_lights := get_node_or_null("East_Dhaka_International_Airport/Airport_Runway_Edge_Lights")
+	if airport_runway_lights is Node3D:
+		airport_runway_lights.visible = night_factor > 0.45
 	if is_instance_valid(day_night_button):
 		_update_day_night_button()
 
