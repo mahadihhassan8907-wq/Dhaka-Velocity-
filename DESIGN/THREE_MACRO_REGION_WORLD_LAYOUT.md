@@ -194,3 +194,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Added three glass entrance doors with batched metal frames, two poster panels, a covered entry canopy and a 19-bulb emissive marquee border.
 - Cinema frontage detail is grouped under one named scene node and uses MultiMesh for repeated glass doors and marquee lamps.
 - Regression checks verify the three entrance panes and all nineteen marquee fixtures.
+
+
+## Landmark collision pass — 2 December 2026
+
+- Added dedicated collision-only StaticBody3D volumes for the Grand City Mall, Starlight Cinema and Metro Stadium bowl.
+- These collision bodies are separate from the visual meshes so they add no duplicate rendering geometry.
+- Regression tests require all three major landmarks to have physical collision shapes; they are still non-enterable buildings/venues at this stage.
