@@ -47,6 +47,17 @@ jobs:
             exit 1
           fi
 
+      - name: Run gameplay regression smoke checks
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
+            --headless --path . --script res://Tests/runtime_smoke.gd \
+            2>&1 | tee build/gameplay-smoke-test.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|GAMEPLAY SMOKE CHECK FAILED|ERROR: Failed to load script' build/gameplay-smoke-test.log; then
+            echo 'Gameplay regression smoke test reported an error.'
+            exit 1
+          fi
+
       - name: Upload validation logs
         if: always()
         uses: actions/upload-artifact@v4
