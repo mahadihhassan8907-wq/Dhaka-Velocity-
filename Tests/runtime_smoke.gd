@@ -64,6 +64,14 @@ func _run_smoke_checks() -> void:
 				_check(not tower_collisions.is_empty(), tower_name + " must have a collision volume")
 				var facade_batches: Array = tower_node.find_children("*", "MultiMeshInstance3D", true, false)
 				_check(facade_batches.size() >= 5, tower_name + " must batch glass, side glass, mullions and floor bands")
+	var sample_city_building := game.find_child("City_Building", true, false) as StaticBody3D
+	_check(sample_city_building != null, "Metro Core must include a procedural apartment building")
+	if sample_city_building != null:
+		var rear_windows := sample_city_building.find_child("RearFacadeWindows", true, false) as MultiMeshInstance3D
+		var rear_verticals := sample_city_building.find_child("RearFacadeVerticalFrames", true, false) as MultiMeshInstance3D
+		var rear_horizontals := sample_city_building.find_child("RearFacadeHorizontalFrames", true, false) as MultiMeshInstance3D
+		_check(rear_windows != null and rear_windows.multimesh != null and rear_windows.multimesh.instance_count >= 3, "apartment rear facade must include batched glass windows")
+		_check(rear_verticals != null and rear_horizontals != null, "apartment rear facade must include window framing")
 	_check(is_instance_valid(game.get("player")), "player character must be created")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var steering_buttons: Array = game.get("steering_buttons")
