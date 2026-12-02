@@ -1031,11 +1031,7 @@ func _build_outer_districts() -> void:
 	var terminal_glazing := Node3D.new()
 	terminal_glazing.name = "Airport_Terminal_Glazing"
 	airport.add_child(terminal_glazing)
-	var terminal_glass_material := _city_material(Color(0.06, 0.19, 0.27))
-	terminal_glass_material.metallic = 0.48
-	terminal_glass_material.roughness = 0.17
-	terminal_glass_material.clearcoat_enabled = true
-	terminal_glass_material.clearcoat = 0.55
+	var terminal_glass_material: StandardMaterial3D = city_window_material
 	var terminal_pane_transforms: Array[Transform3D] = []
 	var terminal_mullion_transforms: Array[Transform3D] = []
 	for pane_index in range(6):
@@ -1079,9 +1075,7 @@ func _build_outer_districts() -> void:
 	control_tower.add_child(control_collision)
 	_city_box(control_tower, Vector3(7.0, 18.0, 7.0), Vector3(0.0, 9.0, 0.0), Color(0.48, 0.53, 0.56))
 	_city_box(control_tower, Vector3(12.0, 4.0, 12.0), Vector3(0.0, 20.0, 0.0), Color(0.16, 0.29, 0.36))
-	var tower_glass_material := _city_material(Color(0.08, 0.23, 0.31))
-	tower_glass_material.metallic = 0.42
-	tower_glass_material.roughness = 0.16
+	var tower_glass_material: StandardMaterial3D = city_window_material
 	var tower_glass_transforms: Array[Transform3D] = []
 	var tower_frame_transforms: Array[Transform3D] = []
 	for pane_index in range(4):
