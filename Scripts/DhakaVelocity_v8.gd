@@ -1043,6 +1043,42 @@ func _build_outer_districts() -> void:
 		engine.rotation_degrees.x = 90.0
 		engine.material_override = _city_material(Color(0.18, 0.20, 0.22))
 		airport.add_child(engine)
+
+	# Air traffic control tower gives the airport a distinct vertical landmark.
+	var control_tower := StaticBody3D.new()
+	control_tower.name = "Airport_Air_Traffic_Control_Tower"
+	control_tower.position = Vector3(76.0, 0.0, 25.0)
+	airport.add_child(control_tower)
+	var control_collision := CollisionShape3D.new()
+	var control_shape := BoxShape3D.new()
+	control_shape.size = Vector3(8.0, 18.0, 8.0)
+	control_collision.shape = control_shape
+	control_collision.position.y = 9.0
+	control_tower.add_child(control_collision)
+	_city_box(control_tower, Vector3(7.0, 18.0, 7.0), Vector3(0.0, 9.0, 0.0), Color(0.48, 0.53, 0.56))
+	_city_box(control_tower, Vector3(12.0, 4.0, 12.0), Vector3(0.0, 20.0, 0.0), Color(0.16, 0.29, 0.36))
+	var tower_glass_material := _city_material(Color(0.08, 0.23, 0.31))
+	tower_glass_material.metallic = 0.42
+	tower_glass_material.roughness = 0.16
+	var tower_glass_transforms: Array[Transform3D] = []
+	var tower_frame_transforms: Array[Transform3D] = []
+	for pane_index in range(4):
+		var pane_x := -4.2 + float(pane_index) * 2.8
+		var pane_z := -4.2 + float(pane_index) * 2.8
+		tower_glass_transforms.append(Transform3D(Basis.IDENTITY, Vector3(pane_x, 20.0, -6.08)))
+		tower_glass_transforms.append(Transform3D(Basis.IDENTITY, Vector3(pane_x, 20.0, 6.08)))
+		tower_glass_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-6.08, 20.0, pane_z)))
+		tower_glass_transforms.append(Transform3D(Basis.IDENTITY, Vector3(6.08, 20.0, pane_z)))
+	for frame_index in range(4):
+		var frame_y := 18.1 + float(frame_index) * 1.25
+		tower_frame_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, frame_y, -6.16)))
+		tower_frame_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, frame_y, 6.16)))
+		tower_frame_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-6.16, frame_y, 0.0)))
+		tower_frame_transforms.append(Transform3D(Basis.IDENTITY, Vector3(6.16, frame_y, 0.0)))
+	_add_city_detail_multimesh(control_tower, Vector3(2.55, 0.82, 0.10), tower_glass_material, tower_glass_transforms)
+	_add_city_detail_multimesh(control_tower, Vector3(0.10, 0.08, 11.8), _city_material(Color(0.68, 0.74, 0.77)), tower_frame_transforms)
+	_city_box(control_tower, Vector3(13.0, 0.65, 13.0), Vector3(0.0, 22.35, 0.0), Color(0.18, 0.22, 0.26))
+	_city_box(control_tower, Vector3(0.6, 1.4, 0.6), Vector3(0.0, 23.35, 0.0), Color(0.82, 0.18, 0.08))
 	_add_district_sign(airport, "DHAKA INTERNATIONAL AIRPORT", Vector3(20.0, 12.0, 48.0))
 
 	# WEST: fictional military installation. It is a visual restricted zone, not a combat system.
