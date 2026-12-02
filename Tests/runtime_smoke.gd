@@ -92,6 +92,16 @@ func _run_smoke_checks() -> void:
 		if streetfront_details != null:
 			var shopfront_meshes: Array = streetfront_details.find_children("*", "MeshInstance3D", true, false)
 			_check(shopfront_meshes.size() >= 20, "shop awning, pillars and display glazing must be built from visible meshes")
+	var city_mall := game.find_child("Metro_Core_Grand_City_Mall", true, false) as Node3D
+	_check(city_mall != null, "Metro Core must include the Grand City Mall landmark")
+	if city_mall != null:
+		var mall_glazing := city_mall.find_child("Mall_Front_Glazing", true, false) as MultiMeshInstance3D
+		var mall_vertical_frames := city_mall.find_child("Mall_Vertical_Mullions", true, false) as MultiMeshInstance3D
+		var mall_transoms := city_mall.find_child("Mall_Horizontal_Transoms", true, false) as MultiMeshInstance3D
+		var mall_leds := city_mall.find_child("Mall_Entrance_LED_Downlights", true, false) as MultiMeshInstance3D
+		_check(mall_glazing != null and mall_glazing.multimesh != null and mall_glazing.multimesh.instance_count == 21, "mall front glazing must batch all 21 window panes")
+		_check(mall_vertical_frames != null and mall_transoms != null, "mall glazing must have vertical and horizontal architectural frames")
+		_check(mall_leds != null and mall_leds.multimesh != null and mall_leds.multimesh.instance_count == 9, "mall entrance must include nine batched emissive downlights")
 	var stadium_pitch := game.find_child("Stadium_Pitch_Details", true, false) as Node3D
 	_check(stadium_pitch != null, "stadium must include detailed playable-looking pitch markings")
 	if stadium_pitch != null:
