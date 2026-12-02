@@ -67,6 +67,14 @@ func _run_smoke_checks() -> void:
 	_check(road_material != null and road_material.shader != null, "shared procedural asphalt shader must be applied to city roads")
 	if road_material != null and road_material.shader != null:
 		_check(road_material.shader.resource_path == "res://Assets/Materials/road_asphalt.gdshader", "city roads must use the authored asphalt material resource")
+	var asphalt_surfaces: Array = []
+	for mesh_node in game.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.material_override is ShaderMaterial:
+			asphalt_surfaces.append(mesh_instance)
+	_check(asphalt_surfaces.size() >= 15, "central streets and five district connectors must use asphalt surfaces")
+	var shared_road_shapes: Dictionary = game.get("city_road_shape_cache")
+	_check(shared_road_shapes.size() < asphalt_surfaces.size(), "road collision shapes must be shared by matching dimensions")
 	_check(game.get("city_sky_material") != null, "dynamic procedural sky material must be initialized")
 	if game.get("city_sky_material") != null:
 		var sky_material := game.get("city_sky_material") as ProceduralSkyMaterial
