@@ -52,6 +52,9 @@ func _run_smoke_checks() -> void:
 	_check(pedestrians.size() >= 6, "six named pedestrians must be created")
 	var homes: Array = game.get("character_home_nodes")
 	_check(homes.size() == 3, "all three protagonist homes must be created")
+	_check(game.get_node_or_null("Metro_Core_Grand_City_Mall") != null, "Grand City Mall landmark blockout must be present")
+	_check(game.get_node_or_null("Metro_Core_Stadium") != null, "Metro City Stadium landmark blockout must be present")
+	_check(game.get_node_or_null("Metro_Core_Starlight_Cinema") != null, "Starlight Cinema landmark blockout must be present")
 
 	_check(game.get("city_environment") != null, "world environment must be initialized")
 	_check(game.get("city_sky_material") != null, "dynamic procedural sky material must be initialized")
