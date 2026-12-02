@@ -41,7 +41,7 @@ Build three large, connected, fictional country-scale territories. The current G
 - Lakeside park, countryside settlements, forests, hills and coastal roads.
 - Future ferry/bridge links and scenic routes.
 
-**Prototype seeds already present:** south river-port blockout, north industrial-estate blockout and east lakeside-park blockout. The river and industrial arterials bridge the outer blockouts to the central street grid; a parkway links the airport and lakeside park.
+**Prototype seeds already present:** south river-port blockout, north industrial-estate blockout and east lakeside-park blockout. The river and industrial arterials bridge the outer blockouts to the central street grid; a parkway links the airport and lakeside park. The river port now has a shader-animated water plane, a moored cargo launch and a container gantry crane; these are visual landmarks, not yet boat-driving or cargo-job systems.
 
 ## World connectivity and scale
 
@@ -92,6 +92,7 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Main scene launch for a short 120-frame smoke test.
 - Gameplay regression suite, including touch controls, traffic-light phases, character/mission/economy loops, landmark presence and day/night visuals.
 - Shared procedural asphalt shader on central roads and five outer-district connectors.
+- Animated river-water shader, moored cargo launch and container gantry at the south port; landmark regression checks pass.
 - Collision presence on each connector road.
 - Shared road mesh/collision resource reuse.
 - Three graphics presets changing the distance range of batched city details.
