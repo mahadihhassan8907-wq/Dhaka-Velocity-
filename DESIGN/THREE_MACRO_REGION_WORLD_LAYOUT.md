@@ -148,3 +148,9 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Procedural Metro Core apartment blocks now receive rear-facing glass windows, vertical and horizontal window frames, and floor-band trim rather than leaving the back wall visually blank.
 - Rear facade elements use named MultiMesh batches so regression checks can verify the windows and frame groups are present without adding one node per window.
 - This pass preserves the existing front balconies, external AC units, rooftop solar panels, antennas and clotheslines.
+
+
+### Apartment side-facade framing
+
+- Both side elevations now receive vertical and horizontal window-frame batches around the existing side glazing.
+- Rear and side elevations are now explicitly covered by named smoke-test batches, reducing the risk of a polished front facade hiding blank or unfinished building backs.
