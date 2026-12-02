@@ -1,6 +1,6 @@
 # Dhaka Velocity — Three Macro-Region World Layout
 
-Status: world-planning baseline (not a claim that the full world is built).
+Status: active prototype layout. Current connector-road and rendering improvements are implemented in the Godot branch; this is not a claim that the full world is built.
 
 ## World design target
 
@@ -17,7 +17,7 @@ Build three large, connected, fictional country-scale territories. The current G
 - Car dealerships, repair shops, fuel stations and public transport hubs.
 - Dense street network, flyovers, markets, parks and waterfront promenades.
 
-**Prototype seeds already present:** central 260 m street grid, procedural apartments/shops, service stations, bus shelters, traffic lights, six pedestrians and the first blockout pass for mall, stadium and cinema.
+**Prototype seeds already present:** central 260 m street grid, procedural apartments/shops, service stations, bus shelters, traffic lights, six pedestrians and the first blockout pass for mall, stadium and cinema. City roads now use a shared procedural asphalt shader; five collidable connector roads link Metro Core to the airport, defence, river-port, industrial and lakeside districts. Regression checks cover the connector nodes.
 
 ## Macro-region B — Airport & Defence Corridor
 
@@ -29,7 +29,7 @@ Build three large, connected, fictional country-scale territories. The current G
 - Fictional defence base, training grounds, perimeter roads and controlled gates.
 - Outer suburbs and highway links back to Metro Core.
 
-**Prototype seeds already present:** east airport blockout with runway/terminal/parked aircraft; west fictional defence installation.
+**Prototype seeds already present:** east airport blockout with runway/terminal/parked aircraft; west fictional defence installation. The airport and defence access roads now physically meet the Metro Core street grid.
 
 ## Macro-region C — River-Coast & Green Belt
 
@@ -41,7 +41,7 @@ Build three large, connected, fictional country-scale territories. The current G
 - Lakeside park, countryside settlements, forests, hills and coastal roads.
 - Future ferry/bridge links and scenic routes.
 
-**Prototype seeds already present:** south river-port blockout, north industrial-estate blockout and east lakeside-park blockout.
+**Prototype seeds already present:** south river-port blockout, north industrial-estate blockout and east lakeside-park blockout. The river and industrial arterials bridge the outer blockouts to the central street grid; a parkway links the airport and lakeside park.
 
 ## World connectivity and scale
 
@@ -49,6 +49,8 @@ Build three large, connected, fictional country-scale territories. The current G
 - Expand the playable footprint in measured tiles. Use a world-coordinate layout and region streaming before increasing map density.
 - Reserve clear space for future bridges, tunnels, rail/metro corridors and mission routes.
 - Keep a consistent road-width, building-scale and landmark-navigation standard.
+- Current road surfacing uses a shared procedural asphalt shader rather than per-segment textures.
+- City facade/crosswalk MultiMesh details use graphics-preset distance visibility ranges (110 m / 175 m / 245 m); this is a rendering optimization, not proof of a 3 GB device frame-rate target.
 
 ## Graphics production rule
 
