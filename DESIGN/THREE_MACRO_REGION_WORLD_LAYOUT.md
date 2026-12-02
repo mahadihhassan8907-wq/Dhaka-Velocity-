@@ -141,3 +141,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Added a panoramic reflective-glass frontage, batched mullions, a sheltered canopy and a departures sign to the airport terminal.
 - The terminal windows and frames use MultiMesh batches rather than one node per pane.
 - Regression checks require both glazing batches; interior check-in, boarding gates and passenger flows remain future work.
+
+
+## Apartment rear-facade pass — 2 December 2026
+
+- Procedural Metro Core apartment blocks now receive rear-facing glass windows, vertical and horizontal window frames, and floor-band trim rather than leaving the back wall visually blank.
+- Rear facade elements use named MultiMesh batches so regression checks can verify the windows and frame groups are present without adding one node per window.
+- This pass preserves the existing front balconies, external AC units, rooftop solar panels, antennas and clotheslines.
