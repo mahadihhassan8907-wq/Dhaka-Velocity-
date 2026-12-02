@@ -70,8 +70,11 @@ func _run_smoke_checks() -> void:
 		var rear_windows := sample_city_building.find_child("RearFacadeWindows", true, false) as MultiMeshInstance3D
 		var rear_verticals := sample_city_building.find_child("RearFacadeVerticalFrames", true, false) as MultiMeshInstance3D
 		var rear_horizontals := sample_city_building.find_child("RearFacadeHorizontalFrames", true, false) as MultiMeshInstance3D
+		var side_verticals := sample_city_building.find_child("SideFacadeVerticalFrames", true, false) as MultiMeshInstance3D
+		var side_horizontals := sample_city_building.find_child("SideFacadeHorizontalFrames", true, false) as MultiMeshInstance3D
 		_check(rear_windows != null and rear_windows.multimesh != null and rear_windows.multimesh.instance_count >= 3, "apartment rear facade must include batched glass windows")
 		_check(rear_verticals != null and rear_horizontals != null, "apartment rear facade must include window framing")
+		_check(side_verticals != null and side_horizontals != null, "apartment side facades must include window framing")
 	_check(is_instance_valid(game.get("player")), "player character must be created")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var steering_buttons: Array = game.get("steering_buttons")
