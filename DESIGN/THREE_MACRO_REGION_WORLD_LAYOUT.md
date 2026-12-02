@@ -180,3 +180,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Added white pitch boundaries, halfway line, segmented centre circle, two goal frames with lightweight net bars, and emissive LED floodlight banks.
 - Pitch lines and floodlight lamps use MultiMesh batches; the stadium lighting detail uses emissive materials instead of adding more real-time lights.
 - Regression checks verify both goal frames, the centre-circle batch and all twelve floodlight fixtures.
+
+
+## Grand City Mall frontage benchmark — 2 December 2026
+
+- Replaced 21 individual front-window meshes with a shared MultiMesh glazing batch and two architectural frame batches, reducing separate scene nodes while retaining the same pane layout.
+- Added a cantilevered entrance canopy, paired columns, fascia trim and nine emissive downlights.
+- Regression checks verify all 21 panes, both mullion directions and the nine entrance LED fixtures.
