@@ -120,3 +120,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Both landmark towers now use four-sided glass-window batches, side-facing panes, vertical mullions and floor bands.
 - A rooftop service core and emissive aviation-style beacon add skyline detail without introducing additional real-time lights.
 - The smoke suite checks for five or more facade MultiMesh batches per tower, including the side glass and architectural trim.
+
+
+## Airport airside benchmark — 2 December 2026
+
+- Added runway threshold piano-key markings, a paved taxiway connected to a terminal-side aircraft apron, four stand guidance lines and a batched emissive runway-edge light strip.
+- Airport lighting markers are grouped into a single MultiMesh batch; no extra real-time shadow-casting lights are introduced.
+- Regression checks require the taxiway/apron and batched runway edge lighting to exist. Aircraft movement, boarding and flight gameplay remain future systems.
