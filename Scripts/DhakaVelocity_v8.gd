@@ -653,6 +653,7 @@ func _build_city() -> void:
 	_build_city_bus_stops()
 	_build_city_traffic_lights()
 	_build_outer_districts()
+	_build_city_major_landmarks()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -926,6 +927,66 @@ func _build_outer_districts() -> void:
 		var crown := _city_box(park, Vector3(5.0, 5.0, 5.0), Vector3(tree_x, 6.0, 34.0), Color(0.12, 0.36, 0.18))
 		crown.mesh = SphereMesh.new()
 	_add_district_sign(park, "LAKESIDE PARK", Vector3(0.0, 12.0, 0.0))
+
+
+func _build_city_major_landmarks() -> void:
+	# First civic landmark pass for the Metro Core. Geometry is deliberately
+	# shared/procedural; detailed art, interiors and interactions are later phases.
+
+	# GRAND CITY MALL: a multi-level retail complex with a glazed entrance and parking forecourt.
+	var mall := Node3D.new()
+	mall.name = "Metro_Core_Grand_City_Mall"
+	mall.position = Vector3(155.0, 0.0, 145.0)
+	add_child(mall)
+	_city_solid_box(mall, Vector3(82.0, 0.18, 58.0), Vector3(0.0, 0.0, 0.0), Color(0.25, 0.29, 0.30))
+	_city_solid_box(mall, Vector3(58.0, 19.0, 38.0), Vector3(0.0, 9.5, -3.0), Color(0.58, 0.62, 0.64))
+	_city_box(mall, Vector3(61.0, 1.2, 41.0), Vector3(0.0, 19.4, -3.0), Color(0.13, 0.18, 0.22))
+	_city_box(mall, Vector3(38.0, 8.0, 0.45), Vector3(0.0, 7.0, 16.3), Color(0.10, 0.34, 0.43))
+	_city_box(mall, Vector3(18.0, 3.0, 0.5), Vector3(0.0, 15.0, 16.55), Color(0.16, 0.43, 0.51))
+	for floor_index in range(3):
+		var floor_y := 4.0 + float(floor_index) * 5.0
+		for window_x in range(-24, 25, 8):
+			_city_box(mall, Vector3(4.8, 2.4, 0.16), Vector3(float(window_x), floor_y, 16.1), Color(0.20, 0.48, 0.57))
+	for parking_index in range(7):
+		_city_box(mall, Vector3(5.0, 0.035, 0.22), Vector3(-32.0 + float(parking_index) * 10.5, 0.12, 22.0), Color(0.86, 0.85, 0.75))
+	_add_district_sign(mall, "GRAND CITY MALL", Vector3(0.0, 24.0, 18.0), Color(0.45, 0.91, 1.0))
+
+	# METRO STADIUM: an arena bowl, pitch and four simple floodlight towers.
+	var stadium := Node3D.new()
+	stadium.name = "Metro_Core_Stadium"
+	stadium.position = Vector3(-165.0, 0.0, 150.0)
+	add_child(stadium)
+	_city_solid_box(stadium, Vector3(104.0, 0.18, 82.0), Vector3.ZERO, Color(0.28, 0.32, 0.29))
+	var arena_mesh := CylinderMesh.new()
+	arena_mesh.top_radius = 38.0
+	arena_mesh.bottom_radius = 43.0
+	arena_mesh.height = 13.0
+	var arena := MeshInstance3D.new()
+	arena.name = "Stadium_Outer_Bowl"
+	arena.mesh = arena_mesh
+	arena.position = Vector3(0.0, 6.5, 0.0)
+	arena.material_override = _city_material(Color(0.48, 0.51, 0.53))
+	stadium.add_child(arena)
+	_city_solid_box(stadium, Vector3(43.0, 0.25, 25.0), Vector3(0.0, 13.1, 0.0), Color(0.12, 0.39, 0.19))
+	_city_box(stadium, Vector3(47.0, 0.6, 29.0), Vector3(0.0, 13.45, 0.0), Color(0.07, 0.30, 0.14))
+	for tower_x in [-47.0, 47.0]:
+		for tower_z in [-35.0, 35.0]:
+			_city_box(stadium, Vector3(0.8, 23.0, 0.8), Vector3(tower_x, 11.5, tower_z), Color(0.24, 0.27, 0.29))
+			_city_box(stadium, Vector3(5.0, 0.8, 1.8), Vector3(tower_x, 23.2, tower_z), Color(0.82, 0.84, 0.76))
+	_add_district_sign(stadium, "METRO CITY STADIUM", Vector3(0.0, 27.0, 42.0), Color(0.92, 0.82, 0.42))
+
+	# STARLIGHT CINEMA: a compact entertainment venue with a marquee frontage.
+	var cinema := Node3D.new()
+	cinema.name = "Metro_Core_Starlight_Cinema"
+	cinema.position = Vector3(155.0, 0.0, -155.0)
+	add_child(cinema)
+	_city_solid_box(cinema, Vector3(52.0, 0.16, 38.0), Vector3.ZERO, Color(0.24, 0.27, 0.29))
+	_city_solid_box(cinema, Vector3(34.0, 13.0, 24.0), Vector3(0.0, 6.5, -2.0), Color(0.20, 0.22, 0.27))
+	_city_box(cinema, Vector3(36.0, 2.4, 1.0), Vector3(0.0, 11.0, 10.3), Color(0.55, 0.12, 0.20))
+	_city_box(cinema, Vector3(19.0, 4.0, 0.7), Vector3(0.0, 15.0, 10.6), Color(0.10, 0.28, 0.38))
+	for screen_x in [-11.0, 0.0, 11.0]:
+		_city_box(cinema, Vector3(7.0, 4.0, 0.22), Vector3(screen_x, 6.0, 10.25), Color(0.08, 0.34, 0.43))
+	_add_district_sign(cinema, "STARLIGHT CINEMA", Vector3(0.0, 19.0, 12.0), Color(1.0, 0.72, 0.42))
 
 func _add_city_detail_multimesh(parent: Node3D, mesh_size: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
 	if transforms.is_empty():
