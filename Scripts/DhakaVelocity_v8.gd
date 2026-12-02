@@ -354,6 +354,11 @@ func _apply_graphics_upgrade() -> void:
 		city_sun.shadow_bias = 0.055
 		city_sun.directional_shadow_max_distance = [48.0, 78.0, 110.0][graphics_quality]
 		city_sun.light_angular_distance = 0.35
+	# Cull small facade/crosswalk MultiMesh details at distance on low-memory phones.
+	var detail_visibility_end: float = [110.0, 175.0, 245.0][graphics_quality]
+	for detail_node in find_children("*", "MultiMeshInstance3D", true, false):
+		var detail_instance := detail_node as MultiMeshInstance3D
+		detail_instance.visibility_range_end = detail_visibility_end
 	# Give every selected body paint a more convincing automotive finish at higher presets.
 	for paint_mesh in [car_paint, suv_paint]:
 		if is_instance_valid(paint_mesh):
