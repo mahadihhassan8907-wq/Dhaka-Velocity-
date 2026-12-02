@@ -906,18 +906,39 @@ func _build_metro_core_civic_plaza() -> void:
 		_city_box(tower, Vector3(17.0, tower_height, 17.0), Vector3(0.0, tower_height * 0.5, 0.0), Color(0.24, 0.34, 0.41))
 		_city_box(tower, Vector3(17.8, 0.65, 17.8), Vector3(0.0, tower_height + 0.32, 0.0), Color(0.16, 0.21, 0.25))
 		var window_transforms: Array[Transform3D] = []
+		var side_window_transforms: Array[Transform3D] = []
 		var mullion_transforms: Array[Transform3D] = []
+		var side_mullion_transforms: Array[Transform3D] = []
+		var floor_band_transforms: Array[Transform3D] = []
 		var floor_count := int(floor((tower_height - 5.0) / 4.0))
 		for floor_index in range(floor_count):
 			var window_y := 3.4 + float(floor_index) * 4.0
 			for window_index in range(4):
 				var window_x := -6.0 + float(window_index) * 4.0
+				var window_z := -6.0 + float(window_index) * 4.0
 				window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y, -8.62)))
 				window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y, 8.62)))
+				side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-8.62, window_y, window_z)))
+				side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(8.62, window_y, window_z)))
 			mullion_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, window_y + 1.9, -8.72)))
 			mullion_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, window_y + 1.9, 8.72)))
+			side_mullion_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-8.72, window_y + 1.9, 0.0)))
+			side_mullion_transforms.append(Transform3D(Basis.IDENTITY, Vector3(8.72, window_y + 1.9, 0.0)))
+			floor_band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, window_y + 2.0, -8.72)))
+			floor_band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, window_y + 2.0, 8.72)))
+		var tower_frame_material := _city_material(Color(0.68, 0.74, 0.77))
 		_add_city_detail_multimesh(tower, Vector3(3.15, 2.55, 0.10), city_window_material, window_transforms)
-		_add_city_detail_multimesh(tower, Vector3(0.16, 3.8, 0.12), _city_material(Color(0.68, 0.74, 0.77)), mullion_transforms)
+		_add_city_detail_multimesh(tower, Vector3(0.10, 2.55, 3.15), city_window_material, side_window_transforms)
+		_add_city_detail_multimesh(tower, Vector3(0.16, 3.8, 0.12), tower_frame_material, mullion_transforms)
+		_add_city_detail_multimesh(tower, Vector3(0.12, 3.8, 0.16), tower_frame_material, side_mullion_transforms)
+		_add_city_detail_multimesh(tower, Vector3(17.3, 0.12, 0.12), tower_frame_material, floor_band_transforms)
+		# A compact rooftop service core and beacon break up the otherwise flat roof silhouette.
+		_city_box(tower, Vector3(5.2, 2.4, 5.2), Vector3(0.0, tower_height + 1.5, 0.0), Color(0.19, 0.24, 0.28))
+		var beacon_material := _city_material(Color(0.72, 0.12, 0.08))
+		beacon_material.emission_enabled = true
+		beacon_material.emission = Color(1.0, 0.12, 0.06)
+		beacon_material.emission_energy_multiplier = 0.8
+		_city_box(tower, Vector3(0.55, 0.55, 0.55), Vector3(0.0, tower_height + 2.95, 0.0), beacon_material.albedo_color).material_override = beacon_material
 	# Landscaped edges, benches and a lit civic sign make the plaza feel like a destination.
 	for planter_x in [-38.0, 38.0]:
 		_city_solid_box(plaza, Vector3(7.0, 0.8, 30.0), Vector3(planter_x, 0.4, 0.0), Color(0.27, 0.31, 0.28))
