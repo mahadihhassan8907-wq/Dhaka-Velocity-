@@ -64,7 +64,7 @@ func _run_smoke_checks() -> void:
 				_check(not tower_collisions.is_empty(), tower_name + " must have a collision volume")
 				var facade_batches: Array = tower_node.find_children("*", "MultiMeshInstance3D", true, false)
 				_check(facade_batches.size() >= 5, tower_name + " must batch glass, side glass, mullions and floor bands")
-	var sample_city_building := game.find_child("City_Building", true, false) as StaticBody3D
+	var sample_city_building := game.find_child("City_Apartment_Building", true, false) as StaticBody3D
 	_check(sample_city_building != null, "Metro Core must include a procedural apartment building")
 	if sample_city_building != null:
 		var rear_windows := sample_city_building.find_child("RearFacadeWindows", true, false) as MultiMeshInstance3D
@@ -75,6 +75,14 @@ func _run_smoke_checks() -> void:
 		_check(rear_windows != null and rear_windows.multimesh != null and rear_windows.multimesh.instance_count >= 3, "apartment rear facade must include batched glass windows")
 		_check(rear_verticals != null and rear_horizontals != null, "apartment rear facade must include window framing")
 		_check(side_verticals != null and side_horizontals != null, "apartment side facades must include window framing")
+	var enterable_shop := game.find_child("Shop_Building", true, false) as StaticBody3D
+	_check(enterable_shop != null, "starter block must include its enterable shop")
+	if enterable_shop != null:
+		var streetfront_details := enterable_shop.find_child("Shop_Streetfront_Details", true, false) as Node3D
+		_check(streetfront_details != null, "enterable shop must have a detailed streetfront")
+		if streetfront_details != null:
+			var shopfront_meshes: Array = streetfront_details.find_children("*", "MeshInstance3D", true, false)
+			_check(shopfront_meshes.size() >= 20, "shop awning, pillars and display glazing must be built from visible meshes")
 	_check(is_instance_valid(game.get("player")), "player character must be created")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var steering_buttons: Array = game.get("steering_buttons")
