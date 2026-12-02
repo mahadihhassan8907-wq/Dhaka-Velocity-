@@ -127,3 +127,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Added runway threshold piano-key markings, a paved taxiway connected to a terminal-side aircraft apron, four stand guidance lines and a batched emissive runway-edge light strip.
 - Airport lighting markers are grouped into a single MultiMesh batch; no extra real-time shadow-casting lights are introduced.
 - Regression checks require the taxiway/apron and batched runway edge lighting to exist. Aircraft movement, boarding and flight gameplay remain future systems.
+
+
+### Airport terminal and control tower
+
+- Added a collidable air traffic control tower with a four-sided glazed control cab, batched window panes and roof beacon.
+- The landmark complements the runway threshold markings, taxiway, apron and stand guidance lines.
+- Regression coverage checks the tower's physical body and batched glazing; aircraft/ATC simulation is not implemented.
