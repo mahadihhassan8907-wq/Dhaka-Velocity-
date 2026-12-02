@@ -173,3 +173,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 ### Building-type regression coverage
 
 - Smoke tests now require both residential apartment blocks and non-enterable commercial buildings in the procedural street grid, in addition to the one enterable starter shop.
+
+
+## Metro Stadium visual benchmark — 2 December 2026
+
+- Added white pitch boundaries, halfway line, segmented centre circle, two goal frames with lightweight net bars, and emissive LED floodlight banks.
+- Pitch lines and floodlight lamps use MultiMesh batches; the stadium lighting detail uses emissive materials instead of adding more real-time lights.
+- Regression checks verify both goal frames, the centre-circle batch and all twelve floodlight fixtures.
