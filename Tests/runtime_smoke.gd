@@ -76,7 +76,7 @@ func _run_smoke_checks() -> void:
 	var asphalt_surfaces: Array = []
 	for mesh_node in game.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
-		if mesh_instance.material_override is ShaderMaterial:
+		if mesh_instance.material_override == road_material:
 			asphalt_surfaces.append(mesh_instance)
 	_check(asphalt_surfaces.size() >= 15, "central streets and five district connectors must use asphalt surfaces")
 	var shared_road_shapes: Dictionary = game.get("city_road_shape_cache")
