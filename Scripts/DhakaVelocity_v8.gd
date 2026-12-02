@@ -126,6 +126,7 @@ class VirtualMoveJoystick extends Control:
 		draw_circle(center + direction * radius * 0.58, radius * 0.34, Color(0.22, 0.72, 0.9, 0.82))
 
 var city_material_cache: Dictionary = {}
+var city_road_material: ShaderMaterial
 var city_box_mesh_cache: Dictionary = {}
 var city_tank_mesh: CylinderMesh
 var city_tank_lid_mesh: CylinderMesh
@@ -528,6 +529,30 @@ func _city_solid_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) 
 	collision.shape = shape
 	body.add_child(collision)
 
+
+func _city_road_surface(parent: Node3D, size: Vector3, pos: Vector3) -> void:
+	# One shared shader adds fine asphalt grain without per-road texture memory.
+	if city_road_material == null:
+		var road_shader := load("res://Assets/Materials/road_asphalt.gdshader") as Shader
+		if road_shader != null:
+			city_road_material = ShaderMaterial.new()
+			city_road_material.shader = road_shader
+	var body := StaticBody3D.new()
+	body.position = pos
+	parent.add_child(body)
+	var road_mesh := BoxMesh.new()
+	road_mesh.size = size
+	var road_instance := MeshInstance3D.new()
+	road_instance.mesh = road_mesh
+	road_instance.material_override = city_road_material
+	body.add_child(road_instance)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+
+
 func _build_city() -> void:
 	# First open-world district: a 260 m x 260 m connected street grid.
 	# Buildings use simple shared gameplay geometry for the mobile prototype;
@@ -545,8 +570,8 @@ func _build_city() -> void:
 	var stopline_standard_cross_transforms: Array[Transform3D] = []
 	for road_coordinate in road_coordinates:
 		var road_width := 16.0 if is_zero_approx(road_coordinate) else 11.0
-		_city_solid_box(self, Vector3(road_width, 0.08, 260.0), Vector3(road_coordinate, 0.0, 0.0), Color(0.105, 0.115, 0.13))
-		_city_solid_box(self, Vector3(260.0, 0.08, road_width), Vector3(0.0, 0.01, road_coordinate), Color(0.105, 0.115, 0.13))
+		_city_road_surface(self, Vector3(road_width, 0.08, 260.0), Vector3(road_coordinate, 0.0, 0.0))
+		_city_road_surface(self, Vector3(260.0, 0.08, road_width), Vector3(0.0, 0.01, road_coordinate))
 
 		# Sidewalks and pale curb edges run along both sides of every road.
 		var sidewalk_offset := road_width * 0.5 + 1.5
