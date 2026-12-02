@@ -27,6 +27,16 @@ func _run_smoke_checks() -> void:
 
 	_check(is_instance_valid(game.get("player")), "player character must be created")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
+	var steering_buttons: Array = game.get("steering_buttons")
+	_check(steering_buttons.size() == 2, "two touch steering buttons must exist")
+	game.call("_press_left")
+	_check(is_equal_approx(float(game.get("steer_input")), -1.0), "left steering button must steer left")
+	game.call("_press_right")
+	_check(is_equal_approx(float(game.get("steer_input")), 0.0), "opposite simultaneous steering touches must cancel")
+	game.call("_release_left")
+	_check(is_equal_approx(float(game.get("steer_input")), 1.0), "releasing left must preserve held right steering")
+	game.call("_release_right")
+	_check(is_equal_approx(float(game.get("steer_input")), 0.0), "releasing both steering buttons must center steering")
 	_check(is_instance_valid(game.get("camera")), "third-person camera must be created")
 
 	var traffic: Array = game.get("traffic_cars")
