@@ -36,7 +36,8 @@ func _run_smoke_checks() -> void:
 			var tower_node := civic_plaza.find_child(tower_name, true, false) as StaticBody3D
 			_check(tower_node != null, tower_name + " must have a physical building body")
 			if tower_node != null:
-				_check(tower_node.find_child("*", true, false) != null, tower_name + " must contain visible geometry")
+				var tower_meshes: Array = tower_node.find_children("*", "MeshInstance3D", true, false)
+				_check(not tower_meshes.is_empty(), tower_name + " must contain visible geometry")
 				var tower_collisions: Array = tower_node.find_children("*", "CollisionShape3D", true, false)
 				_check(not tower_collisions.is_empty(), tower_name + " must have a collision volume")
 				var facade_batches: Array = tower_node.find_children("*", "MultiMeshInstance3D", true, false)
