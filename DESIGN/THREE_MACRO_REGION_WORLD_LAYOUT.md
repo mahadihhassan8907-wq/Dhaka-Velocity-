@@ -154,3 +154,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 
 - Both side elevations now receive vertical and horizontal window-frame batches around the existing side glazing.
 - Rear and side elevations are now explicitly covered by named smoke-test batches, reducing the risk of a polished front facade hiding blank or unfinished building backs.
+
+
+## Enterable shop streetfront pass — 2 December 2026
+
+- The starter enterable shop now has a striped canopy, fascia, support posts, framed display windows and a warm entrance light.
+- The shop remains a walk-in location with its existing door, counter, shelves and shopkeeper; the streetfront addition is visual and does not change its interaction flow.
+- Regression checks verify the shop and its streetfront mesh group exist.
