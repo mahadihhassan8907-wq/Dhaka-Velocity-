@@ -106,3 +106,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The plaza includes a paired high-rise skyline, shared emissive glass windows, a connected civic podium, landscaped planters, benches and a landmark sign.
 - Both towers have collision volumes; facade windows and mullions are batched with MultiMesh instances to limit draw-call growth.
 - Regression checks now require the plaza and both towers to exist. Visual appearance and frame-time still require review on a real Android device.
+
+
+## Regional navigation and skyline QA — 2 December 2026
+
+- Each of the five inter-district arterials now receives a roadside destination sign for the airport, defence area, river port, industrial estate or lakeside park.
+- Signs are positioned outside the carriageway and use shared cached box meshes/materials.
+- Regression coverage checks that every connector has both a collidable road and a wayfinding sign, and that both civic towers have collision plus batched facade geometry.
