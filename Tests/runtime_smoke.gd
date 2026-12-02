@@ -106,6 +106,18 @@ func _run_smoke_checks() -> void:
 
 	# Cycle all saved graphics presets and verify the cycle is stable.
 	var starting_quality := int(game.get("graphics_quality"))
+	var city_details: Array = game.find_children("*", "MultiMeshInstance3D", true, false)
+	_check(not city_details.is_empty(), "city must use batched detail meshes for mobile rendering")
+	if not city_details.is_empty():
+		game.set("graphics_quality", 0)
+		game.call("_apply_graphics_upgrade")
+		var performance_detail_range := (city_details[0] as MultiMeshInstance3D).visibility_range_end
+		game.set("graphics_quality", 2)
+		game.call("_apply_graphics_upgrade")
+		var quality_detail_range := (city_details[0] as MultiMeshInstance3D).visibility_range_end
+		_check(quality_detail_range > performance_detail_range, "quality presets must extend distant city detail visibility")
+		game.set("graphics_quality", starting_quality)
+		game.call("_apply_graphics_upgrade")
 	for preset_index in range(3):
 		game.call("_cycle_graphics_quality")
 	_check(int(game.get("graphics_quality")) == starting_quality, "graphics presets must cycle through all three modes")
