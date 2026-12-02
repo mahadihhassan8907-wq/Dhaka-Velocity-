@@ -55,6 +55,11 @@ func _run_smoke_checks() -> void:
 	_check(game.get_node_or_null("Metro_Core_Grand_City_Mall") != null, "Grand City Mall landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Stadium") != null, "Metro City Stadium landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Starlight_Cinema") != null, "Starlight Cinema landmark blockout must be present")
+	_check(game.get_node_or_null("Airport_Expressway_Connector") != null, "airport arterial must connect the outer district")
+	_check(game.get_node_or_null("Defence_Access_Road") != null, "defence access road must be built")
+	_check(game.get_node_or_null("River_Port_Arterial") != null, "river port arterial must connect the south district")
+	_check(game.get_node_or_null("Industrial_North_Arterial") != null, "industrial arterial must connect the north district")
+	_check(game.get_node_or_null("Airport_Lakeside_Parkway") != null, "lakeside parkway must connect the eastern districts")
 
 	_check(game.get("city_environment") != null, "world environment must be initialized")
 	var road_material := game.get("city_road_material") as ShaderMaterial
