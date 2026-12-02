@@ -25,6 +25,11 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	var civic_plaza := game.find_child("Metro_Core_Civic_Plaza", true, false) as Node3D
+	_check(civic_plaza != null, "Metro Core civic plaza skyline landmark must exist")
+	if civic_plaza != null:
+		_check(civic_plaza.find_child("Civic_Tower_West", true, false) != null, "west civic tower must exist")
+		_check(civic_plaza.find_child("Civic_Tower_East", true, false) != null, "east civic tower must exist")
 	_check(is_instance_valid(game.get("player")), "player character must be created")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var steering_buttons: Array = game.get("steering_buttons")
