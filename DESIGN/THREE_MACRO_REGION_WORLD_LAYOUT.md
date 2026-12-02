@@ -187,3 +187,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Replaced 21 individual front-window meshes with a shared MultiMesh glazing batch and two architectural frame batches, reducing separate scene nodes while retaining the same pane layout.
 - Added a cantilevered entrance canopy, paired columns, fascia trim and nine emissive downlights.
 - Regression checks verify all 21 panes, both mullion directions and the nine entrance LED fixtures.
+
+
+## Starlight Cinema frontage benchmark — 2 December 2026
+
+- Added three glass entrance doors with batched metal frames, two poster panels, a covered entry canopy and a 19-bulb emissive marquee border.
+- Cinema frontage detail is grouped under one named scene node and uses MultiMesh for repeated glass doors and marquee lamps.
+- Regression checks verify the three entrance panes and all nineteen marquee fixtures.
