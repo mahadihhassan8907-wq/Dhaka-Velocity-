@@ -74,6 +74,11 @@ func _run_smoke_checks() -> void:
 	for preset_index in range(3):
 		game.call("_cycle_graphics_quality")
 	_check(int(game.get("graphics_quality")) == starting_quality, "graphics presets must cycle through all three modes")
+	var body_paint := game.get("car_paint") as MeshInstance3D
+	_check(body_paint != null, "player car body paint must exist")
+	if body_paint != null:
+		var body_material := body_paint.material_override as StandardMaterial3D
+		_check(body_material != null and body_material.metallic > 0.0, "player car paint must receive metallic finish")
 
 	# Exercise the shop economy and consumable stamina loop.
 	game.set("cash_balance", 250)
