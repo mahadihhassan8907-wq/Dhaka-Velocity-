@@ -82,3 +82,18 @@ A visual landmark is not considered fully functional until its interactions are 
 ## Honest milestone definition
 
 The 31 December target is a playable, clearly scoped itch.io prototype/release candidate if testing and packaging succeed. Full three-territory, GTA V-scale content is a long-term expansion target; do not label the entire game complete based on a limited prototype.
+
+
+## Latest verified engineering pass — 2 December 2026
+
+The following checks passed on the `godot-cloud-build` branch in GitHub Actions (Godot 4.4.1 headless):
+
+- Project import and script parsing.
+- Main scene launch for a short 120-frame smoke test.
+- Gameplay regression suite, including touch controls, traffic-light phases, character/mission/economy loops, landmark presence and day/night visuals.
+- Shared procedural asphalt shader on central roads and five outer-district connectors.
+- Collision presence on each connector road.
+- Shared road mesh/collision resource reuse.
+- Three graphics presets changing the distance range of batched city details.
+
+**Not yet verified:** real Android device performance, frame rate, touch feel, memory use on a 3 GB phone, and the final visual quality on hardware. The current sport sedan still uses procedural fallback geometry because the optional detailed GLB asset is not bundled.
