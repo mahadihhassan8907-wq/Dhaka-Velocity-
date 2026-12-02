@@ -1230,10 +1230,35 @@ func _build_city_major_landmarks() -> void:
 	_city_box(mall, Vector3(61.0, 1.2, 41.0), Vector3(0.0, 19.4, -3.0), Color(0.13, 0.18, 0.22))
 	_city_box(mall, Vector3(38.0, 8.0, 0.45), Vector3(0.0, 7.0, 16.3), Color(0.10, 0.34, 0.43))
 	_city_box(mall, Vector3(18.0, 3.0, 0.5), Vector3(0.0, 15.0, 16.55), Color(0.16, 0.43, 0.51))
+	var mall_window_transforms: Array[Transform3D] = []
+	var mall_vertical_mullions: Array[Transform3D] = []
+	var mall_horizontal_mullions: Array[Transform3D] = []
 	for floor_index in range(3):
 		var floor_y := 4.0 + float(floor_index) * 5.0
 		for window_x in range(-24, 25, 8):
-			_city_box(mall, Vector3(4.8, 2.4, 0.16), Vector3(float(window_x), floor_y, 16.1), Color(0.20, 0.48, 0.57))
+			var pane_x := float(window_x)
+			mall_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(pane_x, floor_y, 16.1)))
+			for frame_x in [-2.4, 2.4]:
+				mall_vertical_mullions.append(Transform3D(Basis.IDENTITY, Vector3(pane_x + frame_x, floor_y, 16.2)))
+			for frame_y in [-1.2, 1.2]:
+				mall_horizontal_mullions.append(Transform3D(Basis.IDENTITY, Vector3(pane_x, floor_y + frame_y, 16.2)))
+	_add_city_detail_multimesh(mall, Vector3(4.8, 2.4, 0.16), city_window_material, mall_window_transforms, "Mall_Front_Glazing")
+	var mall_frame_material := _city_material(Color(0.70, 0.75, 0.77))
+	_add_city_detail_multimesh(mall, Vector3(0.12, 2.5, 0.18), mall_frame_material, mall_vertical_mullions, "Mall_Vertical_Mullions")
+	_add_city_detail_multimesh(mall, Vector3(4.9, 0.12, 0.18), mall_frame_material, mall_horizontal_mullions, "Mall_Horizontal_Transoms")
+	# A cantilevered entry canopy and paired columns create a stronger public entrance.
+	_city_box(mall, Vector3(28.0, 0.65, 4.8), Vector3(0.0, 3.2, 19.0), Color(0.10, 0.23, 0.29))
+	_city_box(mall, Vector3(28.5, 0.14, 0.20), Vector3(0.0, 2.84, 21.25), Color(0.82, 0.68, 0.34))
+	for entry_column_x in [-12.5, 12.5]:
+		_city_box(mall, Vector3(0.65, 6.0, 0.65), Vector3(entry_column_x, 3.0, 18.6), Color(0.68, 0.72, 0.73))
+	var mall_entry_lighting := _city_material(Color(0.92, 0.94, 0.86))
+	mall_entry_lighting.emission_enabled = true
+	mall_entry_lighting.emission = Color(0.82, 0.88, 1.0)
+	mall_entry_lighting.emission_energy_multiplier = 1.25
+	var mall_entry_leds: Array[Transform3D] = []
+	for led_index in range(9):
+		mall_entry_leds.append(Transform3D(Basis.IDENTITY, Vector3(-12.0 + float(led_index) * 3.0, 2.86, 19.2)))
+	_add_city_detail_multimesh(mall, Vector3(0.32, 0.12, 0.32), mall_entry_lighting, mall_entry_leds, "Mall_Entrance_LED_Downlights")
 	for parking_index in range(7):
 		_city_box(mall, Vector3(5.0, 0.035, 0.22), Vector3(-32.0 + float(parking_index) * 10.5, 0.12, 22.0), Color(0.86, 0.85, 0.75))
 	_add_district_sign(mall, "GRAND CITY MALL", Vector3(0.0, 24.0, 18.0), Color(0.45, 0.91, 1.0))
