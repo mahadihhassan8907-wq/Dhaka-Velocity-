@@ -1275,7 +1275,7 @@ func _build_city_major_landmarks() -> void:
 		_city_box(cinema, Vector3(7.0, 4.0, 0.22), Vector3(screen_x, 6.0, 10.25), Color(0.08, 0.34, 0.43))
 	_add_district_sign(cinema, "STARLIGHT CINEMA", Vector3(0.0, 19.0, 12.0), Color(1.0, 0.72, 0.42))
 
-func _add_city_detail_multimesh(parent: Node3D, mesh_size: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
+func _add_city_detail_multimesh(parent: Node3D, mesh_size: Vector3, material: Material, transforms: Array[Transform3D], detail_name: String = "") -> void:
 	if transforms.is_empty():
 		return
 	var detail_mesh := BoxMesh.new()
@@ -1287,6 +1287,8 @@ func _add_city_detail_multimesh(parent: Node3D, mesh_size: Vector3, material: Ma
 	for index in range(transforms.size()):
 		detail_multimesh.set_instance_transform(index, transforms[index])
 	var detail_instance := MultiMeshInstance3D.new()
+	if not detail_name.is_empty():
+		detail_instance.name = detail_name
 	detail_instance.multimesh = detail_multimesh
 	detail_instance.material_override = material
 	parent.add_child(detail_instance)
@@ -1297,6 +1299,10 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 	var band_transforms: Array[Transform3D] = []
 	var column_transforms: Array[Transform3D] = []
 	var side_window_transforms: Array[Transform3D] = []
+	var rear_window_transforms: Array[Transform3D] = []
+	var rear_frame_verticals: Array[Transform3D] = []
+	var rear_frame_horizontals: Array[Transform3D] = []
+	var rear_band_transforms: Array[Transform3D] = []
 	var front_frame_verticals: Array[Transform3D] = []
 	var front_frame_horizontals: Array[Transform3D] = []
 	var balcony_slabs: Array[Transform3D] = []
@@ -1317,6 +1323,7 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 		if floor_y >= height - 0.25:
 			continue
 		band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, floor_y, -depth * 0.5 - 0.12)))
+		rear_band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, floor_y, depth * 0.5 + 0.12)))
 		for side_z in [-1.0, 1.0]:
 			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(width * 0.5 + 0.065, floor_y - 0.65, side_z * depth * 0.24)))
 			side_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(-width * 0.5 - 0.065, floor_y - 0.65, side_z * depth * 0.24)))
@@ -1336,6 +1343,12 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 			front_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(window_x + 0.78, window_y, front_z)))
 			front_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y - 0.73, front_z)))
 			front_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y + 0.73, front_z)))
+			var rear_z := depth * 0.5 + 0.125
+			rear_window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y, rear_z)))
+			rear_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(window_x - 0.78, window_y, rear_z + 0.035)))
+			rear_frame_verticals.append(Transform3D(Basis.IDENTITY, Vector3(window_x + 0.78, window_y, rear_z + 0.035)))
+			rear_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y - 0.73, rear_z + 0.035)))
+			rear_frame_horizontals.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y + 0.73, rear_z + 0.035)))
 		# A central balcony on alternating floors adds a recognizable Dhaka apartment detail.
 		if floor_index % 2 == 0 and width >= 9.0:
 			var balcony_z := -depth * 0.5 - 0.62
@@ -1392,6 +1405,10 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 	_add_city_detail_multimesh(building, Vector3(0.16, height - 0.4, 0.14), trim_material, column_transforms)
 	_add_city_detail_multimesh(building, Vector3(0.10, 1.22, 1.45), glass_material, side_window_transforms)
 	_add_city_detail_multimesh(building, Vector3(0.10, 1.48, 0.16), frame_material, front_frame_verticals)
+	_add_city_detail_multimesh(building, Vector3(1.45, 1.22, 0.10), glass_material, rear_window_transforms, "RearFacadeWindows")
+	_add_city_detail_multimesh(building, Vector3(0.10, 1.48, 0.16), frame_material, rear_frame_verticals, "RearFacadeVerticalFrames")
+	_add_city_detail_multimesh(building, Vector3(1.62, 0.10, 0.16), frame_material, rear_frame_horizontals, "RearFacadeHorizontalFrames")
+	_add_city_detail_multimesh(building, Vector3(width + 0.16, 0.075, 0.14), trim_material, rear_band_transforms, "RearFacadeFloorBands")
 	_add_city_detail_multimesh(building, Vector3(1.62, 0.10, 0.16), frame_material, front_frame_horizontals)
 	_add_city_detail_multimesh(building, Vector3(2.55, 0.12, 0.92), balcony_material, balcony_slabs)
 	_add_city_detail_multimesh(building, Vector3(0.075, 0.72, 0.075), balcony_material, balcony_posts)
