@@ -977,8 +977,8 @@ func _build_outer_districts() -> void:
 	# CONNECTOR NETWORK: playable roads physically bridge Metro Core and the outer regions.
 	_build_region_connector("Airport_Expressway_Connector", Vector3(162.5, 0.0, 0.0), 65.0, 10.0, false)
 	_build_region_connector("Defence_Access_Road", Vector3(-177.5, 0.0, 0.0), 95.0, 10.0, false)
-	_build_region_connector("River_Port_Arterial", Vector3(0.0, 0.0, 190.0), 120.0, 10.0, true)
-	_build_region_connector("Industrial_North_Arterial", Vector3(0.0, 0.0, -190.0), 120.0, 10.0, true)
+	_build_region_connector("River_Port_Arterial", Vector3(0.0, 0.0, 175.0), 150.0, 10.0, true)
+	_build_region_connector("Industrial_North_Arterial", Vector3(0.0, 0.0, -175.0), 150.0, 10.0, true)
 	_build_region_connector("Airport_Lakeside_Parkway", Vector3(300.0, 0.0, 140.0), 130.0, 9.0, true)
 
 
