@@ -62,6 +62,10 @@ func _run_smoke_checks() -> void:
 	if river_surface != null:
 		var river_material := river_surface.material_override as ShaderMaterial
 		_check(river_material != null and river_material.shader != null, "river water must use the animated water shader")
+		if river_material != null and river_material.shader != null:
+			_check(river_material.shader.code.contains("TIME"), "river shader must animate its water surface")
+		var river_mesh := river_surface.mesh as PlaneMesh
+		_check(river_mesh != null and river_mesh.subdivide_width >= 16 and river_mesh.subdivide_depth >= 16, "river surface must have enough vertices for wave displacement")
 	for connector_name in ["Airport_Expressway_Connector", "Defence_Access_Road", "River_Port_Arterial", "Industrial_North_Arterial", "Airport_Lakeside_Parkway"]:
 		var connector_node := game.get_node_or_null(connector_name)
 		_check(connector_node != null, "%s must connect its outer district" % connector_name)
