@@ -994,6 +994,21 @@ func _build_outer_districts() -> void:
 		_city_box(cargo_launch, Vector3(4.2, 2.1, 4.8), Vector3(-8.0 + float(cargo_index) * 4.6, 3.35, 0.0), cargo_color)
 	_add_district_sign(cargo_launch, "RIVER CARGO LAUNCH", Vector3(0.0, 8.0, 0.0), Color(0.58, 0.90, 0.94))
 
+	# A compact gantry crane frames the container yard and gives the quay a clear landmark.
+	var port_crane := Node3D.new()
+	port_crane.name = "River_Port_Container_Crane"
+	port_crane.position = Vector3(70.0, 0.0, 20.0)
+	port.add_child(port_crane)
+	for leg_x in [-8.0, 8.0]:
+		_city_solid_box(port_crane, Vector3(1.15, 15.0, 1.15), Vector3(leg_x, 7.5, 0.0), Color(0.86, 0.56, 0.16))
+		_city_box(port_crane, Vector3(2.2, 0.45, 2.2), Vector3(leg_x, 0.25, 0.0), Color(0.18, 0.21, 0.22))
+	_city_box(port_crane, Vector3(19.0, 1.25, 1.5), Vector3(0.0, 15.2, 0.0), Color(0.88, 0.59, 0.17))
+	_city_box(port_crane, Vector3(3.4, 1.7, 2.6), Vector3(0.0, 14.0, 0.0), Color(0.20, 0.28, 0.31))
+	for cable_x in [-2.8, 2.8]:
+		_city_box(port_crane, Vector3(0.10, 4.0, 0.10), Vector3(cable_x, 11.0, 0.0), Color(0.12, 0.14, 0.15))
+	_city_box(port_crane, Vector3(7.2, 0.32, 1.5), Vector3(0.0, 8.9, 0.0), Color(0.86, 0.56, 0.16))
+	_add_district_sign(port_crane, "CONTAINER GANTRY", Vector3(0.0, 17.5, 0.0), Color(1.0, 0.80, 0.42))
+
 	# NORTH: industrial estate and logistics yards.
 	var industrial := Node3D.new()
 	industrial.name = "North_Industrial_Estate"
