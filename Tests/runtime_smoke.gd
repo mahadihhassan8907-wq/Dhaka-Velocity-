@@ -30,11 +30,16 @@ func _run_smoke_checks() -> void:
 	if airport_terminal_glazing != null:
 		var terminal_glass_batches: Array = airport_terminal_glazing.find_children("*", "MultiMeshInstance3D", true, false)
 		_check(terminal_glass_batches.size() >= 2, "terminal glass and mullions must use batched meshes")
+		var terminal_glass_batch := terminal_glass_batches[0] as MultiMeshInstance3D
+		_check(terminal_glass_batch.material_override == game.get("city_window_material"), "airport terminal must reuse shared emissive city glass material")
 	var airport_control_tower := game.find_child("Airport_Air_Traffic_Control_Tower", true, false) as StaticBody3D
 	_check(airport_control_tower != null, "airport must include a physical air traffic control tower")
 	if airport_control_tower != null:
 		var control_glass_batches: Array = airport_control_tower.find_children("*", "MultiMeshInstance3D", true, false)
 		_check(not control_glass_batches.is_empty(), "airport control tower glazing must be batched")
+		if not control_glass_batches.is_empty():
+			var control_glass_batch := control_glass_batches[0] as MultiMeshInstance3D
+			_check(control_glass_batch.material_override == game.get("city_window_material"), "airport control tower must reuse shared emissive city glass material")
 	var airport_taxiway := game.find_child("Airport_Taxiway_And_Apron", true, false) as Node3D
 	_check(airport_taxiway != null, "airport must include a connected taxiway and aircraft apron")
 	var runway_lights := game.find_child("Airport_Runway_Edge_Lights", true, false) as Node3D
