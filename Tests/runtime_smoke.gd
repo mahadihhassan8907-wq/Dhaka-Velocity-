@@ -25,6 +25,13 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	var airport_taxiway := game.find_child("Airport_Taxiway_And_Apron", true, false) as Node3D
+	_check(airport_taxiway != null, "airport must include a connected taxiway and aircraft apron")
+	var runway_lights := game.find_child("Airport_Runway_Edge_Lights", true, false) as Node3D
+	_check(runway_lights != null, "airport runway edge lights must exist")
+	if runway_lights != null:
+		var runway_batches: Array = runway_lights.find_children("*", "MultiMeshInstance3D", true, false)
+		_check(not runway_batches.is_empty(), "runway edge lights must be batched for mobile rendering")
 	var civic_plaza := game.find_child("Metro_Core_Civic_Plaza", true, false) as Node3D
 	_check(civic_plaza != null, "Metro Core civic plaza skyline landmark must exist")
 	if civic_plaza != null:
