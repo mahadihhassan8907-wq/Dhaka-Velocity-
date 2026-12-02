@@ -168,3 +168,8 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The original block seed formula accidentally made every generated block seed divisible by 24, causing the shop-selection rules to classify nearly every building as a shop.
 - The seed now includes a deterministic coordinate interaction term, producing a varied mix of shop-front and residential/commercial apartment facades across the grid.
 - Generic buildings are named separately from the one true enterable starter shop, so world objects and smoke tests can distinguish them reliably.
+
+
+### Building-type regression coverage
+
+- Smoke tests now require both residential apartment blocks and non-enterable commercial buildings in the procedural street grid, in addition to the one enterable starter shop.
