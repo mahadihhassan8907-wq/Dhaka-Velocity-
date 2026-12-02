@@ -855,6 +855,27 @@ func _add_district_sign(parent: Node3D, text_value: String, position: Vector3, c
 	parent.add_child(sign)
 
 
+func _build_region_connector(connector_name: String, center: Vector3, length: float, width: float, north_south: bool) -> void:
+	# Continuous, collidable arterial links join the four outer districts to Metro Core.
+	var connector := Node3D.new()
+	connector.name = connector_name
+	connector.position = center
+	add_child(connector)
+	var road_size := Vector3(width, 0.08, length) if north_south else Vector3(length, 0.08, width)
+	_city_road_surface(connector, road_size, Vector3.ZERO)
+	var edge_offset := width * 0.5 - 0.16
+	if north_south:
+		for side in [-1.0, 1.0]:
+			_city_box(connector, Vector3(0.14, 0.10, length), Vector3(side * edge_offset, 0.09, 0.0), Color(0.72, 0.73, 0.68))
+		for segment in range(-int(length * 0.5) + 7, int(length * 0.5) - 3, 14):
+			_city_box(connector, Vector3(0.16, 0.025, 4.2), Vector3(0.0, 0.058, float(segment)), Color(0.92, 0.82, 0.38))
+	else:
+		for side in [-1.0, 1.0]:
+			_city_box(connector, Vector3(length, 0.10, 0.14), Vector3(0.0, 0.09, side * edge_offset), Color(0.72, 0.73, 0.68))
+		for segment in range(-int(length * 0.5) + 7, int(length * 0.5) - 3, 14):
+			_city_box(connector, Vector3(4.2, 0.025, 0.16), Vector3(float(segment), 0.058, 0.0), Color(0.92, 0.82, 0.38))
+
+
 func _build_outer_districts() -> void:
 	# Expand the playable map with recognizable destinations beyond the starter city.
 	# Landmarks use shared procedural meshes and sparse collision to remain mobile-friendly.
@@ -952,6 +973,13 @@ func _build_outer_districts() -> void:
 		var crown := _city_box(park, Vector3(5.0, 5.0, 5.0), Vector3(tree_x, 6.0, 34.0), Color(0.12, 0.36, 0.18))
 		crown.mesh = SphereMesh.new()
 	_add_district_sign(park, "LAKESIDE PARK", Vector3(0.0, 12.0, 0.0))
+
+	# CONNECTOR NETWORK: playable roads physically bridge Metro Core and the outer regions.
+	_build_region_connector("Airport_Expressway_Connector", Vector3(162.5, 0.0, 0.0), 65.0, 10.0, false)
+	_build_region_connector("Defence_Access_Road", Vector3(-177.5, 0.0, 0.0), 95.0, 10.0, false)
+	_build_region_connector("River_Port_Arterial", Vector3(0.0, 0.0, 190.0), 120.0, 10.0, true)
+	_build_region_connector("Industrial_North_Arterial", Vector3(0.0, 0.0, -190.0), 120.0, 10.0, true)
+	_build_region_connector("Airport_Lakeside_Parkway", Vector3(300.0, 0.0, 140.0), 130.0, 9.0, true)
 
 
 func _build_city_major_landmarks() -> void:
