@@ -133,6 +133,7 @@ var city_tank_pipe_mesh: CylinderMesh
 var city_streetlight_pole_mesh: CylinderMesh
 var city_tree_trunk_mesh: CylinderMesh
 var city_tree_canopy_mesh: SphereMesh
+var city_window_materials: Array[StandardMaterial3D] = []
 var traffic_wheel_pivots: Array[Node3D] = []
 var traffic_brake_lamps: Array[Array] = []
 var traffic_light_phase := 0
@@ -1100,10 +1101,14 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 		for window_index in range(3):
 			var window_x := -width * 0.32 + float(window_index) * width * 0.32
 			var glass := _city_box(building, Vector3(1.45, 1.35, 0.10), Vector3(window_x, window_y, -depth * 0.5 - 0.06), Color(0.10, 0.22, 0.31))
-			var glass_material := glass.material_override as StandardMaterial3D
-			if glass_material:
-				glass_material.metallic = 0.25
-				glass_material.roughness = 0.2
+			var glass_material := (glass.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+			glass_material.metallic = 0.25
+			glass_material.roughness = 0.2
+			glass_material.emission_enabled = true
+			glass_material.emission = Color(1.0, 0.68, 0.32)
+			glass_material.emission_energy_multiplier = 0.0
+			glass.material_override = glass_material
+			city_window_materials.append(glass_material)
 
 	# A visible entrance is a future hook for the reusable interior/door interaction system.
 	_city_box(building, Vector3(1.55, 2.45, 0.12), Vector3(0.0, 1.23, -depth * 0.5 - 0.09), Color(0.16, 0.12, 0.09))
@@ -2732,6 +2737,9 @@ func _refresh_nearby_city_lights() -> void:
 		street_light.visible = enable_night_lights and street_light.global_position.distance_squared_to(actor_position) <= street_radius * street_radius
 	for home_light in home_interior_lights:
 		home_light.visible = enable_night_lights and home_light.global_position.distance_squared_to(actor_position) <= home_radius * home_radius
+	# Emissive window glass suggests occupied buildings without adding costly point lights.
+	for window_material in city_window_materials:
+		window_material.emission_energy_multiplier = 0.62 if enable_night_lights else 0.0
 
 
 func _update_graphics_quality_button() -> void:
