@@ -64,6 +64,15 @@ func _run_smoke_checks() -> void:
 				_check(not tower_collisions.is_empty(), tower_name + " must have a collision volume")
 				var facade_batches: Array = tower_node.find_children("*", "MultiMeshInstance3D", true, false)
 				_check(facade_batches.size() >= 5, tower_name + " must batch glass, side glass, mullions and floor bands")
+	var generated_city_buildings: Array = game.find_children("*", "StaticBody3D", true, false)
+	var apartment_count := 0
+	var commercial_count := 0
+	for generated_building in generated_city_buildings:
+		if generated_building.name == "City_Apartment_Building":
+			apartment_count += 1
+		elif generated_building.name == "Commercial_Building":
+			commercial_count += 1
+	_check(apartment_count > 0 and commercial_count > 0, "Metro Core must generate both apartment and commercial building types")
 	var sample_city_building := game.find_child("City_Apartment_Building", true, false) as StaticBody3D
 	_check(sample_city_building != null, "Metro Core must include a procedural apartment building")
 	if sample_city_building != null:
