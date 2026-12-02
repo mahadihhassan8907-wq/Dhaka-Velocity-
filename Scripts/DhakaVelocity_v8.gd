@@ -1262,6 +1262,49 @@ func _build_city_major_landmarks() -> void:
 			_city_box(stadium, Vector3(5.0, 0.8, 1.8), Vector3(tower_x, 23.2, tower_z), Color(0.82, 0.84, 0.76))
 	_add_district_sign(stadium, "METRO CITY STADIUM", Vector3(0.0, 27.0, 42.0), Color(0.92, 0.82, 0.42))
 
+	# Pitch markings and goal frames turn the arena bowl into a recognizable football ground.
+	var pitch_details := Node3D.new()
+	pitch_details.name = "Stadium_Pitch_Details"
+	stadium.add_child(pitch_details)
+	var pitch_line_material := _city_material(Color(0.88, 0.91, 0.84))
+	var pitch_lines: Array[Transform3D] = [
+		Transform3D(Basis.IDENTITY, Vector3(0.0, 13.79, -11.45)),
+		Transform3D(Basis.IDENTITY, Vector3(0.0, 13.79, 11.45)),
+		Transform3D(Basis.IDENTITY, Vector3(-20.45, 13.79, 0.0)),
+		Transform3D(Basis.IDENTITY, Vector3(20.45, 13.79, 0.0))
+	]
+	_add_city_detail_multimesh(pitch_details, Vector3(40.8, 0.045, 0.14), pitch_line_material, [pitch_lines[0], pitch_lines[1]], "Pitch_Sidelines")
+	_add_city_detail_multimesh(pitch_details, Vector3(0.14, 0.045, 22.9), pitch_line_material, [pitch_lines[2], pitch_lines[3]], "Pitch_End_Lines")
+	_add_city_detail_multimesh(pitch_details, Vector3(0.14, 0.045, 22.9), pitch_line_material, [Transform3D(Basis.IDENTITY, Vector3(0.0, 13.79, 0.0))], "Pitch_Halfway_Line")
+	var centre_circle_transforms: Array[Transform3D] = []
+	for circle_segment in range(8):
+		var circle_angle := float(circle_segment) * TAU / 8.0
+		var circle_basis := Basis(Vector3.UP, circle_angle)
+		centre_circle_transforms.append(Transform3D(circle_basis, Vector3(cos(circle_angle) * 3.5, 13.79, sin(circle_angle) * 3.5)))
+	_add_city_detail_multimesh(pitch_details, Vector3(0.14, 0.045, 3.2), pitch_line_material, centre_circle_transforms, "Pitch_Centre_Circle")
+	for goal_side in [-1.0, 1.0]:
+		var goal := Node3D.new()
+		goal.name = "West_Goal_Frame" if goal_side < 0.0 else "East_Goal_Frame"
+		goal.position = Vector3(goal_side * 20.0, 0.0, 0.0)
+		pitch_details.add_child(goal)
+		for post_z in [-3.4, 3.4]:
+			_city_box(goal, Vector3(0.18, 2.45, 0.18), Vector3(0.0, 15.0, post_z), Color(0.88, 0.91, 0.86))
+		_city_box(goal, Vector3(0.18, 0.18, 6.8), Vector3(0.0, 16.2, 0.0), Color(0.88, 0.91, 0.86))
+		var net_material := _city_material(Color(0.58, 0.67, 0.65))
+		for net_z in [-2.6, -1.3, 0.0, 1.3, 2.6]:
+			_city_box(goal, Vector3(0.08, 2.2, 0.045), Vector3(0.75, 14.95, net_z), net_material.albedo_color)
+	# Emissive LED banks suggest stadium floodlights without four additional real-time light sources.
+	var floodlight_material := _city_material(Color(0.92, 0.96, 1.0))
+	floodlight_material.emission_enabled = true
+	floodlight_material.emission = Color(0.78, 0.88, 1.0)
+	floodlight_material.emission_energy_multiplier = 1.8
+	var floodlight_transforms: Array[Transform3D] = []
+	for tower_x in [-47.0, 47.0]:
+		for tower_z in [-35.0, 35.0]:
+			for lamp_index in range(3):
+				floodlight_transforms.append(Transform3D(Basis.IDENTITY, Vector3(tower_x, 23.8, tower_z - 0.55 + float(lamp_index) * 0.55)))
+	_add_city_detail_multimesh(stadium, Vector3(0.42, 0.38, 0.34), floodlight_material, floodlight_transforms, "Stadium_Floodlight_LED_Banks")
+
 	# STARLIGHT CINEMA: a compact entertainment venue with a marquee frontage.
 	var cinema := Node3D.new()
 	cinema.name = "Metro_Core_Starlight_Cinema"
