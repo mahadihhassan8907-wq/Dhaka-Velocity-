@@ -32,6 +32,15 @@ func _run_smoke_checks() -> void:
 	if civic_plaza != null:
 		_check(civic_plaza.find_child("Civic_Tower_West", true, false) != null, "west civic tower must exist")
 		_check(civic_plaza.find_child("Civic_Tower_East", true, false) != null, "east civic tower must exist")
+		for tower_name in ["Civic_Tower_West", "Civic_Tower_East"]:
+			var tower_node := civic_plaza.find_child(tower_name, true, false) as StaticBody3D
+			_check(tower_node != null, tower_name + " must have a physical building body")
+			if tower_node != null:
+				_check(tower_node.find_child("*", true, false) != null, tower_name + " must contain visible geometry")
+				var tower_collisions: Array = tower_node.find_children("*", "CollisionShape3D", true, false)
+				_check(not tower_collisions.is_empty(), tower_name + " must have a collision volume")
+				var facade_batches: Array = tower_node.find_children("*", "MultiMeshInstance3D", true, false)
+				_check(not facade_batches.is_empty(), tower_name + " windows must use batched facade meshes")
 	_check(is_instance_valid(game.get("player")), "player character must be created")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var steering_buttons: Array = game.get("steering_buttons")
