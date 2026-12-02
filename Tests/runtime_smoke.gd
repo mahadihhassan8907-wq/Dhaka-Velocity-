@@ -79,6 +79,7 @@ func _run_smoke_checks() -> void:
 		if connector_node != null:
 			var connector_collisions: Array = connector_node.find_children("*", "CollisionShape3D", true, false)
 			_check(not connector_collisions.is_empty(), "%s must have road collision" % connector_name)
+			_check(connector_node.find_child("Wayfinding_Sign", true, false) != null, "%s must have roadside wayfinding signage" % connector_name
 
 	_check(game.get("city_environment") != null, "world environment must be initialized")
 	var road_material := game.get("city_road_material") as ShaderMaterial
