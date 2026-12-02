@@ -1026,6 +1026,28 @@ func _build_outer_districts() -> void:
 	_city_solid_box(airport, Vector3(82.0, 7.0, 17.0), Vector3(22.0, 3.5, 34.0), Color(0.58, 0.66, 0.69))
 	_city_box(airport, Vector3(86.0, 1.0, 20.0), Vector3(22.0, 7.3, 34.0), Color(0.12, 0.36, 0.48))
 	_city_box(airport, Vector3(56.0, 3.0, 0.5), Vector3(22.0, 3.4, 25.2), Color(0.10, 0.23, 0.29))
+
+	# Panoramic terminal glazing and a sheltered departures frontage.
+	var terminal_glazing := Node3D.new()
+	terminal_glazing.name = "Airport_Terminal_Glazing"
+	airport.add_child(terminal_glazing)
+	var terminal_glass_material := _city_material(Color(0.06, 0.19, 0.27))
+	terminal_glass_material.metallic = 0.48
+	terminal_glass_material.roughness = 0.17
+	terminal_glass_material.clearcoat_enabled = true
+	terminal_glass_material.clearcoat = 0.55
+	var terminal_pane_transforms: Array[Transform3D] = []
+	var terminal_mullion_transforms: Array[Transform3D] = []
+	for pane_index in range(6):
+		var pane_x := -2.0 + float(pane_index) * 9.6
+		terminal_pane_transforms.append(Transform3D(Basis.IDENTITY, Vector3(pane_x, 3.4, 24.91)))
+		terminal_mullion_transforms.append(Transform3D(Basis.IDENTITY, Vector3(pane_x - 4.7, 3.4, 24.82)))
+	terminal_mullion_transforms.append(Transform3D(Basis.IDENTITY, Vector3(22.0, 5.0, 24.82)))
+	_add_city_detail_multimesh(terminal_glazing, Vector3(8.8, 2.55, 0.10), terminal_glass_material, terminal_pane_transforms)
+	_add_city_detail_multimesh(terminal_glazing, Vector3(0.16, 3.2, 0.18), _city_material(Color(0.68, 0.74, 0.77)), terminal_mullion_transforms)
+	_city_box(terminal_glazing, Vector3(62.0, 0.35, 4.0), Vector3(22.0, 5.3, 22.7), Color(0.19, 0.25, 0.29))
+	_city_box(terminal_glazing, Vector3(62.0, 0.20, 0.22), Vector3(22.0, 5.05, 20.65), Color(0.72, 0.75, 0.76))
+	_add_district_sign(terminal_glazing, "TERMINAL  •  DEPARTURES", Vector3(22.0, 7.3, 24.2), Color(0.96, 0.86, 0.55))
 	for gate_x in [-2.0, 12.0, 26.0, 40.0]:
 		_city_box(airport, Vector3(1.0, 3.0, 8.0), Vector3(gate_x, 1.5, 21.0), Color(0.72, 0.75, 0.76))
 	# Stylized parked jet: fuselage, wings, tail and twin engines.
