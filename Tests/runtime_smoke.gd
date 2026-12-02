@@ -41,7 +41,7 @@ func _run_smoke_checks() -> void:
 				var tower_collisions: Array = tower_node.find_children("*", "CollisionShape3D", true, false)
 				_check(not tower_collisions.is_empty(), tower_name + " must have a collision volume")
 				var facade_batches: Array = tower_node.find_children("*", "MultiMeshInstance3D", true, false)
-				_check(not facade_batches.is_empty(), tower_name + " windows must use batched facade meshes")
+				_check(facade_batches.size() >= 5, tower_name + " must batch glass, side glass, mullions and floor bands")
 	_check(is_instance_valid(game.get("player")), "player character must be created")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var steering_buttons: Array = game.get("steering_buttons")
