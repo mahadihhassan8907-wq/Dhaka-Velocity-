@@ -1452,7 +1452,7 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 
 func _build_city_building(world_position: Vector3, width: float, depth: float, height: float, facade_color: Color, is_shop: bool) -> void:
 	var building := StaticBody3D.new()
-	building.name = "Shop_Building" if is_shop and not interactive_shop_created else "City_Apartment_Building"
+	building.name = "Shop_Building" if is_shop and not interactive_shop_created else "Commercial_Building" if is_shop else "City_Apartment_Building"
 	building.position = world_position
 	add_child(building)
 	if is_shop and not interactive_shop_created:
