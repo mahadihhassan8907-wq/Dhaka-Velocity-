@@ -92,6 +92,13 @@ func _run_smoke_checks() -> void:
 		if streetfront_details != null:
 			var shopfront_meshes: Array = streetfront_details.find_children("*", "MeshInstance3D", true, false)
 			_check(shopfront_meshes.size() >= 20, "shop awning, pillars and display glazing must be built from visible meshes")
+	var cinema_frontage := game.find_child("Cinema_Frontage_Details", true, false) as Node3D
+	_check(cinema_frontage != null, "cinema must include a detailed street entrance and marquee")
+	if cinema_frontage != null:
+		var cinema_doors := cinema_frontage.find_child("Cinema_Entrance_Glazing", true, false) as MultiMeshInstance3D
+		var cinema_leds := cinema_frontage.find_child("Cinema_Marquee_LED_Border", true, false) as MultiMeshInstance3D
+		_check(cinema_doors != null and cinema_doors.multimesh != null and cinema_doors.multimesh.instance_count == 3, "cinema must include three batched glass entrance doors")
+		_check(cinema_leds != null and cinema_leds.multimesh != null and cinema_leds.multimesh.instance_count == 19, "cinema marquee must include nineteen emissive LED bulbs")
 	var city_mall := game.find_child("Metro_Core_Grand_City_Mall", true, false) as Node3D
 	_check(city_mall != null, "Metro Core must include the Grand City Mall landmark")
 	if city_mall != null:
