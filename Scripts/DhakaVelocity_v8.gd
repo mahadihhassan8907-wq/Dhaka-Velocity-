@@ -1452,7 +1452,7 @@ func _add_building_visual_details(building: StaticBody3D, width: float, depth: f
 
 func _build_city_building(world_position: Vector3, width: float, depth: float, height: float, facade_color: Color, is_shop: bool) -> void:
 	var building := StaticBody3D.new()
-	building.name = "Shop_Building" if is_shop else "City_Building"
+	building.name = "Shop_Building" if is_shop else "City_Apartment_Building"
 	building.position = world_position
 	add_child(building)
 	if is_shop and not interactive_shop_created:
@@ -1578,6 +1578,37 @@ func _build_enterable_shop_structure(building: StaticBody3D, width: float, depth
 	shop_sign.outline_size = 12
 	shop_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	building.add_child(shop_sign)
+
+	# Brighter streetfront: a shallow striped awning, framed display glazing and two sturdy supports.
+	var streetfront := Node3D.new()
+	streetfront.name = "Shop_Streetfront_Details"
+	building.add_child(streetfront)
+	var awning_material := _city_material(Color(0.08, 0.28, 0.30))
+	var awning_trim := _city_material(Color(0.88, 0.67, 0.30))
+	var shop_glass := _city_material(Color(0.045, 0.18, 0.23))
+	shop_glass.metallic = 0.38
+	shop_glass.roughness = 0.16
+	_city_box(streetfront, Vector3(width + 0.75, 0.28, 1.35), Vector3(0.0, 3.72, front_z - 0.72), awning_material.albedo_color)
+	_city_box(streetfront, Vector3(width + 0.85, 0.12, 0.16), Vector3(0.0, 3.52, front_z - 1.34), awning_trim.albedo_color)
+	for stripe_index in range(7):
+		var stripe_x := -width * 0.42 + float(stripe_index) * width * 0.14
+		var stripe_color := Color(0.88, 0.78, 0.55) if stripe_index % 2 == 0 else Color(0.10, 0.36, 0.38)
+		_city_box(streetfront, Vector3(0.78, 0.055, 1.12), Vector3(stripe_x, 3.88, front_z - 0.73), stripe_color)
+	for support_x in [-width * 0.5 + 0.45, width * 0.5 - 0.45]:
+		_city_box(streetfront, Vector3(0.18, 3.25, 0.18), Vector3(support_x, 1.62, front_z - 1.08), awning_trim.albedo_color)
+	for display_x in [-3.55, 3.55]:
+		_city_box(streetfront, Vector3(2.55, 1.58, 0.10), Vector3(display_x, 1.82, front_z - 0.22), shop_glass.albedo_color).material_override = shop_glass
+		_city_box(streetfront, Vector3(2.72, 0.12, 0.16), Vector3(display_x, 1.02, front_z - 0.30), awning_trim.albedo_color)
+		_city_box(streetfront, Vector3(2.72, 0.12, 0.16), Vector3(display_x, 2.62, front_z - 0.30), awning_trim.albedo_color)
+	# A compact warm strip light illuminates the entrance without adding multiple point lights.
+	var canopy_light := OmniLight3D.new()
+	canopy_light.name = "Shop_Canopy_Light"
+	canopy_light.position = Vector3(0.0, 3.3, front_z - 0.95)
+	canopy_light.light_color = Color(1.0, 0.72, 0.42)
+	canopy_light.light_energy = 0.55
+	canopy_light.omni_range = 5.5
+	streetfront.add_child(canopy_light)
+
 	# Door pivots from its left edge and swings inward when opened.
 	shop_door_pivot = Node3D.new()
 	shop_door_pivot.position = Vector3(-door_width * 0.5, 0.0, front_z - 0.12)
