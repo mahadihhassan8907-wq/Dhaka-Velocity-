@@ -92,6 +92,15 @@ func _run_smoke_checks() -> void:
 		if streetfront_details != null:
 			var shopfront_meshes: Array = streetfront_details.find_children("*", "MeshInstance3D", true, false)
 			_check(shopfront_meshes.size() >= 20, "shop awning, pillars and display glazing must be built from visible meshes")
+	var stadium_pitch := game.find_child("Stadium_Pitch_Details", true, false) as Node3D
+	_check(stadium_pitch != null, "stadium must include detailed playable-looking pitch markings")
+	if stadium_pitch != null:
+		_check(stadium_pitch.find_child("West_Goal_Frame", true, false) != null, "stadium west goal frame must exist")
+		_check(stadium_pitch.find_child("East_Goal_Frame", true, false) != null, "stadium east goal frame must exist")
+		var pitch_circle := stadium_pitch.find_child("Pitch_Centre_Circle", true, false) as MultiMeshInstance3D
+		_check(pitch_circle != null and pitch_circle.multimesh != null and pitch_circle.multimesh.instance_count == 8, "stadium centre circle must use batched line segments")
+		var stadium_leds := game.find_child("Stadium_Floodlight_LED_Banks", true, false) as MultiMeshInstance3D
+		_check(stadium_leds != null and stadium_leds.multimesh != null and stadium_leds.multimesh.instance_count == 12, "stadium floodlights must use emissive batched LED fixtures")
 	_check(is_instance_valid(game.get("player")), "player character must be created")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var steering_buttons: Array = game.get("steering_buttons")
