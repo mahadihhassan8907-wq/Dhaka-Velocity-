@@ -317,7 +317,6 @@ func _run_smoke_checks() -> void:
 	var player_car := game.get("car") as Node3D
 	var sport_discs := player_car.find_children("Performance_Brake_Disc", "MeshInstance3D", true, false) if player_car != null else []
 	var sport_spokes := player_car.find_children("Alloy_Spoke_*", "MeshInstance3D", true, false) if player_car != null else []
-	var sport_pillars := player_car.find_children("*", "MeshInstance3D", true, false).filter(func(node: Node): return node.name == "BoxMesh") if false else []
 	_check(sport_discs.size() == 4, "sport car must have four visible performance brake discs")
 	_check(sport_spokes.size() == 20, "sport car must have five detailed alloy spokes on each wheel")
 	var suv_root := game.get("suv_visual") as Node3D
