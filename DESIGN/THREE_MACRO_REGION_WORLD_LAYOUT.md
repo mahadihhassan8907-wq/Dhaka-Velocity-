@@ -224,3 +224,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The crossing state is intentionally lightweight and updates within the existing pedestrian loop; no additional per-frame scene nodes or navigation server are introduced.
 - Regression coverage verifies both crossing NPCs, their wait state, movement during WALK and return to waiting when vehicle traffic resumes.
 - The regression suite also positions traffic vehicles on both approaches and verifies that both remain stopped throughout the pedestrian WALK interval. NPCs reverse their crossing direction at the far curb and can use the next protected window to return across the junction.
+
+### Player vehicle visual benchmark pass — 3 December 2026
+
+- Both player vehicle variants now receive reusable performance brake-disc meshes, red brake calipers, five-spoke metallic alloy details and center hubs at each wheel.
+- Sport and SUV body kits gain framed side glazing, door shut-lines and brighter mirror faces to improve silhouette readability and material separation.
+- The details reuse shared meshes/materials within each vehicle build. No external model dependency or texture download was introduced; the car remains procedural until a properly licensed, bundled GLB is available.
+- Regression checks assert four brake discs per vehicle and twenty sport-car alloy spokes. CI can validate node creation and scene launch; visual quality, draw-call cost and mobile frame time still require actual device review.
