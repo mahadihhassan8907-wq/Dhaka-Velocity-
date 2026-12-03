@@ -284,6 +284,8 @@ var character_index := 0
 var character_names: Array[String] = ["MARCUS", "FELIX", "DAMIAN"]
 var character_visuals: Array[Node3D] = []
 var character_button: Button
+var wardrobe_button: Button
+var character_outfit_index: Array[int] = [0, 0, 0]
 var pause_menu_panel: PanelContainer
 var cheat_codes_button: Button
 var cheat_code_input: LineEdit
@@ -2863,6 +2865,11 @@ func _build_ui() -> void:
 	character_button.custom_minimum_size.y = 42
 	garage_panel.add_child(character_button)
 	character_button.pressed.connect(_cycle_character)
+
+	wardrobe_button = _make_button("OUTFIT: ORIGINAL", 128)
+	wardrobe_button.custom_minimum_size.y = 42
+	garage_panel.add_child(wardrobe_button)
+	wardrobe_button.pressed.connect(_cycle_character_outfit)
 	var paint := _make_button("PAINT", 128)
 	var next_car := _make_button("NEXT CAR", 128)
 	var silver := _make_button("SILVER", 128)
@@ -3976,10 +3983,43 @@ func _update_control_visibility() -> void:
 		steering_mode_button.visible = driving
 	if character_button:
 		character_button.visible = not driving
+	if wardrobe_button:
+		wardrobe_button.visible = not driving
 	if steering_wheel:
 		steering_wheel.visible = driving and steering_mode == 1
 	for button in steering_buttons:
 		button.visible = driving and steering_mode == 0
+
+func _cycle_character_outfit() -> void:
+	if driving or character_visuals.is_empty():
+		return
+	character_outfit_index[character_index] = (character_outfit_index[character_index] + 1) % 4
+	var outfit_index := character_outfit_index[character_index]
+	var jacket_sets := [
+		[Color(0.035, 0.045, 0.06), Color(0.10, 0.20, 0.34), Color(0.16, 0.20, 0.12)],
+		[Color(0.28, 0.12, 0.075), Color(0.12, 0.28, 0.20), Color(0.28, 0.24, 0.18)],
+		[Color(0.12, 0.13, 0.16), Color(0.32, 0.16, 0.08), Color(0.18, 0.18, 0.22)],
+		[Color(0.22, 0.22, 0.20), Color(0.10, 0.14, 0.22), Color(0.25, 0.20, 0.12)]
+	]
+	var pants_sets := [
+		[Color(0.075, 0.08, 0.09), Color(0.055, 0.065, 0.08), Color(0.10, 0.105, 0.095)],
+		[Color(0.16, 0.15, 0.13), Color(0.10, 0.13, 0.18), Color(0.12, 0.14, 0.11)],
+		[Color(0.045, 0.055, 0.075), Color(0.07, 0.075, 0.08), Color(0.18, 0.16, 0.13)],
+		[Color(0.22, 0.20, 0.17), Color(0.035, 0.045, 0.06), Color(0.08, 0.10, 0.09)]
+	]
+	var visual := character_visuals[character_index]
+	for child in visual.get_children():
+		if child is MeshInstance3D:
+			var mesh_part := child as MeshInstance3D
+			var y := mesh_part.position.y
+			if y >= -0.15 and y <= 0.72:
+				mesh_part.material_override = _mat(jacket_sets[outfit_index][character_index])
+			elif y >= -1.05 and y < -0.15:
+				mesh_part.material_override = _mat(pants_sets[outfit_index][character_index])
+	var outfit_names := ["ORIGINAL", "CITY CASUAL", "STREET", "SMART"]
+	wardrobe_button.text = "OUTFIT: " + outfit_names[outfit_index]
+	status_label.text = "%s outfit changed  •  Wardrobe set %d/4" % [character_names[character_index], outfit_index + 1]
+
 
 func _cycle_character() -> void:
 	if driving:
