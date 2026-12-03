@@ -321,7 +321,11 @@ func _run_smoke_checks() -> void:
 	_check(sport_spokes.size() == 20, "sport car must have five detailed alloy spokes on each wheel")
 	var suv_root := game.get("suv_visual") as Node3D
 	var suv_discs := suv_root.find_children("Performance_Brake_Disc", "MeshInstance3D", true, false) if suv_root != null else []
+	var suv_spokes := suv_root.find_children("Alloy_Spoke_*", "MeshInstance3D", true, false) if suv_root != null else []
+	var sport_calipers := player_car.find_children("Performance_Brake_Caliper", "MeshInstance3D", true, false) if player_car != null else []
 	_check(suv_discs.size() == 4, "SUV must also receive four performance brake discs")
+	_check(suv_spokes.size() == 20, "SUV must also receive twenty alloy spokes")
+	_check(sport_calipers.size() == 4, "sport car must have four brake calipers")
 	if body_paint != null:
 		var body_material := body_paint.material_override as StandardMaterial3D
 		_check(body_material != null and body_material.metallic > 0.0, "player car paint must receive metallic finish")
