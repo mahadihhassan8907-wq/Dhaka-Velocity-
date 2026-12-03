@@ -45,6 +45,10 @@ The user approved the latest visual direction for implementation. The approved c
 
 No final character model is to be integrated before approval.
 
+## Wardrobe prototype status
+
+The on-foot wardrobe control now cycles four selectable color/style presets per protagonist: Original, City Casual, Street and Smart. Outfit recoloring is explicitly restricted to tagged jacket, shirt and trouser meshes, so skin, face, hair, shoes and accessories are not unintentionally recolored. Automated regression checks cover the tagged clothing groups and verify that changing an outfit leaves the face material unchanged. This is a working palette prototype, not yet a full clothing inventory or separate swappable garment meshes; saving outfit selections and adding actual garment variants remain future work.
+
 ## Current production status
 
 The active Godot branch now instantiates three separately built original procedural 3D protagonist visuals (Marcus, Felix, Damian), with distinct proportions, hairstyles, face landmarks and color palettes. These are an early in-engine mesh blockout, not final sculpted, textured or rigged human assets. A production-quality skeleton, skin weights, facial detail textures, LODs and animation set are still required. The sport-sedan GLB import hook exists in the vehicle builder, but the GLB asset itself is not present in the active repository tree; the current vehicle remains the procedural fallback until the actual model file is added and validated.
