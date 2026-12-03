@@ -2006,17 +2006,6 @@ func _move_pedestrians(delta: float) -> void:
 				pedestrian["crossing_started"] = true
 				pedestrian["routine_state"] = "crossing safely"
 				axis = Vector3(float(pedestrian["crossing_direction"]), 0.0, 0.0)
-				body.position.x += axis.x * 3.0 * delta
-				if axis.x > 0.0 and body.position.x >= 8.6:
-					body.position.x = 8.6
-					pedestrian["crossing_complete"] = true
-					pedestrian["routine_state"] = "crossed safely"
-					axis = Vector3.ZERO
-				elif axis.x < 0.0 and body.position.x <= -8.6:
-					body.position.x = -8.6
-					pedestrian["crossing_complete"] = true
-					pedestrian["routine_state"] = "crossed safely"
-					axis = Vector3.ZERO
 			else:
 				pedestrian["routine_state"] = "crossing complete"
 			axis = axis.normalized()
@@ -2026,6 +2015,19 @@ func _move_pedestrians(delta: float) -> void:
 				var crossing_yaw := atan2(-axis.x, -axis.z)
 				body.rotation.y = lerp_angle(body.rotation.y, crossing_yaw, minf(1.0, delta * 7.0))
 			body.move_and_slide()
+			if axis.x > 0.0 and body.position.x >= 8.6:
+				body.position.x = 8.6
+				pedestrian["crossing_complete"] = true
+				pedestrian["routine_state"] = "crossed safely"
+				axis = Vector3.ZERO
+			elif axis.x < 0.0 and body.position.x <= -8.6:
+				body.position.x = -8.6
+				pedestrian["crossing_complete"] = true
+				pedestrian["routine_state"] = "crossed safely"
+				axis = Vector3.ZERO
+			if bool(pedestrian["crossing_complete"]):
+				body.velocity = Vector3.ZERO
+			pedestrian["axis"] = axis
 			var crossing_phase := sin(walk_time * 15.0) * 0.42 if axis.length_squared() > 0.01 else 0.0
 			(pedestrian["left_leg"] as MeshInstance3D).rotation.x = crossing_phase
 			(pedestrian["right_leg"] as MeshInstance3D).rotation.x = -crossing_phase
