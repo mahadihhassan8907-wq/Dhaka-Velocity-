@@ -2260,6 +2260,8 @@ func _build_car() -> void:
 	_make_vehicle_lights(suv_visual)
 	_add_car_detail_package(suv_visual, true)
 	_add_premium_vehicle_details(suv_visual, true)
+	_add_performance_wheel_details(suv_wheel_pivots)
+	_add_performance_wheel_details(sport_wheel_pivots)
 	suv_visual.visible = selected_suv
 	car_paint.visible = not selected_suv
 	_refresh_car_paint()
@@ -2361,6 +2363,64 @@ func _add_premium_vehicle_details(parent: Node3D, is_suv: bool) -> void:
 	_box(parent, Vector3(1.45, 0.12, 0.16), Vector3(0.0, -0.34, 1.91), Color(0.035, 0.04, 0.045))
 	for fin_x in [-0.48, -0.16, 0.16, 0.48]:
 		_box(parent, Vector3(0.045, 0.13, 0.20), Vector3(fin_x, -0.39, 1.88), Color(0.075, 0.08, 0.09))
+	# Framed side glazing and visible door shut-lines add scale and panel definition.
+	var pillar_material := _mat(Color(0.035, 0.045, 0.055))
+	var seal_material := _mat(Color(0.12, 0.15, 0.17))
+	var window_y := 0.93 if is_suv else 0.79
+	var window_width := 0.055 if is_suv else 0.045
+	for side in [-1.0, 1.0]:
+		for pillar_z in [-0.58, 0.18, 0.78]:
+			var pillar := _box(parent, Vector3(window_width, 0.47 if is_suv else 0.34, 0.075), Vector3(side * 0.805, window_y, pillar_z), Color(0.035, 0.045, 0.055))
+			pillar.material_override = pillar_material
+		for seam_z in [-0.72, 0.52]:
+			var door_seam := _box(parent, Vector3(0.018, 0.40 if is_suv else 0.31, 0.018), Vector3(side * 1.006, 0.02, seam_z), Color(0.12, 0.15, 0.17))
+			door_seam.material_override = seal_material
+	# Add subtle side mirrors with reflective glass faces.
+	for side in [-1.0, 1.0]:
+		var mirror_glass := _box(parent, Vector3(0.025, 0.105, 0.16), Vector3(side * 1.115, 0.57, -0.72), Color(0.32, 0.48, 0.56))
+		mirror_glass.material_override = bright_trim
+
+
+func _add_performance_wheel_details(wheel_pivots: Array[Node3D]) -> void:
+	var disc_mesh := CylinderMesh.new()
+	disc_mesh.top_radius = 0.255
+	disc_mesh.bottom_radius = 0.255
+	disc_mesh.height = 0.045
+	var disc_material := _mat(Color(0.24, 0.27, 0.29))
+	disc_material.metallic = 0.88
+	disc_material.roughness = 0.32
+	var caliper_material := _mat(Color(0.78, 0.12, 0.055))
+	var spoke_material := _mat(Color(0.66, 0.72, 0.77))
+	spoke_material.metallic = 0.9
+	spoke_material.roughness = 0.2
+	var hub_material := _mat(Color(0.82, 0.84, 0.85))
+	hub_material.metallic = 0.95
+	hub_material.roughness = 0.16
+	for wheel_pivot in wheel_pivots:
+		var side := signf(wheel_pivot.position.x)
+		var disc := MeshInstance3D.new()
+		disc.name = "Performance_Brake_Disc"
+		disc.mesh = disc_mesh
+		disc.rotation.z = PI / 2.0
+		disc.position.x = side * 0.075
+		disc.material_override = disc_material
+		wheel_pivot.add_child(disc)
+		var caliper := _box(wheel_pivot, Vector3(0.10, 0.22, 0.14), Vector3(side * 0.105, 0.12, 0.0), Color(0.78, 0.12, 0.055))
+		caliper.name = "Performance_Brake_Caliper"
+		caliper.material_override = caliper_material
+		for spoke_index in range(5):
+			var spoke := _box(wheel_pivot, Vector3(0.045, 0.29, 0.052), Vector3(side * 0.19, 0.0, 0.0), Color(0.66, 0.72, 0.77))
+			spoke.name = "Alloy_Spoke_%d" % spoke_index
+			spoke.rotation.x = TAU * float(spoke_index) / 5.0
+			spoke.material_override = spoke_material
+		var hub := MeshInstance3D.new()
+		 hub.name = "Alloy_Center_Hub"
+		hub.mesh = SphereMesh.new()
+		(hub.mesh as SphereMesh).radius = 0.085
+		(hub.mesh as SphereMesh).height = 0.17
+		hub.position.x = side * 0.205
+		hub.material_override = hub_material
+		wheel_pivot.add_child(hub)
 
 
 func _make_tone_wav(frequency: float, duration: float, engine_tone: bool) -> AudioStreamWAV:
