@@ -325,15 +325,21 @@ func _run_smoke_checks() -> void:
 	_check(body_paint != null, "player car body paint must exist")
 	var player_car := game.get("car") as Node3D
 	var sport_pivots: Array = game.get("sport_wheel_pivots")
-	print("VEHICLE_DETAIL_DEBUG sport_pivots=", sport_pivots.size(), " first_pivot_children=", (sport_pivots[0] as Node).get_child_count() if not sport_pivots.is_empty() else -1)
-	var sport_discs := _count_named_nodes(player_car, "Performance_Brake_Disc") if player_car != null else 0
-	var sport_spokes := _count_named_nodes(player_car, "Alloy_Spoke_") if player_car != null else 0
-	var sport_calipers := _count_named_nodes(player_car, "Performance_Brake_Caliper") if player_car != null else 0
+	var sport_discs := 0
+	var sport_spokes := 0
+	var sport_calipers := 0
+	for wheel_pivot in sport_pivots:
+		sport_discs += _count_named_nodes(wheel_pivot as Node, "Performance_Brake_Disc")
+		sport_spokes += _count_named_nodes(wheel_pivot as Node, "Alloy_Spoke_")
+		sport_calipers += _count_named_nodes(wheel_pivot as Node, "Performance_Brake_Caliper")
 	_check(sport_discs == 4, "sport car must have four visible performance brake discs")
 	_check(sport_spokes == 20, "sport car must have five detailed alloy spokes on each wheel")
-	var suv_root := game.get("suv_visual") as Node3D
-	var suv_discs := _count_named_nodes(suv_root, "Performance_Brake_Disc") if suv_root != null else 0
-	var suv_spokes := _count_named_nodes(suv_root, "Alloy_Spoke_") if suv_root != null else 0
+	var suv_pivots: Array = game.get("suv_wheel_pivots")
+	var suv_discs := 0
+	var suv_spokes := 0
+	for wheel_pivot in suv_pivots:
+		suv_discs += _count_named_nodes(wheel_pivot as Node, "Performance_Brake_Disc")
+		suv_spokes += _count_named_nodes(wheel_pivot as Node, "Alloy_Spoke_")
 	_check(suv_discs == 4, "SUV must also receive four performance brake discs")
 	_check(suv_spokes == 20, "SUV must also receive twenty alloy spokes")
 	_check(sport_calipers == 4, "sport car must have four brake calipers")
