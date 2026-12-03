@@ -151,6 +151,14 @@ func _run_smoke_checks() -> void:
 	if vehicle_action_button != null:
 		_check(String(vehicle_action_button.text).begins_with("ENTER"), "vehicle interaction button must start in the on-foot enter state")
 	_check(float(game.get("vehicle_interaction_range")) >= 5.0, "vehicle interaction prompt must be reachable from a practical walking distance")
+	_check(vehicle_action_button.visible, "vehicle enter prompt must appear when the player is near the car")
+	var saved_player_position: Vector3 = game.get("player").global_position
+	(game.get("player") as Node3D).global_position = Vector3(1000.0, 0.0, 1000.0)
+	await process_frame
+	_check(not vehicle_action_button.visible, "vehicle enter prompt must hide when the player is far away")
+	(game.get("player") as Node3D).global_position = saved_player_position
+	await process_frame
+	_check(vehicle_action_button.visible, "vehicle enter prompt must return when the player comes back near the car")
 	var steering_buttons: Array = game.get("steering_buttons")
 	_check(steering_buttons.size() == 2, "two touch steering buttons must exist")
 	var drive_buttons: Array = game.get("vehicle_buttons")
