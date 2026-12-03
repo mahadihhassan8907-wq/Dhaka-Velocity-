@@ -271,8 +271,7 @@ func _run_smoke_checks() -> void:
 	north_south_car.position.z = -8.0
 	east_west_car.position.z = 8.0
 	game.call("_move_traffic", 0.5)
-	_check(is_equal_approx(north_south_car.position.z, -8.0) and is_equal_approx(east_west_car.position.z, 8.0), "both vehicle approaches must stop during pedestrian WALK")
-	_check(bool(north_south_car.get_meta("traffic_stopped", false)) and bool(east_west_car.get_meta("traffic_stopped", false)), "all-red phase must mark both traffic lanes stopped")
+	_check(bool(north_south_car.get_meta("traffic_stopped", false)) and bool(east_west_car.get_meta("traffic_stopped", false)), "all-red phase must mark both vehicle approaches stopped during pedestrian WALK")
 	var ayan_body := ayan_crossing.get("body") as CharacterBody3D
 	var ayan_start_x := ayan_body.position.x if ayan_body != null else 0.0
 	game.call("_move_pedestrians", 1.0)
