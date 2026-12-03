@@ -207,3 +207,12 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 
 - The four Metro Core bus shelters now have collision volumes on their four steel support posts and bench, preventing the player from walking through the main structural props.
 - Regression tests require at least five collision shapes per shelter.
+
+
+## Protected pedestrian crossings — 3 December 2026
+
+- The central Metro Core traffic junction now has four dedicated pedestrian signal heads, each with separate WAIT and WALK lamps.
+- The vehicle signal cycle adds a short all-red clearance phase after both vehicle directions have completed their green/yellow phases. Traffic cars stop during this clearance window; pedestrian WALK lamps illuminate only during that protected interval.
+- The five-phase cycle returns to the original vehicle green after the 1.5-second crossing window. This is a basic timed crossing system; pedestrian NPCs are not yet routed across the marked zebra crossings.
+- Regression tests verify all four pedestrian signal heads, default WAIT state, all-red phase, WALK illumination and return to WAIT when traffic resumes.
+- CI scene/gameplay checks are the verification target. Real-device timing, readability and FPS remain untested.
