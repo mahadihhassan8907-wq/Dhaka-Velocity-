@@ -147,6 +147,8 @@ var traffic_positive_green_lamps: Array[MeshInstance3D] = []
 var traffic_negative_red_lamps: Array[MeshInstance3D] = []
 var traffic_negative_yellow_lamps: Array[MeshInstance3D] = []
 var traffic_negative_green_lamps: Array[MeshInstance3D] = []
+var pedestrian_wait_lamps: Array[MeshInstance3D] = []
+var pedestrian_walk_lamps: Array[MeshInstance3D] = []
 var city_sun: DirectionalLight3D
 var city_environment: Environment
 var city_sky_material: ProceduralSkyMaterial
@@ -819,16 +821,56 @@ func _build_city_traffic_lights() -> void:
 			traffic_negative_red_lamps.append(red_lamp)
 			traffic_negative_yellow_lamps.append(yellow_lamp)
 			traffic_negative_green_lamps.append(green_lamp)
+	_build_pedestrian_crossing_signals()
 	_refresh_traffic_light_visuals()
+
+
+func _build_pedestrian_crossing_signals() -> void:
+	var pole_material := _city_material(Color(0.16, 0.19, 0.21))
+	var housing_material := _city_material(Color(0.025, 0.032, 0.038))
+	var wait_material := _city_material(Color(0.78, 0.035, 0.025))
+	var walk_material := _city_material(Color(0.035, 0.82, 0.24))
+	wait_material.emission_enabled = true
+	wait_material.emission = Color(1.0, 0.015, 0.008)
+	wait_material.emission_energy_multiplier = 1.2
+	walk_material.emission_enabled = true
+	walk_material.emission = Color(0.02, 1.0, 0.12)
+	walk_material.emission_energy_multiplier = 1.3
+	var lamp_mesh := SphereMesh.new()
+	lamp_mesh.radius = 0.105
+	lamp_mesh.height = 0.21
+	for corner_x in [-1.0, 1.0]:
+		for corner_z in [-1.0, 1.0]:
+			var signal_head := Node3D.new()
+			signal_head.name = "Pedestrian_Crossing_Signal_%s_%s" % ["West" if corner_x < 0.0 else "East", "North" if corner_z < 0.0 else "South"]
+			signal_head.position = Vector3(corner_x * 9.7, 0.0, corner_z * 9.7)
+			add_child(signal_head)
+			_city_box(signal_head, Vector3(0.12, 2.5, 0.12), Vector3(0.0, 1.25, 0.0), pole_material.albedo_color)
+			_city_box(signal_head, Vector3(0.48, 0.78, 0.28), Vector3(0.0, 2.68, -0.02), housing_material.albedo_color)
+			var wait_lamp := MeshInstance3D.new()
+			wait_lamp.name = "Pedestrian_Wait_Lamp"
+			wait_lamp.mesh = lamp_mesh
+			wait_lamp.position = Vector3(0.0, 2.88, -0.19)
+			wait_lamp.material_override = wait_material
+			signal_head.add_child(wait_lamp)
+			var walk_lamp := MeshInstance3D.new()
+			walk_lamp.name = "Pedestrian_Walk_Lamp"
+			walk_lamp.mesh = lamp_mesh
+			walk_lamp.position = Vector3(0.0, 2.43, -0.19)
+			walk_lamp.material_override = walk_material
+			signal_head.add_child(walk_lamp)
+			pedestrian_wait_lamps.append(wait_lamp)
+			pedestrian_walk_lamps.append(walk_lamp)
 
 
 func _refresh_traffic_light_visuals() -> void:
 	var positive_red := traffic_light_phase >= 2
 	var positive_yellow := traffic_light_phase == 1
 	var positive_green := traffic_light_phase == 0
-	var negative_red := traffic_light_phase <= 1
+	var negative_red := traffic_light_phase <= 1 or traffic_light_phase == 4
 	var negative_yellow := traffic_light_phase == 3
 	var negative_green := traffic_light_phase == 2
+	var pedestrian_walk := traffic_light_phase == 4
 	for lamp in traffic_positive_red_lamps:
 		lamp.visible = positive_red
 	for lamp in traffic_positive_yellow_lamps:
@@ -841,14 +883,18 @@ func _refresh_traffic_light_visuals() -> void:
 		lamp.visible = negative_yellow
 	for lamp in traffic_negative_green_lamps:
 		lamp.visible = negative_green
+	for lamp in pedestrian_wait_lamps:
+		lamp.visible = not pedestrian_walk
+	for lamp in pedestrian_walk_lamps:
+		lamp.visible = pedestrian_walk
 
 
 func _update_traffic_lights(delta: float) -> void:
 	traffic_light_timer += delta
-	var phase_duration := 10.0 if traffic_light_phase == 0 or traffic_light_phase == 2 else 2.0
+	var phase_duration := 10.0 if traffic_light_phase == 0 or traffic_light_phase == 2 else (1.5 if traffic_light_phase == 4 else 2.0)
 	if traffic_light_timer >= phase_duration:
 		traffic_light_timer -= phase_duration
-		traffic_light_phase = (traffic_light_phase + 1) % 4
+		traffic_light_phase = (traffic_light_phase + 1) % 5
 		_refresh_traffic_light_visuals()
 
 
