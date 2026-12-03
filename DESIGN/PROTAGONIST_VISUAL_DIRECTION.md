@@ -1,6 +1,6 @@
 # Dhaka Velocity — Three Protagonist Visual Direction
 
-Status: concept preview only — awaiting player approval before any final character model is integrated.
+Status: visual direction approved for implementation. Current in-game models are original procedural 3D blockout meshes; final rigged production models remain pending.
 
 ## Reference mapping
 
@@ -37,14 +37,14 @@ These are visual-direction references, not permission to copy Rockstar character
 
 ## Preview approval gate
 
-A generated studio lineup preview has been created for discussion. It is not a game-ready model, a 3D mesh, a rig, or a final approved appearance. Before production:
+The user approved the latest visual direction for implementation. The approved concept image is not itself a game-ready model or rig. Production requirements:
 1. Show clear front, side and back body views and a close face view for each character.
 2. Confirm body proportions, facial direction, hair, outfit and palette with the player.
-3. Only after explicit approval, create/import three distinct optimized 3D characters.
+3. Create three distinct optimized 3D characters; the first original procedural 3D visual models are now built in the active Godot script.
 4. Verify skeleton, materials, LODs, collision capsules, locomotion and enter/exit vehicle animation before enabling them in gameplay.
 
 No final character model is to be integrated before approval.
 
 ## Current production status
 
-The active Godot branch still uses procedural placeholder human visuals. The preview does not change those game assets. A production-quality rigged human model and animation set are not yet present in the repository.
+The active Godot branch now instantiates three separately built original procedural 3D protagonist visuals (Marcus, Felix, Damian), with distinct proportions, hairstyles, face landmarks and color palettes. These are an early in-engine mesh blockout, not final sculpted, textured or rigged human assets. A production-quality skeleton, skin weights, facial detail textures, LODs and animation set are still required. The sport-sedan GLB import hook exists in the vehicle builder, but the GLB asset itself is not present in the active repository tree; the current vehicle remains the procedural fallback until the actual model file is added and validated.
