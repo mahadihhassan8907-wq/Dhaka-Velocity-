@@ -227,9 +227,9 @@ var traffic_cars: Array[Node3D] = []
 var pedestrians: Array[Dictionary] = []
 var npc_talk_button: Button
 var nearest_pedestrian_index := -1
-var pedestrian_dialogue_counts: Array[int] = [0, 0, 0, 0, 0, 0]
-var pedestrian_met: Array[bool] = [false, false, false, false, false, false]
-var pedestrian_relationships: Array[int] = [0, 0, 0, 0, 0, 0]
+var pedestrian_dialogue_counts: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
+var pedestrian_met: Array[bool] = [false, false, false, false, false, false, false, false]
+var pedestrian_relationships: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
 var npc_ai_refresh := 0.0
 var city_reputation := 0
 var interactive_shop_created := false
@@ -891,7 +891,7 @@ func _refresh_traffic_light_visuals() -> void:
 
 func _update_traffic_lights(delta: float) -> void:
 	traffic_light_timer += delta
-	var phase_duration := 10.0 if traffic_light_phase == 0 or traffic_light_phase == 2 else (1.5 if traffic_light_phase == 4 else 2.0)
+	var phase_duration := 10.0 if traffic_light_phase == 0 or traffic_light_phase == 2 else (6.5 if traffic_light_phase == 4 else 2.0)
 	if traffic_light_timer >= phase_duration:
 		traffic_light_timer -= phase_duration
 		traffic_light_phase = (traffic_light_phase + 1) % 5
@@ -1925,7 +1925,9 @@ func _build_pedestrians() -> void:
 		{"name": "Imran", "dialogue": ["That red car looks quick. The garage lets you change its paint.", "Metallic paint and alloy rims are in the garage panel.", "Drive carefully around moving traffic.", "The garage offers engine power and fuel economy upgrades."], "position": Vector3(-34.0, 0.0, 9.5), "axis": Vector3(1.0, 0.0, 0.0), "min": -43.0, "max": -19.0, "speed": 1.0, "jacket": Color(0.18, 0.48, 0.32), "pants": Color(0.14, 0.16, 0.19)},
 		{"name": "Sadia", "dialogue": ["The city clock keeps moving, even while you explore.", "Streetlights and home lights turn on after dark.", "You can skip between day and night from the pause menu.", "City traffic slows down at night and speeds up during rush hour."], "position": Vector3(34.0, 0.0, -9.5), "axis": Vector3(-1.0, 0.0, 0.0), "min": 19.0, "max": 43.0, "speed": 1.2, "jacket": Color(0.58, 0.48, 0.20), "pants": Color(0.15, 0.17, 0.20)},
 		{"name": "Kamal", "dialogue": ["Each character has a separate personal story.", "Look for the active mission marker to find your next destination.", "Finish a story task to earn cash for your character.", "Your mission HUD now shows the distance to the active waypoint."], "position": Vector3(-57.5, 0.0, -34.0), "axis": Vector3(0.0, 0.0, 1.0), "min": -43.0, "max": -19.0, "speed": 0.95, "jacket": Color(0.48, 0.24, 0.50), "pants": Color(0.13, 0.15, 0.18)},
-		{"name": "Tania", "dialogue": ["Need a break? Head home and use REST / SAVE.", "Your home position and wallet are saved separately.", "The phone has contacts for optional cheat codes.", "Service bills combine fuel refill and vehicle repair costs."], "position": Vector3(57.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.1, "jacket": Color(0.20, 0.46, 0.54), "pants": Color(0.16, 0.16, 0.17)}
+		{"name": "Tania", "dialogue": ["Need a break? Head home and use REST / SAVE.", "Your home position and wallet are saved separately.", "The phone has contacts for optional cheat codes.", "Service bills combine fuel refill and vehicle repair costs."], "position": Vector3(57.5, 0.0, 34.0), "axis": Vector3(0.0, 0.0, -1.0), "min": 19.0, "max": 43.0, "speed": 1.1, "jacket": Color(0.20, 0.46, 0.54), "pants": Color(0.16, 0.16, 0.17)},
+		{"name": "Ayan", "dialogue": ["I wait for the WALK signal before crossing.", "The traffic lights give us a safe crossing window.", "Please stop behind the white line."], "position": Vector3(-8.6, 0.0, -9.0), "axis": Vector3(0.0, 0.0, 0.0), "min": -8.6, "max": 8.6, "speed": 0.0, "jacket": Color(0.12, 0.42, 0.72), "pants": Color(0.12, 0.14, 0.18), "crossing": true, "crossing_direction": 1.0},
+		{"name": "Mira", "dialogue": ["The WALK light is on. Let's cross safely.", "The junction gives pedestrians their own signal phase.", "Drivers should wait while people cross."], "position": Vector3(8.6, 0.0, 9.0), "axis": Vector3(0.0, 0.0, 0.0), "min": -8.6, "max": 8.6, "speed": 0.0, "jacket": Color(0.72, 0.30, 0.42), "pants": Color(0.16, 0.16, 0.20), "crossing": true, "crossing_direction": -1.0}
 	]
 	for spec in pedestrian_specs:
 		var pedestrian := CharacterBody3D.new()
@@ -1955,9 +1957,13 @@ func _build_pedestrians() -> void:
 			"min": spec["min"],
 			"max": spec["max"],
 			"speed": spec["speed"],
-			"personality": ["friendly", "curious", "cautious", "confident", "helpful", "shy"][pedestrians.size()],
-			"role": ["student", "shop assistant", "mechanic", "commuter", "delivery worker", "resident"][pedestrians.size()],
+			"personality": ["friendly", "curious", "cautious", "confident", "helpful", "shy", "cautious", "helpful"][pedestrians.size()],
+			"role": ["student", "shop assistant", "mechanic", "commuter", "delivery worker", "resident", "crossing pedestrian", "crossing pedestrian"][pedestrians.size()],
 			"relationship": pedestrian_relationships[pedestrians.size()],
+			"crossing": bool(spec.get("crossing", false)),
+			"crossing_direction": float(spec.get("crossing_direction", 0.0)),
+			"crossing_started": false,
+			"crossing_complete": false,
 			"alert_timer": 0.0,
 			"last_player_event": "",
 			"routine_state": "commuting",
@@ -1990,6 +1996,40 @@ func _move_pedestrians(delta: float) -> void:
 		var pedestrian: Dictionary = pedestrians[pedestrian_index]
 		var body := pedestrian["body"] as CharacterBody3D
 		var axis: Vector3 = pedestrian["axis"]
+		if bool(pedestrian.get("crossing", false)):
+			if traffic_light_phase != 4:
+				pedestrian["crossing_started"] = false
+				pedestrian["crossing_complete"] = false
+				pedestrian["routine_state"] = "waiting at crossing"
+				axis = Vector3.ZERO
+			elif not bool(pedestrian["crossing_complete"]):
+				pedestrian["crossing_started"] = true
+				pedestrian["routine_state"] = "crossing safely"
+				axis = Vector3(float(pedestrian["crossing_direction"]), 0.0, 0.0)
+				body.position.x += axis.x * 3.0 * delta
+				if axis.x > 0.0 and body.position.x >= 8.6:
+					body.position.x = 8.6
+					pedestrian["crossing_complete"] = true
+					pedestrian["routine_state"] = "crossed safely"
+					axis = Vector3.ZERO
+				elif axis.x < 0.0 and body.position.x <= -8.6:
+					body.position.x = -8.6
+					pedestrian["crossing_complete"] = true
+					pedestrian["routine_state"] = "crossed safely"
+					axis = Vector3.ZERO
+			else:
+				pedestrian["routine_state"] = "crossing complete"
+			axis = axis.normalized()
+			pedestrian["axis"] = axis
+			body.velocity = axis * 3.0
+			if axis.length_squared() > 0.01:
+				var crossing_yaw := atan2(-axis.x, -axis.z)
+				body.rotation.y = lerp_angle(body.rotation.y, crossing_yaw, minf(1.0, delta * 7.0))
+			body.move_and_slide()
+			var crossing_phase := sin(walk_time * 15.0) * 0.42 if axis.length_squared() > 0.01 else 0.0
+			(pedestrian["left_leg"] as MeshInstance3D).rotation.x = crossing_phase
+			(pedestrian["right_leg"] as MeshInstance3D).rotation.x = -crossing_phase
+			continue
 		# Patrol bounds apply only to the fixed patrol lane, never to temporary avoidance directions.
 		if float(pedestrian["alert_timer"]) <= 0.0:
 			axis = pedestrian["patrol_axis"]
