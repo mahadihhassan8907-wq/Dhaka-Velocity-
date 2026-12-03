@@ -144,6 +144,12 @@ func _run_smoke_checks() -> void:
 	var felix_model := game.find_child("Felix_Original_Model", true, false) as Node3D
 	var damian_model := game.find_child("Damian_Original_Model", true, false) as Node3D
 	_check(marcus_model != null and felix_model != null and damian_model != null, "all three original protagonist visual models must be instantiated")
+	var outfit_buttons := game.find_children("*", "Button", true, false)
+	var wardrobe_found := false
+	for outfit_button in outfit_buttons:
+		if String((outfit_button as Button).text).begins_with("OUTFIT:"):
+			wardrobe_found = true
+	_check(wardrobe_found, "on-foot wardrobe must expose selectable outfit presets")
 	if marcus_model != null and felix_model != null and damian_model != null:
 		_check(marcus_model.get_child_count() >= 20 and felix_model.get_child_count() >= 20 and damian_model.get_child_count() >= 20, "each protagonist must contain a detailed multi-part visual mesh blockout")
 		_check(marcus_model.visible or felix_model.visible or damian_model.visible, "the selected protagonist visual must be visible")
