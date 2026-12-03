@@ -2123,62 +2123,14 @@ func _build_player() -> void:
 	player.position = character_world_positions[character_index]
 	add_child(player)
 
-	# Marcus: first visual pass of the approved black-jacket outfit.
-	# The capsule remains the invisible gameplay collision body.
-	var visual := Node3D.new()
-	visual.name = "Marcus_Visual"
-	player.add_child(visual)
-
-	var skin := Color(0.66, 0.43, 0.30)
-	var jacket := Color(0.035, 0.045, 0.06)
-	var pants := Color(0.025, 0.03, 0.04)
-	var shirt := Color(0.88, 0.89, 0.86)
-	var shoes := Color(0.055, 0.06, 0.07)
-	var hair := Color(0.018, 0.016, 0.014)
-
-	# Legs and shoes
-	_character_capsule(visual, 0.145, 0.78, Vector3(-0.17, -0.55, 0.0), pants)
-	_character_capsule(visual, 0.145, 0.78, Vector3(0.17, -0.55, 0.0), pants)
-	_box(visual, Vector3(0.25, 0.14, 0.38), Vector3(-0.17, -0.96, -0.075), shoes)
-	_box(visual, Vector3(0.25, 0.14, 0.38), Vector3(0.17, -0.96, -0.075), shoes)
-
-	# Jacket torso, white T-shirt panel, and jacket lapel accents
-	_box(visual, Vector3(0.62, 0.72, 0.34), Vector3(0.0, 0.25, 0.0), jacket)
-	_box(visual, Vector3(0.27, 0.57, 0.025), Vector3(0.0, 0.25, -0.177), shirt)
-	_box(visual, Vector3(0.12, 0.48, 0.035), Vector3(-0.19, 0.28, -0.19), Color(0.08, 0.09, 0.11))
-	_box(visual, Vector3(0.12, 0.48, 0.035), Vector3(0.19, 0.28, -0.19), Color(0.08, 0.09, 0.11))
-
-	# Arms, hands, neck, and head
-	_character_capsule(visual, 0.115, 0.70, Vector3(-0.40, 0.22, 0.0), jacket)
-	_character_capsule(visual, 0.115, 0.70, Vector3(0.40, 0.22, 0.0), jacket)
-	_character_sphere(visual, 0.12, Vector3(-0.40, -0.18, 0.0), skin)
-	_character_sphere(visual, 0.12, Vector3(0.40, -0.18, 0.0), skin)
-	_character_capsule(visual, 0.095, 0.22, Vector3(0.0, 0.68, 0.0), skin)
-	_character_sphere(visual, 0.235, Vector3(0.0, 0.98, -0.015), skin)
-
-	# Neat dark hairstyle and simple facial features
-	_character_sphere(visual, 0.238, Vector3(0.0, 1.105, 0.015), hair)
-	_box(visual, Vector3(0.43, 0.12, 0.30), Vector3(0.0, 1.12, -0.005), hair)
-	_character_sphere(visual, 0.035, Vector3(-0.085, 1.005, -0.215), Color(0.07, 0.055, 0.045))
-	_character_sphere(visual, 0.035, Vector3(0.085, 1.005, -0.215), Color(0.07, 0.055, 0.045))
-	_box(visual, Vector3(0.10, 0.045, 0.07), Vector3(0.0, 0.925, -0.225), skin)
-	_box(visual, Vector3(0.18, 0.035, 0.035), Vector3(0.0, 0.855, -0.225), hair)
-
-	# Three playable character placeholders share the same controls and abilities.
-	# Detailed human models and animations are intentionally deferred until the graphics phase.
-	character_visuals.append(visual)
-	var felix_visual := visual.duplicate() as Node3D
-	felix_visual.name = "Felix_Visual"
-	player.add_child(felix_visual)
-	_apply_character_palette(felix_visual, Color(0.10, 0.20, 0.34), Color(0.055, 0.065, 0.08))
-	character_visuals.append(felix_visual)
-	var damian_visual := visual.duplicate() as Node3D
-	damian_visual.name = "Damian_Visual"
-	player.add_child(damian_visual)
-	_apply_character_palette(damian_visual, Color(0.16, 0.20, 0.12), Color(0.10, 0.105, 0.095))
-	character_visuals.append(damian_visual)
-	for index in range(character_visuals.size()):
-		character_visuals[index].visible = index == character_index
+	# Three distinct, original in-engine character meshes. These are lightweight
+	# procedural visual models; collision remains a separate capsule and no
+	# Rockstar geometry, textures, scans or clothing are used.
+	for index in range(3):
+		var hero := _build_original_hero_visual(index)
+		hero.visible = index == character_index
+		player.add_child(hero)
+		character_visuals.append(hero)
 
 	var collision := CollisionShape3D.new()
 	var capsule_shape := CapsuleShape3D.new()
@@ -2186,6 +2138,104 @@ func _build_player() -> void:
 	capsule_shape.height = 1.9
 	collision.shape = capsule_shape
 	player.add_child(collision)
+
+
+func _build_original_hero_visual(index: int) -> Node3D:
+	var root := Node3D.new()
+	var names := ["Marcus_Original_Model", "Felix_Original_Model", "Damian_Original_Model"]
+	root.name = names[index]
+
+	var skin_tones := [Color(0.66, 0.43, 0.30), Color(0.48, 0.31, 0.23), Color(0.70, 0.50, 0.37)]
+	var hair_colors := [Color(0.035, 0.028, 0.024), Color(0.018, 0.014, 0.012), Color(0.055, 0.043, 0.032)]
+	var jacket_colors := [Color(0.035, 0.045, 0.06), Color(0.10, 0.20, 0.34), Color(0.16, 0.20, 0.12)]
+	var shirt_colors := [Color(0.82, 0.83, 0.80), Color(0.88, 0.88, 0.84), Color(0.34, 0.35, 0.32)]
+	var pants_colors := [Color(0.075, 0.08, 0.09), Color(0.055, 0.065, 0.08), Color(0.10, 0.105, 0.095)]
+	var shoe_colors := [Color(0.045, 0.045, 0.05), Color(0.12, 0.13, 0.15), Color(0.08, 0.075, 0.065)]
+	var skin: Color = skin_tones[index]
+	var hair: Color = hair_colors[index]
+	var jacket: Color = jacket_colors[index]
+	var shirt: Color = shirt_colors[index]
+	var pants: Color = pants_colors[index]
+	var shoes: Color = shoe_colors[index]
+
+	# Distinct silhouettes: Marcus broad/solid, Felix lean/athletic,
+	# Damian wiry with a slightly longer face and 33-year-old appearance.
+	var shoulder_width := [0.70, 0.62, 0.64][index]
+	var torso_height := [0.72, 0.68, 0.70][index]
+	var leg_spread := [0.17, 0.145, 0.155][index]
+	var head_width := [0.245, 0.215, 0.225][index]
+	var head_height := [0.275, 0.29, 0.30][index]
+	var body_depth := [0.36, 0.32, 0.33][index]
+
+	# Trousers, articulated-looking knees and footwear.
+	_character_capsule(root, 0.135, 0.78, Vector3(-leg_spread, -0.55, 0.0), pants)
+	_character_capsule(root, 0.135, 0.78, Vector3(leg_spread, -0.55, 0.0), pants)
+	_box(root, Vector3(0.25, 0.13, 0.40), Vector3(-leg_spread, -0.96, -0.075), shoes)
+	_box(root, Vector3(0.25, 0.13, 0.40), Vector3(leg_spread, -0.96, -0.075), shoes)
+	_box(root, Vector3(0.29, 0.055, 0.035), Vector3(-leg_spread, -0.43, -0.142), Color(0.16, 0.16, 0.17))
+	_box(root, Vector3(0.29, 0.055, 0.035), Vector3(leg_spread, -0.43, -0.142), Color(0.16, 0.16, 0.17))
+
+	# Layered upper body and separate shirt panel for future outfit swapping.
+	_box(root, Vector3(shoulder_width, torso_height, body_depth), Vector3(0.0, 0.25, 0.0), jacket)
+	_box(root, Vector3(0.25, 0.55, 0.025), Vector3(0.0, 0.25, -body_depth * 0.51), shirt)
+	_box(root, Vector3(0.075, 0.46, 0.035), Vector3(-0.16, 0.27, -body_depth * 0.56), jacket.lightened(0.10))
+	_box(root, Vector3(0.075, 0.46, 0.035), Vector3(0.16, 0.27, -body_depth * 0.56), jacket.lightened(0.10))
+	_box(root, Vector3(0.20, 0.035, 0.025), Vector3(0.0, 0.04, -body_depth * 0.54), Color(0.58, 0.48, 0.30))
+
+	# Arms, wrists and hands.
+	_character_capsule(root, 0.105, 0.68, Vector3(-shoulder_width * 0.63, 0.22, 0.0), jacket)
+	_character_capsule(root, 0.105, 0.68, Vector3(shoulder_width * 0.63, 0.22, 0.0), jacket)
+	_character_sphere(root, 0.105, Vector3(-shoulder_width * 0.63, -0.18, -0.005), skin)
+	_character_sphere(root, 0.105, Vector3(shoulder_width * 0.63, -0.18, -0.005), skin)
+	_character_capsule(root, 0.085, 0.20, Vector3(0.0, 0.68, 0.0), skin)
+
+	# Original head proportions and facial landmarks. Front faces toward -Z.
+	var head := _character_sphere(root, 0.225, Vector3(0.0, 0.98, -0.012), skin)
+	head.scale = Vector3(head_width / 0.225, head_height / 0.225, 0.90)
+	_character_sphere(root, 0.055, Vector3(-head_width * 0.94, 0.99, -0.005), skin)
+	_character_sphere(root, 0.055, Vector3(head_width * 0.94, 0.99, -0.005), skin)
+	_character_sphere(root, 0.027, Vector3(-0.082, 1.015, -0.205), Color(0.92, 0.79, 0.65))
+	_character_sphere(root, 0.027, Vector3(0.082, 1.015, -0.205), Color(0.92, 0.79, 0.65))
+	_character_sphere(root, 0.015, Vector3(-0.082, 1.015, -0.226), Color(0.12, 0.075, 0.045))
+	_character_sphere(root, 0.015, Vector3(0.082, 1.015, -0.226), Color(0.12, 0.075, 0.045))
+	_box(root, Vector3(0.095, 0.026, 0.035), Vector3(-0.082, 1.065, -0.205), hair)
+	_box(root, Vector3(0.095, 0.026, 0.035), Vector3(0.082, 1.065, -0.205), hair)
+	_character_sphere(root, 0.034, Vector3(0.0, 0.965, -0.235), skin)
+	_box(root, Vector3(0.105, 0.018, 0.018), Vector3(0.0, 0.895, -0.218), Color(0.22, 0.10, 0.085))
+
+	# Hair silhouettes are intentionally different and remain separate meshes.
+	var hair_cap := _character_sphere(root, 0.228, Vector3(0.0, 1.115, 0.012), hair)
+	if index == 0:
+		hair_cap.scale = Vector3(1.02, 0.48, 0.96)
+		_box(root, Vector3(0.43, 0.075, 0.22), Vector3(0.0, 1.145, -0.015), hair)
+		_character_sphere(root, 0.105, Vector3(0.0, 0.865, -0.19), Color(0.20, 0.14, 0.11))
+	elif index == 1:
+		hair_cap.scale = Vector3(0.98, 0.42, 0.90)
+		_character_sphere(root, 0.075, Vector3(-0.17, 1.075, 0.005), hair)
+		_character_sphere(root, 0.075, Vector3(0.17, 1.075, 0.005), hair)
+	else:
+		hair_cap.scale = Vector3(1.05, 0.60, 1.02)
+		_character_sphere(root, 0.095, Vector3(-0.19, 1.055, 0.015), hair)
+		_character_sphere(root, 0.095, Vector3(0.19, 1.055, 0.015), hair)
+		_character_sphere(root, 0.075, Vector3(0.0, 1.105, 0.13), hair)
+
+	# Facial hair distinguishes the adult leads without resembling any existing game face.
+	if index == 0:
+		_character_sphere(root, 0.13, Vector3(0.0, 0.855, -0.16), Color(0.16, 0.12, 0.095))
+	elif index == 2:
+		_character_sphere(root, 0.12, Vector3(0.0, 0.86, -0.16), Color(0.19, 0.14, 0.11))
+		_box(root, Vector3(0.06, 0.018, 0.02), Vector3(0.0, 0.91, -0.23), Color(0.19, 0.14, 0.11))
+
+	# Small, swappable identity accessories; no permanent branded graphics.
+	if index == 0:
+		_box(root, Vector3(0.12, 0.025, 0.025), Vector3(0.0, 0.51, -0.19), Color(0.62, 0.55, 0.38))
+	elif index == 1:
+		_character_sphere(root, 0.025, Vector3(0.0, 0.54, -0.19), Color(0.72, 0.72, 0.68))
+	else:
+		_box(root, Vector3(0.018, 0.20, 0.025), Vector3(0.24, 0.24, -0.17), Color(0.30, 0.31, 0.27))
+
+	return root
+
 
 func _apply_character_palette(root: Node3D, jacket_color: Color, pants_color: Color) -> void:
 	var base_jacket := Color(0.035, 0.045, 0.06)
