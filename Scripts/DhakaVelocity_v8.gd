@@ -2119,6 +2119,10 @@ func _character_sphere(parent: Node3D, radius: float, pos: Vector3, color: Color
 	parent.add_child(part)
 	return part
 
+func _tag_character_outfit_part(part: MeshInstance3D, category: String) -> void:
+	part.set_meta("outfit_category", category)
+
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -2170,23 +2174,23 @@ func _build_original_hero_visual(index: int) -> Node3D:
 	var body_depth: float = [0.36, 0.32, 0.33][index]
 
 	# Trousers, articulated-looking knees and footwear.
-	_character_capsule(root, 0.135, 0.78, Vector3(-leg_spread, -0.55, 0.0), pants)
-	_character_capsule(root, 0.135, 0.78, Vector3(leg_spread, -0.55, 0.0), pants)
+	_tag_character_outfit_part(_character_capsule(root, 0.135, 0.78, Vector3(-leg_spread, -0.55, 0.0), pants), "pants")
+	_tag_character_outfit_part(_character_capsule(root, 0.135, 0.78, Vector3(leg_spread, -0.55, 0.0), pants), "pants")
 	_box(root, Vector3(0.25, 0.13, 0.40), Vector3(-leg_spread, -0.96, -0.075), shoes)
 	_box(root, Vector3(0.25, 0.13, 0.40), Vector3(leg_spread, -0.96, -0.075), shoes)
 	_box(root, Vector3(0.29, 0.055, 0.035), Vector3(-leg_spread, -0.43, -0.142), Color(0.16, 0.16, 0.17))
 	_box(root, Vector3(0.29, 0.055, 0.035), Vector3(leg_spread, -0.43, -0.142), Color(0.16, 0.16, 0.17))
 
 	# Layered upper body and separate shirt panel for future outfit swapping.
-	_box(root, Vector3(shoulder_width, torso_height, body_depth), Vector3(0.0, 0.25, 0.0), jacket)
-	_box(root, Vector3(0.25, 0.55, 0.025), Vector3(0.0, 0.25, -body_depth * 0.51), shirt)
-	_box(root, Vector3(0.075, 0.46, 0.035), Vector3(-0.16, 0.27, -body_depth * 0.56), jacket.lightened(0.10))
-	_box(root, Vector3(0.075, 0.46, 0.035), Vector3(0.16, 0.27, -body_depth * 0.56), jacket.lightened(0.10))
+	_tag_character_outfit_part(_box(root, Vector3(shoulder_width, torso_height, body_depth), Vector3(0.0, 0.25, 0.0), jacket), "jacket")
+	_tag_character_outfit_part(_box(root, Vector3(0.25, 0.55, 0.025), Vector3(0.0, 0.25, -body_depth * 0.51), shirt), "shirt")
+	_tag_character_outfit_part(_box(root, Vector3(0.075, 0.46, 0.035), Vector3(-0.16, 0.27, -body_depth * 0.56), jacket.lightened(0.10)), "jacket")
+	_tag_character_outfit_part(_box(root, Vector3(0.075, 0.46, 0.035), Vector3(0.16, 0.27, -body_depth * 0.56), jacket.lightened(0.10)), "jacket")
 	_box(root, Vector3(0.20, 0.035, 0.025), Vector3(0.0, 0.04, -body_depth * 0.54), Color(0.58, 0.48, 0.30))
 
 	# Arms, wrists and hands.
-	_character_capsule(root, 0.105, 0.68, Vector3(-shoulder_width * 0.63, 0.22, 0.0), jacket)
-	_character_capsule(root, 0.105, 0.68, Vector3(shoulder_width * 0.63, 0.22, 0.0), jacket)
+	_tag_character_outfit_part(_character_capsule(root, 0.105, 0.68, Vector3(-shoulder_width * 0.63, 0.22, 0.0), jacket), "jacket")
+	_tag_character_outfit_part(_character_capsule(root, 0.105, 0.68, Vector3(shoulder_width * 0.63, 0.22, 0.0), jacket), "jacket")
 	_character_sphere(root, 0.105, Vector3(-shoulder_width * 0.63, -0.18, -0.005), skin)
 	_character_sphere(root, 0.105, Vector3(shoulder_width * 0.63, -0.18, -0.005), skin)
 	_character_capsule(root, 0.085, 0.20, Vector3(0.0, 0.68, 0.0), skin)
@@ -4007,15 +4011,22 @@ func _cycle_character_outfit() -> void:
 		[Color(0.045, 0.055, 0.075), Color(0.07, 0.075, 0.08), Color(0.18, 0.16, 0.13)],
 		[Color(0.22, 0.20, 0.17), Color(0.035, 0.045, 0.06), Color(0.08, 0.10, 0.09)]
 	]
+	var shirt_sets := [
+		[Color(0.82, 0.83, 0.80), Color(0.88, 0.88, 0.84), Color(0.34, 0.35, 0.32)],
+		[Color(0.78, 0.76, 0.69), Color(0.82, 0.84, 0.86), Color(0.78, 0.78, 0.72)],
+		[Color(0.16, 0.17, 0.19), Color(0.22, 0.23, 0.25), Color(0.18, 0.18, 0.17)],
+		[Color(0.90, 0.88, 0.82), Color(0.88, 0.88, 0.84), Color(0.80, 0.79, 0.73)]
+	]
 	var visual := character_visuals[character_index]
 	for child in visual.get_children():
 		if child is MeshInstance3D:
 			var mesh_part := child as MeshInstance3D
-			var y := mesh_part.position.y
-			if y >= -0.15 and y <= 0.72:
-				mesh_part.material_override = _mat(jacket_sets[outfit_index][character_index])
-			elif y >= -1.05 and y < -0.15:
-				mesh_part.material_override = _mat(pants_sets[outfit_index][character_index])
+			if not mesh_part.has_meta("outfit_category"):
+				continue
+			match String(mesh_part.get_meta("outfit_category")):
+				"jacket": mesh_part.material_override = _mat(jacket_sets[outfit_index][character_index])
+				"pants": mesh_part.material_override = _mat(pants_sets[outfit_index][character_index])
+				"shirt": mesh_part.material_override = _mat(shirt_sets[outfit_index][character_index])
 	var outfit_names := ["ORIGINAL", "CITY CASUAL", "STREET", "SMART"]
 	wardrobe_button.text = "OUTFIT: " + outfit_names[outfit_index]
 	status_label.text = "%s outfit changed  •  Wardrobe set %d/4" % [character_names[character_index], outfit_index + 1]
