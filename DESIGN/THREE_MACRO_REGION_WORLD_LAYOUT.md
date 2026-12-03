@@ -223,3 +223,4 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The all-red pedestrian window is 6.5 seconds, sized for the prototype's 17.2 m crossing at approximately 3 m/s. Once they reach the opposite curb they wait for the next safe crossing cycle rather than walking back and forth during one WALK phase.
 - The crossing state is intentionally lightweight and updates within the existing pedestrian loop; no additional per-frame scene nodes or navigation server are introduced.
 - Regression coverage verifies both crossing NPCs, their wait state, movement during WALK and return to waiting when vehicle traffic resumes.
+- The regression suite also positions traffic vehicles on both approaches and verifies that both remain stopped throughout the pedestrian WALK interval. NPCs reverse their crossing direction at the far curb and can use the next protected window to return across the junction.
