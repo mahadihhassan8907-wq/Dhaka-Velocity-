@@ -2019,11 +2019,13 @@ func _move_pedestrians(delta: float) -> void:
 				body.position.x = 8.6
 				pedestrian["crossing_complete"] = true
 				pedestrian["routine_state"] = "crossed safely"
+				pedestrian["crossing_direction"] = -1.0
 				axis = Vector3.ZERO
 			elif axis.x < 0.0 and body.position.x <= -8.6:
 				body.position.x = -8.6
 				pedestrian["crossing_complete"] = true
 				pedestrian["routine_state"] = "crossed safely"
+				pedestrian["crossing_direction"] = 1.0
 				axis = Vector3.ZERO
 			if bool(pedestrian["crossing_complete"]):
 				body.velocity = Vector3.ZERO
