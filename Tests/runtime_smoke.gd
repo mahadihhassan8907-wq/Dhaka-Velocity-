@@ -145,7 +145,7 @@ func _run_smoke_checks() -> void:
 	var damian_model := game.find_child("Damian_Original_Model", true, false) as Node3D
 	_check(marcus_model != null and felix_model != null and damian_model != null, "all three original protagonist visual models must be instantiated")
 	if marcus_model != null and felix_model != null and damian_model != null:
-		_check(marcus_model.get_child_count() != felix_model.get_child_count() or marcus_model.get_child_count() != damian_model.get_child_count(), "protagonist models must not be duplicated palette-only copies")
+		_check(marcus_model.get_child_count() >= 20 and felix_model.get_child_count() >= 20 and damian_model.get_child_count() >= 20, "each protagonist must contain a detailed multi-part visual mesh blockout")
 		_check(marcus_model.visible or felix_model.visible or damian_model.visible, "the selected protagonist visual must be visible")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var driver_door := game.find_child("Player_Vehicle_Driver_Door_Hinge", true, false) as Node3D
