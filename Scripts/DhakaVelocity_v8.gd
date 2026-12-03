@@ -4109,7 +4109,8 @@ func _move_traffic(delta: float) -> void:
 		var direction := 1.0 if i % 2 == 0 else -1.0
 		var approaching_signal := (i % 2 == 0 and traffic.position.z >= -13.0 and traffic.position.z <= -5.0) or (i % 2 == 1 and traffic.position.z >= 5.0 and traffic.position.z <= 13.0)
 		var green_for_lane := traffic_light_phase == 0 if i % 2 == 0 else traffic_light_phase == 2
-		var should_stop := approaching_signal and not green_for_lane
+		# The protected pedestrian phase is an all-red clearance for every vehicle in the junction.
+		var should_stop := traffic_light_phase == 4 or (approaching_signal and not green_for_lane)
 		traffic.set_meta("traffic_stopped", should_stop)
 		for brake_lamp in traffic_brake_lamps[i]:
 			var brake_material := brake_lamp.material_override as StandardMaterial3D
