@@ -238,6 +238,13 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(game.get("phone_menu_panel")), "phone menu must exist")
 	_check(bool(game.get("interactive_shop_created")), "enterable shop must be built")
 
+	var ayan_wait_body := ayan_crossing.get("body") as CharacterBody3D
+	var mira_wait_body := mira_crossing.get("body") as CharacterBody3D
+	var ayan_wait_x := ayan_wait_body.position.x if ayan_wait_body != null else 0.0
+	var mira_wait_x := mira_wait_body.position.x if mira_wait_body != null else 0.0
+	game.call("_move_pedestrians", 0.5)
+	_check(ayan_wait_body != null and is_equal_approx(ayan_wait_body.position.x, ayan_wait_x), "Ayan must wait at the curb while vehicle traffic has green")
+	_check(mira_wait_body != null and is_equal_approx(mira_wait_body.position.x, mira_wait_x), "Mira must wait at the curb while vehicle traffic has green")
 	var positive_lamps: Array = game.get("traffic_positive_red_lamps")
 	var negative_lamps: Array = game.get("traffic_negative_red_lamps")
 	_check(not positive_lamps.is_empty() and not negative_lamps.is_empty(), "both traffic signal heads must be built")
@@ -263,6 +270,10 @@ func _run_smoke_checks() -> void:
 	game.call("_move_pedestrians", 1.0)
 	_check(ayan_body != null and ayan_body.position.x > ayan_start_x, "Ayan must begin crossing only during the protected WALK phase")
 	_check(String(ayan_crossing.get("routine_state", "")) == "crossing safely", "crossing pedestrian routine must report a safe crossing while moving")
+	game.call("_move_pedestrians", 5.0)
+	_check(bool(ayan_crossing.get("crossing_complete", false)) and is_equal_approx(ayan_body.position.x, 8.6), "Ayan must reach the far curb within the protected WALK window")
+	var mira_body := mira_crossing.get("body") as CharacterBody3D
+	_check(bool(mira_crossing.get("crossing_complete", false)) and mira_body != null and is_equal_approx(mira_body.position.x, -8.6), "Mira must complete the opposite-direction crossing safely")
 	game.call("_update_traffic_lights", 6.6)
 	_check(int(game.get("traffic_light_phase")) == 0, "traffic cycle must return to its first green phase after the crossing window")
 	game.call("_move_pedestrians", 0.1)
