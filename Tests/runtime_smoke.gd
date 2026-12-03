@@ -153,6 +153,23 @@ func _run_smoke_checks() -> void:
 	if marcus_model != null and felix_model != null and damian_model != null:
 		_check(marcus_model.get_child_count() >= 20 and felix_model.get_child_count() >= 20 and damian_model.get_child_count() >= 20, "each protagonist must contain a detailed multi-part visual mesh blockout")
 		_check(marcus_model.visible or felix_model.visible or damian_model.visible, "the selected protagonist visual must be visible")
+		var clothing_parts := 0
+		var untagged_face_material: Material = null
+		for model_part in marcus_model.get_children():
+			if model_part is MeshInstance3D:
+				var mesh_part := model_part as MeshInstance3D
+				if mesh_part.has_meta("outfit_category"):
+					clothing_parts += 1
+				elif is_equal_approx(mesh_part.position.y, 0.98):
+					untagged_face_material = mesh_part.material_override
+		_check(clothing_parts >= 6, "wardrobe must tag jacket, shirt and trouser meshes explicitly")
+		_check(untagged_face_material != null, "protagonist face must remain outside wardrobe material groups")
+		game.call("_cycle_character_outfit")
+		var face_material_after: Material = null
+		for model_part in marcus_model.get_children():
+			if model_part is MeshInstance3D and is_equal_approx((model_part as MeshInstance3D).position.y, 0.98):
+				face_material_after = (model_part as MeshInstance3D).material_override
+		_check(face_material_after == untagged_face_material, "changing an outfit must not recolor the protagonist's face")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var driver_door := game.find_child("Player_Vehicle_Driver_Door_Hinge", true, false) as Node3D
 	_check(driver_door != null, "player vehicle must include an animated driver-side door hinge")
