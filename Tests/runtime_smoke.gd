@@ -265,6 +265,14 @@ func _run_smoke_checks() -> void:
 	game.call("_update_traffic_lights", 2.1)
 	_check(int(game.get("traffic_light_phase")) == 4, "all vehicle approaches must enter a protected all-red phase")
 	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible == false and (pedestrian_walk_lamps[0] as MeshInstance3D).visible, "pedestrians must receive WALK only during the all-red phase")
+	var traffic_for_crossing: Array = game.get("traffic_cars")
+	var north_south_car := traffic_for_crossing[0] as Node3D
+	var east_west_car := traffic_for_crossing[1] as Node3D
+	north_south_car.position.z = -8.0
+	east_west_car.position.z = 8.0
+	game.call("_move_traffic", 0.5)
+	_check(is_equal_approx(north_south_car.position.z, -8.0) and is_equal_approx(east_west_car.position.z, 8.0), "both vehicle approaches must stop during pedestrian WALK")
+	_check(bool(north_south_car.get_meta("traffic_stopped", false)) and bool(east_west_car.get_meta("traffic_stopped", false)), "all-red phase must mark both traffic lanes stopped")
 	var ayan_body := ayan_crossing.get("body") as CharacterBody3D
 	var ayan_start_x := ayan_body.position.x if ayan_body != null else 0.0
 	game.call("_move_pedestrians", 1.0)
@@ -279,6 +287,14 @@ func _run_smoke_checks() -> void:
 	game.call("_move_pedestrians", 0.1)
 	_check(String(ayan_crossing.get("routine_state", "")) == "waiting at crossing", "crossing pedestrians must wait when vehicle traffic resumes")
 	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible and not (pedestrian_walk_lamps[0] as MeshInstance3D).visible, "pedestrian signals must return to WAIT when traffic resumes")
+	_check(is_equal_approx(float(ayan_crossing.get("crossing_direction", 0.0)), -1.0) and is_equal_approx(float(mira_crossing.get("crossing_direction", 0.0)), 1.0), "crossing pedestrians must reverse direction after reaching the far curb")
+	game.call("_update_traffic_lights", 10.1)
+	game.call("_update_traffic_lights", 2.1)
+	game.call("_update_traffic_lights", 10.1)
+	game.call("_update_traffic_lights", 2.1)
+	_check(int(game.get("traffic_light_phase")) == 4, "the next traffic cycle must provide another protected crossing window")
+	game.call("_move_pedestrians", 6.0)
+	_check(is_equal_approx(ayan_body.position.x, -8.6) and is_equal_approx(mira_body.position.x, 8.6), "both NPCs must safely complete their return crossing on the next WALK phase")
 
 	# Cycle all saved graphics presets and verify the cycle is stable.
 	var starting_quality := int(game.get("graphics_quality"))
