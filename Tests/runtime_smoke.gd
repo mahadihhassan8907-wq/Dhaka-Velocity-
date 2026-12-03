@@ -140,6 +140,13 @@ func _run_smoke_checks() -> void:
 		var stadium_leds := game.find_child("Stadium_Floodlight_LED_Banks", true, false) as MultiMeshInstance3D
 		_check(stadium_leds != null and stadium_leds.multimesh != null and stadium_leds.multimesh.instance_count == 12, "stadium floodlights must use emissive batched LED fixtures")
 	_check(is_instance_valid(game.get("player")), "player character must be created")
+	var marcus_model := game.find_child("Marcus_Original_Model", true, false) as Node3D
+	var felix_model := game.find_child("Felix_Original_Model", true, false) as Node3D
+	var damian_model := game.find_child("Damian_Original_Model", true, false) as Node3D
+	_check(marcus_model != null and felix_model != null and damian_model != null, "all three original protagonist visual models must be instantiated")
+	if marcus_model != null and felix_model != null and damian_model != null:
+		_check(marcus_model.get_child_count() != felix_model.get_child_count() or marcus_model.get_child_count() != damian_model.get_child_count(), "protagonist models must not be duplicated palette-only copies")
+		_check(marcus_model.visible or felix_model.visible or damian_model.visible, "the selected protagonist visual must be visible")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var driver_door := game.find_child("Player_Vehicle_Driver_Door_Hinge", true, false) as Node3D
 	_check(driver_door != null, "player vehicle must include an animated driver-side door hinge")
