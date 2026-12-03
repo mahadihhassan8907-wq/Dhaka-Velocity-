@@ -216,3 +216,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The five-phase cycle returns to the original vehicle green after the 1.5-second crossing window. This is a basic timed crossing system; pedestrian NPCs are not yet routed across the marked zebra crossings.
 - Regression tests verify all four pedestrian signal heads, default WAIT state, all-red phase, WALK illumination and return to WAIT when traffic resumes.
 - CI scene/gameplay checks are the verification target. Real-device timing, readability and FPS remain untested.
+
+### NPC use of protected zebra crossings — 3 December 2026
+
+- Added two named crossing pedestrians at the central junction. They remain at the curb while vehicle traffic has a green/yellow phase and begin walking across the zebra crossing only when the pedestrian WALK lamps are active.
+- The all-red pedestrian window is 6.5 seconds, sized for the prototype's 17.2 m crossing at approximately 3 m/s. Once they reach the opposite curb they wait for the next safe crossing cycle rather than walking back and forth during one WALK phase.
+- The crossing state is intentionally lightweight and updates within the existing pedestrian loop; no additional per-frame scene nodes or navigation server are introduced.
+- Regression coverage verifies both crossing NPCs, their wait state, movement during WALK and return to waiting when vehicle traffic resumes.
