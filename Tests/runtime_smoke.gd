@@ -232,6 +232,10 @@ func _run_smoke_checks() -> void:
 	var positive_lamps: Array = game.get("traffic_positive_red_lamps")
 	var negative_lamps: Array = game.get("traffic_negative_red_lamps")
 	_check(not positive_lamps.is_empty() and not negative_lamps.is_empty(), "both traffic signal heads must be built")
+	var pedestrian_wait_lamps: Array = game.get("pedestrian_wait_lamps")
+	var pedestrian_walk_lamps: Array = game.get("pedestrian_walk_lamps")
+	_check(pedestrian_wait_lamps.size() == 4 and pedestrian_walk_lamps.size() == 4, "four protected pedestrian crossing signals must be built at the central junction")
+	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible, "pedestrian signals must default to WAIT")
 	var wheel_pivots: Array = game.get("traffic_wheel_pivots")
 	_check(wheel_pivots.size() >= 16, "ambient traffic wheels must be created")
 
@@ -243,7 +247,11 @@ func _run_smoke_checks() -> void:
 	game.call("_update_traffic_lights", 10.1)
 	_check(int(game.get("traffic_light_phase")) == 3, "opposing traffic must enter yellow after green")
 	game.call("_update_traffic_lights", 2.1)
-	_check(int(game.get("traffic_light_phase")) == 0, "traffic cycle must return to its first phase")
+	_check(int(game.get("traffic_light_phase")) == 4, "all vehicle approaches must enter a protected all-red phase")
+	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible == false and (pedestrian_walk_lamps[0] as MeshInstance3D).visible, "pedestrians must receive WALK only during the all-red phase")
+	game.call("_update_traffic_lights", 1.6)
+	_check(int(game.get("traffic_light_phase")) == 0, "traffic cycle must return to its first green phase")
+	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible and not (pedestrian_walk_lamps[0] as MeshInstance3D).visible, "pedestrian signals must return to WAIT when traffic resumes")
 
 	# Cycle all saved graphics presets and verify the cycle is stable.
 	var starting_quality := int(game.get("graphics_quality"))
