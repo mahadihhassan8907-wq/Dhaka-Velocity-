@@ -2414,7 +2414,7 @@ func _add_performance_wheel_details(wheel_pivots: Array[Node3D]) -> void:
 			spoke.rotation.x = TAU * float(spoke_index) / 5.0
 			spoke.material_override = spoke_material
 		var hub := MeshInstance3D.new()
-		 hub.name = "Alloy_Center_Hub"
+		hub.name = "Alloy_Center_Hub"
 		hub.mesh = SphereMesh.new()
 		(hub.mesh as SphereMesh).radius = 0.085
 		(hub.mesh as SphereMesh).height = 0.17
