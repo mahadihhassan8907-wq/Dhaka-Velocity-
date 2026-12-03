@@ -231,3 +231,12 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - Sport and SUV body kits gain framed side glazing, door shut-lines and brighter mirror faces to improve silhouette readability and material separation.
 - The details reuse shared meshes/materials within each vehicle build. No external model dependency or texture download was introduced; the car remains procedural until a properly licensed, bundled GLB is available.
 - Regression checks assert four brake discs per vehicle and twenty sport-car alloy spokes. CI can validate node creation and scene launch; visual quality, draw-call cost and mobile frame time still require actual device review.
+
+
+## Player vehicle entry and exit interaction — 3 December 2026
+
+- The on-foot character now receives a contextual **ENTER VEHICLE** prompt only when close to the player's car; the action button changes to **EXIT** while driving.
+- Entry and exit use a hinged driver-side door with visible body panel, glazing and trim. A short tween animates the character approaching the driver door, the door opening, the character sitting/standing, and the door closing.
+- The exit flow places the character beside the car, stops vehicle input/audio, then animates the character to a standing pose. The enter/exit action is locked during the animation to prevent duplicate touch activation.
+- Regression checks verify the hinged door, visible panel/window and interaction button. The animation is procedural placeholder motion; a full skeletal walk/sit animation and per-vehicle door rigs remain a later character-animation pass.
+- Godot headless CI validates script parsing and scene setup; actual touch feel and animation timing still require Android device review.
