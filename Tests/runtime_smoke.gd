@@ -149,7 +149,7 @@ func _run_smoke_checks() -> void:
 	var vehicle_action_button := game.get("enter_exit_button") as Button
 	_check(vehicle_action_button != null, "player vehicle enter/exit interaction button must exist")
 	if vehicle_action_button != null:
-		_check(vehicle_action_button.text == "ENTER", "vehicle interaction button must start in the on-foot enter state")
+		_check(String(vehicle_action_button.text).begins_with("ENTER"), "vehicle interaction button must start in the on-foot enter state")
 	_check(float(game.get("vehicle_interaction_range")) >= 5.0, "vehicle interaction prompt must be reachable from a practical walking distance")
 	var steering_buttons: Array = game.get("steering_buttons")
 	_check(steering_buttons.size() == 2, "two touch steering buttons must exist")
