@@ -240,3 +240,13 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The exit flow places the character beside the car, stops vehicle input/audio, then animates the character to a standing pose. The enter/exit action is locked during the animation to prevent duplicate touch activation.
 - Regression checks verify the hinged door, visible panel/window and interaction button. The animation is procedural placeholder motion; a full skeletal walk/sit animation and per-vehicle door rigs remain a later character-animation pass.
 - Godot headless CI validates script parsing and scene setup; actual touch feel and animation timing still require Android device review.
+
+
+## User-supplied Super3D sport sedan asset — 3 December 2026
+
+- Inspected the user-uploaded `DhakaVelocity_Super3D_SportSedan(1).glb` as a GLB 2.0 binary. It is approximately 7.1 MiB and parses successfully.
+- The asset contains 90 geometry resources, 33 glTF nodes, 5,452 triangles, one embedded PNG texture, one material, and separately named wheel/tire, forged-alloy-rim, wheel-hub, ventilated-brake-rotor, body, glass/cabin, dashboard, center-console, sport-seat, lamp, grille and rear-wing parts.
+- Measured overall bounds are approximately 2.39 m wide × 1.39 m high × 4.46 m long, which is already in a plausible passenger-car scale. The GLB contains no skeletal animation; wheel rotation/steering must be driven by the game.
+- The vehicle builder already contains a guarded GLB integration hook for `res://Assets/DhakaVelocity_Super3D_SportSedan.glb`. It keeps the CharacterBody3D collider and alternate SUV, hides the procedural sport-car visual when the GLB is present, and falls back to the procedural model when the asset is absent.
+- The uploaded file is not yet in the GitHub project tree, so it is not yet imported or active in the game. The current upload-to-repository bridge does not expose a direct binary transfer operation; do not mark the model integrated until the exact GLB is present at the expected project path and the Godot import/runtime checks pass.
+- Next integration checks: normalize the model's forward/up axes and origin against the existing vehicle controller; align four wheel pivots with the model's wheel centers; connect wheel rotation and front-wheel steering; verify camera, collision, driver-door placement and vehicle paint selection; then inspect the imported scene and test on Android. No Android performance claim is made before device testing.
