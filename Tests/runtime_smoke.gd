@@ -324,6 +324,8 @@ func _run_smoke_checks() -> void:
 	var body_paint := game.get("car_paint") as MeshInstance3D
 	_check(body_paint != null, "player car body paint must exist")
 	var player_car := game.get("car") as Node3D
+	var sport_pivots: Array = game.get("sport_wheel_pivots")
+	print("VEHICLE_DETAIL_DEBUG sport_pivots=", sport_pivots.size(), " first_pivot_children=", (sport_pivots[0] as Node).get_child_count() if not sport_pivots.is_empty() else -1)
 	var sport_discs := _count_named_nodes(player_car, "Performance_Brake_Disc") if player_car != null else 0
 	var sport_spokes := _count_named_nodes(player_car, "Alloy_Spoke_") if player_car != null else 0
 	var sport_calipers := _count_named_nodes(player_car, "Performance_Brake_Caliper") if player_car != null else 0
