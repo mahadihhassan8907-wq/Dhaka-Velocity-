@@ -168,6 +168,10 @@ var world_time_save_refresh := 0.0
 var player: CharacterBody3D
 var car: CharacterBody3D
 var enter_exit_button: Button
+var vehicle_door_pivot: Node3D
+var vehicle_action_busy := false
+var vehicle_interaction_range := 5.8
+var vehicle_door_open := false
 var car_paint: MeshInstance3D
 var paint_index := 0
 var suv_visual: Node3D
@@ -2262,6 +2266,7 @@ func _build_car() -> void:
 	_add_premium_vehicle_details(suv_visual, true)
 	_add_performance_wheel_details(suv_wheel_pivots)
 	_add_performance_wheel_details(sport_wheel_pivots)
+	_build_player_vehicle_door()
 	suv_visual.visible = selected_suv
 	car_paint.visible = not selected_suv
 	_refresh_car_paint()
@@ -2480,6 +2485,21 @@ func _update_wheel_visuals(delta: float) -> void:
 		pivot.rotation.y = steering_visual * 0.42 if pivot.position.z < 0.0 else 0.0
 		var spring := sin(wheel_roll * 0.5 + float(index % 2) * PI) * minf(absf(speed) / 30.0, 1.0) * 0.025
 		pivot.position.y = -0.25 + spring
+
+func _build_player_vehicle_door() -> void:
+	# Driver-side front door: a lightweight hinged panel shared by both selectable car bodies.
+	vehicle_door_pivot = Node3D.new()
+	vehicle_door_pivot.name = "Player_Vehicle_Driver_Door_Hinge"
+	vehicle_door_pivot.position = Vector3(-1.0, 0.12, -0.92)
+	car.add_child(vehicle_door_pivot)
+	var door_panel := _box(vehicle_door_pivot, Vector3(0.10, 0.78, 1.05), Vector3(-0.035, 0.0, 0.52), Color(0.12, 0.16, 0.20))
+	door_panel.name = "Driver_Door_Outer_Panel"
+	var door_window := _box(vehicle_door_pivot, Vector3(0.075, 0.36, 0.92), Vector3(-0.025, 0.48, 0.52), Color(0.10, 0.24, 0.31))
+	door_window.name = "Driver_Door_Window"
+	var door_trim := _box(vehicle_door_pivot, Vector3(0.12, 0.035, 1.0), Vector3(-0.035, 0.20, 0.52), Color(0.72, 0.76, 0.80))
+	door_trim.name = "Driver_Door_Chrome_Trim"
+	vehicle_door_pivot.rotation.y = 0.0
+	vehicle_door_open = false
 
 func _make_vehicle_lights(parent: Node3D) -> void:
 	for x in [-0.68, 0.68]:
@@ -3900,6 +3920,8 @@ func _update_control_visibility() -> void:
 		control.visible = driving
 	for control in on_foot_buttons:
 		control.visible = not driving
+	if enter_exit_button:
+		enter_exit_button.visible = driving or (not vehicle_action_busy and player.global_position.distance_to(car.global_position) <= vehicle_interaction_range)
 	if steering_mode_button:
 		steering_mode_button.visible = driving
 	if character_button:
@@ -3937,14 +3959,16 @@ func _cycle_character() -> void:
 	_save_game_settings()
 
 func _toggle_vehicle() -> void:
-	# Ignore duplicate touch/click activations arriving within the same short input burst.
+	if vehicle_action_busy:
+		return
 	var now_msec := Time.get_ticks_msec()
 	if now_msec - last_vehicle_toggle_msec < 450:
 		return
 	last_vehicle_toggle_msec = now_msec
 
 	if driving:
-		driving = false
+		vehicle_action_busy = true
+		# Stop the car before the character opens the door and steps out.
 		speed = 0.0
 		throttle_input = 0.0
 		steer_input = 0.0
@@ -3960,23 +3984,67 @@ func _toggle_vehicle() -> void:
 			engine_audio.stop()
 		if horn_audio and horn_audio.playing:
 			horn_audio.stop()
-		player.global_position = car.global_position + Vector3(2.2, 0.4, 0)
+		var exit_offset := Vector3(-2.15, 0.0, 0.15).rotated(Vector3.UP, car.global_rotation.y)
+		player.global_position = car.global_position + exit_offset
+		player.global_position.y = car.global_position.y
+		player.rotation.y = car.global_rotation.y
 		player.visible = true
+		var active_visual := character_visuals[character_index]
+		active_visual.position = Vector3(0.0, -0.42, 0.0)
+		active_visual.scale = Vector3(0.88, 0.88, 0.88)
+		var door_tween := create_tween()
+		door_tween.tween_property(vehicle_door_pivot, "rotation:y", -1.08, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		await door_tween.finished
+		var stand_tween := create_tween()
+		stand_tween.set_parallel(true)
+		stand_tween.tween_property(active_visual, "position", Vector3.ZERO, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		stand_tween.tween_property(active_visual, "scale", Vector3.ONE, 0.42)
+		await stand_tween.finished
+		var close_tween := create_tween()
+		close_tween.tween_property(vehicle_door_pivot, "rotation:y", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		await close_tween.finished
+		vehicle_door_open = false
+		driving = false
 		if enter_exit_button:
 			enter_exit_button.text = "ENTER"
-		status_label.text = "On foot • Walk to the car and tap ENTER"
+		status_label.text = "On foot • Walk near your car and tap ENTER"
 	else:
-		# Entering is always allowed from the on-foot state; avoid a distance gate
-		# that can strand the player when touch movement or camera direction differs.
-		driving = true
-		if enter_exit_button:
-			enter_exit_button.text = "EXIT"
-		camera_yaw = 0.0
+		var distance_to_car := player.global_position.distance_to(car.global_position)
+		if distance_to_car > vehicle_interaction_range:
+			status_label.text = "Walk closer to your vehicle to enter"
+			return
+		vehicle_action_busy = true
+		var side_offset := Vector3(-1.65, 0.0, -0.45).rotated(Vector3.UP, car.global_rotation.y)
+		var door_approach := car.global_position + side_offset
+		door_approach.y = player.global_position.y
+		var approach_tween := create_tween()
+		approach_tween.tween_property(player, "global_position", door_approach, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		await approach_tween.finished
+		player.rotation.y = car.global_rotation.y
+		var door_tween := create_tween()
+		door_tween.tween_property(vehicle_door_pivot, "rotation:y", -1.08, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		await door_tween.finished
+		vehicle_door_open = true
+		var active_visual := character_visuals[character_index]
+		var sit_tween := create_tween()
+		sit_tween.set_parallel(true)
+		sit_tween.tween_property(active_visual, "position", Vector3(0.0, -0.42, 0.0), 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		sit_tween.tween_property(active_visual, "scale", Vector3(0.88, 0.88, 0.88), 0.38)
+		await sit_tween.finished
 		player.visible = false
+		var close_tween := create_tween()
+		close_tween.tween_property(vehicle_door_pivot, "rotation:y", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		await close_tween.finished
+		vehicle_door_open = false
+		driving = true
+		camera_yaw = 0.0
 		if engine_audio and not engine_audio.playing:
 			engine_audio.play()
-		status_label.text = "Driving • Use arrows, ENTER to exit"
+		if enter_exit_button:
+			enter_exit_button.text = "EXIT"
+		status_label.text = "Driving • Tap EXIT to open the door and get out"
 
+	vehicle_action_busy = false
 	_update_control_visibility()
 
 func _advance_city_tour() -> void:
@@ -4078,6 +4146,10 @@ func _process(delta: float) -> void:
 	if world_time_save_refresh >= 30.0:
 		world_time_save_refresh = 0.0
 		_save_game_settings()
+	if is_instance_valid(enter_exit_button):
+		var car_distance_for_prompt := player.global_position.distance_to(car.global_position)
+		enter_exit_button.visible = driving or (not vehicle_action_busy and car_distance_for_prompt <= vehicle_interaction_range)
+		enter_exit_button.text = "EXIT" if driving else "ENTER VEHICLE"
 	if not driving and is_instance_valid(shop_door_pivot) and is_instance_valid(shop_interaction_button):
 		var shop_distance := player.global_position.distance_to(shop_entrance_position)
 		shop_interaction_button.visible = shop_distance < 4.8
