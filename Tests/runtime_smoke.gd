@@ -154,7 +154,16 @@ func _run_smoke_checks() -> void:
 	var traffic: Array = game.get("traffic_cars")
 	_check(traffic.size() >= 4, "at least four ambient traffic vehicles must be created")
 	var pedestrians: Array = game.get("pedestrians")
-	_check(pedestrians.size() >= 6, "six named pedestrians must be created")
+	_check(pedestrians.size() >= 8, "six ambient pedestrians and two crossing pedestrians must be created")
+	var ayan_crossing: Dictionary = {}
+	var mira_crossing: Dictionary = {}
+	for pedestrian_data in pedestrians:
+		var pedestrian_entry: Dictionary = pedestrian_data
+		if String(pedestrian_entry.get("name", "")) == "Ayan":
+			ayan_crossing = pedestrian_entry
+		elif String(pedestrian_entry.get("name", "")) == "Mira":
+			mira_crossing = pedestrian_entry
+	_check(not ayan_crossing.is_empty() and not mira_crossing.is_empty(), "Ayan and Mira must be assigned to the marked central zebra crossings")
 	var homes: Array = game.get("character_home_nodes")
 	_check(homes.size() == 3, "all three protagonist homes must be created")
 	_check(game.get_node_or_null("Metro_Core_Grand_City_Mall") != null, "Grand City Mall landmark blockout must be present")
@@ -249,8 +258,15 @@ func _run_smoke_checks() -> void:
 	game.call("_update_traffic_lights", 2.1)
 	_check(int(game.get("traffic_light_phase")) == 4, "all vehicle approaches must enter a protected all-red phase")
 	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible == false and (pedestrian_walk_lamps[0] as MeshInstance3D).visible, "pedestrians must receive WALK only during the all-red phase")
-	game.call("_update_traffic_lights", 1.6)
-	_check(int(game.get("traffic_light_phase")) == 0, "traffic cycle must return to its first green phase")
+	var ayan_body := ayan_crossing.get("body") as CharacterBody3D
+	var ayan_start_x := ayan_body.position.x if ayan_body != null else 0.0
+	game.call("_move_pedestrians", 1.0)
+	_check(ayan_body != null and ayan_body.position.x > ayan_start_x, "Ayan must begin crossing only during the protected WALK phase")
+	_check(String(ayan_crossing.get("routine_state", "")) == "crossing safely", "crossing pedestrian routine must report a safe crossing while moving")
+	game.call("_update_traffic_lights", 6.6)
+	_check(int(game.get("traffic_light_phase")) == 0, "traffic cycle must return to its first green phase after the crossing window")
+	game.call("_move_pedestrians", 0.1)
+	_check(String(ayan_crossing.get("routine_state", "")) == "waiting at crossing", "crossing pedestrians must wait when vehicle traffic resumes")
 	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible and not (pedestrian_walk_lamps[0] as MeshInstance3D).visible, "pedestrian signals must return to WAIT when traffic resumes")
 
 	# Cycle all saved graphics presets and verify the cycle is stable.
