@@ -2160,12 +2160,12 @@ func _build_original_hero_visual(index: int) -> Node3D:
 
 	# Distinct silhouettes: Marcus broad/solid, Felix lean/athletic,
 	# Damian wiry with a slightly longer face and 33-year-old appearance.
-	var shoulder_width := [0.70, 0.62, 0.64][index]
-	var torso_height := [0.72, 0.68, 0.70][index]
-	var leg_spread := [0.17, 0.145, 0.155][index]
-	var head_width := [0.245, 0.215, 0.225][index]
-	var head_height := [0.275, 0.29, 0.30][index]
-	var body_depth := [0.36, 0.32, 0.33][index]
+	var shoulder_width: float = [0.70, 0.62, 0.64][index]
+	var torso_height: float = [0.72, 0.68, 0.70][index]
+	var leg_spread: float = [0.17, 0.145, 0.155][index]
+	var head_width: float = [0.245, 0.215, 0.225][index]
+	var head_height: float = [0.275, 0.29, 0.30][index]
+	var body_depth: float = [0.36, 0.32, 0.33][index]
 
 	# Trousers, articulated-looking knees and footwear.
 	_character_capsule(root, 0.135, 0.78, Vector3(-leg_spread, -0.55, 0.0), pants)
