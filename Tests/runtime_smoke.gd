@@ -141,6 +141,16 @@ func _run_smoke_checks() -> void:
 		_check(stadium_leds != null and stadium_leds.multimesh != null and stadium_leds.multimesh.instance_count == 12, "stadium floodlights must use emissive batched LED fixtures")
 	_check(is_instance_valid(game.get("player")), "player character must be created")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
+	var driver_door := game.find_child("Player_Vehicle_Driver_Door_Hinge", true, false) as Node3D
+	_check(driver_door != null, "player vehicle must include an animated driver-side door hinge")
+	if driver_door != null:
+		_check(driver_door.find_child("Driver_Door_Outer_Panel", true, false) != null, "driver door must have a visible outer panel")
+		_check(driver_door.find_child("Driver_Door_Window", true, false) != null, "driver door must include window glazing")
+	var vehicle_action_button := game.get("enter_exit_button") as Button
+	_check(vehicle_action_button != null, "player vehicle enter/exit interaction button must exist")
+	if vehicle_action_button != null:
+		_check(vehicle_action_button.text == "ENTER", "vehicle interaction button must start in the on-foot enter state")
+	_check(float(game.get("vehicle_interaction_range")) >= 5.0, "vehicle interaction prompt must be reachable from a practical walking distance")
 	var steering_buttons: Array = game.get("steering_buttons")
 	_check(steering_buttons.size() == 2, "two touch steering buttons must exist")
 	var drive_buttons: Array = game.get("vehicle_buttons")
