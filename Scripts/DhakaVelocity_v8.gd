@@ -2014,7 +2014,8 @@ func _move_pedestrians(delta: float) -> void:
 			if axis.length_squared() > 0.01:
 				var crossing_yaw := atan2(-axis.x, -axis.z)
 				body.rotation.y = lerp_angle(body.rotation.y, crossing_yaw, minf(1.0, delta * 7.0))
-			body.move_and_slide()
+			# Crossing is constrained to a reserved zebra-marking lane; scripted motion avoids curb/body jitter.
+			body.position.x += axis.x * 3.0 * delta
 			if axis.x > 0.0 and body.position.x >= 8.6:
 				body.position.x = 8.6
 				pedestrian["crossing_complete"] = true
