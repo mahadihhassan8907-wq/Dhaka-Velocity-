@@ -2259,6 +2259,8 @@ func _build_original_hero_visual(index: int) -> Node3D:
 		var trouser_seam := _box(root, Vector3(0.018, 0.42, 0.018), Vector3(side * leg_spread, -0.55, -0.139), pants.lightened(0.10))
 		trouser_seam.name = "Trouser_Stitch_Line"
 
+	# Face readability and garment construction detail pass.
+	_add_protagonist_detail_pass(root, index, skin, hair, jacket, shirt, pants, shoes, shoulder_width, leg_spread, body_depth)
 	# Small, swappable identity accessories; no permanent branded graphics.
 	if index == 0:
 		_box(root, Vector3(0.12, 0.025, 0.025), Vector3(0.0, 0.51, -0.19), Color(0.62, 0.55, 0.38))
@@ -2268,6 +2270,68 @@ func _build_original_hero_visual(index: int) -> Node3D:
 		_box(root, Vector3(0.018, 0.20, 0.025), Vector3(0.24, 0.24, -0.17), Color(0.30, 0.31, 0.27))
 
 	return root
+
+
+
+func _add_protagonist_detail_pass(root: Node3D, index: int, skin: Color, hair: Color, jacket: Color, shirt: Color, pants: Color, shoes: Color, shoulder_width: float, leg_spread: float, body_depth: float) -> void:
+	# Layered eyes, brows and lips provide stronger facial read at gameplay distance.
+	var iris_colors := [Color(0.20, 0.11, 0.065), Color(0.12, 0.19, 0.16), Color(0.30, 0.20, 0.11)]
+	for side in [-1.0, 1.0]:
+		var iris := _character_sphere(root, 0.016, Vector3(side * 0.082, 1.015, -0.231), iris_colors[index])
+		iris.name = "Face_Iris"
+		iris.scale = Vector3(1.0, 0.95, 0.52)
+		var pupil := _character_sphere(root, 0.008, Vector3(side * 0.082, 1.015, -0.239), Color(0.012, 0.01, 0.009))
+		pupil.name = "Face_Pupil"
+		var lower_lid := _character_sphere(root, 0.032, Vector3(side * 0.082, 0.986, -0.207), skin.darkened(0.10))
+		lower_lid.name = "Face_Lower_Eyelid"
+		lower_lid.scale = Vector3(1.0, 0.24, 0.40)
+		var brow := _box(root, Vector3(0.12, 0.035, 0.035), Vector3(side * 0.082, 1.067, -0.203), hair)
+		brow.name = "Face_Brow_Ridge"
+		brow.rotation.z = side * (0.045 if index == 0 else 0.10 if index == 1 else -0.06)
+		var ear_lobe := _character_sphere(root, 0.035, Vector3(side * 0.255, 0.925, -0.035), skin)
+		ear_lobe.name = "Face_Ear_Lobe"
+	# Nose wings and a subtle lower lip add shape without high-cost geometry.
+	for side in [-1.0, 1.0]:
+		var nostril_wing := _character_sphere(root, 0.026, Vector3(side * 0.027, 0.955, -0.235), skin)
+		nostril_wing.name = "Face_Nostril_Wing"
+	var lower_lip := _box(root, Vector3(0.075, 0.012, 0.016), Vector3(0.0, 0.884, -0.229), Color(0.38, 0.18, 0.15))
+	lower_lip.name = "Face_Lower_Lip"
+	# Individual fingers and thumbs make hands less like featureless spheres.
+	for side in [-1.0, 1.0]:
+		var hand_x := side * shoulder_width * 0.63
+		for finger_index in range(4):
+			var finger_x := hand_x + (float(finger_index) - 1.5) * 0.043
+			var finger := _character_capsule(root, 0.022, 0.105, Vector3(finger_x, -0.285, -0.025), skin)
+			finger.name = "Hand_Finger_%d" % finger_index
+		var thumb := _character_capsule(root, 0.026, 0.105, Vector3(hand_x + side * 0.095, -0.225, -0.045), skin)
+		thumb.name = "Hand_Thumb"
+		thumb.rotation.z = -side * 0.72
+	# Jacket pocket flaps, central closure and shirt buttons are wardrobe parts.
+	for side in [-1.0, 1.0]:
+		var pocket := _tag_character_outfit_part(_box(root, Vector3(0.18, 0.13, 0.025), Vector3(side * shoulder_width * 0.27, 0.36, -body_depth * 0.54), jacket.darkened(0.12)), "jacket")
+		pocket.name = "Jacket_Chest_Pocket"
+		var pocket_flap := _tag_character_outfit_part(_box(root, Vector3(0.19, 0.035, 0.03), Vector3(side * shoulder_width * 0.27, 0.425, -body_depth * 0.56), jacket.lightened(0.08)), "jacket")
+		pocket_flap.name = "Jacket_Pocket_Flap"
+	for button_index in range(3):
+		var button := _character_sphere(root, 0.014, Vector3(0.0, 0.42 - float(button_index) * 0.14, -body_depth * 0.57), Color(0.68, 0.62, 0.48))
+		button.name = "Shirt_Button"
+	# Stitching, laces and toe caps make the lower outfit less block-like.
+	for side in [-1.0, 1.0]:
+		for lace_index in range(3):
+			var lace := _box(root, Vector3(0.12, 0.012, 0.018), Vector3(side * leg_spread, -0.925 + float(lace_index) * 0.035, -0.245), Color(0.62, 0.62, 0.59))
+			lace.name = "Shoe_Lace"
+		var toe_cap := _character_sphere(root, 0.11, Vector3(side * leg_spread, -0.955, -0.235), shoes.lightened(0.10))
+		toe_cap.name = "Shoe_Toe_Cap"
+	# Small character-specific details: Marcus' watch, Felix' wrist band, Damian's worn cuff.
+	if index == 0:
+		var watch := _box(root, Vector3(0.075, 0.055, 0.08), Vector3(-shoulder_width * 0.63, -0.12, -0.09), Color(0.68, 0.56, 0.28))
+		watch.name = "Marcus_Wristwatch"
+	elif index == 1:
+		var wristband := _character_sphere(root, 0.09, Vector3(shoulder_width * 0.63, -0.15, 0.0), Color(0.035, 0.04, 0.045))
+		wristband.name = "Felix_Wrist_Band"
+	else:
+		var cuff_patch := _box(root, Vector3(0.12, 0.08, 0.035), Vector3(-shoulder_width * 0.63, -0.12, -0.095), Color(0.24, 0.25, 0.20))
+		cuff_patch.name = "Damian_Worn_Cuff_Patch"
 
 
 func _apply_character_palette(root: Node3D, jacket_color: Color, pants_color: Color) -> void:
