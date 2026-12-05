@@ -2828,6 +2828,7 @@ func _setup_imported_sedan_cabin(model: Node3D) -> void:
 	wheel_material.roughness = 0.42
 	steering_wheel.material_override = wheel_material
 	model.add_child(steering_wheel)
+	model.set_meta("cabin_steering_wheel", steering_wheel)
 	var wheel_hub := _character_sphere(model, 0.045, Vector3(-0.43, 0.99, -0.78), Color(0.28, 0.30, 0.32))
 	wheel_hub.name = "Cabin_Steering_Wheel_Hub"
 	var screen := _box(model, Vector3(0.28, 0.11, 0.025), Vector3(0.0, 0.96, -0.745), Color(0.035, 0.13, 0.18))
@@ -2901,6 +2902,9 @@ func _update_imported_sedan_wheels(delta: float) -> void:
 		var pivot := pivots[wheel_index] as Node3D
 		pivot.rotation.x += wheel_spin
 		pivot.rotation.y = -steer_input * 0.35 if driving and wheel_index < 2 else 0.0
+	var steering_wheel := sport_model.get_meta("cabin_steering_wheel") as Node3D
+	if steering_wheel != null:
+		steering_wheel.rotation.z = -steer_input * 0.62 if driving else 0.0
 
 
 func _add_vehicle_interior_details(parent: Node3D, is_suv: bool) -> void:
