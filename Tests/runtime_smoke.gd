@@ -182,6 +182,12 @@ func _run_smoke_checks() -> void:
 				face_material_after = (model_part as MeshInstance3D).material_override
 		_check(face_material_after == untagged_face_material, "changing an outfit must not recolor the protagonist's face")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
+	var sculpted_sport_body := game.get("car_paint") as MeshInstance3D
+	var sculpted_suv_body := game.get("suv_paint") as MeshInstance3D
+	_check(sculpted_sport_body != null and sculpted_sport_body.mesh is ArrayMesh, "sport car shell must use a custom chamfered mesh instead of a primitive box")
+	_check(sculpted_suv_body != null and sculpted_suv_body.mesh is ArrayMesh, "SUV shell must use a custom chamfered mesh instead of a primitive box")
+	if sculpted_sport_body != null and sculpted_sport_body.mesh is ArrayMesh:
+		_check((sculpted_sport_body.mesh as ArrayMesh).get_surface_count() == 1, "sport car chamfered body must have a committed mesh surface")
 	var player_car_body := game.get("car") as Node3D
 	_check(_count_named_nodes(player_car_body, "Body_Fender_Flare_") == 8, "sport car and alternate SUV must each have four curved wheel-arch fender volumes")
 	_check(_count_named_nodes(player_car_body, "Front_Grille_Horizontal_Slat") == 10, "sport car and alternate SUV must each have five front grille slats")
