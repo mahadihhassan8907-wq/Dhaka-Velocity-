@@ -267,12 +267,28 @@ func _run_smoke_checks() -> void:
 		var imported_sedan := game.get("sport_model") as Node3D
 		_check(imported_sedan != null, "bundled sport sedan GLB must instantiate")
 		if imported_sedan != null:
-			_check(is_equal_approx(imported_sedan.scale.x, 0.82), "sport sedan GLB must use the calibrated chassis scale")
-			_check(is_equal_approx(imported_sedan.position.y, -0.53), "sport sedan GLB must align its tyre bottoms to ground")
+			_check(is_equal_approx(imported_sedan.scale.x, 1.0), "sport sedan GLB must retain its realistic source scale")
+			_check(is_equal_approx(imported_sedan.position.y, -0.53) and is_equal_approx(imported_sedan.position.z, 0.05), "sport sedan GLB must align its tyre bottoms and chassis centre to ground")
 			var imported_meshes := imported_sedan.find_children("*", "MeshInstance3D", true, false)
 			_check(imported_meshes.size() >= 20, "sport sedan GLB must import its separate body, cabin, wheel and detail meshes")
 			_check(imported_sedan.find_child("Dashboard", true, false) != null, "sport sedan GLB must include its own dashboard geometry")
 			_check(imported_sedan.find_child("Rear wing", true, false) != null, "sport sedan GLB must include its rear wing geometry")
+			_check(_count_named_nodes(imported_sedan, "Rubber performance tire") == 4, "sport sedan GLB must duplicate its source tyre mesh to all four corners")
+			_check(_count_named_nodes(imported_sedan, "GLB_Wheel_Pivot_") == 4, "sport sedan GLB must have four independent wheel pivots")
+			var imported_wheel_pivots: Array = imported_sedan.get_meta("glb_wheel_pivots", [])
+			_check(imported_wheel_pivots.size() == 4, "all four imported sedan wheel pivots must be registered")
+			if imported_wheel_pivots.size() == 4:
+				game.set("selected_suv", false)
+				game.set("driving", true)
+				game.set("speed", 10.0)
+				game.set("steer_input", -1.0)
+				game.call("_update_imported_sedan_wheels", 0.1)
+				_check((imported_wheel_pivots[0] as Node3D).rotation.x < 0.0, "imported sedan wheels must spin while driving")
+				_check((imported_wheel_pivots[0] as Node3D).rotation.y > 0.0, "front imported sedan wheels must steer with left input")
+				_check(is_zero_approx((imported_wheel_pivots[2] as Node3D).rotation.y), "rear imported sedan wheels must not steer")
+				game.set("driving", false)
+				game.set("speed", 0.0)
+				game.set("steer_input", 0.0)
 	var sculpted_sport_body := game.get("car_paint") as MeshInstance3D
 	var sculpted_suv_body := game.get("suv_paint") as MeshInstance3D
 	_check(sculpted_sport_body != null and sculpted_sport_body.mesh is ArrayMesh, "sport car shell must use a custom chamfered mesh instead of a primitive box")
