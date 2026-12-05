@@ -2613,6 +2613,8 @@ func _build_car() -> void:
 			push_warning("Detailed sport car GLB could not be instantiated; using procedural visuals.")
 	else:
 		push_warning("Detailed sport car GLB is not bundled yet; using procedural visuals.")
+	if is_instance_valid(sport_model):
+		_apply_imported_sedan_paint()
 
 
 func _add_car_detail_package(parent: Node3D, is_suv: bool) -> void:
@@ -4340,6 +4342,37 @@ func _refresh_car_paint() -> void:
 		material.metallic = metallic_values[finish_index]
 		material.roughness = roughness_values[finish_index]
 		body_mesh.material_override = material
+	_apply_imported_sedan_paint()
+
+
+func _apply_imported_sedan_paint() -> void:
+	if not is_instance_valid(sport_model):
+		return
+	var paint_shader := Shader.new()
+	paint_shader.code = """
+shader_type spatial;
+uniform vec4 body_paint : source_color = vec4(0.08, 0.16, 0.36, 1.0);
+uniform float metallic_value = 0.25;
+uniform float roughness_value = 0.22;
+void fragment() {
+	float vertex_shade = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+	ALBEDO = body_paint.rgb * mix(0.55, 1.0, vertex_shade);
+	METALLIC = metallic_value;
+	ROUGHNESS = roughness_value;
+}
+"""
+	var paint_material := ShaderMaterial.new()
+	paint_material.shader = paint_shader
+	paint_material.set_shader_parameter("body_paint", current_paint_color)
+	var metallic_values: Array[float] = [0.0, 0.25, 0.92]
+	var roughness_values: Array[float] = [0.88, 0.22, 0.16]
+	paint_material.set_shader_parameter("metallic_value", metallic_values[finish_index])
+	paint_material.set_shader_parameter("roughness_value", roughness_values[finish_index])
+	for imported_part in sport_model.find_children("*", "MeshInstance3D", true, false):
+		var imported_mesh := imported_part as MeshInstance3D
+		var mesh_name := String(imported_mesh.name)
+		if mesh_name in ["Sculpted body shell", "Hood center sculpt", "Roof", "Front splitter", "Rear diffuser", "Rear wing"] or mesh_name.begins_with("Side skirt"):
+			imported_mesh.material_override = paint_material
 
 func _cycle_paint_finish() -> void:
 	if not driving and player.global_position.distance_to(car.global_position) > 5.5:
