@@ -2220,7 +2220,7 @@ func _update_character_animation_state() -> void:
 				for clip_name in animation_player.get_animation_list():
 					if String(clip_name).to_lower().contains("idle"):
 						chosen_clip = clip_name
-					break
+						break
 			if not chosen_clip.is_empty() and animation_player.current_animation != chosen_clip:
 				animation_player.play(chosen_clip)
 
