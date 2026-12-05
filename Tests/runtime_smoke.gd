@@ -150,6 +150,11 @@ func _run_smoke_checks() -> void:
 			_check(hero_model.find_child("Face_Nose_Bridge", true, false) != null, "each protagonist must include a separate nose bridge mesh")
 			_check(hero_model.find_child("Anatomical_Neck", true, false) != null, "each protagonist must include a neck mesh")
 			_check(hero_model.find_child("Shoe_Rubber_Sole", true, false) != null, "each protagonist must include layered shoe soles")
+			_check(_count_named_nodes(hero_model, "Face_Iris") == 2 and _count_named_nodes(hero_model, "Face_Pupil") == 2, "each protagonist must have separately modelled irises and pupils")
+			_check(_count_named_nodes(hero_model, "Face_Brow_Ridge") == 2, "each protagonist must have two shaped eyebrow ridges")
+			_check(_count_named_nodes(hero_model, "Hand_Finger_") == 8 and _count_named_nodes(hero_model, "Hand_Thumb") == 2, "each protagonist must have eight fingers and two thumbs")
+			_check(_count_named_nodes(hero_model, "Jacket_Chest_Pocket") == 2, "each protagonist must have two jacket chest pockets")
+			_check(_count_named_nodes(hero_model, "Shoe_Lace") == 6, "each protagonist must have detailed shoe laces")
 	var outfit_buttons := game.find_children("*", "Button", true, false)
 	var wardrobe_found := false
 	for outfit_button in outfit_buttons:
