@@ -94,16 +94,16 @@ def segment(name, start, end, radius, mat, arm, bone, depth_radius=None):
     a = Vector(start)
     b = Vector(end)
     direction = b - a
-    obj = ellipsoid(name, (a + b) * 0.5,
-                    (radius, depth_radius if depth_radius is not None else radius, direction.length * 0.62),
-                    mat, arm, bone, 20, 12)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1.0, location=(a + b) * 0.5)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = (radius, depth_radius if depth_radius is not None else radius, direction.length * 0.62)
     obj.rotation_mode = "QUATERNION"
     obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
-    bpy.context.view_layer.objects.active = obj
-    obj.select_set(True)
-    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
-    obj.select_set(False)
-    return obj
+    obj.data.materials.append(mat)
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
+    return assign_to_bone(obj, arm, bone)
 
 def add_idle_animation(arm, name):
     action = bpy.data.actions.new(name + "_Idle_Breathing")
@@ -122,9 +122,6 @@ def add_idle_animation(arm, name):
             pose_bone.rotation_mode = "XYZ"
             pose_bone.rotation_euler = pose_data[bone_name]
             pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
-    for fcurve in action.fcurves:
-        for key in fcurve.keyframe_points:
-            key.interpolation = "BEZIER"
     bpy.context.scene.frame_start = 1
     bpy.context.scene.frame_end = 40
 
