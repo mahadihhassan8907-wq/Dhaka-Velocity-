@@ -2598,8 +2598,10 @@ func _build_car() -> void:
 			car.add_child(sport_model)
 			# The supplied model is 2.39 x 1.39 x 4.46 m with its tyres at y=0.
 			# Scale it to the prototype chassis and align the tyre bottoms with ground.
-			sport_model.scale = Vector3.ONE * 0.82
-			sport_model.position = Vector3(-0.086, -0.53, 0.033)
+			sport_model.scale = Vector3.ONE
+			sport_model.position = Vector3(0.0, -0.53, 0.05)
+			car_shape.size = Vector3(1.95, 0.8, 4.3)
+			_prepare_imported_sedan_wheels(sport_model)
 			sport_model.visible = not selected_suv
 			# Keep the physics collider and alternate SUV; hide only old sport-car visuals.
 			for old_visual in car.get_children():
@@ -2733,6 +2735,56 @@ func _add_vehicle_form_details(parent: Node3D, is_suv: bool) -> void:
 			var side_vent := _box(parent, Vector3(0.035, 0.18, 0.28), Vector3(side * 1.012, 0.02, 0.84), Color(0.025, 0.03, 0.035))
 			side_vent.name = "Sport_Front_Fender_Vent"
 
+
+
+
+func _prepare_imported_sedan_wheels(model: Node3D) -> void:
+	# The supplied sedan asset contains one wheel set as reusable mesh parts.
+	# Clone those meshes onto four correctly positioned pivots so every wheel
+	# can steer and spin independently without adding extra texture memory.
+	var source_names := ["Rubber performance tire", "Forged alloy rim", "Wheel hub", "Forged spoke", "Ventilated brake rotor"]
+	var sources: Array[MeshInstance3D] = []
+	for source_name in source_names:
+		var source := model.find_child(source_name, true, false) as MeshInstance3D
+		if source == null:
+			push_warning("Sport sedan wheel source mesh is missing: " + source_name)
+			return
+		sources.append(source)
+	var wheel_centers := [
+		Vector3(-1.0, 0.39, -1.35),
+		Vector3(1.0, 0.39, -1.35),
+		Vector3(-1.0, 0.39, 1.35),
+		Vector3(1.0, 0.39, 1.35)
+	]
+	var pivots: Array[Node3D] = []
+	for wheel_index in range(wheel_centers.size()):
+		var pivot := Node3D.new()
+		pivot.name = ["GLB_Wheel_Pivot_FL", "GLB_Wheel_Pivot_FR", "GLB_Wheel_Pivot_RL", "GLB_Wheel_Pivot_RR"][wheel_index]
+		pivot.position = wheel_centers[wheel_index]
+		model.add_child(pivot)
+		for source_index in range(sources.size()):
+			var source_mesh := sources[source_index]
+			if wheel_index == 0:
+				source_mesh.reparent(pivot, true)
+			else:
+				var duplicate_mesh := source_mesh.duplicate() as MeshInstance3D
+				pivot.add_child(duplicate_mesh)
+				duplicate_mesh.name = source_names[source_index] + "_Wheel_%d" % wheel_index
+		pivots.append(pivot)
+	model.set_meta("glb_wheel_pivots", pivots)
+
+
+func _update_imported_sedan_wheels(delta: float) -> void:
+	if not is_instance_valid(sport_model) or selected_suv:
+		return
+	var pivots: Array = sport_model.get_meta("glb_wheel_pivots", [])
+	if pivots.size() != 4:
+		return
+	var wheel_spin := -speed * delta / 0.39 if driving else 0.0
+	for wheel_index in range(pivots.size()):
+		var pivot := pivots[wheel_index] as Node3D
+		pivot.rotation.x += wheel_spin
+		pivot.rotation.y = -steer_input * 0.35 if driving and wheel_index < 2 else 0.0
 
 
 func _add_vehicle_interior_details(parent: Node3D, is_suv: bool) -> void:
@@ -4629,6 +4681,7 @@ func _zoom_out() -> void:
 func _process(delta: float) -> void:
 	_update_character_idle_poses(delta)
 	_update_character_animation_state()
+	_update_imported_sedan_wheels(delta)
 	time_of_day = fposmod(time_of_day + delta / 2880.0, 1.0)
 	day_night_visual_refresh += delta
 	if day_night_visual_refresh >= 0.25:
