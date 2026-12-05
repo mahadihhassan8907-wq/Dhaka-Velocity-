@@ -95,3 +95,10 @@ The runtime import hook now checks the optimized filename first, then the origin
 ## 2026-12-05 lightweight protagonist idle motion
 
 All three protagonist visuals now receive a low-amplitude breathing/balance sway while on foot. The motion is deliberately subtle and resets when driving begins. It animates the whole visual root rather than a skeletal rig; it is a mobile-friendly placeholder until production character skinning and animation clips are available.
+
+
+## 2026-12-05 rigged protagonist GLB pipeline
+
+A free Blender Python build now generates three separate original GLB character assets directly into `Assets/Characters/` during CI and Android APK builds. Each character has a humanoid armature, individually weighted mesh parts, separate face/clothing geometry, and an `Idle_Breathing` animation clip. The runtime loads these GLBs when present, plays the idle clip, and keeps the earlier procedural visuals as a safe fallback. Wardrobe presets recolor the imported jacket and trouser mesh groups without changing face materials.
+
+Latest generated assets were approximately 1.4 MB each, with 82–83 glTF nodes, 65–66 mesh resources, one skin and one idle animation containing 48 channels. Godot 4.4.1 import, scene launch and gameplay regression checks all passed with the generated models present. This is a real rigged, smooth-shaded game-model step, but it is not yet photorealistic AAA character sculpting, facial blend-shape animation, motion-captured locomotion or final texture work.
