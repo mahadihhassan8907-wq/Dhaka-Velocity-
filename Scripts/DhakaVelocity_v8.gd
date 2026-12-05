@@ -2610,6 +2610,7 @@ func _build_car() -> void:
 					continue
 				if old_visual is Node3D:
 					old_visual.visible = false
+			_remove_procedural_sedan_light_refs()
 		else:
 			push_warning("Detailed sport car GLB could not be instantiated; using procedural visuals.")
 	else:
@@ -2776,6 +2777,27 @@ func _prepare_imported_sedan_wheels(model: Node3D) -> void:
 		pivots.append(pivot)
 	model.set_meta("glb_wheel_pivots", pivots)
 
+
+
+
+func _remove_procedural_sedan_light_refs() -> void:
+	# Keep the SUV and imported sedan lights in their shared control arrays,
+	# but remove references to the now-hidden procedural sedan lamps.
+	for lamp in headlight_nodes.duplicate():
+		if lamp.get_parent() == car:
+			headlight_nodes.erase(lamp)
+	for lamp in headlamp_meshes.duplicate():
+		if lamp.get_parent() == car:
+			headlamp_meshes.erase(lamp)
+	for lamp in brake_lamps.duplicate():
+		if lamp.get_parent() == car:
+			brake_lamps.erase(lamp)
+	for lamp in reverse_lamps.duplicate():
+		if lamp.get_parent() == car:
+			reverse_lamps.erase(lamp)
+	for lamp in turn_signal_lamps.duplicate():
+		if lamp.get_parent() == car:
+			turn_signal_lamps.erase(lamp)
 
 
 func _setup_imported_sedan_lighting(model: Node3D) -> void:
