@@ -2298,9 +2298,9 @@ func _add_protagonist_detail_pass(root: Node3D, index: int, skin: Color, hair: C
 	lower_lip.name = "Face_Lower_Lip"
 	# Individual fingers and thumbs make hands less like featureless spheres.
 	for side in [-1.0, 1.0]:
-		var hand_x := side * shoulder_width * 0.63
+		var hand_x: float = side * shoulder_width * 0.63
 		for finger_index in range(4):
-			var finger_x := hand_x + (float(finger_index) - 1.5) * 0.043
+			var finger_x: float = hand_x + (float(finger_index) - 1.5) * 0.043
 			var finger := _character_capsule(root, 0.022, 0.105, Vector3(finger_x, -0.285, -0.025), skin)
 			finger.name = "Hand_Finger_%d" % finger_index
 		var thumb := _character_capsule(root, 0.026, 0.105, Vector3(hand_x + side * 0.095, -0.225, -0.045), skin)
