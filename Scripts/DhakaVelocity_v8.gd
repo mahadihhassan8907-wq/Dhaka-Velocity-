@@ -2232,6 +2232,33 @@ func _build_original_hero_visual(index: int) -> Node3D:
 		_character_sphere(root, 0.12, Vector3(0.0, 0.86, -0.16), Color(0.19, 0.14, 0.11))
 		_box(root, Vector3(0.06, 0.018, 0.02), Vector3(0.0, 0.91, -0.23), Color(0.19, 0.14, 0.11))
 
+	# Added anatomical shaping: jaw, cheek planes, nose bridge, ears and neck.
+	var jaw := _character_sphere(root, 0.145, Vector3(0.0, 0.875, -0.115), skin)
+	jaw.name = "Face_Jaw_Structure"
+	jaw.scale = Vector3(0.88, 0.62, 0.72)
+	for side in [-1.0, 1.0]:
+		var cheek := _character_sphere(root, 0.075, Vector3(side * head_width * 0.62, 0.94, -0.175), skin)
+		cheek.name = "Face_Cheek_Plane"
+		cheek.scale = Vector3(1.0, 0.72, 0.62)
+		var ear_inner := _character_sphere(root, 0.026, Vector3(side * head_width * 1.08, 0.99, -0.045), Color(0.38, 0.19, 0.15))
+		ear_inner.name = "Face_Ear_Detail"
+	var nose_bridge := _character_capsule(root, 0.022, 0.105, Vector3(0.0, 0.995, -0.225), skin)
+	nose_bridge.name = "Face_Nose_Bridge"
+	# Neck and layered collar connect the head to the upper body more naturally.
+	var neck := _character_capsule(root, 0.095, 0.23, Vector3(0.0, 0.69, 0.0), skin)
+	neck.name = "Anatomical_Neck"
+	for side in [-1.0, 1.0]:
+		var collar := _box(root, Vector3(0.13, 0.16, 0.055), Vector3(side * 0.095, 0.57, -0.17), shirt)
+		collar.name = "Shirt_Collar_Panel"
+		var cuff := _character_sphere(root, 0.11, Vector3(side * shoulder_width * 0.63, -0.12, 0.0), jacket.lightened(0.08))
+		cuff.name = "Jacket_Cuff"
+	# Small seam and sole layers add readable clothing construction.
+	for side in [-1.0, 1.0]:
+		var shoe_sole := _box(root, Vector3(0.255, 0.035, 0.405), Vector3(side * leg_spread, -1.025, -0.075), Color(0.018, 0.02, 0.023))
+		shoe_sole.name = "Shoe_Rubber_Sole"
+		var trouser_seam := _box(root, Vector3(0.018, 0.42, 0.018), Vector3(side * leg_spread, -0.55, -0.139), pants.lightened(0.10))
+		trouser_seam.name = "Trouser_Stitch_Line"
+
 	# Small, swappable identity accessories; no permanent branded graphics.
 	if index == 0:
 		_box(root, Vector3(0.12, 0.025, 0.025), Vector3(0.0, 0.51, -0.19), Color(0.62, 0.55, 0.38))
@@ -2290,6 +2317,7 @@ func _build_car() -> void:
 	_make_vehicle_lights(car)
 	_add_car_detail_package(car, false)
 	_add_premium_vehicle_details(car, false)
+	_add_vehicle_form_details(car, false)
 	var car_collision := CollisionShape3D.new()
 	var car_shape := BoxShape3D.new()
 	car_shape.size = Vector3(1.85, 0.8, 3.55)
@@ -2320,6 +2348,7 @@ func _build_car() -> void:
 	_make_vehicle_lights(suv_visual)
 	_add_car_detail_package(suv_visual, true)
 	_add_premium_vehicle_details(suv_visual, true)
+	_add_vehicle_form_details(suv_visual, true)
 	_add_performance_wheel_details(suv_wheel_pivots)
 	_add_performance_wheel_details(sport_wheel_pivots)
 	_build_player_vehicle_door()
@@ -2440,6 +2469,39 @@ func _add_premium_vehicle_details(parent: Node3D, is_suv: bool) -> void:
 	for side in [-1.0, 1.0]:
 		var mirror_glass := _box(parent, Vector3(0.025, 0.105, 0.16), Vector3(side * 1.115, 0.57, -0.72), Color(0.32, 0.48, 0.56))
 		mirror_glass.material_override = bright_trim
+
+
+
+func _add_vehicle_form_details(parent: Node3D, is_suv: bool) -> void:
+	# Curved fender volumes soften the slab-sided placeholder body and visually
+	# blend the wheel openings into the side panels without adding heavy geometry.
+	for side in [-1.0, 1.0]:
+		for wheel_z in [-1.20, 1.20]:
+			var fender := _character_sphere(parent, 0.34 if is_suv else 0.29, Vector3(side * 0.91, -0.015, wheel_z), Color(0.12, 0.14, 0.16))
+			fender.name = "Body_Fender_Flare_%s_%s" % [str(int(side)), str(int(wheel_z))]
+			fender.scale = Vector3(0.62, 0.72 if is_suv else 0.62, 1.48)
+			fender.material_override = _mat(Color(0.045, 0.052, 0.06))
+		var side_marker := _box(parent, Vector3(0.035, 0.075, 0.19), Vector3(side * 1.012, 0.12, -1.48), Color(0.95, 0.48, 0.12))
+		side_marker.name = "Front_Wing_Side_Marker"
+		var lower_sill := _box(parent, Vector3(0.07, 0.11, 1.62), Vector3(side * 0.99, -0.34, 0.0), Color(0.035, 0.04, 0.048))
+		lower_sill.name = "Sculpted_Lower_Side_Sill"
+	# Hood vents, front intake dividers and rear bumper reflectors.
+	for side in [-1.0, 1.0]:
+		var hood_vent := _box(parent, Vector3(0.22, 0.025, 0.34), Vector3(side * 0.70, 0.365, -1.28), Color(0.025, 0.03, 0.035))
+		hood_vent.name = "Hood_Heat_Extractor"
+		var reflector := _box(parent, Vector3(0.24, 0.055, 0.025), Vector3(side * 0.70, -0.22, 2.015), Color(0.78, 0.035, 0.025))
+		reflector.name = "Rear_Bumper_Reflector"
+	for grille_index in range(5):
+		var grille_bar := _box(parent, Vector3(0.68, 0.018, 0.018), Vector3(0.0, -0.13 + float(grille_index) * 0.045, -2.015), Color(0.28, 0.32, 0.35))
+		grille_bar.name = "Front_Grille_Horizontal_Slat"
+	if is_suv:
+		for side in [-1.0, 1.0]:
+			var roof_rail := _box(parent, Vector3(0.055, 0.07, 2.35), Vector3(side * 0.70, 1.48, 0.05), Color(0.16, 0.18, 0.20))
+			roof_rail.name = "SUV_Roof_Rail"
+	else:
+		for side in [-1.0, 1.0]:
+			var side_vent := _box(parent, Vector3(0.035, 0.18, 0.28), Vector3(side * 1.012, 0.02, 0.84), Color(0.025, 0.03, 0.035))
+			side_vent.name = "Sport_Front_Fender_Vent"
 
 
 func _add_performance_wheel_details(wheel_pivots: Array[Node3D]) -> void:
