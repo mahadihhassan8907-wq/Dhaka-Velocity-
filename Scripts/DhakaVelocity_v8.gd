@@ -2811,7 +2811,7 @@ func _setup_imported_sedan_lighting(model: Node3D) -> void:
 		headlamp_meshes.append(front_headlamp)
 	for side in [-1.0, 1.0]:
 		var spotlight := SpotLight3D.new()
-		spotlight.name = "Imported_Sedan_Headlight_Spot"
+		spotlight.name = "Imported_Sedan_Headlight_Spot_L" if side < 0.0 else "Imported_Sedan_Headlight_Spot_R"
 		spotlight.position = Vector3(side * 0.58, 0.83, -2.05)
 		spotlight.light_energy = 1.8
 		spotlight.spot_range = 30.0
@@ -2829,7 +2829,7 @@ func _setup_imported_sedan_lighting(model: Node3D) -> void:
 		brake_lamps.append(rear_lamp)
 	for side in [-1.0, 1.0]:
 		var reverse_lamp := _box(model, Vector3(0.13, 0.045, 0.025), Vector3(side * 0.72, 0.72, 2.18), Color(0.82, 0.86, 0.88))
-		reverse_lamp.name = "Imported_Sedan_Reverse_Lamp"
+		reverse_lamp.name = "Imported_Sedan_Reverse_Lamp_L" if side < 0.0 else "Imported_Sedan_Reverse_Lamp_R"
 		var reverse_material := _mat(Color(0.82, 0.86, 0.88))
 		reverse_material.emission_enabled = true
 		reverse_material.emission = Color(0.82, 0.86, 0.92)
@@ -2838,7 +2838,7 @@ func _setup_imported_sedan_lighting(model: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		for z_pos in [-2.16, 2.14]:
 			var signal_lamp := _box(model, Vector3(0.12, 0.045, 0.025), Vector3(side * 0.82, 0.77, z_pos), Color(1.0, 0.36, 0.025))
-			signal_lamp.name = "Imported_Sedan_Turn_Signal"
+			signal_lamp.name = "Imported_Sedan_Turn_Signal_%s_%s" % ["L" if side < 0.0 else "R", "F" if z_pos < 0.0 else "R"]
 			var signal_material := _mat(Color(1.0, 0.32, 0.018))
 			signal_material.emission_enabled = true
 			signal_material.emission = Color(1.0, 0.24, 0.01)
