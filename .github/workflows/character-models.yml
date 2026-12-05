@@ -55,8 +55,11 @@ jobs:
               assert doc is not None, f"Missing glTF JSON: {name}"
               assert len(doc.get("meshes", [])) >= 20, f"Too few mesh parts: {name}"
               assert len(doc.get("skins", [])) >= 1, f"No armature skin: {name}"
-              assert len(doc.get("animations", [])) >= 1, f"No idle animation: {name}"
-              print(f"VALIDATED {name}: {len(doc['nodes'])} nodes, {len(doc['meshes'])} meshes, {len(doc['skins'])} skin, {len(doc['animations'])} animation(s), {len(data)} bytes")
+              animations = [animation.get("name", "").lower() for animation in doc.get("animations", [])]
+              assert any("idle" in animation for animation in animations), f"No idle animation: {name}"
+              assert any("walk" in animation for animation in animations), f"No walk animation: {name}"
+              assert any("run" in animation for animation in animations), f"No run animation: {name}"
+              print(f"VALIDATED {name}: {len(doc['nodes'])} nodes, {len(doc['meshes'])} meshes, {len(doc['skins'])} skin, animations={animations}, {len(data)} bytes")
           PY
 
       - name: Upload generated protagonist models and logs
