@@ -304,6 +304,39 @@ func _run_smoke_checks() -> void:
 				game.set("driving", false)
 				game.set("speed", 0.0)
 				game.set("steer_input", 0.0)
+			var imported_spotlights: Array = []
+			for light_node in imported_sedan.find_children("*", "SpotLight3D", true, false):
+				if String(light_node.name) == "Imported_Sedan_Headlight_Spot":
+					imported_spotlights.append(light_node)
+			_check(imported_spotlights.size() == 2, "imported sedan must have two dynamic forward spotlights")
+			game.set("headlights_enabled", false)
+			game.call("_toggle_headlights")
+			if imported_spotlights.size() == 2:
+				_check((imported_spotlights[0] as SpotLight3D).visible and (imported_spotlights[1] as SpotLight3D).visible, "imported sedan spotlights must switch on with the headlight control")
+			game.call("_toggle_headlights")
+			game.call("_update_brake_lights", true)
+			var imported_rear_lamp := imported_sedan.find_child("Rear LED lamp", true, false) as MeshInstance3D
+			var imported_brake_material := imported_rear_lamp.material_override as StandardMaterial3D if imported_rear_lamp != null else null
+			_check(imported_brake_material != null and is_equal_approx(imported_brake_material.emission_energy_multiplier, 2.2), "imported sedan rear LED must brighten under braking")
+			game.call("_update_brake_lights", false)
+			game.call("_update_reverse_lights", true)
+			var imported_reverse_lamps := imported_sedan.find_children("Imported_Sedan_Reverse_Lamp", "MeshInstance3D", true, false)
+			_check(imported_reverse_lamps.size() == 2 and (imported_reverse_lamps[0] as MeshInstance3D).material_override != null, "imported sedan must expose two reverse lamps")
+			game.call("_update_reverse_lights", false)
+			game.set("steer_input", -1.0)
+			game.set("speed", 10.0)
+			game.set("signal_blink_timer", 0.0)
+			game.call("_update_turn_signals", 0.1)
+			var imported_turn_signals := imported_sedan.find_children("Imported_Sedan_Turn_Signal", "MeshInstance3D", true, false)
+			var imported_left_signal_on := false
+			for signal_node in imported_turn_signals:
+				var signal_mesh := signal_node as MeshInstance3D
+				var signal_material := signal_mesh.material_override as StandardMaterial3D
+				if signal_mesh.position.x < 0.0 and signal_material != null and is_equal_approx(signal_material.emission_energy_multiplier, 2.0):
+					imported_left_signal_on = true
+			_check(imported_turn_signals.size() == 4 and imported_left_signal_on, "imported sedan turn signals must blink on the selected side")
+			game.set("steer_input", 0.0)
+			game.set("speed", 0.0)
 	var sculpted_sport_body := game.get("car_paint") as MeshInstance3D
 	var sculpted_suv_body := game.get("suv_paint") as MeshInstance3D
 	_check(sculpted_sport_body != null and sculpted_sport_body.mesh is ArrayMesh, "sport car shell must use a custom chamfered mesh instead of a primitive box")
