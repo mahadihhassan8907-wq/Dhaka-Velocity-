@@ -2602,6 +2602,7 @@ func _build_car() -> void:
 			sport_model.position = Vector3(0.0, -0.53, 0.05)
 			car_shape.size = Vector3(1.95, 0.8, 4.3)
 			_prepare_imported_sedan_wheels(sport_model)
+			_setup_imported_sedan_lighting(sport_model)
 			sport_model.visible = not selected_suv
 			# Keep the physics collider and alternate SUV; hide only old sport-car visuals.
 			for old_visual in car.get_children():
@@ -2774,6 +2775,54 @@ func _prepare_imported_sedan_wheels(model: Node3D) -> void:
 				duplicate_mesh.name = source_names[source_index] + "_Wheel_%d" % wheel_index
 		pivots.append(pivot)
 	model.set_meta("glb_wheel_pivots", pivots)
+
+
+
+func _setup_imported_sedan_lighting(model: Node3D) -> void:
+	var front_headlamp := model.find_child("LED headlamp", true, false) as MeshInstance3D
+	if front_headlamp != null:
+		var head_material := _mat(Color(0.82, 0.91, 1.0))
+		head_material.emission_enabled = true
+		head_material.emission = Color(0.72, 0.86, 1.0)
+		head_material.emission_energy_multiplier = 0.7 if headlights_enabled else 0.0
+		front_headlamp.material_override = head_material
+		headlamp_meshes.append(front_headlamp)
+	for side in [-1.0, 1.0]:
+		var spotlight := SpotLight3D.new()
+		spotlight.name = "Imported_Sedan_Headlight_Spot"
+		spotlight.position = Vector3(side * 0.58, 0.83, -2.05)
+		spotlight.light_energy = 1.8
+		spotlight.spot_range = 30.0
+		spotlight.spot_angle = 34.0
+		spotlight.visible = headlights_enabled
+		model.add_child(spotlight)
+		headlight_nodes.append(spotlight)
+	var rear_lamp := model.find_child("Rear LED lamp", true, false) as MeshInstance3D
+	if rear_lamp != null:
+		var brake_material := _mat(Color(0.72, 0.025, 0.018))
+		brake_material.emission_enabled = true
+		brake_material.emission = Color(1.0, 0.012, 0.006)
+		brake_material.emission_energy_multiplier = 0.35
+		rear_lamp.material_override = brake_material
+		brake_lamps.append(rear_lamp)
+	for side in [-1.0, 1.0]:
+		var reverse_lamp := _box(model, Vector3(0.13, 0.045, 0.025), Vector3(side * 0.72, 0.72, 2.18), Color(0.82, 0.86, 0.88))
+		reverse_lamp.name = "Imported_Sedan_Reverse_Lamp"
+		var reverse_material := _mat(Color(0.82, 0.86, 0.88))
+		reverse_material.emission_enabled = true
+		reverse_material.emission = Color(0.82, 0.86, 0.92)
+		reverse_lamp.material_override = reverse_material
+		reverse_lamps.append(reverse_lamp)
+	for side in [-1.0, 1.0]:
+		for z_pos in [-2.16, 2.14]:
+			var signal_lamp := _box(model, Vector3(0.12, 0.045, 0.025), Vector3(side * 0.82, 0.77, z_pos), Color(1.0, 0.36, 0.025))
+			signal_lamp.name = "Imported_Sedan_Turn_Signal"
+			var signal_material := _mat(Color(1.0, 0.32, 0.018))
+			signal_material.emission_enabled = true
+			signal_material.emission = Color(1.0, 0.24, 0.01)
+			signal_material.emission_energy_multiplier = 0.0
+			signal_lamp.material_override = signal_material
+			turn_signal_lamps.append(signal_lamp)
 
 
 func _update_imported_sedan_wheels(delta: float) -> void:
