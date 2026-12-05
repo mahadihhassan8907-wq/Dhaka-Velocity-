@@ -117,3 +117,8 @@ The recovered sedan source contains a reusable wheel mesh set. The Godot import 
 ## 2026-12-05 imported sedan paint integration
 
 The imported sport sedan's painted body panels now use a dedicated shader that tints vertex-colour shading with the selected garage paint colour while retaining metallic/roughness finish presets. The original embedded paint-detail texture is left untouched. Conditional regression tests verify the body tint and metallic finish parameters when the sedan GLB is present.
+
+
+## 2026-12-05 imported sedan lighting controls
+
+The imported sedan's front headlamp mesh and two forward spotlights now respond to the existing headlight toggle. Its rear LED mesh responds to braking; added white reverse lamps respond to reverse; four amber corner lamps respond to the selected turn signal. The imported sedan's lamp references are kept separate from the hidden procedural sedan lamps, while the alternate SUV's lighting controls remain intact. Godot smoke tests continue to pass.
