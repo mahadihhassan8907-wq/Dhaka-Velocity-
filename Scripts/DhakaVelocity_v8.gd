@@ -2384,6 +2384,7 @@ func _build_car() -> void:
 	_add_car_detail_package(car, false)
 	_add_premium_vehicle_details(car, false)
 	_add_vehicle_form_details(car, false)
+	_add_vehicle_interior_details(car, false)
 	var car_collision := CollisionShape3D.new()
 	var car_shape := BoxShape3D.new()
 	car_shape.size = Vector3(1.85, 0.8, 3.55)
@@ -2415,6 +2416,7 @@ func _build_car() -> void:
 	_add_car_detail_package(suv_visual, true)
 	_add_premium_vehicle_details(suv_visual, true)
 	_add_vehicle_form_details(suv_visual, true)
+	_add_vehicle_interior_details(suv_visual, true)
 	_add_performance_wheel_details(suv_wheel_pivots)
 	_add_performance_wheel_details(sport_wheel_pivots)
 	_build_player_vehicle_door()
@@ -2568,6 +2570,88 @@ func _add_vehicle_form_details(parent: Node3D, is_suv: bool) -> void:
 		for side in [-1.0, 1.0]:
 			var side_vent := _box(parent, Vector3(0.035, 0.18, 0.28), Vector3(side * 1.012, 0.02, 0.84), Color(0.025, 0.03, 0.035))
 			side_vent.name = "Sport_Front_Fender_Vent"
+
+
+
+func _add_vehicle_interior_details(parent: Node3D, is_suv: bool) -> void:
+	# Cabin geometry is visible through the windshield and side glazing.
+	var upholstery := _mat(Color(0.045, 0.052, 0.061))
+	upholstery.roughness = 0.82
+	var piping := _mat(Color(0.20, 0.22, 0.24))
+	var dashboard := _box(parent, Vector3(1.48, 0.22, 0.24), Vector3(0.0, 0.55, -0.72), Color(0.035, 0.042, 0.05))
+	dashboard.name = "Cabin_Dashboard"
+	dashboard.material_override = upholstery
+	var instrument_cluster := _box(parent, Vector3(0.42, 0.12, 0.16), Vector3(-0.48, 0.69, -0.60), Color(0.018, 0.025, 0.03))
+	instrument_cluster.name = "Cabin_Instrument_Cluster"
+	var infotainment := _box(parent, Vector3(0.34, 0.18, 0.025), Vector3(0.0, 0.67, -0.855), Color(0.035, 0.12, 0.16))
+	infotainment.name = "Cabin_Infotainment_Display"
+	var console := _box(parent, Vector3(0.32, 0.18, 0.78), Vector3(0.0, 0.30, -0.04), Color(0.055, 0.062, 0.07))
+	console.name = "Cabin_Center_Console"
+	var gear_base := _box(parent, Vector3(0.15, 0.035, 0.18), Vector3(0.0, 0.405, -0.25), Color(0.12, 0.13, 0.14))
+	gear_base.name = "Cabin_Gear_Selector_Base"
+	var gear_knob := _character_sphere(parent, 0.045, Vector3(0.0, 0.49, -0.25), Color(0.28, 0.30, 0.32))
+	gear_knob.name = "Cabin_Gear_Selector_Knob"
+	var steering_column := MeshInstance3D.new()
+	steering_column.name = "Cabin_Steering_Column"
+	var column_mesh := CylinderMesh.new()
+	column_mesh.top_radius = 0.035
+	column_mesh.bottom_radius = 0.045
+	column_mesh.height = 0.30
+	steering_column.mesh = column_mesh
+	steering_column.position = Vector3(-0.48, 0.61, -0.49)
+	steering_column.rotation.x = PI * 0.5
+	steering_column.material_override = upholstery
+	parent.add_child(steering_column)
+	var steering_wheel := MeshInstance3D.new()
+	steering_wheel.name = "Cabin_Steering_Wheel"
+	var wheel_mesh := TorusMesh.new()
+	wheel_mesh.inner_radius = 0.125
+	wheel_mesh.outer_radius = 0.165
+	steering_wheel.mesh = wheel_mesh
+	steering_wheel.position = Vector3(-0.48, 0.72, -0.55)
+	steering_wheel.rotation.x = PI * 0.5
+	steering_wheel.material_override = piping
+	parent.add_child(steering_wheel)
+	# Two separate front bucket seats, each with a cushion, backrest and headrest.
+	for seat_x in [-0.43, 0.43]:
+		var seat_base := _box(parent, Vector3(0.58, 0.16, 0.58), Vector3(seat_x, 0.18, -0.02), Color(0.045, 0.052, 0.061))
+		seat_base.name = "Cabin_Front_Seat_Cushion"
+		seat_base.material_override = upholstery
+		var seat_back := _box(parent, Vector3(0.58, 0.66, 0.20), Vector3(seat_x, 0.57, 0.20), Color(0.045, 0.052, 0.061))
+		seat_back.name = "Cabin_Front_Seat_Backrest"
+		seat_back.material_override = upholstery
+		var headrest := _box(parent, Vector3(0.34, 0.20, 0.18), Vector3(seat_x, 1.00, 0.23), Color(0.045, 0.052, 0.061))
+		headrest.name = "Cabin_Front_Seat_Headrest"
+		headrest.material_override = upholstery
+		for bolster_side in [-1.0, 1.0]:
+			var bolster := _box(parent, Vector3(0.075, 0.48, 0.22), Vector3(seat_x + bolster_side * 0.25, 0.58, 0.18), Color(0.065, 0.074, 0.085))
+			bolster.name = "Cabin_Seat_Bolster"
+			bolster.material_override = piping
+		var belt := _box(parent, Vector3(0.035, 0.58, 0.025), Vector3(seat_x + 0.15, 0.55, 0.075), Color(0.22, 0.20, 0.15))
+		belt.name = "Cabin_Seat_Belt"
+		belt.rotation.z = -0.22
+	# Rear passenger bench and two headrests.
+	var rear_cushion := _box(parent, Vector3(1.18, 0.17, 0.48), Vector3(0.0, 0.18, 1.02), Color(0.045, 0.052, 0.061))
+	rear_cushion.name = "Cabin_Rear_Seat_Cushion"
+	rear_cushion.material_override = upholstery
+	var rear_back := _box(parent, Vector3(1.18, 0.52, 0.20), Vector3(0.0, 0.53, 1.27), Color(0.045, 0.052, 0.061))
+	rear_back.name = "Cabin_Rear_Seat_Backrest"
+	rear_back.material_override = upholstery
+	for head_x in [-0.36, 0.36]:
+		var rear_headrest := _box(parent, Vector3(0.30, 0.18, 0.16), Vector3(head_x, 0.88, 1.30), Color(0.045, 0.052, 0.061))
+		rear_headrest.name = "Cabin_Rear_Headrest"
+		rear_headrest.material_override = upholstery
+	# Inner door cards and arm rests make the cabin feel enclosed.
+	for side in [-1.0, 1.0]:
+		var door_card := _box(parent, Vector3(0.10, 0.42, 1.36), Vector3(side * 0.76, 0.30, 0.16), Color(0.035, 0.042, 0.05))
+		door_card.name = "Cabin_Inner_Door_Card"
+		door_card.material_override = upholstery
+		var arm_rest := _box(parent, Vector3(0.12, 0.08, 0.46), Vector3(side * 0.70, 0.40, 0.16), Color(0.075, 0.082, 0.09))
+		arm_rest.name = "Cabin_Door_Arm_Rest"
+		arm_rest.material_override = piping
+	if is_suv:
+		var cargo_floor := _box(parent, Vector3(1.25, 0.08, 0.42), Vector3(0.0, 0.12, 1.68), Color(0.035, 0.04, 0.046))
+		cargo_floor.name = "Cabin_SUV_Cargo_Floor"
 
 
 func _add_performance_wheel_details(wheel_pivots: Array[Node3D]) -> void:
