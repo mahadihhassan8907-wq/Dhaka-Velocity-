@@ -273,6 +273,21 @@ func _run_smoke_checks() -> void:
 			_check(imported_meshes.size() >= 20, "sport sedan GLB must import its separate body, cabin, wheel and detail meshes")
 			_check(imported_sedan.find_child("Dashboard", true, false) != null, "sport sedan GLB must include its own dashboard geometry")
 			_check(imported_sedan.find_child("Rear wing", true, false) != null, "sport sedan GLB must include its rear wing geometry")
+			var imported_body_panel := imported_sedan.find_child("Sculpted body shell", true, false) as MeshInstance3D
+			_check(imported_body_panel != null and imported_body_panel.material_override is ShaderMaterial, "imported sedan painted panels must use the garage paint shader")
+			if imported_body_panel != null:
+				var saved_paint_color: Color = game.get("current_paint_color")
+				var saved_finish_index := int(game.get("finish_index"))
+				var test_paint_color := Color(0.78, 0.06, 0.08)
+				game.set("current_paint_color", test_paint_color)
+				game.set("finish_index", 2)
+				game.call("_refresh_car_paint")
+				var updated_paint_material := imported_body_panel.material_override as ShaderMaterial
+				_check(updated_paint_material != null and (updated_paint_material.get_shader_parameter("body_paint") as Color).is_equal_approx(test_paint_color), "garage paint selection must tint imported sedan body panels")
+				_check(updated_paint_material != null and is_equal_approx(float(updated_paint_material.get_shader_parameter("metallic_value")), 0.92), "garage finish selection must update imported sedan metallic paint")
+				game.set("current_paint_color", saved_paint_color)
+				game.set("finish_index", saved_finish_index)
+				game.call("_refresh_car_paint")
 			_check(_count_named_nodes(imported_sedan, "Rubber performance tire") == 4, "sport sedan GLB must duplicate its source tyre mesh to all four corners")
 			_check(_count_named_nodes(imported_sedan, "GLB_Wheel_Pivot_") == 4, "sport sedan GLB must have four independent wheel pivots")
 			var imported_wheel_pivots: Array = imported_sedan.get_meta("glb_wheel_pivots", [])
