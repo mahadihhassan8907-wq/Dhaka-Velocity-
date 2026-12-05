@@ -73,3 +73,8 @@ These remain low-poly procedural details intended to improve silhouette and clos
 Both selectable vehicle bodies now include a visible cabin interior: dashboard, instrument cluster, infotainment screen, steering column and wheel, centre console and gear selector, two front bucket seats with headrests and bolsters, seat belts, rear passenger bench and headrests, plus inner door cards and arm rests. The SUV also has a rear cargo-floor panel. The meshes are lightweight procedural geometry and are intended to be seen through the existing glazing.
 
 This is still not a production car asset: body panels remain procedural primitive-based geometry, and there is no imported, UV-mapped GLB vehicle model bundled in the repository yet.
+
+
+## 2026-12-05 exterior lighting detail pass
+
+Both selectable vehicle bodies now have paired LED projector elements inside the front headlamp housings, dedicated daytime-running-light strips, and three-segment rear LED signatures per side. These are separate emissive mesh elements and are covered by gameplay regression checks. Existing headlight, brake, reverse and turn-signal controls remain responsible for their corresponding dynamic lights.
