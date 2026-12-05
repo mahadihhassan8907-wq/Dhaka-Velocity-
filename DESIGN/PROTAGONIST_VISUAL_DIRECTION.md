@@ -59,3 +59,10 @@ The active Godot branch now instantiates three separately built original procedu
 The latest in-engine refinement adds separate jaw, cheek, ear, nose-bridge and neck meshes to each original protagonist, plus layered shirt collars, jacket cuffs, trouser seam lines and shoe soles. These additions improve facial/body readability but remain procedural low-detail geometry; they do not replace sculpted high-resolution heads, UV textures, skinning or facial animation.
 
 The sport sedan and alternate SUV now receive additional curved wheel-arch fender volumes, front grille slats, wing side markers and shaped lower side sills. The sport sedan also receives front-fender vents and hood heat extractors; the SUV receives roof rails. These are genuine additional 3D mesh parts in the Godot scene, not a bundled production vehicle asset. The dedicated GLB import hook remains ready for a validated source model when one is added.
+
+
+## 2026-12-05 character detail pass
+
+A second lightweight geometry pass adds separate iris and pupil meshes, lower eyelid forms, individual brow ridges, ear lobes, nose wings and lower lips. Hands now have individually modelled fingers and thumbs; jackets gain pocket flaps and shirt buttons; shoes gain laces and toe caps. Marcus, Felix and Damian also receive distinct small wrist/cuff accessories. The added clothing pieces that belong to the jacket are tagged for the existing wardrobe palette system.
+
+These remain low-poly procedural details intended to improve silhouette and close-range readability. They are not a substitute for a professionally sculpted head/body, UV texture sets, a humanoid skeleton, facial blend shapes or motion-captured animation.
