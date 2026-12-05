@@ -2603,6 +2603,7 @@ func _build_car() -> void:
 			car_shape.size = Vector3(1.95, 0.8, 4.3)
 			_prepare_imported_sedan_wheels(sport_model)
 			_setup_imported_sedan_lighting(sport_model)
+			_setup_imported_sedan_cabin(sport_model)
 			sport_model.visible = not selected_suv
 			# Keep the physics collider and alternate SUV; hide only old sport-car visuals.
 			for old_visual in car.get_children():
@@ -2798,6 +2799,48 @@ func _remove_procedural_sedan_light_refs() -> void:
 	for lamp in turn_signal_lamps.duplicate():
 		if lamp.get_parent() == car:
 			turn_signal_lamps.erase(lamp)
+
+
+
+func _setup_imported_sedan_cabin(model: Node3D) -> void:
+	# The recovered sedan has a dashboard and seats but no steering wheel mesh.
+	# Add a lightweight, visible cockpit wheel and screen to complete the cabin.
+	var steering_column := MeshInstance3D.new()
+	steering_column.name = "Cabin_Steering_Column"
+	var column_mesh := CylinderMesh.new()
+	column_mesh.top_radius = 0.028
+	column_mesh.bottom_radius = 0.038
+	column_mesh.height = 0.22
+	steering_column.mesh = column_mesh
+	steering_column.position = Vector3(-0.43, 0.91, -0.69)
+	steering_column.rotation.x = PI * 0.5
+	steering_column.material_override = _mat(Color(0.035, 0.04, 0.045))
+	model.add_child(steering_column)
+	var steering_wheel := MeshInstance3D.new()
+	steering_wheel.name = "Cabin_Steering_Wheel"
+	var wheel_mesh := TorusMesh.new()
+	wheel_mesh.inner_radius = 0.125
+	wheel_mesh.outer_radius = 0.16
+	steering_wheel.mesh = wheel_mesh
+	steering_wheel.position = Vector3(-0.43, 0.99, -0.78)
+	steering_wheel.rotation.x = PI * 0.5
+	var wheel_material := _mat(Color(0.045, 0.05, 0.055))
+	wheel_material.roughness = 0.42
+	steering_wheel.material_override = wheel_material
+	model.add_child(steering_wheel)
+	var wheel_hub := _character_sphere(model, 0.045, Vector3(-0.43, 0.99, -0.78), Color(0.28, 0.30, 0.32))
+	wheel_hub.name = "Cabin_Steering_Wheel_Hub"
+	var screen := _box(model, Vector3(0.28, 0.11, 0.025), Vector3(0.0, 0.96, -0.745), Color(0.035, 0.13, 0.18))
+	screen.name = "Cabin_Infotainment_Display"
+	var screen_material := _mat(Color(0.035, 0.13, 0.18))
+	screen_material.emission_enabled = true
+	screen_material.emission = Color(0.025, 0.10, 0.16)
+	screen_material.emission_energy_multiplier = 0.22
+	screen.material_override = screen_material
+	var gear_base := _box(model, Vector3(0.13, 0.035, 0.14), Vector3(0.0, 0.83, -0.18), Color(0.08, 0.09, 0.10))
+	gear_base.name = "Cabin_Gear_Selector_Base"
+	var gear_knob := _character_sphere(model, 0.04, Vector3(0.0, 0.91, -0.18), Color(0.22, 0.24, 0.26))
+	gear_knob.name = "Cabin_Gear_Selector_Knob"
 
 
 func _setup_imported_sedan_lighting(model: Node3D) -> void:
