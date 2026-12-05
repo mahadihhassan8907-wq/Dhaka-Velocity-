@@ -189,6 +189,12 @@ func _run_smoke_checks() -> void:
 	var suv_body := player_car_body.find_child("MetroSUV", true, false) as Node3D
 	_check(suv_body != null and _count_named_nodes(suv_body, "Body_Fender_Flare_") == 4, "SUV must have four curved wheel-arch fender volumes")
 	_check(suv_body != null and _count_named_nodes(suv_body, "SUV_Roof_Rail") == 2, "SUV must have a pair of roof rails")
+	_check(_count_named_nodes(player_car_body, "Cabin_Dashboard") == 2, "both selectable vehicles must include a separate dashboard")
+	_check(_count_named_nodes(player_car_body, "Cabin_Steering_Wheel") == 2, "both selectable vehicles must include a visible steering wheel")
+	_check(_count_named_nodes(player_car_body, "Cabin_Front_Seat_Cushion") == 4, "both selectable vehicles must include two front seat cushions")
+	_check(_count_named_nodes(player_car_body, "Cabin_Front_Seat_Headrest") == 4, "both selectable vehicles must include two front seat headrests")
+	_check(_count_named_nodes(player_car_body, "Cabin_Rear_Seat_Cushion") == 2, "both selectable vehicles must include a rear passenger bench")
+	_check(_count_named_nodes(player_car_body, "Cabin_Inner_Door_Card") == 4, "both selectable vehicles must include inner door cards")
 	var driver_door := game.find_child("Player_Vehicle_Driver_Door_Hinge", true, false) as Node3D
 	_check(driver_door != null, "player vehicle must include an animated driver-side door hinge")
 	if driver_door != null:
