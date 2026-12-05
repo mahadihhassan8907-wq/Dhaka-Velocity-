@@ -52,3 +52,10 @@ The on-foot wardrobe control now cycles four selectable color/style presets per 
 ## Current production status
 
 The active Godot branch now instantiates three separately built original procedural 3D protagonist visuals (Marcus, Felix, Damian), with distinct proportions, hairstyles, face landmarks and color palettes. These are an early in-engine mesh blockout, not final sculpted, textured or rigged human assets. A production-quality skeleton, skin weights, facial detail textures, LODs and animation set are still required. The sport-sedan GLB import hook exists in the vehicle builder, but the GLB asset itself is not present in the active repository tree; the current vehicle remains the procedural fallback until the actual model file is added and validated.
+
+
+## 2026-12-05 geometry refinement pass
+
+The latest in-engine refinement adds separate jaw, cheek, ear, nose-bridge and neck meshes to each original protagonist, plus layered shirt collars, jacket cuffs, trouser seam lines and shoe soles. These additions improve facial/body readability but remain procedural low-detail geometry; they do not replace sculpted high-resolution heads, UV textures, skinning or facial animation.
+
+The sport sedan and alternate SUV now receive additional curved wheel-arch fender volumes, front grille slats, wing side markers and shaped lower side sills. The sport sedan also receives front-fender vents and hood heat extractors; the SUV receives roof rails. These are genuine additional 3D mesh parts in the Godot scene, not a bundled production vehicle asset. The dedicated GLB import hook remains ready for a validated source model when one is added.
