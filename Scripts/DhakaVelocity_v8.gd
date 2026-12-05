@@ -283,6 +283,7 @@ var jump_requested := false
 var character_index := 0
 var character_names: Array[String] = ["MARCUS", "FELIX", "DAMIAN"]
 var character_visuals: Array[Node3D] = []
+var character_idle_clock := 0.0
 var character_button: Button
 var wardrobe_button: Button
 var character_outfit_index: Array[int] = [0, 0, 0]
@@ -2174,6 +2175,25 @@ func _character_sphere(parent: Node3D, radius: float, pos: Vector3, color: Color
 
 func _tag_character_outfit_part(part: MeshInstance3D, category: String) -> void:
 	part.set_meta("outfit_category", category)
+
+
+
+func _update_character_idle_poses(delta: float) -> void:
+	character_idle_clock += delta
+	for index in range(character_visuals.size()):
+		var hero := character_visuals[index]
+		if hero == null:
+			continue
+		if driving:
+			hero.position.y = 0.0
+			hero.rotation = Vector3.ZERO
+			continue
+		# A restrained breathing sway keeps the selected protagonist alive
+		# without expensive skeletal deformation on low-memory Android devices.
+		var phase := character_idle_clock * 1.6 + float(index) * 2.1
+		hero.position.y = sin(phase) * 0.012
+		hero.rotation.y = sin(phase * 0.55) * 0.018
+		hero.rotation.z = sin(phase * 0.8) * 0.006
 
 
 func _build_player() -> void:
@@ -4530,6 +4550,7 @@ func _zoom_out() -> void:
 	camera_zoom = clampf(camera_zoom + 0.18, 0.25, 2.5)
 
 func _process(delta: float) -> void:
+	_update_character_idle_poses(delta)
 	time_of_day = fposmod(time_of_day + delta / 2880.0, 1.0)
 	day_night_visual_refresh += delta
 	if day_night_visual_refresh >= 0.25:
