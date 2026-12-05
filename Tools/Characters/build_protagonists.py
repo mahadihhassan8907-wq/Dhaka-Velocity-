@@ -1,0 +1,295 @@
+import bpy
+import math
+import os
+from mathutils import Vector
+
+OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "build", "character-models")
+os.makedirs(OUT_DIR, exist_ok=True)
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials, bpy.data.armatures, bpy.data.actions):
+        for block in list(datablocks):
+            if block.users == 0:
+                datablocks.remove(block)
+
+def material(name, color, roughness=0.72, metallic=0.0):
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*color, 1.0)
+    mat.use_nodes = True
+    shader = mat.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = (*color, 1.0)
+    shader.inputs["Roughness"].default_value = roughness
+    shader.inputs["Metallic"].default_value = metallic
+    return mat
+
+def build_rig(name):
+    arm_data = bpy.data.armatures.new(name + "_Rig")
+    arm = bpy.data.objects.new(name + "_Rig", arm_data)
+    bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    arm.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    if arm_data.edit_bones:
+        arm_data.edit_bones.remove(arm_data.edit_bones[0])
+
+    specs = {
+        "root": ((0, 0, 0.02), (0, 0, 0.96), None),
+        "spine": ((0, 0, 0.96), (0, 0, 1.53), "root"),
+        "neck": ((0, 0, 1.53), (0, 0, 1.68), "spine"),
+        "head": ((0, 0, 1.68), (0, 0, 1.91), "neck"),
+    }
+    for side, sign in (("L", -1), ("R", 1)):
+        specs["upper_arm." + side] = ((sign * 0.27, 0, 1.49), (sign * 0.40, 0, 1.19), "spine")
+        specs["forearm." + side] = ((sign * 0.40, 0, 1.19), (sign * 0.43, -0.005, 0.91), "upper_arm." + side)
+        specs["hand." + side] = ((sign * 0.43, -0.005, 0.91), (sign * 0.44, -0.02, 0.78), "forearm." + side)
+        specs["thigh." + side] = ((sign * 0.13, 0, 0.98), (sign * 0.14, 0, 0.53), "root")
+        specs["shin." + side] = ((sign * 0.14, 0, 0.53), (sign * 0.14, -0.015, 0.14), "thigh." + side)
+        specs["foot." + side] = ((sign * 0.14, -0.015, 0.14), (sign * 0.14, -0.24, 0.08), "shin." + side)
+
+    bones = {}
+    for bone_name, (head, tail, parent_name) in specs.items():
+        bone = arm_data.edit_bones.new(bone_name)
+        bone.head = head
+        bone.tail = tail
+        bone.use_deform = True
+        bones[bone_name] = bone
+    for bone_name, (_, _, parent_name) in specs.items():
+        if parent_name:
+            bones[bone_name].parent = bones[parent_name]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    arm.show_in_front = True
+    arm.display_type = "WIRE"
+    arm.select_set(False)
+    return arm
+
+def assign_to_bone(obj, arm, bone_name):
+    # Each low-poly part is rigidly weighted to one bone. This keeps the
+    # character lightweight while allowing real skeletal animation.
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    obj.select_set(False)
+    group = obj.vertex_groups.new(name=bone_name)
+    if obj.data.vertices:
+        group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    modifier = obj.modifiers.new("Character_Skin", "ARMATURE")
+    modifier.object = arm
+    obj.parent = arm
+    obj.matrix_parent_inverse = arm.matrix_world.inverted()
+    return obj
+
+def ellipsoid(name, location, scale, mat, arm, bone, segments=24, rings=16):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, radius=1.0, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = scale
+    obj.data.materials.append(mat)
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
+    return assign_to_bone(obj, arm, bone)
+
+def segment(name, start, end, radius, mat, arm, bone, depth_radius=None):
+    a = Vector(start)
+    b = Vector(end)
+    direction = b - a
+    obj = ellipsoid(name, (a + b) * 0.5,
+                    (radius, depth_radius if depth_radius is not None else radius, direction.length * 0.62),
+                    mat, arm, bone, 20, 12)
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    obj.select_set(False)
+    return obj
+
+def add_idle_animation(arm, name):
+    action = bpy.data.actions.new(name + "_Idle_Breathing")
+    arm.animation_data_create()
+    arm.animation_data.action = action
+    animated = ["spine", "neck", "head", "upper_arm.L", "upper_arm.R"]
+    poses = {
+        1:  { "spine": (0, 0, 0), "neck": (0, 0, 0), "head": (0, 0, 0), "upper_arm.L": (0, 0, 0), "upper_arm.R": (0, 0, 0) },
+        20: { "spine": (0.018, 0, 0), "neck": (-0.008, 0, 0), "head": (0, 0, 0.018), "upper_arm.L": (0, 0, -0.012), "upper_arm.R": (0, 0, 0.012) },
+        40: { "spine": (0, 0, 0), "neck": (0, 0, 0), "head": (0, 0, 0), "upper_arm.L": (0, 0, 0), "upper_arm.R": (0, 0, 0) },
+    }
+    for frame, pose_data in poses.items():
+        bpy.context.scene.frame_set(frame)
+        for bone_name in animated:
+            pose_bone = arm.pose.bones.get(bone_name)
+            pose_bone.rotation_mode = "XYZ"
+            pose_bone.rotation_euler = pose_data[bone_name]
+            pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
+    for fcurve in action.fcurves:
+        for key in fcurve.keyframe_points:
+            key.interpolation = "BEZIER"
+    bpy.context.scene.frame_start = 1
+    bpy.context.scene.frame_end = 40
+
+def build_character(index, config):
+    clear_scene()
+    name = config["name"]
+    skin = material("Skin_" + name, config["skin"], 0.82)
+    hair = material("Hair_" + name, config["hair"], 0.86)
+    jacket = material("Jacket_" + name, config["jacket"], 0.76)
+    shirt = material("Shirt_" + name, config["shirt"], 0.78)
+    pants = material("Pants_" + name, config["pants"], 0.84)
+    shoes = material("Shoes_" + name, config["shoes"], 0.66)
+    dark = material("Face_Details_" + name, (0.035, 0.025, 0.022), 0.5)
+    eye_white = material("Eye_White_" + name, (0.88, 0.82, 0.73), 0.4)
+    iris = material("Iris_" + name, config["iris"], 0.35)
+    beard = material("Facial_Hair_" + name, config["beard"], 0.9)
+    trim = material("Clothing_Trim_" + name, config["trim"], 0.55, 0.15)
+    arm = build_rig(name)
+
+    # Pelvis, torso and layered jacket/shirt.
+    ellipsoid("Body_Pelvis", (0, 0, 0.98), (0.205, 0.135, 0.19), pants, arm, "root")
+    ellipsoid("Body_Torso", (0, 0, 1.31), (config["shoulders"] * 0.46, 0.165, 0.36), skin, arm, "spine")
+    ellipsoid("Jacket_Torso", (0, -0.006, 1.31), (config["shoulders"] * 0.49, 0.18, 0.36), jacket, arm, "spine")
+    ellipsoid("Shirt_Front_Panel", (0, -0.168, 1.31), (0.125, 0.028, 0.255), shirt, arm, "spine")
+    for side, sign in (("L", -1), ("R", 1)):
+        ellipsoid("Jacket_Shoulder_" + side, (sign * config["shoulders"] * 0.44, 0, 1.50),
+                  (0.13, 0.15, 0.14), jacket, arm, "spine")
+        ellipsoid("Jacket_Chest_Pocket_" + side, (sign * 0.15, -0.171, 1.40),
+                  (0.075, 0.022, 0.075), jacket, arm, "spine")
+        segment("Jacket_Pocket_Flap_" + side, (sign * 0.15 - 0.06, -0.192, 1.45),
+                (sign * 0.15 + 0.06, -0.192, 1.45), 0.012, trim, arm, "spine", 0.012)
+        segment("Pants_Thigh_" + side, (sign * 0.13, 0, 0.98), (sign * 0.14, 0, 0.53),
+                0.13 if index == 0 else 0.115, pants, arm, "thigh." + side, 0.13)
+        segment("Pants_Shin_" + side, (sign * 0.14, 0, 0.53), (sign * 0.14, -0.015, 0.14),
+                0.095, pants, arm, "shin." + side, 0.10)
+        ellipsoid("Shoes_Boot_" + side, (sign * 0.14, -0.095, 0.085), (0.12, 0.235, 0.085),
+                  shoes, arm, "foot." + side)
+        ellipsoid("Shoes_Sole_" + side, (sign * 0.14, -0.09, 0.025), (0.125, 0.245, 0.025),
+                  dark, arm, "foot." + side)
+        for lace_index in range(3):
+            segment("Shoes_Lace_" + side + "_" + str(lace_index),
+                    (sign * 0.14 - 0.045, -0.23, 0.105 + lace_index * 0.018),
+                    (sign * 0.14 + 0.045, -0.23, 0.105 + lace_index * 0.018),
+                    0.007, trim, arm, "foot." + side, 0.007)
+
+        shoulder = (sign * config["shoulders"] * 0.48, 0, 1.49)
+        elbow = (sign * (config["shoulders"] * 0.64), -0.008, 1.18)
+        wrist = (sign * (config["shoulders"] * 0.67), -0.02, 0.91)
+        segment("Jacket_Upper_Sleeve_" + side, shoulder, elbow, 0.105, jacket, arm, "upper_arm." + side, 0.11)
+        segment("Jacket_Forearm_" + side, elbow, wrist, 0.085, jacket, arm, "forearm." + side, 0.09)
+        ellipsoid("Hand_Palm_" + side, (wrist[0], -0.035, 0.84), (0.075, 0.045, 0.09),
+                  skin, arm, "hand." + side)
+        for finger_index in range(4):
+            fx = wrist[0] + sign * (finger_index - 1.5) * 0.035
+            segment("Hand_Finger_" + side + "_" + str(finger_index),
+                    (fx, -0.045, 0.82), (fx + sign * 0.008, -0.06, 0.755),
+                    0.018, skin, arm, "hand." + side, 0.018)
+        segment("Hand_Thumb_" + side, (wrist[0] - sign * 0.075, -0.04, 0.86),
+                (wrist[0] - sign * 0.11, -0.065, 0.80), 0.022, skin, arm, "hand." + side, 0.022)
+
+    # Neck and sculpted head.
+    ellipsoid("Body_Neck", (0, 0, 1.63), (0.085, 0.085, 0.13), skin, arm, "neck")
+    head_width = config["head_width"]
+    ellipsoid("Head_Skull", (0, 0, 1.79), (head_width, 0.135, 0.19), skin, arm, "head", 32, 20)
+    ellipsoid("Face_Jaw", (0, -0.015, 1.69), (head_width * 0.82, 0.12, 0.095), skin, arm, "head")
+    for side, sign in (("L", -1), ("R", 1)):
+        ellipsoid("Face_Cheek_" + side, (sign * head_width * 0.62, -0.092, 1.735),
+                  (0.065, 0.06, 0.065), skin, arm, "head")
+        ellipsoid("Face_Ear_" + side, (sign * head_width * 0.98, 0, 1.78),
+                  (0.035, 0.055, 0.065), skin, arm, "head")
+        ellipsoid("Face_Eye_White_" + side, (sign * 0.052, -0.124, 1.805),
+                  (0.028, 0.018, 0.021), eye_white, arm, "head")
+        ellipsoid("Face_Iris_" + side, (sign * 0.052, -0.142, 1.805),
+                  (0.014, 0.009, 0.015), iris, arm, "head")
+        ellipsoid("Face_Pupil_" + side, (sign * 0.052, -0.149, 1.805),
+                  (0.007, 0.005, 0.009), dark, arm, "head")
+        segment("Face_Eyebrow_" + side, (sign * 0.105, -0.125, 1.845),
+                (sign * 0.018, -0.135, 1.85), 0.018, hair, arm, "head", 0.014)
+    ellipsoid("Face_Nose_Bridge", (0, -0.145, 1.765), (0.026, 0.04, 0.052), skin, arm, "head")
+    ellipsoid("Face_Nose_Tip", (0, -0.174, 1.744), (0.033, 0.028, 0.022), skin, arm, "head")
+    ellipsoid("Face_Lower_Lip", (0, -0.139, 1.695), (0.042, 0.012, 0.012), beard, arm, "head")
+    if index in (0, 2):
+        ellipsoid("Face_Beard_Jaw", (0, -0.095, 1.675), (head_width * 0.77, 0.065, 0.06),
+                  beard, arm, "head")
+        ellipsoid("Face_Moustache", (0, -0.145, 1.712), (0.065, 0.025, 0.022),
+                  beard, arm, "head")
+
+    # Original hair silhouettes and small character-specific styling.
+    ellipsoid("Hair_Cap", (0, 0.018, 1.925), (head_width * 1.02, 0.145, 0.065 if index != 2 else 0.09),
+              hair, arm, "head")
+    if index == 0:
+        ellipsoid("Hair_Front_Quiff", (0, -0.07, 1.94), (0.12, 0.085, 0.055), hair, arm, "head")
+        for sign in (-1, 1):
+            ellipsoid("Hair_Sideburn", (sign * 0.13, -0.005, 1.77), (0.025, 0.055, 0.09), hair, arm, "head")
+    elif index == 1:
+        for sign in (-1, 1):
+            for tuft in range(3):
+                ellipsoid("Hair_Curl_" + str(sign) + "_" + str(tuft),
+                          (sign * (0.06 + tuft * 0.035), -0.005, 1.96 + (tuft % 2) * 0.018),
+                          (0.045, 0.05, 0.045), hair, arm, "head", 16, 10)
+    else:
+        for sign in (-1, 1):
+            ellipsoid("Hair_Messy_Lock_" + str(sign), (sign * 0.13, -0.015, 1.86),
+                      (0.055, 0.07, 0.12), hair, arm, "head")
+        ellipsoid("Hair_Rear_Length", (0, 0.09, 1.82), (0.14, 0.10, 0.16), hair, arm, "head")
+
+    # Distinctive small accessories; no real-world logos or copied character assets.
+    if index == 0:
+        ellipsoid("Marcus_Watch", (-0.30, -0.02, 0.96), (0.045, 0.05, 0.035), trim, arm, "root")
+    elif index == 1:
+        ellipsoid("Felix_Wrist_Band", (0.30, -0.025, 0.94), (0.045, 0.045, 0.035), dark, arm, "root")
+    else:
+        ellipsoid("Damian_Cuff_Patch", (-0.34, -0.02, 1.03), (0.05, 0.045, 0.045), trim, arm, "spine")
+
+    add_idle_animation(arm, name)
+    arm["character_name"] = name
+    arm["asset_version"] = "1.0"
+    bpy.context.scene.frame_set(1)
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    output = os.path.join(OUT_DIR, name + "_Original.glb")
+    bpy.ops.export_scene.gltf(
+        filepath=output,
+        export_format="GLB",
+        export_animations=True,
+        export_skins=True,
+        export_apply=True,
+        export_yup=True,
+        export_materials="EXPORT",
+        export_cameras=False,
+        export_lights=False,
+    )
+    if not os.path.isfile(output) or os.path.getsize(output) < 10000:
+        raise RuntimeError("Character GLB export failed or produced an unexpectedly small file: " + output)
+    print("EXPORTED_CHARACTER", name, os.path.getsize(output), output)
+
+CHARACTERS = [
+    {
+        "name": "Marcus",
+        "skin": (0.42, 0.23, 0.13), "hair": (0.025, 0.018, 0.014),
+        "jacket": (0.035, 0.045, 0.065), "shirt": (0.82, 0.81, 0.76),
+        "pants": (0.055, 0.06, 0.07), "shoes": (0.035, 0.035, 0.04),
+        "iris": (0.20, 0.11, 0.06), "beard": (0.08, 0.055, 0.04),
+        "trim": (0.48, 0.40, 0.24), "shoulders": 0.72, "head_width": 0.15,
+    },
+    {
+        "name": "Felix",
+        "skin": (0.30, 0.17, 0.11), "hair": (0.012, 0.01, 0.009),
+        "jacket": (0.07, 0.16, 0.28), "shirt": (0.84, 0.83, 0.78),
+        "pants": (0.035, 0.045, 0.065), "shoes": (0.08, 0.09, 0.11),
+        "iris": (0.10, 0.16, 0.12), "beard": (0.05, 0.035, 0.025),
+        "trim": (0.50, 0.55, 0.58), "shoulders": 0.64, "head_width": 0.135,
+    },
+    {
+        "name": "Damian",
+        "skin": (0.52, 0.34, 0.23), "hair": (0.045, 0.032, 0.022),
+        "jacket": (0.13, 0.16, 0.10), "shirt": (0.25, 0.26, 0.23),
+        "pants": (0.075, 0.08, 0.07), "shoes": (0.06, 0.055, 0.045),
+        "iris": (0.28, 0.19, 0.10), "beard": (0.12, 0.08, 0.05),
+        "trim": (0.32, 0.30, 0.22), "shoulders": 0.65, "head_width": 0.14,
+    },
+]
+
+for character_index, character in enumerate(CHARACTERS):
+    build_character(character_index, character)
+
+print("ALL_PROTAGONIST_GLB_EXPORTS_COMPLETED")
