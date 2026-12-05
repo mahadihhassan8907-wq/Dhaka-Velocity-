@@ -2778,6 +2778,22 @@ func _make_vehicle_lights(parent: Node3D) -> void:
 		head_material.emission_energy_multiplier = 0.7
 		head.material_override = head_material
 		headlamp_meshes.append(head)
+		var drl := _box(parent, Vector3(0.34, 0.025, 0.035), Vector3(x, 0.235, -1.94), Color(0.78, 0.88, 1.0))
+		drl.name = "Vehicle_Daytime_Running_Light"
+		var drl_material := _mat(Color(0.78, 0.88, 1.0))
+		drl_material.emission_enabled = true
+		drl_material.emission = Color(0.72, 0.84, 1.0)
+		drl_material.emission_energy_multiplier = 0.45
+		drl.material_override = drl_material
+		for projector_offset in [-0.10, 0.10]:
+			var projector := _character_sphere(parent, 0.065, Vector3(x + projector_offset, 0.12, -1.982), Color(0.9, 0.96, 1.0))
+			projector.name = "Vehicle_LED_Projector"
+			projector.scale = Vector3(1.0, 0.72, 0.36)
+			var projector_material := _mat(Color(0.9, 0.96, 1.0))
+			projector_material.emission_enabled = true
+			projector_material.emission = Color(0.78, 0.90, 1.0)
+			projector_material.emission_energy_multiplier = 0.55
+			projector.material_override = projector_material
 		var headlight := SpotLight3D.new()
 		headlight.position = Vector3(x * 0.72, 0.16, -1.72)
 		headlight.light_color = Color(1.0, 0.86, 0.62)
@@ -2801,6 +2817,14 @@ func _make_vehicle_lights(parent: Node3D) -> void:
 		tail_material.emission_energy_multiplier = 0.35
 		tail.material_override = tail_material
 		brake_lamps.append(tail)
+		for tailbar_index in range(3):
+			var tailbar := _box(parent, Vector3(0.30, 0.022, 0.025), Vector3(x, 0.055 + float(tailbar_index) * 0.065, 1.982), Color(1.0, 0.035, 0.018))
+			tailbar.name = "Vehicle_Rear_LED_Signature"
+			var tailbar_material := _mat(Color(0.82, 0.025, 0.015))
+			tailbar_material.emission_enabled = true
+			tailbar_material.emission = Color(1.0, 0.012, 0.006)
+			tailbar_material.emission_energy_multiplier = 0.35
+			tailbar.material_override = tailbar_material
 		for lamp_z in [-1.94, 1.94]:
 			var indicator := _box(parent, Vector3(0.14, 0.12, 0.07), Vector3(x * 0.78, 0.12, lamp_z), Color(0.95, 0.42, 0.04))
 			var indicator_material := _mat(Color(0.95, 0.42, 0.04))
