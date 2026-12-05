@@ -195,6 +195,9 @@ func _run_smoke_checks() -> void:
 	_check(_count_named_nodes(player_car_body, "Cabin_Front_Seat_Headrest") == 4, "both selectable vehicles must include two front seat headrests")
 	_check(_count_named_nodes(player_car_body, "Cabin_Rear_Seat_Cushion") == 2, "both selectable vehicles must include a rear passenger bench")
 	_check(_count_named_nodes(player_car_body, "Cabin_Inner_Door_Card") == 4, "both selectable vehicles must include inner door cards")
+	_check(_count_named_nodes(player_car_body, "Vehicle_LED_Projector") == 8, "both selectable vehicles must include four LED projector elements each")
+	_check(_count_named_nodes(player_car_body, "Vehicle_Daytime_Running_Light") == 4, "both selectable vehicles must include paired daytime running light strips")
+	_check(_count_named_nodes(player_car_body, "Vehicle_Rear_LED_Signature") == 12, "both selectable vehicles must include layered rear LED light signatures")
 	var driver_door := game.find_child("Player_Vehicle_Driver_Door_Hinge", true, false) as Node3D
 	_check(driver_door != null, "player vehicle must include an animated driver-side door hinge")
 	if driver_door != null:
