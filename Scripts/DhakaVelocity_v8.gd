@@ -2197,6 +2197,34 @@ func _update_character_idle_poses(delta: float) -> void:
 		hero.rotation = base_rotation + Vector3(0.0, sin(phase * 0.55) * 0.018, sin(phase * 0.8) * 0.006)
 
 
+
+func _update_character_animation_state() -> void:
+	if driving or not is_instance_valid(player):
+		return
+	var horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
+	var wanted_clip := "Idle_Breathing"
+	if horizontal_speed > 0.25:
+		wanted_clip = "Run_Cycle" if run_pressed and stamina > 0.0 else "Walk_Cycle"
+	for hero in character_visuals:
+		if hero == null or not hero.visible or not bool(hero.get_meta("production_character_glb", false)):
+			continue
+		var animation_players := hero.find_children("*", "AnimationPlayer", true, false)
+		for animation_player_node in animation_players:
+			var animation_player := animation_player_node as AnimationPlayer
+			var chosen_clip := ""
+			for clip_name in animation_player.get_animation_list():
+				if String(clip_name).to_lower().contains(wanted_clip.to_lower()):
+					chosen_clip = clip_name
+					break
+			if chosen_clip.is_empty() and wanted_clip != "Idle_Breathing":
+				for clip_name in animation_player.get_animation_list():
+					if String(clip_name).to_lower().contains("idle"):
+						chosen_clip = clip_name
+					break
+			if not chosen_clip.is_empty() and animation_player.current_animation != chosen_clip:
+				animation_player.play(chosen_clip)
+
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -2246,11 +2274,16 @@ func _load_protagonist_model(index: int) -> Node3D:
 	for animation_player_node in animation_players:
 		var animation_player := animation_player_node as AnimationPlayer
 		var clips := animation_player.get_animation_list()
+		var idle_clip := ""
 		for clip_name in clips:
+			var clip := animation_player.get_animation(clip_name)
+			if clip != null:
+				clip.loop_mode = Animation.LOOP_LINEAR
 			if String(clip_name).to_lower().contains("idle"):
-				animation_player.play(clip_name)
-				return imported_model
-		if not clips.is_empty():
+				idle_clip = clip_name
+		if not idle_clip.is_empty():
+			animation_player.play(idle_clip)
+		elif not clips.is_empty():
 			animation_player.play(clips[0])
 	return imported_model
 
@@ -4595,6 +4628,7 @@ func _zoom_out() -> void:
 
 func _process(delta: float) -> void:
 	_update_character_idle_poses(delta)
+	_update_character_animation_state()
 	time_of_day = fposmod(time_of_day + delta / 2880.0, 1.0)
 	day_night_visual_refresh += delta
 	if day_night_visual_refresh >= 0.25:
