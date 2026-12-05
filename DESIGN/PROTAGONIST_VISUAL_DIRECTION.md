@@ -89,7 +89,7 @@ The sport sedan and SUV no longer use a single sharp-edged BoxMesh for their mai
 
 The previously uploaded `DhakaVelocity_Super3D_SportSedan(1).glb` was recovered from the user's Library and validated as glTF 2.0: 33 nodes, 90 mesh resources, 5,452 triangles, one embedded paint texture. The texture was resized from 3072×3072 PNG to 2048×2048 JPEG, reducing the GLB from 7,440,924 bytes to 801,268 bytes while preserving the model's 2.39×1.39×4.46 m bounds and all 90 mesh resources. The optimized file is a separate artifact; the Library original is unchanged.
 
-The runtime import hook now checks the optimized filename first, then the original filename variants. The import transform scales the source to 0.82 and offsets it to align its tyre bottoms to the prototype ground plane. The asset itself still needs to be added to `Assets/` in the repository before the real model can appear in the game; until then, the procedural fallback remains active.
+The runtime import hook now checks the optimized filename first, then the original filename variants. The import transform keeps the source at scale 1.0 and offsets it by (0.0, -0.53, 0.05) to align its tyre bottoms and chassis centre to the prototype ground plane. The source wheel set is duplicated into four separate pivots; the wheels now spin with vehicle speed and the front pair steer with touch input. The asset itself still needs to be added to `Assets/` in the repository before the real model can appear in the game; until then, the procedural fallback remains active.
 
 
 ## 2026-12-05 lightweight protagonist idle motion
@@ -107,3 +107,8 @@ Latest generated assets were approximately 1.4 MB each, with 82–83 glTF nodes,
 ## 2026-12-05 locomotion animation pass
 
 The Blender rig generator now exports three named NLA clips per protagonist: idle breathing, walk and run. The Godot runtime chooses idle while standing, walk while moving, and run while the sprint input is active and stamina remains. All three clip types are checked in CI. These are procedural keyframed cycles, not motion-captured animation.
+
+
+## 2026-12-05 sedan wheel rig preparation
+
+The recovered sedan source contains a reusable wheel mesh set. The Godot import hook now creates four wheel pivots at the measured wheel centres and duplicates the tyre, rim, hub, spoke and brake-rotor meshes onto each pivot. This makes all four tyres visible, spins them with vehicle speed and steers the front pair. Conditional CI checks validate the wheel hierarchy and motion when the sedan GLB is present.
