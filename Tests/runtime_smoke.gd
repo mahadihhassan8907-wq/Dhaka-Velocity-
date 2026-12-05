@@ -318,6 +318,8 @@ func _run_smoke_checks() -> void:
 				_check((imported_wheel_pivots[0] as Node3D).rotation.x < 0.0, "imported sedan wheels must spin while driving")
 				_check((imported_wheel_pivots[0] as Node3D).rotation.y > 0.0, "front imported sedan wheels must steer with left input")
 				_check(is_zero_approx((imported_wheel_pivots[2] as Node3D).rotation.y), "rear imported sedan wheels must not steer")
+				var imported_steering_wheel := imported_sedan.find_child("Cabin_Steering_Wheel", true, false) as Node3D
+				_check(imported_steering_wheel != null and imported_steering_wheel.rotation.z > 0.0, "imported sedan cockpit steering wheel must turn with steering input")
 				game.set("driving", false)
 				game.set("speed", 0.0)
 				game.set("steer_input", 0.0)
