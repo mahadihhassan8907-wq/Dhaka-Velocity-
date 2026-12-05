@@ -184,7 +184,12 @@ def build_character(index, config):
     ellipsoid("Body_Pelvis", (0, 0, 0.98), (0.205, 0.135, 0.19), pants, arm, "root")
     ellipsoid("Body_Torso", (0, 0, 1.31), (config["shoulders"] * 0.46, 0.165, 0.36), skin, arm, "spine")
     ellipsoid("Jacket_Torso", (0, -0.006, 1.31), (config["shoulders"] * 0.49, 0.18, 0.36), jacket, arm, "spine")
-    ellipsoid("Shirt_Front_Panel", (0, -0.168, 1.31), (0.125, 0.028, 0.255), shirt, arm, "spine")
+    ellipsoid("Shirt_Front_Panel", (0, -0.168, 1.31), (0.085, 0.026, 0.21), shirt, arm, "spine")
+    segment("Jacket_Lapel_L", (-0.14, -0.18, 1.53), (0.0, -0.205, 1.31), 0.024, jacket, arm, "spine", 0.018)
+    segment("Jacket_Lapel_R", (0.14, -0.18, 1.53), (0.0, -0.205, 1.31), 0.024, jacket, arm, "spine", 0.018)
+    segment("Jacket_Centre_Zip", (0.0, -0.205, 1.28), (0.0, -0.205, 1.08), 0.006, trim, arm, "spine", 0.006)
+    ellipsoid("Pants_Belt", (0, -0.12, 1.005), (0.20, 0.035, 0.045), dark, arm, "root")
+    ellipsoid("Pants_Belt_Buckle", (0, -0.157, 1.005), (0.038, 0.014, 0.035), trim, arm, "root")
     for side, sign in (("L", -1), ("R", 1)):
         ellipsoid("Jacket_Shoulder_" + side, (sign * config["shoulders"] * 0.44, 0, 1.50),
                   (0.13, 0.15, 0.14), jacket, arm, "spine")
