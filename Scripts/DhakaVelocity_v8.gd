@@ -486,6 +486,59 @@ func _mat(color: Color) -> StandardMaterial3D:
 	material.albedo_color = color
 	return material
 
+
+func _beveled_vehicle_body(parent: Node3D, size: Vector3, pos: Vector3, bevel: float) -> MeshInstance3D:
+	# Extruded octagonal cross-section creates real chamfered body geometry,
+	# replacing the single sharp-edged BoxMesh used by the first prototype.
+	var half_x := size.x * 0.5
+	var half_y := size.y * 0.5
+	var half_z := size.z * 0.5
+	var cut := minf(bevel, minf(half_x, half_y) * 0.35)
+	var profile := [
+		Vector2(-half_x + cut, -half_y),
+		Vector2(half_x - cut, -half_y),
+		Vector2(half_x, -half_y + cut),
+		Vector2(half_x, half_y - cut),
+		Vector2(half_x - cut, half_y),
+		Vector2(-half_x + cut, half_y),
+		Vector2(-half_x, half_y - cut),
+		Vector2(-half_x, -half_y + cut)
+	]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var front_center := Vector3(0.0, 0.0, -half_z)
+	var rear_center := Vector3(0.0, 0.0, half_z)
+	for index in range(profile.size()):
+		var current := profile[index]
+		var next := profile[(index + 1) % profile.size()]
+		var front_current := Vector3(current.x, current.y, -half_z)
+		var front_next := Vector3(next.x, next.y, -half_z)
+		var rear_current := Vector3(current.x, current.y, half_z)
+		var rear_next := Vector3(next.x, next.y, half_z)
+		# Front and rear caps are triangulated from their centre points.
+		surface.add_vertex(front_center)
+		surface.add_vertex(front_next)
+		surface.add_vertex(front_current)
+		surface.add_vertex(rear_center)
+		surface.add_vertex(rear_current)
+		surface.add_vertex(rear_next)
+		# Each extruded chamfer/side is its own flat-shaded quad.
+		surface.add_vertex(front_current)
+		surface.add_vertex(front_next)
+		surface.add_vertex(rear_next)
+		surface.add_vertex(front_current)
+		surface.add_vertex(rear_next)
+		surface.add_vertex(rear_current)
+	surface.generate_normals()
+	var body_mesh := MeshInstance3D.new()
+	body_mesh.name = "Sculpted_Chamfered_Main_Body"
+	body_mesh.mesh = surface.commit()
+	body_mesh.position = pos
+	body_mesh.material_override = _mat(paint_colors[paint_index])
+	parent.add_child(body_mesh)
+	return body_mesh
+
+
 func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
@@ -2355,7 +2408,7 @@ func _build_car() -> void:
 	car.name = "Velocity"
 	car.position = Vector3(0, 0.53, 5)
 	add_child(car)
-	car_paint = _box(car, Vector3(2.0, 0.7, 3.8), Vector3.ZERO, paint_colors[paint_index])
+	car_paint = _beveled_vehicle_body(car, Vector3(2.0, 0.7, 3.8), Vector3.ZERO, 0.12)
 	_box(car, Vector3(1.55, 0.65, 1.7), Vector3(0, 0.62, -0.25), Color(0.12, 0.22, 0.30))
 	sport_spoiler = Node3D.new()
 	sport_spoiler.name = "RearSpoiler"
@@ -2393,7 +2446,7 @@ func _build_car() -> void:
 	suv_visual = Node3D.new()
 	suv_visual.name = "MetroSUV"
 	car.add_child(suv_visual)
-	suv_paint = _box(suv_visual, Vector3(2.0, 0.95, 3.8), Vector3(0, 0.12, 0), paint_colors[paint_index])
+	suv_paint = _beveled_vehicle_body(suv_visual, Vector3(2.0, 0.95, 3.8), Vector3(0, 0.12, 0), 0.14)
 	_box(suv_visual, Vector3(1.7, 0.82, 2.15), Vector3(0, 0.92, -0.15), Color(0.10, 0.20, 0.28))
 	for x in [-1.02, 1.02]:
 		for z in [-1.2, 1.2]:
