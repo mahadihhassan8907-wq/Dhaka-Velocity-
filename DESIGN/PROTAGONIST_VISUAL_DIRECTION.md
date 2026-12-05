@@ -78,3 +78,8 @@ This is still not a production car asset: body panels remain procedural primitiv
 ## 2026-12-05 exterior lighting detail pass
 
 Both selectable vehicle bodies now have paired LED projector elements inside the front headlamp housings, dedicated daytime-running-light strips, and three-segment rear LED signatures per side. These are separate emissive mesh elements and are covered by gameplay regression checks. Existing headlight, brake, reverse and turn-signal controls remain responsible for their corresponding dynamic lights.
+
+
+## 2026-12-05 custom vehicle shell geometry
+
+The sport sedan and SUV no longer use a single sharp-edged BoxMesh for their main painted body shell. Both now use an extruded octagonal cross-section with chamfered upper/lower side transitions, generated as a custom flat-shaded triangle mesh. The existing paint-finish system still applies to the new mesh. Regression checks verify both selectable shells use ArrayMesh geometry.
