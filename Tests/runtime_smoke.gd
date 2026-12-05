@@ -274,6 +274,7 @@ func _run_smoke_checks() -> void:
 				game.set("sport_model", imported_sedan)
 				game.call("_prepare_imported_sedan_wheels", imported_sedan)
 				game.call("_setup_imported_sedan_lighting", imported_sedan)
+				game.call("_setup_imported_sedan_cabin", imported_sedan)
 				game.call("_apply_imported_sedan_paint")
 				used_sedan_fixture = true
 	if has_sedan_glb or used_sedan_fixture:
