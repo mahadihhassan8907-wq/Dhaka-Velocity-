@@ -146,15 +146,29 @@ func _run_smoke_checks() -> void:
 	_check(marcus_model != null and felix_model != null and damian_model != null, "all three original protagonist visual models must be instantiated")
 	for hero_model in [marcus_model, felix_model, damian_model]:
 		if hero_model != null:
-			_check(hero_model.find_child("Face_Jaw_Structure", true, false) != null, "each protagonist must include a shaped jaw mesh")
-			_check(hero_model.find_child("Face_Nose_Bridge", true, false) != null, "each protagonist must include a separate nose bridge mesh")
-			_check(hero_model.find_child("Anatomical_Neck", true, false) != null, "each protagonist must include a neck mesh")
-			_check(hero_model.find_child("Shoe_Rubber_Sole", true, false) != null, "each protagonist must include layered shoe soles")
-			_check(_count_named_nodes(hero_model, "Face_Iris") == 2 and _count_named_nodes(hero_model, "Face_Pupil") == 2, "each protagonist must have separately modelled irises and pupils")
-			_check(_count_named_nodes(hero_model, "Face_Brow_Ridge") == 2, "each protagonist must have two shaped eyebrow ridges")
-			_check(_count_named_nodes(hero_model, "Hand_Finger_") == 8 and _count_named_nodes(hero_model, "Hand_Thumb") == 2, "each protagonist must have eight fingers and two thumbs")
-			_check(_count_named_nodes(hero_model, "Jacket_Chest_Pocket") == 2, "each protagonist must have two jacket chest pockets")
-			_check(_count_named_nodes(hero_model, "Shoe_Lace") == 6, "each protagonist must have detailed shoe laces")
+			if bool(hero_model.get_meta("production_character_glb", false)):
+				_check(hero_model.find_child("Face_Jaw", true, false) != null, "each rigged protagonist must include a shaped jaw mesh")
+				_check(hero_model.find_child("Face_Nose_Bridge", true, false) != null, "each rigged protagonist must include a separate nose bridge mesh")
+				_check(hero_model.find_child("Body_Neck", true, false) != null, "each rigged protagonist must include a neck mesh")
+				_check(_count_named_nodes(hero_model, "Face_Iris_") == 2 and _count_named_nodes(hero_model, "Face_Pupil_") == 2, "each rigged protagonist must have separately modelled irises and pupils")
+				_check(_count_named_nodes(hero_model, "Face_Eyebrow_") == 2, "each rigged protagonist must have two shaped eyebrow meshes")
+				_check(_count_named_nodes(hero_model, "Hand_Finger_") == 8 and _count_named_nodes(hero_model, "Hand_Thumb_") == 2, "each rigged protagonist must have eight fingers and two thumbs")
+				_check(_count_named_nodes(hero_model, "Jacket_Chest_Pocket_") == 2, "each rigged protagonist must have two jacket chest pockets")
+				_check(_count_named_nodes(hero_model, "Shoes_Lace_") == 6, "each rigged protagonist must have detailed shoe laces")
+				var imported_animators := hero_model.find_children("*", "AnimationPlayer", true, false)
+				_check(not imported_animators.is_empty(), "each rigged protagonist must include an AnimationPlayer")
+				if not imported_animators.is_empty():
+					_check((imported_animators[0] as AnimationPlayer).is_playing(), "each rigged protagonist must start its idle animation")
+			else:
+				_check(hero_model.find_child("Face_Jaw_Structure", true, false) != null, "each procedural protagonist must include a shaped jaw mesh")
+				_check(hero_model.find_child("Face_Nose_Bridge", true, false) != null, "each procedural protagonist must include a separate nose bridge mesh")
+				_check(hero_model.find_child("Anatomical_Neck", true, false) != null, "each procedural protagonist must include a neck mesh")
+				_check(hero_model.find_child("Shoe_Rubber_Sole", true, false) != null, "each procedural protagonist must include layered shoe soles")
+				_check(_count_named_nodes(hero_model, "Face_Iris") == 2 and _count_named_nodes(hero_model, "Face_Pupil") == 2, "each procedural protagonist must have separately modelled irises and pupils")
+				_check(_count_named_nodes(hero_model, "Face_Brow_Ridge") == 2, "each procedural protagonist must have two shaped eyebrow ridges")
+				_check(_count_named_nodes(hero_model, "Hand_Finger_") == 8 and _count_named_nodes(hero_model, "Hand_Thumb") == 2, "each procedural protagonist must have eight fingers and two thumbs")
+				_check(_count_named_nodes(hero_model, "Jacket_Chest_Pocket") == 2, "each procedural protagonist must have two jacket chest pockets")
+				_check(_count_named_nodes(hero_model, "Shoe_Lace") == 6, "each procedural protagonist must have detailed shoe laces")
 	var outfit_buttons := game.find_children("*", "Button", true, false)
 	var wardrobe_found := false
 	for outfit_button in outfit_buttons:
@@ -162,37 +176,56 @@ func _run_smoke_checks() -> void:
 			wardrobe_found = true
 	_check(wardrobe_found, "on-foot wardrobe must expose selectable outfit presets")
 	if marcus_model != null and felix_model != null and damian_model != null:
-		_check(marcus_model.get_child_count() >= 20 and felix_model.get_child_count() >= 20 and damian_model.get_child_count() >= 20, "each protagonist must contain a detailed multi-part visual mesh blockout")
+		_check(marcus_model.find_children("*", "MeshInstance3D", true, false).size() >= 20 and felix_model.find_children("*", "MeshInstance3D", true, false).size() >= 20 and damian_model.find_children("*", "MeshInstance3D", true, false).size() >= 20, "each protagonist must contain a detailed multi-part visual mesh")
 		_check(marcus_model.visible or felix_model.visible or damian_model.visible, "the selected protagonist visual must be visible")
-		var clothing_parts := 0
-		var untagged_face_material: Material = null
-		for model_part in marcus_model.get_children():
-			if model_part is MeshInstance3D:
-				var mesh_part := model_part as MeshInstance3D
-				if mesh_part.has_meta("outfit_category"):
-					clothing_parts += 1
-				elif is_equal_approx(mesh_part.position.y, 0.98):
-					untagged_face_material = mesh_part.material_override
-		_check(clothing_parts >= 6, "wardrobe must tag jacket, shirt and trouser meshes explicitly")
-		_check(untagged_face_material != null, "protagonist face must remain outside wardrobe material groups")
-		game.call("_cycle_character_outfit")
-		var face_material_after: Material = null
-		for model_part in marcus_model.get_children():
-			if model_part is MeshInstance3D and is_equal_approx((model_part as MeshInstance3D).position.y, 0.98):
-				face_material_after = (model_part as MeshInstance3D).material_override
-		_check(face_material_after == untagged_face_material, "changing an outfit must not recolor the protagonist's face")
+		if bool(marcus_model.get_meta("production_character_glb", false)):
+			var jacket_meshes := 0
+			var pants_meshes := 0
+			for imported_part in marcus_model.find_children("*", "MeshInstance3D", true, false):
+				var imported_name := String(imported_part.name)
+				if imported_name.begins_with("Jacket_"):
+					jacket_meshes += 1
+				elif imported_name.begins_with("Pants_"):
+					pants_meshes += 1
+			_check(jacket_meshes >= 6 and pants_meshes >= 4, "rigged character GLB must expose jacket and trouser meshes to the wardrobe")
+			var imported_face := marcus_model.find_child("Face_Jaw", true, false) as MeshInstance3D
+			var imported_face_material: Material = imported_face.get_active_material(0) if imported_face != null else null
+			_check(imported_face_material != null, "rigged protagonist face must have its own skin material")
+			game.call("_cycle_character_outfit")
+			var imported_face_after: Material = imported_face.get_active_material(0) if imported_face != null else null
+			_check(imported_face_after == imported_face_material, "changing a rigged character outfit must not recolor the face")
+		else:
+			var clothing_parts := 0
+			var untagged_face_material: Material = null
+			for model_part in marcus_model.get_children():
+				if model_part is MeshInstance3D:
+					var mesh_part := model_part as MeshInstance3D
+					if mesh_part.has_meta("outfit_category"):
+						clothing_parts += 1
+					elif is_equal_approx(mesh_part.position.y, 0.98):
+						untagged_face_material = mesh_part.material_override
+			_check(clothing_parts >= 6, "wardrobe must tag jacket, shirt and trouser meshes explicitly")
+			_check(untagged_face_material != null, "protagonist face must remain outside wardrobe material groups")
+			game.call("_cycle_character_outfit")
+			var face_material_after: Material = null
+			for model_part in marcus_model.get_children():
+				if model_part is MeshInstance3D and is_equal_approx((model_part as MeshInstance3D).position.y, 0.98):
+					face_material_after = (model_part as MeshInstance3D).material_override
+			_check(face_material_after == untagged_face_material, "changing an outfit must not recolor the protagonist's face")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var idle_visuals: Array = game.get("character_visuals")
 	_check(idle_visuals.size() == 3, "all three protagonists must be available to the idle pose system")
 	if idle_visuals.size() == 3:
 		game.set("driving", false)
 		game.set("character_idle_clock", 0.0)
+		var idle_base_position: Vector3 = (idle_visuals[0] as Node3D).get_meta("idle_base_position")
+		var idle_base_rotation: Vector3 = (idle_visuals[0] as Node3D).get_meta("idle_base_rotation")
 		game.call("_update_character_idle_poses", 0.5)
-		var idle_bob := absf((idle_visuals[0] as Node3D).position.y)
+		var idle_bob := absf((idle_visuals[0] as Node3D).position.y - idle_base_position.y)
 		_check(idle_bob > 0.001 and idle_bob <= 0.0121, "protagonist idle pose must apply a subtle breathing bob")
 		game.set("driving", true)
 		game.call("_update_character_idle_poses", 0.1)
-		_check(is_zero_approx((idle_visuals[0] as Node3D).position.y) and (idle_visuals[0] as Node3D).rotation == Vector3.ZERO, "protagonist idle sway must reset while driving")
+		_check((idle_visuals[0] as Node3D).position == idle_base_position and (idle_visuals[0] as Node3D).rotation == idle_base_rotation, "protagonist idle sway must reset while driving")
 		game.set("driving", false)
 	var has_sedan_glb := ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb") or ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan.glb") or ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan(1).glb")
 	if has_sedan_glb:
