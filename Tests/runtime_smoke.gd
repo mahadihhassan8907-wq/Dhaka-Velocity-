@@ -285,6 +285,9 @@ func _run_smoke_checks() -> void:
 			var imported_meshes := imported_sedan.find_children("*", "MeshInstance3D", true, false)
 			_check(imported_meshes.size() >= (12 if used_sedan_fixture else 20), "sport sedan GLB must import its separate body, cabin, wheel and detail meshes")
 			_check(imported_sedan.find_child("Dashboard", true, false) != null, "sport sedan GLB must include its own dashboard geometry")
+			_check(imported_sedan.find_child("Cabin_Steering_Wheel", true, false) != null, "imported sedan cockpit must include a steering wheel")
+			_check(imported_sedan.find_child("Cabin_Infotainment_Display", true, false) != null, "imported sedan cockpit must include an infotainment display")
+			_check(imported_sedan.find_child("Cabin_Gear_Selector_Knob", true, false) != null, "imported sedan cockpit must include a gear selector")
 			_check(imported_sedan.find_child("Rear wing", true, false) != null, "sport sedan GLB must include its rear wing geometry")
 			var imported_body_panel := imported_sedan.find_child("Sculpted body shell", true, false) as MeshInstance3D
 			_check(imported_body_panel != null and imported_body_panel.material_override is ShaderMaterial, "imported sedan painted panels must use the garage paint shader")
