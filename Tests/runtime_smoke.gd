@@ -209,17 +209,24 @@ func _run_smoke_checks() -> void:
 			if not active_character_animators.is_empty():
 				var active_animator := active_character_animators[0] as AnimationPlayer
 				var moving_player := game.get("player") as CharacterBody3D
+				game.set("character_index", 0)
+				for hero_index in range(idle_visuals.size()):
+					(idle_visuals[hero_index] as Node3D).visible = hero_index == 0
+				game.set("driving", false)
 				game.set("run_pressed", false)
 				moving_player.velocity = Vector3.ZERO
+				print("ANIM_DEBUG_START visible=", marcus_model.visible, " driving=", game.get("driving"), " current=", active_animator.current_animation, " clips=", active_animator.get_animation_list())
 				game.call("_update_character_animation_state")
 				_check(String(active_animator.current_animation).to_lower().contains("idle"), "standing still must select the idle animation")
 				moving_player.velocity = Vector3(2.0, 0.0, 0.0)
 				game.call("_update_character_animation_state")
+				print("ANIM_DEBUG_WALK speed=", moving_player.velocity, " current=", active_animator.current_animation)
 				_check(String(active_animator.current_animation).to_lower().contains("walk"), "walking movement must select the walk cycle")
 				game.set("run_pressed", true)
 				game.set("stamina", 100.0)
 				moving_player.velocity = Vector3(7.0, 0.0, 0.0)
 				game.call("_update_character_animation_state")
+				print("ANIM_DEBUG_RUN speed=", moving_player.velocity, " run_pressed=", game.get("run_pressed"), " current=", active_animator.current_animation)
 				_check(String(active_animator.current_animation).to_lower().contains("run"), "sprinting must select the run cycle")
 				moving_player.velocity = Vector3.ZERO
 				game.set("run_pressed", false)
