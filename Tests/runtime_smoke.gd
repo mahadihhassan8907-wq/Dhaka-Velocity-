@@ -210,8 +210,9 @@ func _run_smoke_checks() -> void:
 				var active_animator := active_character_animators[0] as AnimationPlayer
 				var moving_player := game.get("player") as CharacterBody3D
 				game.set("character_index", 0)
-				for hero_index in range(idle_visuals.size()):
-					(idle_visuals[hero_index] as Node3D).visible = hero_index == 0
+				marcus_model.visible = true
+				felix_model.visible = false
+				damian_model.visible = false
 				game.set("driving", false)
 				game.set("run_pressed", false)
 				moving_player.velocity = Vector3.ZERO
