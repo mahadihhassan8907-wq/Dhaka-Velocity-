@@ -182,6 +182,13 @@ func _run_smoke_checks() -> void:
 				face_material_after = (model_part as MeshInstance3D).material_override
 		_check(face_material_after == untagged_face_material, "changing an outfit must not recolor the protagonist's face")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
+	var has_sedan_glb := ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan.glb") or ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan(1).glb")
+	if has_sedan_glb:
+		var imported_sedan := game.get("sport_model") as Node3D
+		_check(imported_sedan != null, "bundled sport sedan GLB must instantiate")
+		if imported_sedan != null:
+			_check(is_equal_approx(imported_sedan.scale.x, 0.82), "sport sedan GLB must use the calibrated chassis scale")
+			_check(is_equal_approx(imported_sedan.position.y, -0.53), "sport sedan GLB must align its tyre bottoms to ground")
 	var sculpted_sport_body := game.get("car_paint") as MeshInstance3D
 	var sculpted_suv_body := game.get("suv_paint") as MeshInstance3D
 	_check(sculpted_sport_body != null and sculpted_sport_body.mesh is ArrayMesh, "sport car shell must use a custom chamfered mesh instead of a primitive box")
