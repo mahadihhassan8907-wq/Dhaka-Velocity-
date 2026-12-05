@@ -144,6 +144,12 @@ func _run_smoke_checks() -> void:
 	var felix_model := game.find_child("Felix_Original_Model", true, false) as Node3D
 	var damian_model := game.find_child("Damian_Original_Model", true, false) as Node3D
 	_check(marcus_model != null and felix_model != null and damian_model != null, "all three original protagonist visual models must be instantiated")
+	for hero_model in [marcus_model, felix_model, damian_model]:
+		if hero_model != null:
+			_check(hero_model.find_child("Face_Jaw_Structure", true, false) != null, "each protagonist must include a shaped jaw mesh")
+			_check(hero_model.find_child("Face_Nose_Bridge", true, false) != null, "each protagonist must include a separate nose bridge mesh")
+			_check(hero_model.find_child("Anatomical_Neck", true, false) != null, "each protagonist must include a neck mesh")
+			_check(hero_model.find_child("Shoe_Rubber_Sole", true, false) != null, "each protagonist must include layered shoe soles")
 	var outfit_buttons := game.find_children("*", "Button", true, false)
 	var wardrobe_found := false
 	for outfit_button in outfit_buttons:
@@ -171,6 +177,13 @@ func _run_smoke_checks() -> void:
 				face_material_after = (model_part as MeshInstance3D).material_override
 		_check(face_material_after == untagged_face_material, "changing an outfit must not recolor the protagonist's face")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
+	var player_car_body := game.get("car") as Node3D
+	_check(_count_named_nodes(player_car_body, "Body_Fender_Flare_") == 4, "sport car must have four curved wheel-arch fender volumes")
+	_check(_count_named_nodes(player_car_body, "Front_Grille_Horizontal_Slat") == 5, "sport car must have five front grille slats")
+	_check(_count_named_nodes(player_car_body, "Sport_Front_Fender_Vent") == 2, "sport car must have two sculpted front-fender vents")
+	var suv_body := player_car_body.find_child("MetroSUV", true, false) as Node3D
+	_check(suv_body != null and _count_named_nodes(suv_body, "Body_Fender_Flare_") == 4, "SUV must have four curved wheel-arch fender volumes")
+	_check(suv_body != null and _count_named_nodes(suv_body, "SUV_Roof_Rail") == 2, "SUV must have a pair of roof rails")
 	var driver_door := game.find_child("Player_Vehicle_Driver_Door_Hinge", true, false) as Node3D
 	_check(driver_door != null, "player vehicle must include an animated driver-side door hinge")
 	if driver_door != null:
