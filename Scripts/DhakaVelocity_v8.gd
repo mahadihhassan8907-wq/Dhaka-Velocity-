@@ -2184,16 +2184,17 @@ func _update_character_idle_poses(delta: float) -> void:
 		var hero := character_visuals[index]
 		if hero == null:
 			continue
+		var base_position: Vector3 = hero.get_meta("idle_base_position", hero.position)
+		var base_rotation: Vector3 = hero.get_meta("idle_base_rotation", hero.rotation)
 		if driving:
-			hero.position.y = 0.0
-			hero.rotation = Vector3.ZERO
+			hero.position = base_position
+			hero.rotation = base_rotation
 			continue
-		# A restrained breathing sway keeps the selected protagonist alive
-		# without expensive skeletal deformation on low-memory Android devices.
+		# A restrained breathing sway keeps fallback visuals alive; imported
+		# rigged GLBs also play their own Idle_Breathing animation clip.
 		var phase := character_idle_clock * 1.6 + float(index) * 2.1
-		hero.position.y = sin(phase) * 0.012
-		hero.rotation.y = sin(phase * 0.55) * 0.018
-		hero.rotation.z = sin(phase * 0.8) * 0.006
+		hero.position = base_position + Vector3(0.0, sin(phase) * 0.012, 0.0)
+		hero.rotation = base_rotation + Vector3(0.0, sin(phase * 0.55) * 0.018, sin(phase * 0.8) * 0.006)
 
 
 func _build_player() -> void:
@@ -2206,7 +2207,12 @@ func _build_player() -> void:
 	# procedural visual models; collision remains a separate capsule and no
 	# Rockstar geometry, textures, scans or clothing are used.
 	for index in range(3):
-		var hero := _build_original_hero_visual(index)
+		var hero := _load_protagonist_model(index)
+		if hero == null:
+			hero = _build_original_hero_visual(index)
+		hero.name = ["Marcus_Original_Model", "Felix_Original_Model", "Damian_Original_Model"][index]
+		hero.set_meta("idle_base_position", hero.position)
+		hero.set_meta("idle_base_rotation", hero.rotation)
 		hero.visible = index == character_index
 		player.add_child(hero)
 		character_visuals.append(hero)
@@ -2217,6 +2223,36 @@ func _build_player() -> void:
 	capsule_shape.height = 1.9
 	collision.shape = capsule_shape
 	player.add_child(collision)
+
+
+func _load_protagonist_model(index: int) -> Node3D:
+	var names := ["Marcus", "Felix", "Damian"]
+	var model_path := "res://Assets/Characters/%s_Original.glb" % names[index]
+	if not ResourceLoader.exists(model_path):
+		return null
+	var packed_model := load(model_path) as PackedScene
+	if packed_model == null:
+		push_warning("Could not load protagonist GLB: " + model_path)
+		return null
+	var imported_model := packed_model.instantiate() as Node3D
+	if imported_model == null:
+		push_warning("Protagonist GLB root is not a Node3D: " + model_path)
+		return null
+	imported_model.name = names[index] + "_Original_Model"
+	# Blender source models are grounded at y=0; player origin is at standing height.
+	imported_model.position = Vector3(0.0, -1.0, 0.0)
+	imported_model.set_meta("production_character_glb", true)
+	var animation_players := imported_model.find_children("*", "AnimationPlayer", true, false)
+	for animation_player_node in animation_players:
+		var animation_player := animation_player_node as AnimationPlayer
+		var clips := animation_player.get_animation_list()
+		for clip_name in clips:
+			if String(clip_name).to_lower().contains("idle"):
+				animation_player.play(clip_name)
+				return imported_model
+		if not clips.is_empty():
+			animation_player.play(clips[0])
+	return imported_model
 
 
 func _build_original_hero_visual(index: int) -> Node3D:
@@ -2410,6 +2446,15 @@ func _add_protagonist_detail_pass(root: Node3D, index: int, skin: Color, hair: C
 
 
 func _apply_character_palette(root: Node3D, jacket_color: Color, pants_color: Color) -> void:
+	if bool(root.get_meta("production_character_glb", false)):
+		for imported_part in root.find_children("*", "MeshInstance3D", true, false):
+			var imported_mesh := imported_part as MeshInstance3D
+			var imported_name := String(imported_mesh.name)
+			if imported_name.begins_with("Jacket_"):
+				imported_mesh.material_override = _mat(jacket_color)
+			elif imported_name.begins_with("Pants_"):
+				imported_mesh.material_override = _mat(pants_color)
+		return
 	var base_jacket := Color(0.035, 0.045, 0.06)
 	var base_pants := Color(0.025, 0.03, 0.04)
 	for part in root.find_children("*", "MeshInstance3D", true, false):
@@ -2418,8 +2463,7 @@ func _apply_character_palette(root: Node3D, jacket_color: Color, pants_color: Co
 		if old_material == null:
 			continue
 		if old_material.albedo_color.is_equal_approx(base_jacket):
-			var new_material := _mat(jacket_color)
-			mesh_part.material_override = new_material
+			mesh_part.material_override = _mat(jacket_color)
 		elif old_material.albedo_color.is_equal_approx(base_pants):
 			mesh_part.material_override = _mat(pants_color)
 
