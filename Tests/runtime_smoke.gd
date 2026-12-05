@@ -158,7 +158,18 @@ func _run_smoke_checks() -> void:
 				var imported_animators: Array = hero_model.find_children("*", "AnimationPlayer", true, false)
 				_check(not imported_animators.is_empty(), "each rigged protagonist must include an AnimationPlayer")
 				if not imported_animators.is_empty():
-					_check((imported_animators[0] as AnimationPlayer).is_playing(), "each rigged protagonist must start its idle animation")
+					var protagonist_animator := imported_animators[0] as AnimationPlayer
+					_check(protagonist_animator.is_playing(), "each rigged protagonist must start its idle animation")
+					var protagonist_clips: PackedStringArray = protagonist_animator.get_animation_list()
+					var has_idle_clip := false
+					var has_walk_clip := false
+					var has_run_clip := false
+					for clip_name in protagonist_clips:
+						var clip_lower := String(clip_name).to_lower()
+						has_idle_clip = has_idle_clip or clip_lower.contains("idle")
+						has_walk_clip = has_walk_clip or clip_lower.contains("walk")
+						has_run_clip = has_run_clip or clip_lower.contains("run")
+					_check(has_idle_clip and has_walk_clip and has_run_clip, "each rigged protagonist must include idle, walk and run animation clips")
 			else:
 				_check(hero_model.find_child("Face_Jaw_Structure", true, false) != null, "each procedural protagonist must include a shaped jaw mesh")
 				_check(hero_model.find_child("Face_Nose_Bridge", true, false) != null, "each procedural protagonist must include a separate nose bridge mesh")
@@ -194,6 +205,25 @@ func _run_smoke_checks() -> void:
 			game.call("_cycle_character_outfit")
 			var imported_face_after: Material = imported_face.get_active_material(0) if imported_face != null else null
 			_check(imported_face_after == imported_face_material, "changing a rigged character outfit must not recolor the face")
+			var active_character_animators: Array = marcus_model.find_children("*", "AnimationPlayer", true, false)
+			if not active_character_animators.is_empty():
+				var active_animator := active_character_animators[0] as AnimationPlayer
+				var moving_player := game.get("player") as CharacterBody3D
+				game.set("run_pressed", false)
+				moving_player.velocity = Vector3.ZERO
+				game.call("_update_character_animation_state")
+				_check(String(active_animator.current_animation).to_lower().contains("idle"), "standing still must select the idle animation")
+				moving_player.velocity = Vector3(2.0, 0.0, 0.0)
+				game.call("_update_character_animation_state")
+				_check(String(active_animator.current_animation).to_lower().contains("walk"), "walking movement must select the walk cycle")
+				game.set("run_pressed", true)
+				game.set("stamina", 100.0)
+				moving_player.velocity = Vector3(7.0, 0.0, 0.0)
+				game.call("_update_character_animation_state")
+				_check(String(active_animator.current_animation).to_lower().contains("run"), "sprinting must select the run cycle")
+				moving_player.velocity = Vector3.ZERO
+				game.set("run_pressed", false)
+				game.call("_update_character_animation_state")
 		else:
 			var clothing_parts := 0
 			var untagged_face_material: Material = null
