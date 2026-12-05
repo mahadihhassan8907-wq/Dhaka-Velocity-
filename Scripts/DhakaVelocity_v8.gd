@@ -2308,10 +2308,12 @@ func _add_protagonist_detail_pass(root: Node3D, index: int, skin: Color, hair: C
 		thumb.rotation.z = -side * 0.72
 	# Jacket pocket flaps, central closure and shirt buttons are wardrobe parts.
 	for side in [-1.0, 1.0]:
-		var pocket := _tag_character_outfit_part(_box(root, Vector3(0.18, 0.13, 0.025), Vector3(side * shoulder_width * 0.27, 0.36, -body_depth * 0.54), jacket.darkened(0.12)), "jacket")
+		var pocket := _box(root, Vector3(0.18, 0.13, 0.025), Vector3(side * shoulder_width * 0.27, 0.36, -body_depth * 0.54), jacket.darkened(0.12))
 		pocket.name = "Jacket_Chest_Pocket"
-		var pocket_flap := _tag_character_outfit_part(_box(root, Vector3(0.19, 0.035, 0.03), Vector3(side * shoulder_width * 0.27, 0.425, -body_depth * 0.56), jacket.lightened(0.08)), "jacket")
+		_tag_character_outfit_part(pocket, "jacket")
+		var pocket_flap := _box(root, Vector3(0.19, 0.035, 0.03), Vector3(side * shoulder_width * 0.27, 0.425, -body_depth * 0.56), jacket.lightened(0.08))
 		pocket_flap.name = "Jacket_Pocket_Flap"
+		_tag_character_outfit_part(pocket_flap, "jacket")
 	for button_index in range(3):
 		var button := _character_sphere(root, 0.014, Vector3(0.0, 0.42 - float(button_index) * 0.14, -body_depth * 0.57), Color(0.68, 0.62, 0.48))
 		button.name = "Shirt_Button"
