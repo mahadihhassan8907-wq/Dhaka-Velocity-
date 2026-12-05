@@ -2484,6 +2484,7 @@ func _build_car() -> void:
 	sport_spoiler.visible = spoiler_enabled
 	# Replace the procedural sport-car visuals only when the detailed GLB is bundled.
 	var sport_model_candidates := [
+		"res://Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb",
 		"res://Assets/DhakaVelocity_Super3D_SportSedan.glb",
 		"res://Assets/DhakaVelocity_Super3D_SportSedan(1).glb"
 	]
