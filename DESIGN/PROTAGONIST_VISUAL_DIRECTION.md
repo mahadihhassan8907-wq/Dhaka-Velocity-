@@ -122,3 +122,8 @@ The imported sport sedan's painted body panels now use a dedicated shader that t
 ## 2026-12-05 imported sedan lighting controls
 
 The imported sedan's front headlamp mesh and two forward spotlights now respond to the existing headlight toggle. Its rear LED mesh responds to braking; added white reverse lamps respond to reverse; four amber corner lamps respond to the selected turn signal. The imported sedan's lamp references are kept separate from the hidden procedural sedan lamps, while the alternate SUV's lighting controls remain intact. Godot smoke tests continue to pass.
+
+
+## 2026-12-05 sedan import regression fixture
+
+A CI-only Blender-generated sedan fixture now exercises the real GLB import helper path even before the recovered production sedan file is committed. It verifies wheel mesh duplication, four independent pivots, paint shader updates, headlights, braking, reverse lamps and turn signals. The fixture is generated only in the Godot validation workflow and is excluded from the Android build. When the optimized production sedan GLB is uploaded to `Assets/`, the same conditional tests switch to validating that actual file.
