@@ -1,0 +1,11 @@
+# Vehicle model assets
+
+The runtime supports the recovered sport sedan model at any of these exact paths:
+
+- `Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb` (preferred)
+- `Assets/DhakaVelocity_Super3D_SportSedan.glb`
+- `Assets/DhakaVelocity_Super3D_SportSedan(1).glb`
+
+The optimized model is a valid glTF 2.0 binary with 33 nodes, 90 mesh resources and 5,452 triangles. It is calibrated in the game at a scale of 0.82 and a local offset of (-0.086, -0.53, 0.033), matching the prototype chassis and ground plane.
+
+When a supported model file is present, the runtime loads it as the sport sedan and keeps the alternate SUV and physics collider. Otherwise, it uses the procedural sport sedan fallback. The GLB file itself is not yet committed to this folder; add the optimized file here to activate the import path. The CI smoke test includes conditional hierarchy checks that run when the asset is present.
