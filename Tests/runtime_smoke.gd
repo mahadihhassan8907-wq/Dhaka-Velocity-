@@ -155,7 +155,7 @@ func _run_smoke_checks() -> void:
 				_check(_count_named_nodes(hero_model, "Hand_Finger_") == 8 and _count_named_nodes(hero_model, "Hand_Thumb_") == 2, "each rigged protagonist must have eight fingers and two thumbs")
 				_check(_count_named_nodes(hero_model, "Jacket_Chest_Pocket_") == 2, "each rigged protagonist must have two jacket chest pockets")
 				_check(_count_named_nodes(hero_model, "Shoes_Lace_") == 6, "each rigged protagonist must have detailed shoe laces")
-				var imported_animators := hero_model.find_children("*", "AnimationPlayer", true, false)
+				var imported_animators: Array = hero_model.find_children("*", "AnimationPlayer", true, false)
 				_check(not imported_animators.is_empty(), "each rigged protagonist must include an AnimationPlayer")
 				if not imported_animators.is_empty():
 					_check((imported_animators[0] as AnimationPlayer).is_playing(), "each rigged protagonist must start its idle animation")
