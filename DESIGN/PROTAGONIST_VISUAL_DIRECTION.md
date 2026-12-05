@@ -66,3 +66,10 @@ The sport sedan and alternate SUV now receive additional curved wheel-arch fende
 A second lightweight geometry pass adds separate iris and pupil meshes, lower eyelid forms, individual brow ridges, ear lobes, nose wings and lower lips. Hands now have individually modelled fingers and thumbs; jackets gain pocket flaps and shirt buttons; shoes gain laces and toe caps. Marcus, Felix and Damian also receive distinct small wrist/cuff accessories. The added clothing pieces that belong to the jacket are tagged for the existing wardrobe palette system.
 
 These remain low-poly procedural details intended to improve silhouette and close-range readability. They are not a substitute for a professionally sculpted head/body, UV texture sets, a humanoid skeleton, facial blend shapes or motion-captured animation.
+
+
+## 2026-12-05 vehicle cabin detail pass
+
+Both selectable vehicle bodies now include a visible cabin interior: dashboard, instrument cluster, infotainment screen, steering column and wheel, centre console and gear selector, two front bucket seats with headrests and bolsters, seat belts, rear passenger bench and headrests, plus inner door cards and arm rests. The SUV also has a rear cargo-floor panel. The meshes are lightweight procedural geometry and are intended to be seen through the existing glazing.
+
+This is still not a production car asset: body panels remain procedural primitive-based geometry, and there is no imported, UV-mapped GLB vehicle model bundled in the repository yet.
