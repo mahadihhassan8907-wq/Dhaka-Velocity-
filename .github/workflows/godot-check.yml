@@ -29,6 +29,12 @@ jobs:
           blender --background --factory-startup --python Tools/Characters/build_protagonists.py \
             2>&1 | tee build/character-build.log
 
+      - name: Generate sedan GLB import fixture for regression tests
+        run: |
+          set -o pipefail
+          blender --background --factory-startup --python Tools/Vehicle/build_sedan_fixture.py \
+            2>&1 | tee build/sedan-fixture-build.log
+
       - name: Download Godot 4.4.1
         run: |
           curl -L --fail --retry 3 \
