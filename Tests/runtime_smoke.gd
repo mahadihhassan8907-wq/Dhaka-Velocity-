@@ -263,14 +263,27 @@ func _run_smoke_checks() -> void:
 		_check((idle_visuals[0] as Node3D).position == idle_base_position and (idle_visuals[0] as Node3D).rotation == idle_base_rotation, "protagonist idle sway must reset while driving")
 		game.set("driving", false)
 	var has_sedan_glb := ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb") or ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan.glb") or ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan(1).glb")
-	if has_sedan_glb:
-		var imported_sedan := game.get("sport_model") as Node3D
-		_check(imported_sedan != null, "bundled sport sedan GLB must instantiate")
+	var imported_sedan := game.get("sport_model") as Node3D
+	var used_sedan_fixture := false
+	if not has_sedan_glb and ResourceLoader.exists("res://Tests/Fixtures/SedanImportFixture.glb"):
+		var fixture_scene := load("res://Tests/Fixtures/SedanImportFixture.glb") as PackedScene
+		if fixture_scene != null:
+			imported_sedan = fixture_scene.instantiate() as Node3D
+			if imported_sedan != null:
+				game.add_child(imported_sedan)
+				game.set("sport_model", imported_sedan)
+				game.call("_prepare_imported_sedan_wheels", imported_sedan)
+				game.call("_setup_imported_sedan_lighting", imported_sedan)
+				game.call("_apply_imported_sedan_paint")
+				used_sedan_fixture = true
+	if has_sedan_glb or used_sedan_fixture:
+		_check(imported_sedan != null, "sport sedan GLB or test fixture must instantiate")
 		if imported_sedan != null:
-			_check(is_equal_approx(imported_sedan.scale.x, 1.0), "sport sedan GLB must retain its realistic source scale")
-			_check(is_equal_approx(imported_sedan.position.y, -0.53) and is_equal_approx(imported_sedan.position.z, 0.05), "sport sedan GLB must align its tyre bottoms and chassis centre to ground")
+			if not used_sedan_fixture:
+				_check(is_equal_approx(imported_sedan.scale.x, 1.0), "sport sedan GLB must retain its realistic source scale")
+				_check(is_equal_approx(imported_sedan.position.y, -0.53) and is_equal_approx(imported_sedan.position.z, 0.05), "sport sedan GLB must align its tyre bottoms and chassis centre to ground")
 			var imported_meshes := imported_sedan.find_children("*", "MeshInstance3D", true, false)
-			_check(imported_meshes.size() >= 20, "sport sedan GLB must import its separate body, cabin, wheel and detail meshes")
+			_check(imported_meshes.size() >= (12 if used_sedan_fixture else 20), "sport sedan GLB must import its separate body, cabin, wheel and detail meshes")
 			_check(imported_sedan.find_child("Dashboard", true, false) != null, "sport sedan GLB must include its own dashboard geometry")
 			_check(imported_sedan.find_child("Rear wing", true, false) != null, "sport sedan GLB must include its rear wing geometry")
 			var imported_body_panel := imported_sedan.find_child("Sculpted body shell", true, false) as MeshInstance3D
@@ -337,6 +350,9 @@ func _run_smoke_checks() -> void:
 			_check(imported_turn_signals.size() == 4 and imported_left_signal_on, "imported sedan turn signals must blink on the selected side")
 			game.set("steer_input", 0.0)
 			game.set("speed", 0.0)
+	if used_sedan_fixture:
+		imported_sedan.visible = false
+		game.set("sport_model", null)
 	var sculpted_sport_body := game.get("car_paint") as MeshInstance3D
 	var sculpted_suv_body := game.get("suv_paint") as MeshInstance3D
 	_check(sculpted_sport_body != null and sculpted_sport_body.mesh is ArrayMesh, "sport car shell must use a custom chamfered mesh instead of a primitive box")
