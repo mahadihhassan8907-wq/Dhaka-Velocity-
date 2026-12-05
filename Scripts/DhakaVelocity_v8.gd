@@ -494,7 +494,7 @@ func _beveled_vehicle_body(parent: Node3D, size: Vector3, pos: Vector3, bevel: f
 	var half_y := size.y * 0.5
 	var half_z := size.z * 0.5
 	var cut := minf(bevel, minf(half_x, half_y) * 0.35)
-	var profile := [
+	var profile: Array[Vector2] = [
 		Vector2(-half_x + cut, -half_y),
 		Vector2(half_x - cut, -half_y),
 		Vector2(half_x, -half_y + cut),
@@ -509,8 +509,8 @@ func _beveled_vehicle_body(parent: Node3D, size: Vector3, pos: Vector3, bevel: f
 	var front_center := Vector3(0.0, 0.0, -half_z)
 	var rear_center := Vector3(0.0, 0.0, half_z)
 	for index in range(profile.size()):
-		var current := profile[index]
-		var next := profile[(index + 1) % profile.size()]
+		var current: Vector2 = profile[index]
+		var next: Vector2 = profile[(index + 1) % profile.size()]
 		var front_current := Vector3(current.x, current.y, -half_z)
 		var front_next := Vector3(next.x, next.y, -half_z)
 		var rear_current := Vector3(current.x, current.y, half_z)
