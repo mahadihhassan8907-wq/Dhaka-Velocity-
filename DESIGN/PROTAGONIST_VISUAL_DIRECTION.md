@@ -112,3 +112,8 @@ The Blender rig generator now exports three named NLA clips per protagonist: idl
 ## 2026-12-05 sedan wheel rig preparation
 
 The recovered sedan source contains a reusable wheel mesh set. The Godot import hook now creates four wheel pivots at the measured wheel centres and duplicates the tyre, rim, hub, spoke and brake-rotor meshes onto each pivot. This makes all four tyres visible, spins them with vehicle speed and steers the front pair. Conditional CI checks validate the wheel hierarchy and motion when the sedan GLB is present.
+
+
+## 2026-12-05 imported sedan paint integration
+
+The imported sport sedan's painted body panels now use a dedicated shader that tints vertex-colour shading with the selected garage paint colour while retaining metallic/roughness finish presets. The original embedded paint-detail texture is left untouched. Conditional regression tests verify the body tint and metallic finish parameters when the sedan GLB is present.
