@@ -319,7 +319,7 @@ func _run_smoke_checks() -> void:
 				game.set("steer_input", 0.0)
 			var imported_spotlights: Array = []
 			for light_node in imported_sedan.find_children("*", "SpotLight3D", true, false):
-				if String(light_node.name) == "Imported_Sedan_Headlight_Spot":
+				if String(light_node.name).begins_with("Imported_Sedan_Headlight_Spot_"):
 					imported_spotlights.append(light_node)
 			_check(imported_spotlights.size() == 2, "imported sedan must have two dynamic forward spotlights")
 			game.set("headlights_enabled", false)
@@ -333,14 +333,18 @@ func _run_smoke_checks() -> void:
 			_check(imported_brake_material != null and is_equal_approx(imported_brake_material.emission_energy_multiplier, 2.2), "imported sedan rear LED must brighten under braking")
 			game.call("_update_brake_lights", false)
 			game.call("_update_reverse_lights", true)
-			var imported_reverse_lamps := imported_sedan.find_children("Imported_Sedan_Reverse_Lamp", "MeshInstance3D", true, false)
-			_check(imported_reverse_lamps.size() == 2 and (imported_reverse_lamps[0] as MeshInstance3D).material_override != null, "imported sedan must expose two reverse lamps")
+			var imported_reverse_lamps := _count_named_nodes(imported_sedan, "Imported_Sedan_Reverse_Lamp_")
+			var imported_reverse_lamp := imported_sedan.find_child("Imported_Sedan_Reverse_Lamp_L", true, false) as MeshInstance3D
+			_check(imported_reverse_lamps == 2 and imported_reverse_lamp != null and imported_reverse_lamp.material_override != null, "imported sedan must expose two reverse lamps")
 			game.call("_update_reverse_lights", false)
 			game.set("steer_input", -1.0)
 			game.set("speed", 10.0)
 			game.set("signal_blink_timer", 0.0)
 			game.call("_update_turn_signals", 0.1)
-			var imported_turn_signals := imported_sedan.find_children("Imported_Sedan_Turn_Signal", "MeshInstance3D", true, false)
+			var imported_turn_signals: Array = []
+			for signal_node in imported_sedan.find_children("*", "MeshInstance3D", true, false):
+				if String(signal_node.name).begins_with("Imported_Sedan_Turn_Signal_"):
+					imported_turn_signals.append(signal_node)
 			var imported_left_signal_on := false
 			for signal_node in imported_turn_signals:
 				var signal_mesh := signal_node as MeshInstance3D
