@@ -2483,14 +2483,25 @@ func _build_car() -> void:
 		rim.material_override = rim_material
 	sport_spoiler.visible = spoiler_enabled
 	# Replace the procedural sport-car visuals only when the detailed GLB is bundled.
-	var sport_model_path := "res://Assets/DhakaVelocity_Super3D_SportSedan.glb"
-	if ResourceLoader.exists(sport_model_path):
+	var sport_model_candidates := [
+		"res://Assets/DhakaVelocity_Super3D_SportSedan.glb",
+		"res://Assets/DhakaVelocity_Super3D_SportSedan(1).glb"
+	]
+	var sport_model_path := ""
+	for candidate_path in sport_model_candidates:
+		if ResourceLoader.exists(candidate_path):
+			sport_model_path = candidate_path
+			break
+	if not sport_model_path.is_empty():
 		var sport_scene := load(sport_model_path) as PackedScene
 		if sport_scene != null:
 			sport_model = sport_scene.instantiate() as Node3D
 			sport_model.name = "Super3DSportSedan"
 			car.add_child(sport_model)
-			sport_model.position = Vector3.ZERO
+			# The supplied model is 2.39 x 1.39 x 4.46 m with its tyres at y=0.
+			# Scale it to the prototype chassis and align the tyre bottoms with ground.
+			sport_model.scale = Vector3.ONE * 0.82
+			sport_model.position = Vector3(-0.086, -0.53, 0.033)
 			sport_model.visible = not selected_suv
 			# Keep the physics collider and alternate SUV; hide only old sport-car visuals.
 			for old_visual in car.get_children():
