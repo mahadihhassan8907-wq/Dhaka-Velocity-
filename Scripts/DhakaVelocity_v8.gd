@@ -2202,9 +2202,9 @@ func _update_character_animation_state() -> void:
 	if driving or not is_instance_valid(player):
 		return
 	var horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
-	var wanted_clip := "Idle_Breathing"
+	var wanted_clip := "Idle"
 	if horizontal_speed > 0.25:
-		wanted_clip = "Run_Cycle" if run_pressed and stamina > 0.0 else "Walk_Cycle"
+		wanted_clip = "Run" if run_pressed and stamina > 0.0 else "Walk"
 	for hero in character_visuals:
 		if hero == null or not hero.visible or not bool(hero.get_meta("production_character_glb", false)):
 			continue
