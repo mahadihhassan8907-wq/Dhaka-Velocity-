@@ -182,6 +182,18 @@ func _run_smoke_checks() -> void:
 				face_material_after = (model_part as MeshInstance3D).material_override
 		_check(face_material_after == untagged_face_material, "changing an outfit must not recolor the protagonist's face")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
+	var idle_visuals: Array = game.get("character_visuals")
+	_check(idle_visuals.size() == 3, "all three protagonists must be available to the idle pose system")
+	if idle_visuals.size() == 3:
+		game.set("driving", false)
+		game.set("character_idle_clock", 0.0)
+		game.call("_update_character_idle_poses", 0.5)
+		var idle_bob := absf((idle_visuals[0] as Node3D).position.y)
+		_check(idle_bob > 0.001 and idle_bob <= 0.0121, "protagonist idle pose must apply a subtle breathing bob")
+		game.set("driving", true)
+		game.call("_update_character_idle_poses", 0.1)
+		_check(is_zero_approx((idle_visuals[0] as Node3D).position.y) and (idle_visuals[0] as Node3D).rotation == Vector3.ZERO, "protagonist idle sway must reset while driving")
+		game.set("driving", false)
 	var has_sedan_glb := ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb") or ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan.glb") or ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan(1).glb")
 	if has_sedan_glb:
 		var imported_sedan := game.get("sport_model") as Node3D
