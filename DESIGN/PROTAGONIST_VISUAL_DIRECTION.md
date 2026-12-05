@@ -132,3 +132,6 @@ A CI-only Blender-generated sedan fixture now exercises the real GLB import help
 ## 2026-12-05 sedan cockpit completion
 
 The imported sedan now receives a steering wheel, steering column, gear selector and illuminated infotainment display in the cabin. These additions complement the source GLB's dashboard, centre console and seats and are included in the CI import fixture checks.
+
+
+The imported sedan steering wheel now turns in sync with the driver's steering input. The CI fixture verifies both front wheel steering and cockpit wheel rotation.
