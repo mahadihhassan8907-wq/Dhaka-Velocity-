@@ -127,3 +127,8 @@ The imported sedan's front headlamp mesh and two forward spotlights now respond 
 ## 2026-12-05 sedan import regression fixture
 
 A CI-only Blender-generated sedan fixture now exercises the real GLB import helper path even before the recovered production sedan file is committed. It verifies wheel mesh duplication, four independent pivots, paint shader updates, headlights, braking, reverse lamps and turn signals. The fixture is generated only in the Godot validation workflow and is excluded from the Android build. When the optimized production sedan GLB is uploaded to `Assets/`, the same conditional tests switch to validating that actual file.
+
+
+## 2026-12-05 sedan cockpit completion
+
+The imported sedan now receives a steering wheel, steering column, gear selector and illuminated infotainment display in the cabin. These additions complement the source GLB's dashboard, centre console and seats and are included in the CI import fixture checks.
