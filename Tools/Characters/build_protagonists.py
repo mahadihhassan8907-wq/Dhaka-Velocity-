@@ -3,7 +3,8 @@ import math
 import os
 from mathutils import Vector
 
-OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "build", "character-models")
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT_DIR = os.path.join(PROJECT_ROOT, "Assets", "Characters")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 def clear_scene():
