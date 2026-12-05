@@ -178,8 +178,8 @@ func _run_smoke_checks() -> void:
 		_check(face_material_after == untagged_face_material, "changing an outfit must not recolor the protagonist's face")
 	_check(is_instance_valid(game.get("car")), "player vehicle must be created")
 	var player_car_body := game.get("car") as Node3D
-	_check(_count_named_nodes(player_car_body, "Body_Fender_Flare_") == 4, "sport car must have four curved wheel-arch fender volumes")
-	_check(_count_named_nodes(player_car_body, "Front_Grille_Horizontal_Slat") == 5, "sport car must have five front grille slats")
+	_check(_count_named_nodes(player_car_body, "Body_Fender_Flare_") == 8, "sport car and alternate SUV must each have four curved wheel-arch fender volumes")
+	_check(_count_named_nodes(player_car_body, "Front_Grille_Horizontal_Slat") == 10, "sport car and alternate SUV must each have five front grille slats")
 	_check(_count_named_nodes(player_car_body, "Sport_Front_Fender_Vent") == 2, "sport car must have two sculpted front-fender vents")
 	var suv_body := player_car_body.find_child("MetroSUV", true, false) as Node3D
 	_check(suv_body != null and _count_named_nodes(suv_body, "Body_Fender_Flare_") == 4, "SUV must have four curved wheel-arch fender volumes")
