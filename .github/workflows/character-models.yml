@@ -38,7 +38,7 @@ jobs:
           import json, os, struct
           names = ["Marcus", "Felix", "Damian"]
           for name in names:
-              path = f"build/character-models/{name}_Original.glb"
+              path = f"Assets/Characters/{name}_Original.glb"
               assert os.path.isfile(path), f"Missing generated model: {path}"
               data = open(path, "rb").read()
               magic, version, length = struct.unpack_from("<4sII", data, 0)
@@ -65,6 +65,6 @@ jobs:
         with:
           name: DhakaVelocity-Protagonist-GLB
           path: |
-            build/character-models/*.glb
+            Assets/Characters/*.glb
             build/character-build.log
           if-no-files-found: warn
