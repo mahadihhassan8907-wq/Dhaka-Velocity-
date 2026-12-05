@@ -106,23 +106,61 @@ def segment(name, start, end, radius, mat, arm, bone, depth_radius=None):
         poly.use_smooth = True
     return assign_to_bone(obj, arm, bone)
 
-def add_idle_animation(arm, name):
-    action = bpy.data.actions.new(name + "_Idle_Breathing")
+def add_character_animations(arm, name):
     arm.animation_data_create()
-    arm.animation_data.action = action
-    animated = ["spine", "neck", "head", "upper_arm.L", "upper_arm.R"]
-    poses = {
-        1:  { "spine": (0, 0, 0), "neck": (0, 0, 0), "head": (0, 0, 0), "upper_arm.L": (0, 0, 0), "upper_arm.R": (0, 0, 0) },
-        20: { "spine": (0.018, 0, 0), "neck": (-0.008, 0, 0), "head": (0, 0, 0.018), "upper_arm.L": (0, 0, -0.012), "upper_arm.R": (0, 0, 0.012) },
-        40: { "spine": (0, 0, 0), "neck": (0, 0, 0), "head": (0, 0, 0), "upper_arm.L": (0, 0, 0), "upper_arm.R": (0, 0, 0) },
-    }
-    for frame, pose_data in poses.items():
-        bpy.context.scene.frame_set(frame)
-        for bone_name in animated:
-            pose_bone = arm.pose.bones.get(bone_name)
-            pose_bone.rotation_mode = "XYZ"
-            pose_bone.rotation_euler = pose_data[bone_name]
-            pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
+
+    def add_nla_clip(clip_name, poses, frame_end):
+        action = bpy.data.actions.new(name + "_" + clip_name)
+        arm.animation_data.action = action
+        for frame, pose_data in poses.items():
+            bpy.context.scene.frame_set(frame)
+            for bone_name, rotation in pose_data.items():
+                pose_bone = arm.pose.bones.get(bone_name)
+                if pose_bone is None:
+                    continue
+                pose_bone.rotation_mode = "XYZ"
+                pose_bone.rotation_euler = rotation
+                pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
+        track = arm.animation_data.nla_tracks.new()
+        track.name = clip_name
+        strip = track.strips.new(clip_name, 1, action)
+        strip.blend_type = "REPLACE"
+        strip.influence = 1.0
+        strip.mute = False
+        strip.action_frame_start = 1
+        strip.action_frame_end = frame_end
+        arm.animation_data.action = None
+
+    add_nla_clip("Idle_Breathing", {
+        1:  {"spine": (0, 0, 0), "neck": (0, 0, 0), "head": (0, 0, 0), "upper_arm.L": (0, 0, 0), "upper_arm.R": (0, 0, 0)},
+        20: {"spine": (0.018, 0, 0), "neck": (-0.008, 0, 0), "head": (0, 0, 0.018), "upper_arm.L": (0, 0, -0.012), "upper_arm.R": (0, 0, 0.012)},
+        40: {"spine": (0, 0, 0), "neck": (0, 0, 0), "head": (0, 0, 0), "upper_arm.L": (0, 0, 0), "upper_arm.R": (0, 0, 0)},
+    }, 40)
+
+    walk_poses = {}
+    for frame, swing in ((1, 0.34), (11, -0.34), (21, 0.34)):
+        walk_poses[frame] = {
+            "spine": (0.015, 0, 0),
+            "head": (0, 0, 0),
+            "thigh.L": (swing, 0, 0), "thigh.R": (-swing, 0, 0),
+            "shin.L": (-max(0.0, swing) * 0.42, 0, 0), "shin.R": (-max(0.0, -swing) * 0.42, 0, 0),
+            "upper_arm.L": (-swing * 0.62, 0, 0), "upper_arm.R": (swing * 0.62, 0, 0),
+            "forearm.L": (0.10, 0, 0), "forearm.R": (0.10, 0, 0),
+        }
+    add_nla_clip("Walk_Cycle", walk_poses, 21)
+
+    run_poses = {}
+    for frame, swing in ((1, 0.62), (9, -0.62), (17, 0.62)):
+        run_poses[frame] = {
+            "spine": (0.065, 0, 0),
+            "head": (-0.025, 0, 0),
+            "thigh.L": (swing, 0, 0), "thigh.R": (-swing, 0, 0),
+            "shin.L": (-max(0.0, swing) * 0.75, 0, 0), "shin.R": (-max(0.0, -swing) * 0.75, 0, 0),
+            "upper_arm.L": (-swing * 0.82, 0, 0), "upper_arm.R": (swing * 0.82, 0, 0),
+            "forearm.L": (0.24, 0, 0), "forearm.R": (0.24, 0, 0),
+        }
+    add_nla_clip("Run_Cycle", run_poses, 17)
+    arm.animation_data.action = None
     bpy.context.scene.frame_start = 1
     bpy.context.scene.frame_end = 40
 
@@ -237,7 +275,7 @@ def build_character(index, config):
     else:
         ellipsoid("Damian_Cuff_Patch", (-0.34, -0.02, 1.03), (0.05, 0.045, 0.045), trim, arm, "spine")
 
-    add_idle_animation(arm, name)
+    add_character_animations(arm, name)
     arm["character_name"] = name
     arm["asset_version"] = "1.0"
     bpy.context.scene.frame_set(1)
@@ -249,6 +287,7 @@ def build_character(index, config):
         filepath=output,
         export_format="GLB",
         export_animations=True,
+        export_nla_strips=True,
         export_skins=True,
         export_apply=True,
         export_yup=True,
