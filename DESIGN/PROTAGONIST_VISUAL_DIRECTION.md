@@ -99,6 +99,11 @@ All three protagonist visuals now receive a low-amplitude breathing/balance sway
 
 ## 2026-12-05 rigged protagonist GLB pipeline
 
-A free Blender Python build now generates three separate original GLB character assets directly into `Assets/Characters/` during CI and Android APK builds. Each character has a humanoid armature, individually weighted mesh parts, separate face/clothing geometry, and an `Idle_Breathing` animation clip. The runtime loads these GLBs when present, plays the idle clip, and keeps the earlier procedural visuals as a safe fallback. Wardrobe presets recolor the imported jacket and trouser mesh groups without changing face materials.
+A free Blender Python build now generates three separate original GLB character assets directly into `Assets/Characters/` during CI and Android APK builds. Each character has a humanoid armature, individually weighted mesh parts, separate face/clothing geometry, and `Idle_Breathing`, `Walk` and `Run` animation clips. The runtime switches between these clips based on on-foot movement and the run input. The runtime loads these GLBs when present, plays the idle clip, and keeps the earlier procedural visuals as a safe fallback. Wardrobe presets recolor the imported jacket and trouser mesh groups without changing face materials.
 
-Latest generated assets were approximately 1.4 MB each, with 82–83 glTF nodes, 65–66 mesh resources, one skin and one idle animation containing 48 channels. Godot 4.4.1 import, scene launch and gameplay regression checks all passed with the generated models present. This is a real rigged, smooth-shaded game-model step, but it is not yet photorealistic AAA character sculpting, facial blend-shape animation, motion-captured locomotion or final texture work.
+Latest generated assets were approximately 1.4 MB each, with 82–83 glTF nodes, 65–66 mesh resources, one skin and three locomotion/idle animations (with 48 combined channels in the earlier idle-only build; the current three-clip build is larger). Godot 4.4.1 import, scene launch and gameplay regression checks all passed with the generated models present. This is a real rigged, smooth-shaded game-model step, but it is not yet photorealistic AAA character sculpting, facial blend-shape animation, motion-captured locomotion or final texture work.
+
+
+## 2026-12-05 locomotion animation pass
+
+The Blender rig generator now exports three named NLA clips per protagonist: idle breathing, walk and run. The Godot runtime chooses idle while standing, walk while moving, and run while the sprint input is active and stamina remains. All three clip types are checked in CI. These are procedural keyframed cycles, not motion-captured animation.
