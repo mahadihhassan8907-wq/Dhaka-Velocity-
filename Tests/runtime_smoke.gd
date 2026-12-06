@@ -575,13 +575,24 @@ func _run_smoke_checks() -> void:
 	var city_details: Array = game.find_children("*", "MultiMeshInstance3D", true, false)
 	_check(not city_details.is_empty(), "city must use batched detail meshes for mobile rendering")
 	if not city_details.is_empty():
+		var graphics_environment := game.get("city_environment") as Environment
+		var graphics_sun := game.get("city_sun") as DirectionalLight3D
 		game.set("graphics_quality", 0)
 		game.call("_apply_graphics_upgrade")
 		var performance_detail_range := (city_details[0] as MultiMeshInstance3D).visibility_range_end
+		var performance_shadow_distance := graphics_sun.directional_shadow_max_distance if graphics_sun != null else 0.0
+		if graphics_environment != null:
+			_check(not graphics_environment.glow_enabled, "performance preset must disable costly screen glow")
+		if graphics_sun != null:
+			_check(not graphics_sun.shadow_enabled, "performance preset must disable directional shadows")
 		game.set("graphics_quality", 2)
 		game.call("_apply_graphics_upgrade")
 		var quality_detail_range := (city_details[0] as MultiMeshInstance3D).visibility_range_end
 		_check(quality_detail_range > performance_detail_range, "quality presets must extend distant city detail visibility")
+		if graphics_environment != null:
+			_check(graphics_environment.glow_enabled, "quality preset must enable screen glow")
+		if graphics_sun != null:
+			_check(graphics_sun.shadow_enabled and graphics_sun.directional_shadow_max_distance > performance_shadow_distance, "quality preset must extend directional shadow coverage")
 		game.set("graphics_quality", starting_quality)
 		game.call("_apply_graphics_upgrade")
 	for preset_index in range(3):
