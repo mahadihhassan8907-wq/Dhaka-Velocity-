@@ -661,6 +661,18 @@ func _run_smoke_checks() -> void:
 	_check(suv_discs == 4, "SUV must also receive four performance brake discs")
 	_check(suv_spokes == 20, "SUV must also receive twenty alloy spokes")
 	_check(sport_calipers == 4, "sport car must have four brake calipers")
+	var imported_sedan := game.get("sport_model") as Node3D
+	_check(imported_sedan != null, "the detailed imported sport sedan must be loaded")
+	if imported_sedan != null:
+		var imported_wheel_pivots: Array = imported_sedan.get_meta("glb_wheel_pivots", [])
+		_check(imported_wheel_pivots.size() == 4, "imported sedan must build four independent wheel pivots")
+		for imported_pivot_value in imported_wheel_pivots:
+			var imported_pivot := imported_pivot_value as Node3D
+			_check(imported_pivot != null and imported_pivot.find_children("*", "MeshInstance3D", true, false).size() >= 5, "each imported sedan wheel pivot must contain the full tire and alloy assembly")
+			if imported_pivot != null:
+				for wheel_part in imported_pivot.find_children("*", "MeshInstance3D", true, false):
+					var wheel_mesh_part := wheel_part as MeshInstance3D
+					_check(wheel_mesh_part.transform.origin.length() < 0.001, "imported wheel mesh origins must be centered on their wheel pivots to prevent detached wheels")
 	if body_paint != null:
 		var body_material := body_paint.material_override as StandardMaterial3D
 		_check(body_material != null and body_material.metallic > 0.0, "player car paint must receive metallic finish")
