@@ -317,6 +317,8 @@ var life_track_button: Button
 var home_rest_button: Button
 var phone_menu_panel: PanelContainer
 var phone_number_input: LineEdit
+var main_menu_panel: PanelContainer
+var main_menu_backdrop: ColorRect
 
 func _ready() -> void:
 	_load_saved_settings()
@@ -3636,6 +3638,98 @@ func _build_ui() -> void:
 	_build_pause_menu(layer)
 	_build_life_menu(layer)
 	_build_phone_menu(layer)
+	_build_main_menu(layer)
+
+
+
+func _build_main_menu(layer: CanvasLayer) -> void:
+	main_menu_backdrop = ColorRect.new()
+	main_menu_backdrop.name = "MainMenuBackdrop"
+	main_menu_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	main_menu_backdrop.color = Color(0.015, 0.025, 0.045, 0.84)
+	main_menu_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(main_menu_backdrop)
+
+	main_menu_panel = PanelContainer.new()
+	main_menu_panel.name = "MainMenuPanel"
+	main_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+	main_menu_panel.position = Vector2(-190, -245)
+	main_menu_panel.size = Vector2(380, 490)
+	main_menu_panel.custom_minimum_size = Vector2(380, 490)
+	main_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(main_menu_panel)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	main_menu_panel.add_child(content)
+	var title := Label.new()
+	title.text = "DHAKA VELOCITY"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 30)
+	content.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "OPEN CITY  •  DRIVE YOUR STORY"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 12)
+	content.add_child(subtitle)
+
+	var start_button := _make_button("START FREE ROAM", 320)
+	start_button.custom_minimum_size.y = 52
+	content.add_child(start_button)
+	start_button.pressed.connect(_start_game_from_main_menu)
+
+	var mission_button := _make_button("STORY & MISSIONS", 320)
+	mission_button.custom_minimum_size.y = 46
+	content.add_child(mission_button)
+	mission_button.pressed.connect(_open_main_menu_missions)
+
+	var garage_button := _make_button("GARAGE & VEHICLES", 320)
+	garage_button.custom_minimum_size.y = 46
+	content.add_child(garage_button)
+	garage_button.pressed.connect(_open_main_menu_garage)
+
+	var settings_button := _make_button("SETTINGS", 320)
+	settings_button.custom_minimum_size.y = 46
+	content.add_child(settings_button)
+	settings_button.pressed.connect(_open_main_menu_settings)
+
+	var exit_button := _make_button("EXIT GAME", 320)
+	exit_button.custom_minimum_size.y = 42
+	content.add_child(exit_button)
+	exit_button.pressed.connect(func() -> void: get_tree().quit())
+
+	get_tree().paused = true
+
+
+func _start_game_from_main_menu() -> void:
+	if is_instance_valid(main_menu_panel):
+		main_menu_panel.visible = false
+	if is_instance_valid(main_menu_backdrop):
+		main_menu_backdrop.visible = false
+	get_tree().paused = false
+	_update_control_visibility()
+	if is_instance_valid(status_label):
+		status_label.text = "DHAKA VELOCITY  •  Welcome to the city"
+
+
+func _open_main_menu_missions() -> void:
+	_start_game_from_main_menu()
+	if is_instance_valid(life_menu_panel):
+		life_menu_panel.visible = true
+		_update_life_menu()
+
+
+func _open_main_menu_garage() -> void:
+	_start_game_from_main_menu()
+	if is_instance_valid(status_label):
+		status_label.text = "GARAGE  •  Use the vehicle panel on the right to customize your car"
+
+
+func _open_main_menu_settings() -> void:
+	_start_game_from_main_menu()
+	if is_instance_valid(pause_menu_panel):
+		pause_menu_panel.visible = true
+		get_tree().paused = true
 
 
 func _build_pause_menu(layer: CanvasLayer) -> void:
