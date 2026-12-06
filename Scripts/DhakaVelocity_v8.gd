@@ -164,6 +164,7 @@ var night_lighting_state := -1
 var world_clock_label: Label
 var world_clock_refresh := 0.0
 var world_time_save_refresh := 0.0
+var interaction_proximity_refresh := 0.0
 
 var player: CharacterBody3D
 var car: CharacterBody3D
@@ -4858,6 +4859,16 @@ func _process(delta: float) -> void:
 	if world_time_save_refresh >= 30.0:
 		world_time_save_refresh = 0.0
 		_save_game_settings()
+	interaction_proximity_refresh += delta
+	if interaction_proximity_refresh >= 0.15:
+		interaction_proximity_refresh = 0.0
+		_refresh_interaction_proximity()
+	character_autosave_timer += delta
+	if character_autosave_timer >= 15.0 and is_instance_valid(player):
+		character_autosave_timer = 0.0
+		character_world_positions[character_index] = player.global_position
+		_save_game_settings()
+func _refresh_interaction_proximity() -> void:
 	if is_instance_valid(enter_exit_button):
 		var car_distance_for_prompt := player.global_position.distance_to(car.global_position)
 		enter_exit_button.visible = driving or (not vehicle_action_busy and car_distance_for_prompt <= vehicle_interaction_range)
@@ -4902,11 +4913,7 @@ func _process(delta: float) -> void:
 		if nearest_pedestrian_index >= 0:
 			npc_talk_button.text = "TALK • " + String(pedestrians[nearest_pedestrian_index]["name"])
 	_update_personal_life()
-	character_autosave_timer += delta
-	if character_autosave_timer >= 15.0 and is_instance_valid(player):
-		character_autosave_timer = 0.0
-		character_world_positions[character_index] = player.global_position
-		_save_game_settings()
+
 func _talk_to_nearest_pedestrian() -> void:
 	if driving or nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
 		return
