@@ -250,3 +250,11 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The vehicle builder already contains a guarded GLB integration hook for `res://Assets/DhakaVelocity_Super3D_SportSedan.glb`. It keeps the CharacterBody3D collider and alternate SUV, hides the procedural sport-car visual when the GLB is present, and falls back to the procedural model when the asset is absent.
 - The uploaded file is not yet in the GitHub project tree, so it is not yet imported or active in the game. The current upload-to-repository bridge does not expose a direct binary transfer operation; do not mark the model integrated until the exact GLB is present at the expected project path and the Godot import/runtime checks pass.
 - Next integration checks: normalize the model's forward/up axes and origin against the existing vehicle controller; align four wheel pivots with the model's wheel centers; connect wheel rotation and front-wheel steering; verify camera, collision, driver-door placement and vehicle paint selection; then inspect the imported scene and test on Android. No Android performance claim is made before device testing.
+
+
+## Engineering update — 6 December 2026
+
+- The optimized production Super3D sedan GLB is now committed at `Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb` and is loaded by the Godot branch; the earlier 3 December notes above describe the pre-upload state and are superseded for current asset status.
+- The latest successful Godot validation run `47611278447` confirms the production asset path, script import, scene startup and gameplay regression checks.
+- The regression suite now checks a separate steering-wheel mesh on both the imported sedan and alternate SUV.
+- The 6 December validation does not establish real Android device performance or a completed APK build.
