@@ -70,7 +70,8 @@ def render_character(name):
         scene.render.engine = "BLENDER_EEVEE_NEXT"
     except Exception:
         scene.render.engine = "BLENDER_EEVEE"
-    scene.eevee.taa_render_samples = 48 if hasattr(scene, "eevee") else 16
+    if hasattr(scene, "eevee"):
+        scene.eevee.taa_render_samples = 48
     scene.render.resolution_x = 900
     scene.render.resolution_y = 900
     scene.render.resolution_percentage = 100
