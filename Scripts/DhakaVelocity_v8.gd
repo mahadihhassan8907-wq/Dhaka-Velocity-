@@ -308,6 +308,7 @@ var life_menu_panel: PanelContainer
 var life_character_label: Label
 var life_profile_label: Label
 var life_mission_label: Label
+var mission_catalog_label: Label
 var life_track_button: Button
 var home_rest_button: Button
 var phone_menu_panel: PanelContainer
@@ -3831,9 +3832,9 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	life_button.pressed.connect(_toggle_life_menu)
 	life_menu_panel = PanelContainer.new()
 	life_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-	life_menu_panel.position = Vector2(-180, -170)
-	life_menu_panel.size = Vector2(360, 340)
-	life_menu_panel.custom_minimum_size = Vector2(360, 340)
+	life_menu_panel.position = Vector2(-180, -210)
+	life_menu_panel.size = Vector2(360, 420)
+	life_menu_panel.custom_minimum_size = Vector2(360, 420)
 	life_menu_panel.visible = false
 	life_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(life_menu_panel)
@@ -3853,6 +3854,11 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	life_profile_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	life_profile_label.custom_minimum_size.y = 48
 	content.add_child(life_profile_label)
+	mission_catalog_label = Label.new()
+	mission_catalog_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mission_catalog_label.custom_minimum_size.y = 84
+	mission_catalog_label.add_theme_font_size_override("font_size", 13)
+	content.add_child(mission_catalog_label)
 	life_mission_label = Label.new()
 	life_mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	life_mission_label.custom_minimum_size.y = 78
@@ -3919,6 +3925,22 @@ func _get_personal_missions(index: int) -> Array[Dictionary]:
 			]
 
 
+func _get_personal_mission_catalog_text(index: int) -> String:
+	var missions := _get_personal_missions(index)
+	var completed := character_mission_completed[index]
+	var current_step := character_mission_steps[index]
+	var lines: Array[String] = ["PERSONAL STORY MISSIONS"]
+	for mission_index in range(missions.size()):
+		var mission: Dictionary = missions[mission_index]
+		var state := "LOCKED"
+		if mission_index < completed:
+			state = "COMPLETED"
+		elif mission_index == current_step:
+			state = "TRACKING" if character_mission_active[index] else "AVAILABLE"
+		lines.append("%d. %s  •  %s  •  $%d" % [mission_index + 1, mission["title"], state, int(mission["reward"])])
+	return "\\n".join(lines)
+
+
 func _update_life_menu() -> void:
 	if not is_instance_valid(life_character_label):
 		return
@@ -3927,6 +3949,7 @@ func _update_life_menu() -> void:
 	var step := character_mission_steps[index]
 	life_character_label.text = character_names[index] + "  •  " + character_home_names[index]
 	life_profile_label.text = _get_character_profile(index) + "\nPersonal funds: $%d" % cash_balance
+	mission_catalog_label.text = _get_personal_mission_catalog_text(index)
 	if step >= missions.size():
 		life_mission_label.text = "STORY ARC COMPLETE  •  %d/3 personal missions finished" % character_mission_completed[index]
 		life_track_button.text = "PERSONAL STORY COMPLETE"
