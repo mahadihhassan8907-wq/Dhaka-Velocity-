@@ -201,6 +201,9 @@ var paint_names: Array[String] = ["RED", "BLUE", "GOLD", "GREEN"]
 var camera: Camera3D
 var camera_yaw := 0.0
 var camera_pitch := 0.48
+var first_person_pitch := 0.0
+var first_person_mode := false
+var camera_mode_button: Button
 var camera_dragging := false
 var camera_touch_index := -1
 var camera_touch_positions: Dictionary = {}
@@ -3623,6 +3626,13 @@ func _build_ui() -> void:
 	zoom_controls.add_child(zoom_out_button)
 	zoom_in_button.pressed.connect(_zoom_in)
 	zoom_out_button.pressed.connect(_zoom_out)
+	camera_mode_button = _make_button("CAMERA: THIRD PERSON", 160)
+	camera_mode_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	camera_mode_button.position = Vector2(-168, 148)
+	camera_mode_button.size = Vector2(160, 42)
+	camera_mode_button.custom_minimum_size = Vector2(160, 42)
+	layer.add_child(camera_mode_button)
+	camera_mode_button.pressed.connect(_toggle_camera_mode)
 	_build_pause_menu(layer)
 	_build_life_menu(layer)
 	_build_phone_menu(layer)
@@ -4648,6 +4658,9 @@ func _update_control_visibility() -> void:
 		steering_mode_button.visible = driving
 	if character_button:
 		character_button.visible = not driving
+	if camera_mode_button:
+		camera_mode_button.visible = not driving
+		camera_mode_button.text = "CAMERA: FIRST PERSON" if first_person_mode else "CAMERA: THIRD PERSON"
 	if wardrobe_button:
 		wardrobe_button.visible = not driving
 	if steering_wheel:
@@ -4881,7 +4894,23 @@ func _get_camera_pinch_distance() -> float:
 
 func _rotate_orbit_camera(drag_delta: Vector2) -> void:
 	camera_yaw -= drag_delta.x * camera_drag_sensitivity
-	camera_pitch = clampf(camera_pitch + drag_delta.y * camera_drag_sensitivity, 0.15, 1.05)
+	if first_person_mode and not driving:
+		first_person_pitch = clampf(first_person_pitch - drag_delta.y * camera_drag_sensitivity, -0.85, 0.85)
+	else:
+		camera_pitch = clampf(camera_pitch + drag_delta.y * camera_drag_sensitivity, 0.15, 1.05)
+
+func _toggle_camera_mode() -> void:
+	if driving:
+		return
+	first_person_mode = not first_person_mode
+	if first_person_mode:
+		camera_yaw = player.global_rotation.y
+		first_person_pitch = 0.0
+	for index in range(character_visuals.size()):
+		character_visuals[index].visible = index == character_index and not first_person_mode
+	if is_instance_valid(camera_mode_button):
+		camera_mode_button.text = "CAMERA: FIRST PERSON" if first_person_mode else "CAMERA: THIRD PERSON"
+	status_label.text = "FIRST-PERSON VIEW" if first_person_mode else "THIRD-PERSON VIEW"
 
 func _zoom_in() -> void:
 	camera_zoom = clampf(camera_zoom - 0.18, 0.25, 2.5)
@@ -5166,16 +5195,23 @@ func _physics_process(delta: float) -> void:
 		player.move_and_slide()
 	var target_fov := camera_base_fov + (clampf(absf(speed) / 24.0, 0.0, 1.0) * 7.0 if driving else 0.0) + (3.0 if driving and nitro_pressed and nitro_energy > 0.0 else 0.0)
 	camera.fov = lerpf(camera.fov, target_fov, 3.0 * delta)
-	var target := car.global_position if driving else player.global_position
-	var camera_distance := (11.0 if driving else 9.0) * camera_zoom
-	var orbit_offset := Vector3(
-		sin(camera_yaw) * cos(camera_pitch) * camera_distance,
-		sin(camera_pitch) * camera_distance + (0.8 if driving else 0.0),
-		cos(camera_yaw) * cos(camera_pitch) * camera_distance
-	)
-	# While driving, rotate the orbit offset with the vehicle so the camera
-	# naturally follows behind the car as it turns. Touch orbit remains available.
-	if driving:
-		orbit_offset = orbit_offset.rotated(Vector3.UP, car.global_rotation.y)
-	camera.global_position = camera.global_position.lerp(target + orbit_offset, 5.0 * delta)
-	camera.look_at(target + Vector3(0, 1.0 if driving else 1.2, 0), Vector3.UP)
+	if first_person_mode and not driving:
+		# Eye-height view. Movement is relative to this camera; the character body
+		# turns toward its movement direction in the on-foot controller.
+		var eye_position := player.global_position + Vector3(0.0, 1.58, 0.0)
+		camera.global_position = camera.global_position.lerp(eye_position, 12.0 * delta)
+		camera.global_rotation = Vector3(first_person_pitch, camera_yaw, 0.0)
+	else:
+		var target := car.global_position if driving else player.global_position
+		var camera_distance := (11.0 if driving else 9.0) * camera_zoom
+		var orbit_offset := Vector3(
+			sin(camera_yaw) * cos(camera_pitch) * camera_distance,
+			sin(camera_pitch) * camera_distance + (0.8 if driving else 0.0),
+			cos(camera_yaw) * cos(camera_pitch) * camera_distance
+		)
+		# While driving, rotate the orbit offset with the vehicle so the camera
+		# naturally follows behind the car as it turns. Touch orbit remains available.
+		if driving:
+			orbit_offset = orbit_offset.rotated(Vector3.UP, car.global_rotation.y)
+		camera.global_position = camera.global_position.lerp(target + orbit_offset, 5.0 * delta)
+		camera.look_at(target + Vector3(0, 1.0 if driving else 1.2, 0), Vector3.UP)
