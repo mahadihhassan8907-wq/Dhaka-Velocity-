@@ -20,9 +20,9 @@
 
 ## Latest validation
 
-- GitHub Actions run `47611278447` succeeded on 2026-12-06.
+- GitHub Actions run `47611746948` succeeded on 2026-12-06.
 - Production sedan asset import, Godot script validation, scene startup and gameplay regression smoke checks passed.
-- The latest regression check verifies separate visible steering-wheel meshes on both the imported sedan and alternate SUV.
+- Regression checks verify separate visible steering-wheel meshes on both vehicles, graphics quality preset behaviour and that free roam starts without forced mission/checkpoint activation.
 - Android APK generation is configured to generate and include protagonist GLBs, but a completed APK build and physical-device test remain outstanding.
 
 ## Remaining asset work
