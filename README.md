@@ -32,7 +32,7 @@ GitHub Actions workflow `.github/workflows/godot-check.yml`:
 4. Launches the main scene.
 5. Runs gameplay regression checks for controls, vehicles, traffic, pedestrians, graphics presets, missions and other core systems.
 
-Latest successful validation: **2026-12-06**, run `47611746948`. This includes production sedan checks, graphics preset coverage and free-roam startup checks.
+Latest production-only validation: **2026-12-06**, run `47611930101`. It imports the committed sedan without generating a substitute fixture, then passes scene startup and gameplay regression checks.
 
 ## Android build
 
