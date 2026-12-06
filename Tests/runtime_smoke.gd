@@ -632,6 +632,14 @@ func _run_smoke_checks() -> void:
 		var body_material := body_paint.material_override as StandardMaterial3D
 		_check(body_material != null and body_material.metallic > 0.0, "player car paint must receive metallic finish")
 
+	# Character animation selection is throttled to reduce repeated rig-tree traversal on mobile.
+	game.set("driving", false)
+	game.set("character_animation_refresh", 0.0)
+	game.call("_update_character_animation_state", 0.05)
+	_check(is_equal_approx(float(game.get("character_animation_refresh")), 0.05), "character animation refresh must accumulate below its 0.12-second interval")
+	game.call("_update_character_animation_state", 0.08)
+	_check(float(game.get("character_animation_refresh")) < 0.02, "character animation selection must refresh at roughly 8 Hz instead of every frame")
+
 	# Exercise the shop economy and consumable stamina loop.
 	game.set("cash_balance", 250)
 	game.set("water_bottles", 0)
