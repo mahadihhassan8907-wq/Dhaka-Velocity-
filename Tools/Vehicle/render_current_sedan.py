@@ -1,0 +1,86 @@
+import bpy
+import math
+import os
+from mathutils import Vector
+
+ROOT = os.getcwd()
+MODEL_PATH = os.path.join(ROOT, "Assets", "DhakaVelocity_Super3D_SportSedan_Optimized.glb")
+OUTPUT_DIR = os.path.join(ROOT, "build", "vehicle-previews")
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+if not os.path.isfile(MODEL_PATH):
+    raise RuntimeError("Current in-game sedan GLB not found: " + MODEL_PATH)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=MODEL_PATH)
+meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+if not meshes:
+    raise RuntimeError("No mesh objects imported from the current in-game sedan GLB")
+
+corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+minimum = Vector((min(v.x for v in corners), min(v.y for v in corners), min(v.z for v in corners)))
+maximum = Vector((max(v.x for v in corners), max(v.y for v in corners), max(v.z for v in corners)))
+center = (minimum + maximum) * 0.5
+size = maximum - minimum
+span = max(size.x, size.y, size.z, 1.0)
+
+# Neutral studio floor and world; imported GLB materials/textures remain untouched.
+bpy.ops.mesh.primitive_plane_add(size=span * 8.0, location=(center.x, center.y, minimum.z - span * 0.025))
+floor = bpy.context.object
+floor.name = "Preview_Ground"
+floor_mat = bpy.data.materials.new("Preview_Ground_Material")
+floor_mat.diffuse_color = (0.035, 0.045, 0.06, 1.0)
+floor.data.materials.append(floor_mat)
+
+world = bpy.data.worlds.new("Vehicle_Preview_World")
+bpy.context.scene.world = world
+world.use_nodes = True
+world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.12, 0.15, 0.19, 1.0)
+world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.5
+
+for label, offset, energy, light_size in [
+    ("Key", (span * 1.6, -span * 1.8, span * 2.4), 1800, span * 1.2),
+    ("Fill", (-span * 2.0, -span * 0.7, span * 1.2), 950, span * 1.4),
+    ("Rim", (span * 0.4, span * 2.0, span * 1.8), 1450, span * 1.0),
+]:
+    data = bpy.data.lights.new(label, type="AREA")
+    data.energy = energy
+    data.shape = "DISK"
+    data.size = light_size
+    obj = bpy.data.objects.new(label, data)
+    bpy.context.collection.objects.link(obj)
+    obj.location = center + Vector(offset)
+    obj.rotation_euler = (center - obj.location).to_track_quat("-Z", "Y").to_euler()
+
+camera_data = bpy.data.cameras.new("Vehicle_Preview_Camera")
+camera = bpy.data.objects.new("Vehicle_Preview_Camera", camera_data)
+bpy.context.collection.objects.link(camera)
+camera_data.lens = 52
+camera_data.clip_end = span * 30
+scene = bpy.context.scene
+scene.camera = camera
+try:
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+except Exception:
+    scene.render.engine = "BLENDER_EEVEE"
+scene.render.resolution_x = 1200
+scene.render.resolution_y = 800
+scene.render.resolution_percentage = 100
+scene.render.image_settings.file_format = "PNG"
+scene.view_settings.view_transform = "Standard"
+scene.view_settings.look = "Medium High Contrast"
+
+
+def render_view(name, offset):
+    camera.location = center + Vector(offset)
+    camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera_data.lens = 52
+    scene.render.filepath = os.path.join(OUTPUT_DIR, name + ".png")
+    bpy.ops.render.render(write_still=True)
+    print("RENDERED_CURRENT_SEDAN_PREVIEW", name, scene.render.filepath)
+
+
+render_view("current_sedan_front_three_quarter", (span * 1.25, -span * 1.9, span * 0.95))
+render_view("current_sedan_rear_three_quarter", (-span * 1.25, span * 1.9, span * 0.95))
+render_view("current_sedan_side", (span * 2.8, 0.0, span * 0.55))
+print("ALL_CURRENT_SEDAN_PREVIEWS_COMPLETED")
