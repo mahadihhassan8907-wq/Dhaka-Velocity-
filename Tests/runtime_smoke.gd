@@ -433,6 +433,10 @@ func _run_smoke_checks() -> void:
 	game.call("_release_right")
 	_check(is_equal_approx(float(game.get("steer_input")), 0.0), "releasing both steering buttons must center steering")
 	_check(is_instance_valid(game.get("camera")), "third-person camera must be created")
+	_check(game.has_method("_refresh_interaction_proximity"), "nearby interaction checks must use a dedicated refresh function")
+	game.set("interaction_proximity_refresh", 0.14)
+	game.call("_process", 0.02)
+	_check(is_zero_approx(float(game.get("interaction_proximity_refresh"))), "nearby interaction scans must refresh on the 0.15-second interval instead of every rendered frame")
 
 	var traffic: Array = game.get("traffic_cars")
 	_check(traffic.size() >= 4, "at least four ambient traffic vehicles must be created")
