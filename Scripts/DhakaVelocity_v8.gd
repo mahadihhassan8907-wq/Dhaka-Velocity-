@@ -309,6 +309,7 @@ var life_character_label: Label
 var life_profile_label: Label
 var life_mission_label: Label
 var mission_catalog_label: Label
+var world_stats_label: Label
 var life_track_button: Button
 var home_rest_button: Button
 var phone_menu_panel: PanelContainer
@@ -3854,6 +3855,11 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	life_profile_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	life_profile_label.custom_minimum_size.y = 48
 	content.add_child(life_profile_label)
+	world_stats_label = Label.new()
+	world_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	world_stats_label.custom_minimum_size.y = 74
+	world_stats_label.add_theme_font_size_override("font_size", 12)
+	content.add_child(world_stats_label)
 	mission_catalog_label = Label.new()
 	mission_catalog_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mission_catalog_label.custom_minimum_size.y = 84
@@ -3869,6 +3875,9 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	life_track_button = _make_button("START PERSONAL MISSION", 300)
 	content.add_child(life_track_button)
 	life_track_button.pressed.connect(_toggle_personal_mission)
+	var save_button := _make_button("SAVE GAME NOW", 300)
+	content.add_child(save_button)
+	save_button.pressed.connect(_manual_save_game)
 	var close_button := _make_button("CLOSE", 300)
 	content.add_child(close_button)
 	close_button.pressed.connect(_toggle_life_menu)
@@ -3941,6 +3950,20 @@ func _get_personal_mission_catalog_text(index: int) -> String:
 	return "\n".join(lines)
 
 
+func _get_world_statistics_text() -> String:
+	var total_completed := 0
+	for completed_count in character_mission_completed:
+		total_completed += int(completed_count)
+	var vehicle_name := "SUV" if selected_suv else "SPORT SEDAN"
+	return "CITY PROFILE  •  Reputation %d\\nSTORY  •  %d/9 missions completed\\nWALLET  •  $%d  |  WATER %d\\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, cash_balance, water_bottles, vehicle_name, fuel_level, vehicle_condition]
+
+
+func _manual_save_game() -> void:
+	_save_game_settings()
+	if is_instance_valid(status_label):
+		status_label.text = "GAME SAVED  •  Progress, vehicle and settings stored"
+
+
 func _update_life_menu() -> void:
 	if not is_instance_valid(life_character_label):
 		return
@@ -3950,6 +3973,7 @@ func _update_life_menu() -> void:
 	life_character_label.text = character_names[index] + "  •  " + character_home_names[index]
 	life_profile_label.text = _get_character_profile(index) + "\nPersonal funds: $%d" % cash_balance
 	mission_catalog_label.text = _get_personal_mission_catalog_text(index)
+	world_stats_label.text = _get_world_statistics_text()
 	if step >= missions.size():
 		life_mission_label.text = "STORY ARC COMPLETE  •  %d/3 personal missions finished" % character_mission_completed[index]
 		life_track_button.text = "PERSONAL STORY COMPLETE"
