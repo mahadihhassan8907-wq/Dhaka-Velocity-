@@ -2759,26 +2759,35 @@ func _add_vehicle_form_details(parent: Node3D, is_suv: bool) -> void:
 
 
 func _prepare_imported_sedan_wheels(model: Node3D) -> void:
-	# Rebuild the imported wheel assembly around four chassis-aligned pivots.
-	# Preserve each mesh's rotation/scale, but remove its old positional offset:
-	# keeping the original global position while parenting to a new pivot caused
-	# the wheels to appear detached from the body in the Android build.
+	# Build four wheel pivots from the imported GLB's actual tire mesh bounds.
+	# Do not guess chassis coordinates: a guessed pivot offset was the reason
+	# the wheels could detach from the body when the imported scene was nested.
 	var source_names := ["Rubber performance tire", "Forged alloy rim", "Wheel hub", "Forged spoke", "Ventilated brake rotor"]
 	var sources: Array[MeshInstance3D] = []
-	var source_bases: Array[Basis] = []
+	var source_transforms: Array[Transform3D] = []
 	for source_name in source_names:
 		var source := model.find_child(source_name, true, false) as MeshInstance3D
-		if source == null:
+		if source == null or source.mesh == null:
 			push_warning("Sport sedan wheel source mesh is missing: " + source_name)
 			return
 		var model_space_transform: Transform3D = model.global_transform.affine_inverse() * source.global_transform
 		sources.append(source)
-		source_bases.append(model_space_transform.basis)
+		source_transforms.append(model_space_transform)
+	var tire_mesh := sources[0]
+	var tire_model_transform := source_transforms[0]
+	var tire_center := tire_model_transform * tire_mesh.mesh.get_aabb().get_center()
+	# The original GLB contains one authored wheel assembly. Mirror its measured
+	# wheel-center coordinates to create the four corners of the same chassis.
+	var wheel_x := absf(tire_center.x)
+	var wheel_z := absf(tire_center.z)
+	if wheel_x < 0.2 or wheel_z < 0.2:
+		push_warning("Sport sedan tire bounds do not provide a valid wheel center; keeping imported wheels unchanged.")
+		return
 	var wheel_centers := [
-		Vector3(-1.0, 0.39, -1.35),
-		Vector3(1.0, 0.39, -1.35),
-		Vector3(-1.0, 0.39, 1.35),
-		Vector3(1.0, 0.39, 1.35)
+		Vector3(-wheel_x, tire_center.y, -wheel_z),
+		Vector3(wheel_x, tire_center.y, -wheel_z),
+		Vector3(-wheel_x, tire_center.y, wheel_z),
+		Vector3(wheel_x, tire_center.y, wheel_z)
 	]
 	var pivots: Array[Node3D] = []
 	for wheel_index in range(wheel_centers.size()):
@@ -2794,9 +2803,9 @@ func _prepare_imported_sedan_wheels(model: Node3D) -> void:
 			else:
 				wheel_mesh = sources[source_index].duplicate() as MeshInstance3D
 				pivot.add_child(wheel_mesh)
-			# Mesh node origins now sit exactly on the wheel pivot; the original
-			# basis keeps the authored wheel orientation and scale intact.
-			wheel_mesh.transform = Transform3D(source_bases[source_index], Vector3.ZERO)
+			var source_transform := source_transforms[source_index]
+			var local_offset := source_transform.origin - tire_center
+			wheel_mesh.transform = Transform3D(source_transform.basis, local_offset)
 			if wheel_index > 0:
 				wheel_mesh.name = source_names[source_index] + "_Wheel_%d" % wheel_index
 		pivots.append(pivot)
