@@ -62,7 +62,13 @@ jobs:
               print(f"VALIDATED {name}: {len(doc['nodes'])} nodes, {len(doc['meshes'])} meshes, {len(doc['skins'])} skin, animations={animations}, {len(data)} bytes")
           PY
 
-      - name: Upload generated protagonist models and logs
+      - name: Render character model visual previews
+        run: |
+          set -o pipefail
+          blender --background --factory-startup --python Tools/Characters/render_previews.py \
+            2>&1 | tee build/character-preview.log
+
+      - name: Upload generated protagonist models, visual previews and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -70,4 +76,6 @@ jobs:
           path: |
             Assets/Characters/*.glb
             build/character-build.log
+            build/character-preview.log
+            build/character-previews/*.png
           if-no-files-found: warn
