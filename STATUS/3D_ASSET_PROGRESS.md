@@ -16,7 +16,7 @@
 - Runtime imports the production sedan at source scale and aligns its tyre bottoms to the prototype ground plane.
 - Import integration prepares four wheel pivots, tyre spin, front-wheel steering, garage paint/finish tinting, dynamic headlights/brake/reverse/turn lights, and cockpit steering wheel/display/gear selector.
 - Four independent wheel pivots are created from the source reusable wheel mesh set; the front pair steer and all four spin while driving.
-- A separate CI-only Blender fixture exercises the import helpers and their wheel, paint, lighting and cockpit behaviour. The fixture is not the production vehicle model and is not included in Android builds.
+- The Blender fixture generator remains available as a local development utility; CI now tests the committed production GLB directly and fails if that production asset is missing.
 
 ## Latest validation
 
