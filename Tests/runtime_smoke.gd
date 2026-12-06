@@ -555,6 +555,10 @@ func _run_smoke_checks() -> void:
 	east_west_car.position.z = 8.0
 	game.call("_move_traffic", 0.5)
 	_check(bool(north_south_car.get_meta("traffic_stopped", false)) and bool(east_west_car.get_meta("traffic_stopped", false)), "all-red phase must mark both vehicle approaches stopped during pedestrian WALK")
+	var traffic_brake_lamp_sets: Array = game.get("traffic_brake_lamps")
+	var stopped_brake_lamps: Array = traffic_brake_lamp_sets[0]
+	var stopped_brake_material := (stopped_brake_lamps[0] as MeshInstance3D).material_override as StandardMaterial3D
+	_check(stopped_brake_material != null and is_equal_approx(stopped_brake_material.emission_energy_multiplier, 1.0), "ambient traffic brake lamps must brighten when a vehicle stops")
 	var ayan_body := ayan_crossing.get("body") as CharacterBody3D
 	var ayan_start_x := ayan_body.position.x if ayan_body != null else 0.0
 	game.call("_move_pedestrians", 1.0)
@@ -566,6 +570,9 @@ func _run_smoke_checks() -> void:
 	_check(bool(mira_crossing.get("crossing_complete", false)) and mira_body != null and is_equal_approx(mira_body.position.x, -8.6), "Mira must complete the opposite-direction crossing safely")
 	game.call("_update_traffic_lights", 6.6)
 	_check(int(game.get("traffic_light_phase")) == 0, "traffic cycle must return to its first green phase after the crossing window")
+	game.call("_move_traffic", 0.1)
+	_check(not bool(north_south_car.get_meta("traffic_stopped", true)), "ambient traffic must release its stop state when its lane turns green")
+	_check(is_equal_approx(stopped_brake_material.emission_energy_multiplier, 0.18), "ambient traffic brake lamps must return to dim running state when the vehicle moves")
 	game.call("_move_pedestrians", 0.1)
 	_check(String(ayan_crossing.get("routine_state", "")) == "waiting at crossing", "crossing pedestrians must wait when vehicle traffic resumes")
 	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible and not (pedestrian_walk_lamps[0] as MeshInstance3D).visible, "pedestrian signals must return to WAIT when traffic resumes")
