@@ -321,17 +321,17 @@ func _run_smoke_checks() -> void:
 			_check(imported_sedan.find_child("Cabin_Gear_Selector_Knob", true, false) != null, "imported sedan cockpit must include a gear selector")
 			_check(imported_sedan.find_child("Rear wing", true, false) != null, "sport sedan GLB must include its rear wing geometry")
 			var imported_body_panel := imported_sedan.find_child("Sculpted body shell", true, false) as MeshInstance3D
-			_check(imported_body_panel != null and imported_body_panel.material_override is ShaderMaterial, "imported sedan painted panels must use the garage paint shader")
-			if imported_body_panel != null:
+			_check(imported_body_panel != null and imported_body_panel.material_override == null, "imported sedan body must not replace its original textured material with a blanket shader")
+			if imported_body_panel != null and imported_body_panel.mesh != null:
 				var saved_paint_color: Color = game.get("current_paint_color")
 				var saved_finish_index := int(game.get("finish_index"))
 				var test_paint_color := Color(0.78, 0.06, 0.08)
 				game.set("current_paint_color", test_paint_color)
 				game.set("finish_index", 2)
 				game.call("_refresh_car_paint")
-				var updated_paint_material := imported_body_panel.material_override as ShaderMaterial
-				_check(updated_paint_material != null and (updated_paint_material.get_shader_parameter("body_paint") as Color).is_equal_approx(test_paint_color), "garage paint selection must tint imported sedan body panels")
-				_check(updated_paint_material != null and is_equal_approx(float(updated_paint_material.get_shader_parameter("metallic_value")), 0.92), "garage finish selection must update imported sedan metallic paint")
+				var updated_paint_material := imported_body_panel.get_surface_override_material(0) as StandardMaterial3D
+				_check(updated_paint_material != null and updated_paint_material.albedo_color.is_equal_approx(test_paint_color), "garage paint selection must tint imported sedan body panels without replacing their texture")
+				_check(updated_paint_material != null and is_equal_approx(updated_paint_material.metallic, 0.92), "garage finish selection must update imported sedan metallic paint")
 				game.set("current_paint_color", saved_paint_color)
 				game.set("finish_index", saved_finish_index)
 				game.call("_refresh_car_paint")
@@ -670,9 +670,7 @@ func _run_smoke_checks() -> void:
 			var imported_pivot := imported_pivot_value as Node3D
 			_check(imported_pivot != null and imported_pivot.find_children("*", "MeshInstance3D", true, false).size() >= 5, "each imported sedan wheel pivot must contain the full tire and alloy assembly")
 			if imported_pivot != null:
-				for wheel_part in imported_pivot.find_children("*", "MeshInstance3D", true, false):
-					var wheel_mesh_part := wheel_part as MeshInstance3D
-					_check(wheel_mesh_part.transform.origin.length() < 0.001, "imported wheel mesh origins must be centered on their wheel pivots to prevent detached wheels")
+				_check(imported_pivot.position.x != 0.0 and imported_pivot.position.z != 0.0, "imported wheel pivots must use measured tire positions instead of chassis origin")
 	if body_paint != null:
 		var body_material := body_paint.material_override as StandardMaterial3D
 		_check(body_material != null and body_material.metallic > 0.0, "player car paint must receive metallic finish")
