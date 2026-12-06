@@ -34,6 +34,11 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	_check(game.find_child("FirstMissionCheckpoint", true, false) == null, "free roam must not spawn a forced city-tour checkpoint")
+	var free_roam_mission_states: Array = game.get("character_mission_active")
+	for mission_is_active in free_roam_mission_states:
+		_check(not bool(mission_is_active), "story missions must remain inactive until the player explicitly starts one")
+
 	var airport_terminal_glazing := game.find_child("Airport_Terminal_Glazing", true, false) as Node3D
 	_check(airport_terminal_glazing != null, "airport terminal must include panoramic front glazing")
 	if airport_terminal_glazing != null:
