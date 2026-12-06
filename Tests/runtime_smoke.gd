@@ -34,6 +34,22 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	var camera_mode_button := game.get("camera_mode_button") as Button
+	_check(camera_mode_button != null, "on-foot HUD must expose a first/third-person camera switch")
+	_check(not bool(game.get("first_person_mode")), "third-person camera must be the default on-foot view")
+	game.call("_toggle_camera_mode")
+	await process_frame
+	_check(bool(game.get("first_person_mode")), "camera switch must activate first-person mode")
+	var selected_character_visuals: Array = game.get("character_visuals")
+	var selected_character_index := int(game.get("character_index"))
+	if selected_character_visuals.size() > selected_character_index:
+		_check(not (selected_character_visuals[selected_character_index] as Node3D).visible, "first-person mode must hide the full character mesh to prevent camera clipping")
+	game.call("_toggle_camera_mode")
+	await process_frame
+	_check(not bool(game.get("first_person_mode")), "camera switch must return to third-person mode")
+	if selected_character_visuals.size() > selected_character_index:
+		_check((selected_character_visuals[selected_character_index] as Node3D).visible, "third-person mode must restore the selected character model")
+
 	_check(game.find_child("FirstMissionCheckpoint", true, false) == null, "free roam must not spawn a forced city-tour checkpoint")
 	var free_roam_mission_states: Array = game.get("character_mission_active")
 	for mission_is_active in free_roam_mission_states:
