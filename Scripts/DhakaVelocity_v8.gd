@@ -3938,7 +3938,7 @@ func _get_personal_mission_catalog_text(index: int) -> String:
 		elif mission_index == current_step:
 			state = "TRACKING" if character_mission_active[index] else "AVAILABLE"
 		lines.append("%d. %s  •  %s  •  $%d" % [mission_index + 1, mission["title"], state, int(mission["reward"])])
-	return "\\n".join(lines)
+	return "\n".join(lines)
 
 
 func _update_life_menu() -> void:
