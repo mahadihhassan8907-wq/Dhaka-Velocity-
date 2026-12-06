@@ -284,6 +284,8 @@ var character_index := 0
 var character_names: Array[String] = ["MARCUS", "FELIX", "DAMIAN"]
 var character_visuals: Array[Node3D] = []
 var character_idle_clock := 0.0
+# Animation selection is state-driven; refresh at 8 Hz instead of traversing rig nodes every rendered frame.
+var character_animation_refresh := 0.0
 var character_button: Button
 var wardrobe_button: Button
 var character_outfit_index: Array[int] = [0, 0, 0]
@@ -2182,7 +2184,7 @@ func _update_character_idle_poses(delta: float) -> void:
 	character_idle_clock += delta
 	for index in range(character_visuals.size()):
 		var hero := character_visuals[index]
-		if hero == null:
+		if hero == null or not hero.visible:
 			continue
 		var base_position: Vector3 = hero.get_meta("idle_base_position", hero.position)
 		var base_rotation: Vector3 = hero.get_meta("idle_base_rotation", hero.rotation)
@@ -2198,9 +2200,14 @@ func _update_character_idle_poses(delta: float) -> void:
 
 
 
-func _update_character_animation_state() -> void:
+func _update_character_animation_state(delta: float) -> void:
 	if driving or not is_instance_valid(player):
+		character_animation_refresh = 0.0
 		return
+	character_animation_refresh += delta
+	if character_animation_refresh < 0.12:
+		return
+	character_animation_refresh = fposmod(character_animation_refresh, 0.12)
 	var horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
 	var wanted_clip := "Idle"
 	if horizontal_speed > 0.25:
@@ -4831,7 +4838,7 @@ func _zoom_out() -> void:
 
 func _process(delta: float) -> void:
 	_update_character_idle_poses(delta)
-	_update_character_animation_state()
+	_update_character_animation_state(delta)
 	_update_imported_sedan_wheels(delta)
 	time_of_day = fposmod(time_of_day + delta / 2880.0, 1.0)
 	day_night_visual_refresh += delta
