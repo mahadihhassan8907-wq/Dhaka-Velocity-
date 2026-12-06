@@ -377,7 +377,11 @@ func _run_smoke_checks() -> void:
 	_check(suv_body != null and _count_named_nodes(suv_body, "Body_Fender_Flare_") == 4, "SUV must have four curved wheel-arch fender volumes")
 	_check(suv_body != null and _count_named_nodes(suv_body, "SUV_Roof_Rail") == 2, "SUV must have a pair of roof rails")
 	_check(_count_named_nodes(player_car_body, "Cabin_Dashboard") == 2, "both selectable vehicles must include a separate dashboard")
-	_check(_count_named_nodes(player_car_body, "Cabin_Steering_Wheel") == 2, "both selectable vehicles must include a visible steering wheel")
+	var selectable_sedan := game.get("sport_model") as Node3D
+	var sedan_steering_wheel := selectable_sedan.find_child("Cabin_Steering_Wheel", true, false) as MeshInstance3D if selectable_sedan != null else null
+	var suv_steering_wheel := suv_body.find_child("Cabin_Steering_Wheel", true, false) as MeshInstance3D if suv_body != null else null
+	_check(sedan_steering_wheel != null and sedan_steering_wheel.mesh != null, "imported sport sedan must have a separate visible steering wheel mesh")
+	_check(suv_steering_wheel != null and suv_steering_wheel.mesh != null, "alternate SUV must have a separate visible steering wheel mesh")
 	_check(_count_named_nodes(player_car_body, "Cabin_Front_Seat_Cushion") == 4, "both selectable vehicles must include two front seat cushions")
 	_check(_count_named_nodes(player_car_body, "Cabin_Front_Seat_Headrest") == 4, "both selectable vehicles must include two front seat headrests")
 	_check(_count_named_nodes(player_car_body, "Cabin_Rear_Seat_Cushion") == 2, "both selectable vehicles must include a rear passenger bench")
