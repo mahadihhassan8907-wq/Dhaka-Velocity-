@@ -267,7 +267,9 @@ func _run_smoke_checks() -> void:
 		game.call("_update_character_idle_poses", 0.1)
 		_check((idle_visuals[0] as Node3D).position == idle_base_position and (idle_visuals[0] as Node3D).rotation == idle_base_rotation, "protagonist idle sway must reset while driving")
 		game.set("driving", false)
-	var has_sedan_glb := ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb") or ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan.glb") or ResourceLoader.exists("res://Assets/DhakaVelocity_Super3D_SportSedan(1).glb")
+	var production_sedan_path := "res://Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb"
+	var has_sedan_glb := ResourceLoader.exists(production_sedan_path)
+	_check(has_sedan_glb, "optimized production sport sedan GLB must be committed in Assets")
 	var imported_sedan := game.get("sport_model") as Node3D
 	var used_sedan_fixture := false
 	if not has_sedan_glb and ResourceLoader.exists("res://Tests/Fixtures/SedanImportFixture.glb"):
@@ -282,6 +284,7 @@ func _run_smoke_checks() -> void:
 				game.call("_setup_imported_sedan_cabin", imported_sedan)
 				game.call("_apply_imported_sedan_paint")
 				used_sedan_fixture = true
+	_check(not used_sedan_fixture, "CI must exercise the committed production sedan GLB, not the fallback fixture")
 	if has_sedan_glb or used_sedan_fixture:
 		_check(imported_sedan != null, "sport sedan GLB or test fixture must instantiate")
 		if imported_sedan != null:
