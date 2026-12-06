@@ -4718,7 +4718,7 @@ func _cycle_character() -> void:
 	player.velocity = Vector3.ZERO
 	camera_yaw = 0.0
 	for index in range(character_visuals.size()):
-		character_visuals[index].visible = index == character_index
+		character_visuals[index].visible = index == character_index and not first_person_mode
 	character_button.text = "CHAR: " + character_names[character_index]
 	status_label.text = "Switched to %s  •  Personal home and story updated" % character_names[character_index]
 	mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[character_index]
