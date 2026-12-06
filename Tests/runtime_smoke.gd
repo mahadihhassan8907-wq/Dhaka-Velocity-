@@ -683,6 +683,11 @@ func _run_smoke_checks() -> void:
 	_check(int(game.get("cash_balance")) == cash_before_mission + int(first_mission["reward"]), "mission completion must pay its reward")
 	var catalog_after := String(game.call("_get_personal_mission_catalog_text", 0))
 	_check(catalog_after.contains("COMPLETED") and catalog_after.contains("NORTH SIDE DELIVERY"), "mission catalog must update completion status while preserving later mission entries")
+	var world_stats := String(game.call("_get_world_statistics_text"))
+	_check(world_stats.contains("STORY") and world_stats.contains("/9 missions completed"), "world statistics must summarize all three protagonists' story progress")
+	_check(world_stats.contains("Fuel") and world_stats.contains("Condition") and world_stats.contains("Reputation"), "world statistics must expose vehicle and city progression")
+	game.call("_manual_save_game")
+	_check(FileAccess.file_exists("user://dhaka_velocity.cfg"), "manual save action must write the persistent game file")
 
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
