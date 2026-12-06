@@ -3839,9 +3839,14 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	life_menu_panel.visible = false
 	life_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(life_menu_panel)
+	var life_scroll := ScrollContainer.new()
+	life_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	life_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	life_menu_panel.add_child(life_scroll)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 10)
-	life_menu_panel.add_child(content)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	life_scroll.add_child(content)
 	var heading := Label.new()
 	heading.text = "PERSONAL LIFE"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -3955,7 +3960,7 @@ func _get_world_statistics_text() -> String:
 	for completed_count in character_mission_completed:
 		total_completed += int(completed_count)
 	var vehicle_name := "SUV" if selected_suv else "SPORT SEDAN"
-	return "CITY PROFILE  •  Reputation %d\\nSTORY  •  %d/9 missions completed\\nWALLET  •  $%d  |  WATER %d\\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, cash_balance, water_bottles, vehicle_name, fuel_level, vehicle_condition]
+	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/9 missions completed\nWALLET  •  $%d  |  WATER %d\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, cash_balance, water_bottles, vehicle_name, fuel_level, vehicle_condition]
 
 
 func _manual_save_game() -> void:
