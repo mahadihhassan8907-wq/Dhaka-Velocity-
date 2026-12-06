@@ -29,6 +29,13 @@ jobs:
           blender --background --factory-startup --python Tools/Characters/build_protagonists.py \
             2>&1 | tee build/character-build.log
 
+      - name: Render current in-game sedan from its real GLB
+        run: |
+          set -o pipefail
+          mkdir -p build/vehicle-previews
+          blender --background --factory-startup --python Tools/Vehicle/render_current_sedan.py \
+            2>&1 | tee build/vehicle-preview.log
+
       - name: Download Godot 4.4.1
         run: |
           curl -L --fail --retry 3 \
@@ -75,9 +82,11 @@ jobs:
             exit 1
           fi
 
-      - name: Upload validation logs
+      - name: Upload validation logs and real vehicle previews
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: godot-validation-logs
-          path: build/*.log
+          name: godot-validation-and-vehicle-previews
+          path: |
+            build/*.log
+            build/vehicle-previews/*.png
