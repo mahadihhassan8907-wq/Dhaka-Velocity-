@@ -670,6 +670,9 @@ func _run_smoke_checks() -> void:
 	mission_active[0] = false
 	mission_completed[0] = 0
 	game.set("character_index", 0)
+	var catalog_before := String(game.call("_get_personal_mission_catalog_text", 0))
+	_check(catalog_before.contains("A FAMILY FAVOUR") and catalog_before.contains("NORTH SIDE DELIVERY") and catalog_before.contains("BACK HOME"), "personal mission menu must list every mission in the protagonist story arc")
+	_check(catalog_before.contains("AVAILABLE") and catalog_before.contains("LOCKED"), "mission catalog must distinguish available and locked missions")
 	var first_mission: Dictionary = game.call("_get_personal_missions", 0)[0]
 	var mission_target: Vector3 = first_mission["target"]
 	var cash_before_mission := int(game.get("cash_balance"))
@@ -678,6 +681,8 @@ func _run_smoke_checks() -> void:
 	game.call("_update_personal_life")
 	_check(int(mission_steps[0]) == 1, "reaching a personal mission target must advance story progress")
 	_check(int(game.get("cash_balance")) == cash_before_mission + int(first_mission["reward"]), "mission completion must pay its reward")
+	var catalog_after := String(game.call("_get_personal_mission_catalog_text", 0))
+	_check(catalog_after.contains("COMPLETED") and catalog_after.contains("NORTH SIDE DELIVERY"), "mission catalog must update completion status while preserving later mission entries")
 
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
