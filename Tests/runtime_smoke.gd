@@ -34,6 +34,12 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	var main_menu_panel := game.get("main_menu_panel") as Control
+	_check(main_menu_panel != null and main_menu_panel.visible, "game must open on a visible main menu")
+	_check(game.get_tree().paused, "main menu must pause world simulation until the player starts")
+	game.call("_start_game_from_main_menu")
+	_check(not game.get_tree().paused and not main_menu_panel.visible, "Start Free Roam must close the main menu and resume the world")
+
 	var camera_mode_button := game.get("camera_mode_button") as Button
 	_check(camera_mode_button != null, "on-foot HUD must expose a first/third-person camera switch")
 	_check(not bool(game.get("first_person_mode")), "third-person camera must be the default on-foot view")
