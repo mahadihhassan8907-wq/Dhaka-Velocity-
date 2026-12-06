@@ -258,3 +258,10 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The latest successful Godot validation run `47611278447` confirms the production asset path, script import, scene startup and gameplay regression checks.
 - The regression suite now checks a separate steering-wheel mesh on both the imported sedan and alternate SUV.
 - The 6 December validation does not establish real Android device performance or a completed APK build.
+
+
+## Production-asset CI hardening — 6 December 2026
+
+- The Godot validation workflow no longer generates a substitute sedan fixture during CI.
+- The gameplay regression suite explicitly requires the optimized production sedan GLB at its committed project path and fails if the runtime silently falls back to a test fixture.
+- The fixture builder remains available for local development, but a fixture can no longer make the production-asset regression checks pass.
