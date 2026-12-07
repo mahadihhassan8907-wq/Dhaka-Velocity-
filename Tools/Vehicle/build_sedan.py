@@ -10,7 +10,7 @@ def material(name,color,metal=0.0,rough=.35,emission=None):
  p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
  if emission: p.inputs["Emission Color"].default_value=(*emission,1); p.inputs["Emission Strength"].default_value=1.8
  return m
-paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep blue tinted automotive glass",(.055,.12,.19),.18,.16); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight lens",(.42,.58,.78),.25,.2,(.16,.30,.52)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
+paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep blue tinted automotive glass",(.055,.12,.19),.18,.16); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight lens",(.22,.34,.52),.25,.24,(.035,.075,.14)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
 
 def cube(name,pos,size,mat,bevel=.05):
  bpy.ops.mesh.primitive_cube_add(size=1,location=pos); o=bpy.context.object; o.name=name; o.dimensions=size; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -55,7 +55,7 @@ cube("Rear bumper",(0,-2.04,.47),(1.78,.13,.18),paint,.065)
 # Thin roof skin only. The cabin sides are glazing, not a solid oval shell.
 def roof_skin():
     verts=[]; faces=[]
-    stations=[(-.68,.52,1.30),(-.48,.56,1.35),(-.18,.59,1.37),(.16,.59,1.37),(.36,.55,1.36),(.48,.50,1.335)]
+    stations=[(-.78,.50,1.29),(-.62,.55,1.345),(-.30,.585,1.37),(.12,.59,1.37),(.40,.55,1.345),(.58,.50,1.30)]
     for y,w,z in stations:
         verts.extend([(-w,y,z-.045),(-w*.72,y,z-.012),(0,y,z),(w*.72,y,z-.012),(w,y,z-.045)])
     for j in range(len(stations)-1):
@@ -101,13 +101,17 @@ for side in (-1,1):
     glass_panel("Rear side glass "+str(side),[
         (side*.82,-.12,.865),(side*.56,-.02,1.315),(side*.52,-.68,1.30),(side*.80,-.94,.855)
     ])
-    # A/B/C pillars sit on the glass plane and lean with the roofline.
-    p=cube("A pillar "+str(side),(side*.665,.50,1.10),(.045,.045,.40),dark,.014)
-    p.rotation_euler[1]=math.radians(-32*side)
-    p=cube("C pillar "+str(side),(side*.665,-.81,1.09),(.045,.045,.39),dark,.014)
-    p.rotation_euler[1]=math.radians(-32*side)
-    p=cube("B pillar "+str(side),(side*.675,-.07,1.10),(.04,.045,.34),dark,.012)
-    p.rotation_euler[1]=math.radians(-32*side)
+    # Pillars are built directly between the matching glass corners so they
+    # cannot float away from the sloped side glazing after GLB export.
+    def glass_pillar(label, a, b, width):
+        start=Vector(a); end=Vector(b); delta=end-start
+        beam=cube(label,(start+end)*.5,(width,.052,delta.length),dark,.012)
+        beam.rotation_mode="QUATERNION"
+        beam.rotation_quaternion=Vector((0,0,1)).rotation_difference(delta.normalized())
+        return beam
+    glass_pillar("A pillar "+str(side),(side*.82,.55,.865),(side*.50,.48,1.335),.042)
+    glass_pillar("C pillar "+str(side),(side*.80,-.94,.855),(side*.52,-.68,1.30),.042)
+    glass_pillar("B pillar "+str(side),(side*.82,-.12,.865),(side*.56,-.02,1.315),.038)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
     cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
     sphere("Mirror "+str(side),(side*.77,.70,1.105),(.10,.13,.065),dark)
@@ -131,11 +135,11 @@ cube("Rear wing carbon underside",(0,-1.96,1.005),(1.48,.22,.022),dark,.012)
 cube("Front grille",(0,2.205,.61),(.92,.045,.22),dark,.035)
 for z in (.55,.61,.67): cube("Grille slat "+str(z),(0,2.232,z),(.72,.012,.012),chrome,.004)
 for s in (-1,1):
- cube("LED headlamp" if s < 0 else "LED headlamp R",(s*.62,2.13,.77),(.47,.07,.14),white,.04)
+ cube("LED headlamp" if s < 0 else "LED headlamp R",(s*.62,2.13,.77),(.40,.055,.085),white,.035)
  cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
  cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
 for s in (-1,1):
- cube("Rear LED lamp" if s < 0 else "Rear LED lamp R",(s*.57,-2.205,.76),(.48,.07,.15),red,.045)
+ cube("Rear LED lamp" if s < 0 else "Rear LED lamp R",(s*.57,-2.205,.76),(.42,.055,.095),red,.035)
  cube("Rear lamp center trim",(0,-2.19,.76),(.10,.05,.11),dark,.02)
 cube("Dashboard",(0,.60,1.02),(1.2,.34,.14),interior,.04)
 for s in (-1,1):
