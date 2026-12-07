@@ -1,14 +1,7 @@
 name: Dhaka Velocity - Android APK Build
 
 on:
-  # APK export is manual-only; routine asset/model work must not consume build storage.
-  push:
-    branches: [godot-cloud-build]
-    paths:
-      - 'Main.tscn'
-      - 'Scripts/**'
-      - 'project.godot'
-      - 'export_presets.cfg'
+  # APK export is intentionally manual-only; development commits must never build an APK.
   workflow_dispatch:
 
 permissions:
