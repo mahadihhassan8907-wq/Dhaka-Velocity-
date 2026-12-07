@@ -14,6 +14,13 @@ if not os.path.isfile(MODEL_PATH):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=MODEL_PATH)
 meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+print("SEDAN_DIAGNOSTIC_OBJECT_COUNT", len(meshes))
+for obj in meshes:
+    world_corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+    lo = Vector((min(v.x for v in world_corners), min(v.y for v in world_corners), min(v.z for v in world_corners)))
+    hi = Vector((max(v.x for v in world_corners), max(v.y for v in world_corners), max(v.z for v in world_corners)))
+    material_names = [slot.material.name if slot.material else "NONE" for slot in obj.material_slots]
+    print("SEDAN_MESH", obj.name, "loc", tuple(round(v, 3) for v in obj.location), "rot", tuple(round(v, 3) for v in obj.rotation_euler), "scale", tuple(round(v, 3) for v in obj.scale), "world_bounds", tuple(round(v, 3) for v in lo), tuple(round(v, 3) for v in hi), "materials", material_names)
 if not meshes:
     raise RuntimeError("No mesh objects imported from the current in-game sedan GLB")
 
