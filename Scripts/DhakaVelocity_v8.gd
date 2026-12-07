@@ -2883,8 +2883,12 @@ func _setup_imported_sedan_cabin(model: Node3D) -> void:
 
 
 func _setup_imported_sedan_lighting(model: Node3D) -> void:
-	var front_headlamp := model.find_child("LED headlamp", true, false) as MeshInstance3D
-	if front_headlamp != null:
+	# Apply the runtime headlight toggle to both imported lamp meshes.
+	var front_headlamps := model.find_children("LED headlamp*", "MeshInstance3D", true, false)
+	for front_headlamp_node in front_headlamps:
+		var front_headlamp := front_headlamp_node as MeshInstance3D
+		if front_headlamp == null:
+			continue
 		var head_material := _mat(Color(0.82, 0.91, 1.0))
 		head_material.emission_enabled = true
 		head_material.emission = Color(0.72, 0.86, 1.0)
@@ -2901,8 +2905,11 @@ func _setup_imported_sedan_lighting(model: Node3D) -> void:
 		spotlight.visible = headlights_enabled
 		model.add_child(spotlight)
 		headlight_nodes.append(spotlight)
-	var rear_lamp := model.find_child("Rear LED lamp", true, false) as MeshInstance3D
-	if rear_lamp != null:
+	var rear_lamps := model.find_children("Rear LED lamp*", "MeshInstance3D", true, false)
+	for rear_lamp_node in rear_lamps:
+		var rear_lamp := rear_lamp_node as MeshInstance3D
+		if rear_lamp == null:
+			continue
 		var brake_material := _mat(Color(0.72, 0.025, 0.018))
 		brake_material.emission_enabled = true
 		brake_material.emission = Color(1.0, 0.012, 0.006)
