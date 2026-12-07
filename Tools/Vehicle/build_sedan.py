@@ -43,12 +43,19 @@ for s in (-1,1):
  p=cube("C pillar "+str(s),(s*.68,-.91,1.20),(.075,.13,.60),paint,.025); p.rotation_euler[0]=math.radians(18)
  cube("Side skirt "+str(s),(s*.92,0,.38),(.12,2.55,.16),dark,.04); cube("Door handle "+str(s),(s*.98,-.12,.82),(.035,.22,.04),chrome,.015)
  sphere("Mirror "+str(s),(s*.92,.73,1.08),(.16,.20,.10),dark)
+# Integrated performance rear wing: swept supports and continuous aerofoil.
+for s in (-1, 1):
+ p=cube("Rear wing support "+str(s),(s*.55,-1.82,1.12),(.10,.30,.34),dark,.045)
+ p.rotation_euler[0]=math.radians(-8)
+wing=cube("Rear wing",(0,-1.92,1.31),(1.72,.34,.105),paint,.075)
+wing.rotation_euler[0]=math.radians(-4)
+cube("Rear wing carbon underside",(0,-1.92,1.255),(1.58,.30,.035),dark,.025)
 # Grille, lighting, lower aero details and cockpit
 cube("Front grille",(0,2.205,.61),(.92,.045,.22),dark,.035)
 for z in (.55,.61,.67): cube("Grille slat "+str(z),(0,2.232,z),(.72,.012,.012),chrome,.004)
 for s in (-1,1):
  cube("LED headlamp "+str(s),(s*.62,2.13,.77),(.47,.07,.14),white,.04)
- cube("Rear LED lamp "+str(s),(s*.60,-2.19,.76),(.50,.07,.15),red,.04)
+cube("Rear LED lamp",(0,-2.205,.76),(1.18,.07,.15),red,.045)
  cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
  cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
 cube("Dashboard",(0,.60,1.02),(1.2,.34,.14),interior,.04)
