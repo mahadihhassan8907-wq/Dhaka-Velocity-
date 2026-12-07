@@ -1,7 +1,7 @@
 import bpy
 import math
 import os
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ROOT = os.getcwd()
 MODEL_PATH = os.path.join(ROOT, "Assets", "DhakaVelocity_Super3D_SportSedan_Optimized.glb")
@@ -14,6 +14,40 @@ if not os.path.isfile(MODEL_PATH):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=MODEL_PATH)
 meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+
+# The GLB stores one authored wheel assembly. Reproduce the same four-corner
+# mirrored assembly that the Godot runtime builds from its measured tire bounds.
+wheel_source_names = (
+    "Rubber performance tire",
+    "Forged alloy rim",
+    "Wheel hub",
+    "Forged spoke",
+    "Ventilated brake rotor",
+)
+tire_sources = [obj for obj in meshes if obj.name.startswith("Rubber performance tire")]
+if len(tire_sources) == 1:
+    source_tire = tire_sources[0]
+    tire_corners = [source_tire.matrix_world @ Vector(corner) for corner in source_tire.bound_box]
+    tire_center = sum(tire_corners, Vector()) / len(tire_corners)
+    wheel_sources = [obj for obj in meshes if any(obj.name.startswith(name) for name in wheel_source_names)]
+    wheel_centers = [
+        Vector((-abs(tire_center.x), -abs(tire_center.y), tire_center.z)),
+        Vector(( abs(tire_center.x), -abs(tire_center.y), tire_center.z)),
+        Vector((-abs(tire_center.x),  abs(tire_center.y), tire_center.z)),
+        Vector(( abs(tire_center.x),  abs(tire_center.y), tire_center.z)),
+    ]
+    for wheel_index, target_center in enumerate(wheel_centers):
+        offset = target_center - tire_center
+        if offset.length < 0.001:
+            continue
+        for source in wheel_sources:
+            duplicate = source.copy()
+            duplicate.data = source.data.copy()
+            duplicate.name = source.name + "_PreviewWheel_%d" % wheel_index
+            bpy.context.collection.objects.link(duplicate)
+            duplicate.matrix_world = Matrix.Translation(offset) @ source.matrix_world
+            meshes.append(duplicate)
+    print("SEDAN_PREVIEW_REBUILT_WHEELS", len(wheel_centers), "from", len(wheel_sources), "authored parts")
 print("SEDAN_DIAGNOSTIC_OBJECT_COUNT", len(meshes))
 for obj in meshes:
     world_corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
@@ -36,7 +70,11 @@ bpy.ops.mesh.primitive_plane_add(size=span * 8.0, location=(center.x, center.y, 
 floor = bpy.context.object
 floor.name = "Preview_Ground"
 floor_mat = bpy.data.materials.new("Preview_Ground_Material")
-floor_mat.diffuse_color = (0.035, 0.045, 0.06, 1.0)
+floor_mat.use_nodes = True
+floor_shader = floor_mat.node_tree.nodes.get("Principled BSDF")
+if floor_shader:
+    floor_shader.inputs["Base Color"].default_value = (0.035, 0.045, 0.06, 1.0)
+    floor_shader.inputs["Roughness"].default_value = 0.82
 floor.data.materials.append(floor_mat)
 
 world = bpy.data.worlds.new("Vehicle_Preview_World")
@@ -87,7 +125,8 @@ def render_view(name, offset):
     print("RENDERED_CURRENT_SEDAN_PREVIEW", name, scene.render.filepath)
 
 
-render_view("current_sedan_front_three_quarter", (span * 1.25, -span * 1.9, span * 0.95))
-render_view("current_sedan_rear_three_quarter", (-span * 1.25, span * 1.9, span * 0.95))
+# In this GLB, the front grille is at +Y and the rear lamps are at -Y.
+render_view("current_sedan_front_three_quarter", (span * 1.25, span * 1.9, span * 0.95))
+render_view("current_sedan_rear_three_quarter", (-span * 1.25, -span * 1.9, span * 0.95))
 render_view("current_sedan_side", (span * 2.8, 0.0, span * 0.55))
 print("ALL_CURRENT_SEDAN_PREVIEWS_COMPLETED")
