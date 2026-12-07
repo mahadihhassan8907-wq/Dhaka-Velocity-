@@ -18,31 +18,65 @@ def cube(name,pos,size,mat,bevel=.05):
  o.data.materials.append(mat); return o
 def sphere(name,pos,scale,mat):
  bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,location=pos); o=bpy.context.object; o.name=name; o.scale=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(mat); return o
-# Sculpted full-height body shell with tapered front and rear shoulders
-sections=[(-2.18,.78,.38,.78),(-1.82,.94,.38,.91),(-1.1,.97,.38,.94),(0,.96,.38,.91),(1.2,.92,.38,.91),(1.86,.84,.38,.84),(2.18,.72,.38,.72)]
-v=[]
-for y,w,lo,hi in sections: v += [(-w,y,lo),(w,y,lo),(-w,y,hi),(w,y,hi)]
-faces=[]
-for i in range(len(sections)-1):
- a=i*4;b=a+4; faces += [(a,b,b+1,a+1),(a+2,a+3,b+3,b+2),(a,a+2,b+2,b),(a+1,b+1,b+3,a+3)]
-faces += [(0,1,3,2),(24,26,27,25)]
-me=bpy.data.meshes.new("Sculpted shell"); me.from_pydata(v,[],faces); me.materials.append(paint); shell=bpy.data.objects.new("Sculpted body shell",me); bpy.context.collection.objects.link(shell)
-b=shell.modifiers.new("Rounded stamped panels","BEVEL"); b.width=.045; b.segments=3; shell.modifiers.new("Body normals","WEIGHTED_NORMAL")
-cube("Hood center sculpt",(0,1.22,.91),(1.5,1.2,.10),paint,.10); cube("Rear deck sculpt",(0,-1.72,.88),(1.5,.72,.10),paint,.09)
-cube("Front splitter",(0,2.12,.32),(1.8,.2,.10),dark); cube("Rear diffuser",(0,-2.12,.32),(1.72,.2,.12),dark)
-cube("Front bumper",(0,2.03,.49),(1.88,.16,.22),paint); cube("Rear bumper",(0,-2.03,.49),(1.84,.16,.22),paint)
-# Cabin, glass, pillars, mirrors, handles and side skirts
-cube("Roof",(0,-.12,1.48),(1.42,1.58,.15),paint,.12)
-w=cube("Windshield",(0,.78,1.24),(1.34,.07,.57),glass,.04); w.rotation_euler[0]=math.radians(-18)
-w=cube("Rear windshield",(0,-1.02,1.22),(1.30,.07,.52),glass,.04); w.rotation_euler[0]=math.radians(18)
-for s in (-1,1):
- x=s*.745
- cube("Side glass front "+str(s),(x,.37,1.25),(.04,.78,.48),glass,.025); cube("Side glass rear "+str(s),(x,-.56,1.25),(.04,.72,.48),glass,.025)
- p=cube("A pillar "+str(s),(s*.68,.77,1.22),(.075,.12,.62),paint,.025); p.rotation_euler[0]=math.radians(-18)
- cube("B pillar "+str(s),(x,-.10,1.25),(.07,.09,.52),dark,.02)
- p=cube("C pillar "+str(s),(s*.68,-.91,1.20),(.075,.13,.60),paint,.025); p.rotation_euler[0]=math.radians(18)
- cube("Side skirt "+str(s),(s*.92,0,.38),(.12,2.55,.16),dark,.04); cube("Door handle "+str(s),(s*.98,-.12,.82),(.035,.22,.04),chrome,.015)
- sphere("Mirror "+str(s),(s*.92,.73,1.08),(.16,.20,.10),dark)
+# Smooth, aerodynamic body loft: rounded shoulders, narrower bumpers and a low nose.
+def loft_body(name, stations, mat, segments=20):
+    verts=[]; faces=[]
+    for y,w,zc,rz in stations:
+        for k in range(segments):
+            a=2*math.pi*k/segments
+            verts.append((w*math.cos(a),y,zc+rz*math.sin(a)))
+    for j in range(len(stations)-1):
+        for k in range(segments):
+            a=j*segments+k; b=j*segments+(k+1)%segments
+            faces.append((a,b,b+segments,a+segments))
+    faces.append(tuple(range(segments-1,-1,-1)))
+    base=(len(stations)-1)*segments
+    faces.append(tuple(base+k for k in range(segments)))
+    mesh=bpy.data.meshes.new(name+" mesh"); mesh.from_pydata(verts,[],faces); mesh.materials.append(mat)
+    obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
+    for p in mesh.polygons: p.use_smooth=True
+    obj.modifiers.new("Precision body normals","WEIGHTED_NORMAL")
+    return obj
+
+shell=loft_body("Sculpted body shell",[
+    (-2.20,.72,.57,.32),(-2.02,.86,.59,.40),(-1.65,.94,.60,.44),
+    (-1.10,.98,.60,.46),(0,.99,.60,.46),(1.10,.96,.59,.44),
+    (1.72,.90,.57,.40),(2.08,.80,.54,.34),(2.22,.68,.52,.27)
+],paint)
+# Subtle hood and deck surfaces follow the body instead of sitting as thick boxes.
+cube("Hood center sculpt",(0,1.25,.91),(1.48,1.08,.055),paint,.12)
+cube("Rear deck sculpt",(0,-1.72,.88),(1.48,.62,.055),paint,.10)
+cube("Front splitter",(0,2.12,.31),(1.82,.20,.085),dark,.055)
+cube("Rear diffuser",(0,-2.12,.30),(1.72,.20,.10),dark,.055)
+cube("Front bumper",(0,2.04,.48),(1.82,.13,.18),paint,.065)
+cube("Rear bumper",(0,-2.04,.47),(1.78,.13,.18),paint,.065)
+
+# Tapered fastback cabin with a curved roof profile.
+cabin=loft_body("Fastback cabin shell",[
+    (-1.12,.62,1.12,.22),(-.94,.70,1.17,.30),(-.62,.72,1.19,.34),
+    (0,.73,1.20,.35),(.48,.70,1.18,.32),(.82,.64,1.13,.25),
+    (.98,.58,1.08,.18)
+],paint)
+# Dark glass bands are inset inside the cabin silhouette; slim pillars frame them.
+for side in (-1,1):
+    x=side*.695
+    cube("Side glass front "+str(side),(x,.36,1.26),(.025,.70,.31),glass,.035)
+    cube("Side glass rear "+str(side),(x,-.55,1.25),(.025,.72,.30),glass,.035)
+    cube("B pillar "+str(side),(side*.715,-.10,1.25),(.045,.075,.36),dark,.025)
+    cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
+    cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
+    sphere("Mirror "+str(side),(side*.86,.78,1.03),(.13,.16,.085),dark)
+# Sloped windscreen and rear glass, with narrow black seals.
+wind=cube("Windshield",(0,.86,1.28),(1.17,.045,.34),glass,.055)
+wind.rotation_euler[0]=math.radians(-28)
+rear=cube("Rear windshield",(0,-1.02,1.27),(1.15,.045,.32),glass,.05)
+rear.rotation_euler[0]=math.radians(25)
+# Sport seats and dashboard visible through the glazing.
+cube("Dashboard",(0,.58,1.02),(1.12,.25,.10),interior,.045)
+for side in (-1,1):
+    cube("Front sport seat "+str(side),(side*.32,.10,1.00),(.32,.34,.42),interior,.08)
+    cube("Rear sport seat "+str(side),(side*.32,-.70,.98),(.32,.32,.36),interior,.07)
+
 # Integrated performance rear wing: swept supports and continuous aerofoil.
 for s in (-1, 1):
  p=cube("Rear wing support "+str(s),(s*.55,-1.82,1.12),(.10,.30,.34),dark,.045)
