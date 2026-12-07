@@ -22,6 +22,12 @@ jobs:
           sudo apt-get install -y blender python3-numpy
           blender --version
 
+      - name: Generate detailed in-game sport sedan GLB
+        run: |
+          set -o pipefail
+          blender --background --factory-startup --python Tools/Vehicle/build_sedan.py \\
+            2>&1 | tee build/sedan-build.log
+
       - name: Generate rigged protagonist GLBs
         run: |
           set -o pipefail
