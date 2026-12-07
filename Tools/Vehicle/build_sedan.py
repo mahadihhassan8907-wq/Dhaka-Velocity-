@@ -62,6 +62,19 @@ cube("Dashboard",(0,.60,1.02),(1.2,.34,.14),interior,.04)
 for s in (-1,1):
  cube("Front sport seat "+str(s),(s*.34,.12,1.02),(.38,.42,.50),interior,.07)
  cube("Rear sport seat "+str(s),(s*.34,-.72,.98),(.38,.38,.42),interior,.06)
+# Sculpted wheel-arch lips follow the tyre radius instead of square cut-outs.
+def wheel_arch(name, side, axle_y):
+ curve_data=bpy.data.curves.new(name,"CURVE"); curve_data.dimensions="3D"; curve_data.bevel_depth=.055; curve_data.bevel_resolution=3
+ spline=curve_data.splines.new("POLY"); count=25; spline.points.add(count-1)
+ for i in range(count):
+  angle=math.pi*i/(count-1)
+  yy=axle_y+math.cos(angle)*.405
+  zz=.39+math.sin(angle)*.405
+  spline.points[i].co=(side*.965,yy,zz,1.0)
+ obj=bpy.data.objects.new(name,curve_data); bpy.context.collection.objects.link(obj); obj.data.materials.append(paint)
+for side in (-1,1):
+ wheel_arch("Front sculpted wheel arch "+str(side),side,1.36)
+ wheel_arch("Rear sculpted wheel arch "+str(side),side,-1.36)
 # One authored right-rear wheel; Godot mirrors it to four independent pivots.
 cx,cy,cz=1.0,-1.36,.39
 def torus(name,major,minor,x,mat):
