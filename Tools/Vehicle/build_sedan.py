@@ -56,8 +56,8 @@ for z in (.55,.61,.67): cube("Grille slat "+str(z),(0,2.232,z),(.72,.012,.012),c
 for s in (-1,1):
  cube("LED headlamp "+str(s),(s*.62,2.13,.77),(.47,.07,.14),white,.04)
 cube("Rear LED lamp",(0,-2.205,.76),(1.18,.07,.15),red,.045)
- cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
- cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
+cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
+cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
 cube("Dashboard",(0,.60,1.02),(1.2,.34,.14),interior,.04)
 for s in (-1,1):
  cube("Front sport seat "+str(s),(s*.34,.12,1.02),(.38,.42,.50),interior,.07)
