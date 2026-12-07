@@ -243,19 +243,19 @@ func _run_smoke_checks() -> void:
 				game.set("driving", false)
 				game.set("run_pressed", false)
 				moving_player.velocity = Vector3.ZERO
-				game.call("_update_character_animation_state")
+				game.call("_update_character_animation_state", 0.12)
 				_check(String(active_animator.current_animation).to_lower().contains("idle"), "standing still must select the idle animation")
 				moving_player.velocity = Vector3(2.0, 0.0, 0.0)
-				game.call("_update_character_animation_state")
+				game.call("_update_character_animation_state", 0.12)
 				_check(String(active_animator.current_animation).to_lower().contains("walk"), "walking movement must select the walk cycle")
 				game.set("run_pressed", true)
 				game.set("stamina", 100.0)
 				moving_player.velocity = Vector3(7.0, 0.0, 0.0)
-				game.call("_update_character_animation_state")
+				game.call("_update_character_animation_state", 0.12)
 				_check(String(active_animator.current_animation).to_lower().contains("run"), "sprinting must select the run cycle")
 				moving_player.velocity = Vector3.ZERO
 				game.set("run_pressed", false)
-				game.call("_update_character_animation_state")
+				game.call("_update_character_animation_state", 0.12)
 		else:
 			var clothing_parts := 0
 			var untagged_face_material: Material = null
