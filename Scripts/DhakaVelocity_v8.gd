@@ -2806,6 +2806,10 @@ func _prepare_imported_sedan_wheels(model: Node3D) -> void:
 			var source_transform := source_transforms[source_index]
 			var local_offset := source_transform.origin - tire_center
 			wheel_mesh.transform = Transform3D(source_transform.basis, local_offset)
+			# The authored wheel faces outward on the right side (+X). Mirror
+			# the left-side assemblies so their alloy faces point outward too.
+			if wheel_index == 0 or wheel_index == 2:
+				wheel_mesh.scale.x *= -1.0
 			if wheel_index > 0:
 				wheel_mesh.name = source_names[source_index] + "_Wheel_%d" % wheel_index
 		pivots.append(pivot)
