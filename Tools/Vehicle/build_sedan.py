@@ -51,11 +51,22 @@ cube("Rear diffuser",(0,-2.12,.30),(1.72,.20,.10),dark,.055)
 cube("Front bumper",(0,2.04,.48),(1.82,.13,.18),paint,.065)
 cube("Rear bumper",(0,-2.04,.47),(1.78,.13,.18),paint,.065)
 
-# Lightweight roof canopy and fitted glass panels: no solid blue cabin block.
-cabin=loft_body("Fastback cabin shell",[
-    (-1.00,.48,1.285,.075),(-.78,.57,1.315,.085),(-.35,.61,1.33,.085),
-    (.25,.60,1.33,.085),(.58,.54,1.30,.075),(.78,.46,1.265,.055)
-],paint,24)
+# Thin roof skin only. The cabin sides are glazing, not a solid oval shell.
+def roof_skin():
+    verts=[]; faces=[]
+    stations=[(-.98,.47,1.25),(-.78,.55,1.34),(-.35,.59,1.37),(.25,.58,1.37),(.58,.52,1.32),(.76,.45,1.20)]
+    for y,w,z in stations:
+        verts.extend([(-w,y,z-.045),(-w*.72,y,z-.012),(0,y,z),(w*.72,y,z-.012),(w,y,z-.045)])
+    for j in range(len(stations)-1):
+        for k in range(4):
+            q=j*5+k; faces.append((q,q+1,q+6,q+5))
+    mesh=bpy.data.meshes.new("Fastback roof skin mesh"); mesh.from_pydata(verts,[],faces); mesh.materials.append(paint)
+    obj=bpy.data.objects.new("Fastback roof skin",mesh); bpy.context.collection.objects.link(obj)
+    solid=obj.modifiers.new("Roof panel thickness","SOLIDIFY"); solid.thickness=.035
+    bevel=obj.modifiers.new("Soft roof edges","BEVEL"); bevel.width=.025; bevel.segments=3
+    for p in mesh.polygons: p.use_smooth=True
+    return obj
+cabin=roof_skin()
 
 def glass_panel(name, verts):
     mesh=bpy.data.meshes.new(name+" mesh")
@@ -66,31 +77,30 @@ def glass_panel(name, verts):
     bevel=obj.modifiers.new("Soft glass edges","BEVEL"); bevel.width=.012; bevel.segments=2
     return obj
 
-# Side glazing follows the sloped A/C pillars and the roof line.
+# Full-height side windows with a visible lower edge above the beltline.
 for side in (-1,1):
-    x=side*.595
+    x=side*.575
     glass_panel("Front side glass "+str(side),[
-        (side*.575,.52,1.205),(side*.565,.34,1.355),(side*.565,-.015,1.355),(side*.575,-.06,1.205)
+        (side*.57,.55,1.08),(side*.55,.34,1.31),(side*.55,-.015,1.33),(side*.57,-.08,1.08)
     ])
     glass_panel("Rear side glass "+str(side),[
-        (side*.575,-.12,1.205),(side*.565,-.18,1.355),(side*.565,-.63,1.355),(side*.575,-.91,1.205)
+        (side*.57,-.12,1.08),(side*.55,-.18,1.33),(side*.55,-.63,1.30),(side*.57,-.94,1.08)
     ])
-    # Narrow structural pillars sit on the glass perimeter.
-    p=cube("A pillar "+str(side),(side*.59,.30,1.255),(.025,.045,.245),dark,.012)
-    p.rotation_euler[0]=math.radians(-32)
-    p=cube("C pillar "+str(side),(side*.56,-.79,1.255),(.025,.045,.22),dark,.012)
+    p=cube("A pillar "+str(side),(side*.565,.27,1.205),(.028,.045,.27),dark,.012)
+    p.rotation_euler[0]=math.radians(-34)
+    p=cube("C pillar "+str(side),(side*.565,-.79,1.20),(.03,.05,.25),dark,.012)
     p.rotation_euler[0]=math.radians(28)
-    cube("B pillar "+str(side),(side*.605,-.105,1.255),(.022,.035,.205),dark,.009)
+    cube("B pillar "+str(side),(side*.58,-.105,1.205),(.025,.04,.24),dark,.009)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
     cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
     sphere("Mirror "+str(side),(side*.77,.70,1.105),(.10,.13,.065),dark)
 
-# Sloped front and rear windshields, seated between the pillars.
+# Sloped front and rear windshields, joined to the roof and dashboard.
 glass_panel("Windshield",[
-    (-.55,.76,1.12),(.55,.76,1.12),(.50,.48,1.365),(-.50,.48,1.365)
+    (-.56,.79,1.02),(.56,.79,1.02),(.50,.48,1.335),(-.50,.48,1.335)
 ])
 glass_panel("Rear windshield",[
-    (-.49,-.99,1.16),(.49,-.99,1.16),(.53,-.68,1.365),(-.53,-.68,1.365)
+    (-.50,-1.02,1.02),(.50,-1.02,1.02),(.52,-.68,1.30),(-.52,-.68,1.30)
 ])
 # Sport seats and dashboard visible through the glazing.
 cube("Dashboard",(0,.58,1.02),(1.12,.25,.10),interior,.045)
