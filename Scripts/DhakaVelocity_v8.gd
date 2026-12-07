@@ -4654,7 +4654,7 @@ func _apply_imported_sedan_paint() -> void:
 	for imported_part in sport_model.find_children("*", "MeshInstance3D", true, false):
 		var imported_mesh := imported_part as MeshInstance3D
 		var mesh_name := String(imported_mesh.name)
-		if not (mesh_name in ["Sculpted body shell", "Hood center sculpt", "Roof", "Front splitter", "Rear diffuser", "Rear wing"] or mesh_name.begins_with("Side skirt")):
+		if not (mesh_name in ["Body", "Sculpted body shell", "Hood center sculpt", "Roof", "Front splitter", "Rear diffuser", "Rear wing"] or mesh_name.begins_with("Side skirt")):
 			continue
 		# Preserve the GLB's authored base-color, normal and ORM textures. The
 		# previous ShaderMaterial replaced imported surface materials and
