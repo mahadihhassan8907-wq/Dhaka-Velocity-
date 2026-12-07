@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: dhaka-velocity-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     name: Import, parse and smoke-test game
@@ -33,7 +37,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build/vehicle-previews
-          blender --background --factory-startup --python Tools/Vehicle/render_current_sedan.py \
+          timeout 300s blender --background --factory-startup --python Tools/Vehicle/render_current_sedan.py \
             2>&1 | tee build/vehicle-preview.log
 
       - name: Download Godot 4.4.1
