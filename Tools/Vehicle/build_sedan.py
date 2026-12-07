@@ -9,7 +9,7 @@ def material(name,color,metal=0.0,rough=.35,emission=None):
  p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
  if emission: p.inputs["Emission Color"].default_value=(*emission,1); p.inputs["Emission Strength"].default_value=1.8
  return m
-paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Smoked laminated glass",(.008,.025,.04),.3,.12); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight",(.72,.86,1),.2,.15,(.65,.82,1)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
+paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Smoked blue laminated glass",(.055,.12,.18),.22,.18); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight",(.72,.86,1),.2,.15,(.65,.82,1)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
 
 def cube(name,pos,size,mat,bevel=.05):
  bpy.ops.mesh.primitive_cube_add(size=1,location=pos); o=bpy.context.object; o.name=name; o.dimensions=size; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -44,8 +44,8 @@ shell=loft_body("Sculpted body shell",[
     (1.72,.90,.57,.40),(2.08,.80,.54,.34),(2.22,.68,.52,.27)
 ],paint)
 # Subtle hood and deck surfaces follow the body instead of sitting as thick boxes.
-cube("Hood center sculpt",(0,1.25,.91),(1.48,1.08,.055),paint,.12)
-cube("Rear deck sculpt",(0,-1.72,.88),(1.48,.62,.055),paint,.10)
+cube("Hood center sculpt",(0,1.25,.865),(1.30,.92,.025),paint,.16)
+cube("Rear deck sculpt",(0,-1.72,.835),(1.28,.48,.025),paint,.14)
 cube("Front splitter",(0,2.12,.31),(1.82,.20,.085),dark,.055)
 cube("Rear diffuser",(0,-2.12,.30),(1.72,.20,.10),dark,.055)
 cube("Front bumper",(0,2.04,.48),(1.82,.13,.18),paint,.065)
@@ -70,17 +70,17 @@ def glass_panel(name, verts):
 for side in (-1,1):
     x=side*.595
     glass_panel("Front side glass "+str(side),[
-        (x,.57,1.285),(x,.39,1.355),(x,-.02,1.355),(x,-.08,1.12)
+        (side*.575,.52,1.205),(side*.565,.34,1.355),(side*.565,-.015,1.355),(side*.575,-.06,1.205)
     ])
     glass_panel("Rear side glass "+str(side),[
-        (x,-.13,1.12),(x,-.18,1.355),(x,-.63,1.355),(x,-.94,1.18)
+        (side*.575,-.12,1.205),(side*.565,-.18,1.355),(side*.565,-.63,1.355),(side*.575,-.91,1.205)
     ])
     # Narrow structural pillars sit on the glass perimeter.
-    p=cube("A pillar "+str(side),(side*.59,.27,1.245),(.045,.075,.29),dark,.018)
-    p.rotation_euler[0]=math.radians(-30)
-    p=cube("C pillar "+str(side),(side*.56,-.79,1.245),(.045,.075,.25),dark,.018)
+    p=cube("A pillar "+str(side),(side*.59,.30,1.255),(.025,.045,.245),dark,.012)
+    p.rotation_euler[0]=math.radians(-32)
+    p=cube("C pillar "+str(side),(side*.56,-.79,1.255),(.025,.045,.22),dark,.012)
     p.rotation_euler[0]=math.radians(28)
-    cube("B pillar "+str(side),(side*.605,-.105,1.245),(.035,.055,.25),dark,.012)
+    cube("B pillar "+str(side),(side*.605,-.105,1.255),(.022,.035,.205),dark,.009)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
     cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
     sphere("Mirror "+str(side),(side*.77,.70,1.105),(.10,.13,.065),dark)
