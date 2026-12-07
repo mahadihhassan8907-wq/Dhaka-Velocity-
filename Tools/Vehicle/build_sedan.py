@@ -10,7 +10,7 @@ def material(name,color,metal=0.0,rough=.35,emission=None):
  p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
  if emission: p.inputs["Emission Color"].default_value=(*emission,1); p.inputs["Emission Strength"].default_value=1.8
  return m
-paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep smoked laminated glass",(.008,.018,.028),.05,.14); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight lens",(.42,.58,.78),.25,.2,(.16,.30,.52)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
+paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep blue tinted automotive glass",(.018,.045,.072),.22,.10); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight lens",(.42,.58,.78),.25,.2,(.16,.30,.52)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
 
 def cube(name,pos,size,mat,bevel=.05):
  bpy.ops.mesh.primitive_cube_add(size=1,location=pos); o=bpy.context.object; o.name=name; o.dimensions=size; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -102,11 +102,11 @@ for side in (-1,1):
         (side*.82,-.12,.865),(side*.56,-.18,1.315),(side*.56,-.63,1.285),(side*.80,-.94,.855)
     ])
     # A/B/C pillars sit on the glass plane and lean with the roofline.
-    p=cube("A pillar "+str(side),(side*.68,.415,1.13),(.045,.045,.39),dark,.014)
+    p=cube("A pillar "+str(side),(side*.60,.415,1.13),(.045,.045,.39),dark,.014)
     p.rotation_euler[0]=math.radians(-39)
-    p=cube("C pillar "+str(side),(side*.67,-.79,1.12),(.045,.045,.38),dark,.014)
+    p=cube("C pillar "+str(side),(side*.60,-.79,1.12),(.045,.045,.38),dark,.014)
     p.rotation_euler[0]=math.radians(39)
-    p=cube("B pillar "+str(side),(side*.68,-.105,1.105),(.04,.045,.32),dark,.012)
+    p=cube("B pillar "+str(side),(side*.60,-.105,1.105),(.04,.045,.32),dark,.012)
     p.rotation_euler[0]=math.radians(-3)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
     cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
