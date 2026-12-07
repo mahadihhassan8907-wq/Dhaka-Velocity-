@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: dhaka-velocity-validation-${{ github.ref }}
+  group: dhaka-velocity-validation-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
