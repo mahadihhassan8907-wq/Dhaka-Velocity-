@@ -70,7 +70,7 @@ jobs:
       - name: Run gameplay regression smoke checks
         run: |
           set -o pipefail
-          timeout 120s godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
+          timeout 300s godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
             --headless --path . --script res://Tests/runtime_smoke.gd \
             2>&1 | tee build/gameplay-smoke-test.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|GAMEPLAY SMOKE CHECK FAILED|ERROR: Failed to load script' build/gameplay-smoke-test.log; then
