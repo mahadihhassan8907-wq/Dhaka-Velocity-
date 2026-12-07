@@ -131,11 +131,11 @@ cube("Rear wing carbon underside",(0,-1.96,1.005),(1.48,.22,.022),dark,.012)
 cube("Front grille",(0,2.205,.61),(.92,.045,.22),dark,.035)
 for z in (.55,.61,.67): cube("Grille slat "+str(z),(0,2.232,z),(.72,.012,.012),chrome,.004)
 for s in (-1,1):
- cube("LED headlamp "+str(s),(s*.62,2.13,.77),(.47,.07,.14),white,.04)
+ cube("LED headlamp" if s < 0 else "LED headlamp R",(s*.62,2.13,.77),(.47,.07,.14),white,.04)
  cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
  cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
 for s in (-1,1):
- cube("Rear LED lamp "+str(s),(s*.57,-2.205,.76),(.48,.07,.15),red,.045)
+ cube("Rear LED lamp" if s < 0 else "Rear LED lamp R",(s*.57,-2.205,.76),(.48,.07,.15),red,.045)
  cube("Rear lamp center trim",(0,-2.19,.76),(.10,.05,.11),dark,.02)
 cube("Dashboard",(0,.60,1.02),(1.2,.34,.14),interior,.04)
 for s in (-1,1):
