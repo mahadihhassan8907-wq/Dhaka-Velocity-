@@ -104,3 +104,4 @@ jobs:
           path: |
             build/*.log
             build/vehicle-previews/*.png
+            Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
