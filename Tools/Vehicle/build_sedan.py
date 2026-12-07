@@ -53,24 +53,24 @@ cube("Rear bumper",(0,-2.04,.47),(1.78,.13,.18),paint,.065)
 
 # Tapered fastback cabin with a curved roof profile.
 cabin=loft_body("Fastback cabin shell",[
-    (-1.12,.62,1.12,.22),(-.94,.70,1.17,.30),(-.62,.72,1.19,.34),
-    (0,.73,1.20,.35),(.48,.70,1.18,.32),(.82,.64,1.13,.25),
-    (.98,.58,1.08,.18)
+    (-1.12,.60,1.12,.18),(-.94,.66,1.16,.23),(-.62,.69,1.18,.25),
+    (0,.70,1.19,.25),(.48,.67,1.17,.23),(.82,.61,1.12,.19),
+    (.98,.56,1.08,.14)
 ],paint)
 # Dark glass bands are inset inside the cabin silhouette; slim pillars frame them.
 for side in (-1,1):
-    x=side*.695
-    cube("Side glass front "+str(side),(x,.36,1.26),(.025,.70,.31),glass,.035)
-    cube("Side glass rear "+str(side),(x,-.55,1.25),(.025,.72,.30),glass,.035)
-    cube("B pillar "+str(side),(side*.715,-.10,1.25),(.045,.075,.36),dark,.025)
+    x=side*.645
+    cube("Side glass front "+str(side),(x,.34,1.235),(.012,.68,.205),glass,.008)
+    cube("Side glass rear "+str(side),(x,-.55,1.225),(.012,.68,.20),glass,.008)
+    cube("B pillar "+str(side),(side*.658,-.10,1.235),(.025,.055,.245),dark,.008)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
     cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
     sphere("Mirror "+str(side),(side*.86,.78,1.03),(.13,.16,.085),dark)
 # Sloped windscreen and rear glass, with narrow black seals.
-wind=cube("Windshield",(0,.86,1.28),(1.17,.045,.34),glass,.055)
-wind.rotation_euler[0]=math.radians(-28)
-rear=cube("Rear windshield",(0,-1.02,1.27),(1.15,.045,.32),glass,.05)
-rear.rotation_euler[0]=math.radians(25)
+wind=cube("Windshield",(0,.80,1.285),(1.18,.055,.255),glass,.018)
+wind.rotation_euler[0]=math.radians(-32)
+rear=cube("Rear windshield",(0,-.99,1.265),(1.12,.055,.235),glass,.016)
+rear.rotation_euler[0]=math.radians(28)
 # Sport seats and dashboard visible through the glazing.
 cube("Dashboard",(0,.58,1.02),(1.12,.25,.10),interior,.045)
 for side in (-1,1):
@@ -79,11 +79,11 @@ for side in (-1,1):
 
 # Integrated performance rear wing: swept supports and continuous aerofoil.
 for s in (-1, 1):
- p=cube("Rear wing support "+str(s),(s*.55,-1.82,1.12),(.10,.30,.34),dark,.045)
+ p=cube("Rear wing support "+str(s),(s*.55,-1.91,.94),(.075,.22,.18),dark,.025)
  p.rotation_euler[0]=math.radians(-8)
-wing=cube("Rear wing",(0,-1.92,1.31),(1.72,.34,.105),paint,.075)
-wing.rotation_euler[0]=math.radians(-4)
-cube("Rear wing carbon underside",(0,-1.92,1.255),(1.58,.30,.035),dark,.025)
+wing=cube("Rear wing",(0,-1.96,1.045),(1.58,.25,.065),paint,.035)
+wing.rotation_euler[0]=math.radians(-3)
+cube("Rear wing carbon underside",(0,-1.96,1.005),(1.48,.22,.022),dark,.012)
 # Grille, lighting, lower aero details and cockpit
 cube("Front grille",(0,2.205,.61),(.92,.045,.22),dark,.035)
 for z in (.55,.61,.67): cube("Grille slat "+str(z),(0,2.232,z),(.72,.012,.012),chrome,.004)
