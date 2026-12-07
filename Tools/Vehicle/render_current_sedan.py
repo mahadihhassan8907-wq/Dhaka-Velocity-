@@ -118,9 +118,13 @@ try:
     scene.render.engine = "BLENDER_EEVEE_NEXT"
 except Exception:
     scene.render.engine = "BLENDER_EEVEE"
-scene.render.resolution_x = 1200
-scene.render.resolution_y = 800
-scene.render.resolution_percentage = 100
+scene.render.resolution_x = 960
+scene.render.resolution_y = 640
+scene.render.resolution_percentage = 75
+if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+    scene.eevee.taa_render_samples = 16
+if hasattr(scene, "render"):
+    scene.render.use_file_extension = True
 scene.render.image_settings.file_format = "PNG"
 scene.view_settings.view_transform = "Standard"
 scene.view_settings.look = "Medium High Contrast"
