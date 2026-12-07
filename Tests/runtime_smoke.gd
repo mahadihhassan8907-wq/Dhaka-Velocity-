@@ -337,8 +337,10 @@ func _run_smoke_checks() -> void:
 				game.call("_refresh_car_paint")
 			_check(_count_named_nodes(imported_sedan, "Rubber performance tire") == 4, "sport sedan GLB must duplicate its source tyre mesh to all four corners")
 			_check(_count_named_nodes(imported_sedan, "GLB_Wheel_Pivot_") == 4, "sport sedan GLB must have four independent wheel pivots")
-			var imported_body := imported_sedan.find_child("Body", true, false) as MeshInstance3D
-		_check(imported_body != null, "imported sport sedan must expose its main Body mesh")
+			var imported_body := imported_sedan.find_child("Sculpted body shell", true, false) as MeshInstance3D
+		if imported_body == null:
+			imported_body = imported_sedan.find_child("Body", true, false) as MeshInstance3D
+		_check(imported_body != null, "imported sport sedan must expose its main body shell")
 		if imported_body != null:
 			var imported_body_material := imported_body.get_active_material(0) as StandardMaterial3D
 			var selected_paint: Color = game.get("current_paint_color")
@@ -676,7 +678,9 @@ func _run_smoke_checks() -> void:
 			var imported_pivot := imported_pivot_value as Node3D
 			_check(imported_pivot != null and imported_pivot.find_children("*", "MeshInstance3D", true, false).size() >= 5, "each imported sedan wheel pivot must contain the full tire and alloy assembly")
 			if imported_pivot != null:
-				_check(imported_pivot.position.x != 0.0 and imported_pivot.position.z != 0.0, "imported wheel pivots must use measured tire positions instead of chassis origin")
+				_check(absf(imported_pivot.position.x) >= 0.85 and absf(imported_pivot.position.x) <= 1.15, "imported wheel pivots must align with the left/right chassis edges")
+				_check(absf(imported_pivot.position.z) >= 1.1 and absf(imported_pivot.position.z) <= 1.6, "imported wheel pivots must align with the front/rear axle positions")
+				_check(imported_pivot.position.y >= 0.2 and imported_pivot.position.y <= 0.55, "imported wheel centers must sit at the expected ride height")
 	if body_paint != null:
 		var body_material := body_paint.material_override as StandardMaterial3D
 		_check(body_material != null and body_material.metallic > 0.0, "player car paint must receive metallic finish")
