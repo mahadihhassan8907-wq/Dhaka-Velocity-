@@ -1,4 +1,5 @@
 import bpy, math, os
+from mathutils import Vector
 ROOT=os.getcwd()
 OUT=os.path.join(ROOT,"Assets","DhakaVelocity_Super3D_SportSedan_Optimized.glb")
 os.makedirs(os.path.dirname(OUT),exist_ok=True)
