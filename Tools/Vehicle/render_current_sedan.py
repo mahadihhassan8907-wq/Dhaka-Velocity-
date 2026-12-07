@@ -45,7 +45,17 @@ if len(tire_sources) == 1:
             duplicate.data = source.data.copy()
             duplicate.name = source.name + "_PreviewWheel_%d" % wheel_index
             bpy.context.collection.objects.link(duplicate)
-            duplicate.matrix_world = Matrix.Translation(offset) @ source.matrix_world
+            if target_center.x < 0.0:
+                # Reflect the left-side wheel assembly across the axle center
+                # so its alloy face points outward, matching the runtime setup.
+                duplicate.matrix_world = (
+                    Matrix.Translation(target_center)
+                    @ Matrix.Scale(-1.0, 4, Vector((1.0, 0.0, 0.0)))
+                    @ Matrix.Translation(-tire_center)
+                    @ source.matrix_world
+                )
+            else:
+                duplicate.matrix_world = Matrix.Translation(offset) @ source.matrix_world
             meshes.append(duplicate)
     print("SEDAN_PREVIEW_REBUILT_WHEELS", len(wheel_centers), "from", len(wheel_sources), "authored parts")
 print("SEDAN_DIAGNOSTIC_OBJECT_COUNT", len(meshes))
