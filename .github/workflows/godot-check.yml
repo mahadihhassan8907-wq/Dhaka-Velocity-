@@ -29,8 +29,12 @@ jobs:
       - name: Generate detailed in-game sport sedan GLB
         run: |
           mkdir -p build
+          python3 -m py_compile Tools/Vehicle/build_sedan.py
+          rm -f Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
           set -o pipefail
           blender --background --factory-startup --python Tools/Vehicle/build_sedan.py 2>&1 | tee build/sedan-build.log
+          grep -q "GENERATED_HIGH_DETAIL_VELOCITY_SEDAN" build/sedan-build.log
+          test -s Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
 
       - name: Generate rigged protagonist GLBs
         run: |
