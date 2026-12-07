@@ -30,8 +30,7 @@ jobs:
         run: |
           mkdir -p build
           set -o pipefail
-          blender --background --factory-startup --python Tools/Vehicle/build_sedan.py \\
-            2>&1 | tee build/sedan-build.log
+          blender --background --factory-startup --python Tools/Vehicle/build_sedan.py 2>&1 | tee build/sedan-build.log
 
       - name: Generate rigged protagonist GLBs
         run: |
