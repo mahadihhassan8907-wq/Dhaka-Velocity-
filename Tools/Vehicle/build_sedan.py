@@ -10,7 +10,7 @@ def material(name,color,metal=0.0,rough=.35,emission=None):
  p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
  if emission: p.inputs["Emission Color"].default_value=(*emission,1); p.inputs["Emission Strength"].default_value=1.8
  return m
-paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep blue tinted automotive glass",(.018,.045,.072),.22,.10); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight lens",(.42,.58,.78),.25,.2,(.16,.30,.52)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
+paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep blue tinted automotive glass",(.055,.12,.19),.18,.16); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight lens",(.42,.58,.78),.25,.2,(.16,.30,.52)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
 
 def cube(name,pos,size,mat,bevel=.05):
  bpy.ops.mesh.primitive_cube_add(size=1,location=pos); o=bpy.context.object; o.name=name; o.dimensions=size; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -55,7 +55,7 @@ cube("Rear bumper",(0,-2.04,.47),(1.78,.13,.18),paint,.065)
 # Thin roof skin only. The cabin sides are glazing, not a solid oval shell.
 def roof_skin():
     verts=[]; faces=[]
-    stations=[(-.98,.47,1.25),(-.78,.55,1.34),(-.35,.59,1.37),(.25,.58,1.37),(.58,.52,1.32),(.76,.45,1.20)]
+    stations=[(-.68,.52,1.30),(-.48,.56,1.35),(-.18,.59,1.37),(.16,.59,1.37),(.36,.55,1.36),(.48,.50,1.335)]
     for y,w,z in stations:
         verts.extend([(-w,y,z-.045),(-w*.72,y,z-.012),(0,y,z),(w*.72,y,z-.012),(w,y,z-.045)])
     for j in range(len(stations)-1):
@@ -96,18 +96,18 @@ def glass_panel(name, verts):
 for side in (-1,1):
     x=side*.575
     glass_panel("Front side glass "+str(side),[
-        (side*.82,.55,.865),(side*.56,.34,1.305),(side*.56,-.015,1.315),(side*.82,-.08,.865)
+        (side*.82,.55,.865),(side*.50,.48,1.335),(side*.56,-.02,1.315),(side*.82,-.12,.865)
     ])
     glass_panel("Rear side glass "+str(side),[
-        (side*.82,-.12,.865),(side*.56,-.18,1.315),(side*.56,-.63,1.285),(side*.80,-.94,.855)
+        (side*.82,-.12,.865),(side*.56,-.02,1.315),(side*.52,-.68,1.30),(side*.80,-.94,.855)
     ])
     # A/B/C pillars sit on the glass plane and lean with the roofline.
-    p=cube("A pillar "+str(side),(side*.60,.415,1.13),(.045,.045,.39),dark,.014)
-    p.rotation_euler[0]=math.radians(-39)
-    p=cube("C pillar "+str(side),(side*.60,-.79,1.12),(.045,.045,.38),dark,.014)
-    p.rotation_euler[0]=math.radians(39)
-    p=cube("B pillar "+str(side),(side*.60,-.105,1.105),(.04,.045,.32),dark,.012)
-    p.rotation_euler[0]=math.radians(-3)
+    p=cube("A pillar "+str(side),(side*.665,.50,1.10),(.045,.045,.40),dark,.014)
+    p.rotation_euler[1]=math.radians(-32*side)
+    p=cube("C pillar "+str(side),(side*.665,-.81,1.09),(.045,.045,.39),dark,.014)
+    p.rotation_euler[1]=math.radians(-32*side)
+    p=cube("B pillar "+str(side),(side*.675,-.07,1.10),(.04,.045,.34),dark,.012)
+    p.rotation_euler[1]=math.radians(-32*side)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
     cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
     sphere("Mirror "+str(side),(side*.77,.70,1.105),(.10,.13,.065),dark)
