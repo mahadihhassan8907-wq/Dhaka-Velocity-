@@ -51,26 +51,47 @@ cube("Rear diffuser",(0,-2.12,.30),(1.72,.20,.10),dark,.055)
 cube("Front bumper",(0,2.04,.48),(1.82,.13,.18),paint,.065)
 cube("Rear bumper",(0,-2.04,.47),(1.78,.13,.18),paint,.065)
 
-# Tapered fastback cabin with a curved roof profile.
+# Lightweight roof canopy and fitted glass panels: no solid blue cabin block.
 cabin=loft_body("Fastback cabin shell",[
-    (-1.12,.60,1.12,.18),(-.94,.66,1.16,.23),(-.62,.69,1.18,.25),
-    (0,.70,1.19,.25),(.48,.67,1.17,.23),(.82,.61,1.12,.19),
-    (.98,.56,1.08,.14)
-],paint)
-# Dark glass bands are inset inside the cabin silhouette; slim pillars frame them.
+    (-1.00,.48,1.285,.075),(-.78,.57,1.315,.085),(-.35,.61,1.33,.085),
+    (.25,.60,1.33,.085),(.58,.54,1.30,.075),(.78,.46,1.265,.055)
+],paint,24)
+
+def glass_panel(name, verts):
+    mesh=bpy.data.meshes.new(name+" mesh")
+    mesh.from_pydata(verts,[],[tuple(range(len(verts)))])
+    mesh.materials.append(glass)
+    obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
+    solid=obj.modifiers.new("Laminated glass thickness","SOLIDIFY"); solid.thickness=.012
+    bevel=obj.modifiers.new("Soft glass edges","BEVEL"); bevel.width=.012; bevel.segments=2
+    return obj
+
+# Side glazing follows the sloped A/C pillars and the roof line.
 for side in (-1,1):
-    x=side*.645
-    cube("Side glass front "+str(side),(x,.34,1.235),(.012,.68,.205),glass,.008)
-    cube("Side glass rear "+str(side),(x,-.55,1.225),(.012,.68,.20),glass,.008)
-    cube("B pillar "+str(side),(side*.658,-.10,1.235),(.025,.055,.245),dark,.008)
+    x=side*.595
+    glass_panel("Front side glass "+str(side),[
+        (x,.57,1.285),(x,.39,1.355),(x,-.02,1.355),(x,-.08,1.12)
+    ])
+    glass_panel("Rear side glass "+str(side),[
+        (x,-.13,1.12),(x,-.18,1.355),(x,-.63,1.355),(x,-.94,1.18)
+    ])
+    # Narrow structural pillars sit on the glass perimeter.
+    p=cube("A pillar "+str(side),(side*.59,.27,1.245),(.045,.075,.29),dark,.018)
+    p.rotation_euler[0]=math.radians(-30)
+    p=cube("C pillar "+str(side),(side*.56,-.79,1.245),(.045,.075,.25),dark,.018)
+    p.rotation_euler[0]=math.radians(28)
+    cube("B pillar "+str(side),(side*.605,-.105,1.245),(.035,.055,.25),dark,.012)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
     cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
-    sphere("Mirror "+str(side),(side*.86,.78,1.03),(.13,.16,.085),dark)
-# Sloped windscreen and rear glass, with narrow black seals.
-wind=cube("Windshield",(0,.80,1.285),(1.18,.055,.255),glass,.018)
-wind.rotation_euler[0]=math.radians(-32)
-rear=cube("Rear windshield",(0,-.99,1.265),(1.12,.055,.235),glass,.016)
-rear.rotation_euler[0]=math.radians(28)
+    sphere("Mirror "+str(side),(side*.77,.70,1.105),(.10,.13,.065),dark)
+
+# Sloped front and rear windshields, seated between the pillars.
+glass_panel("Windshield",[
+    (-.55,.76,1.12),(.55,.76,1.12),(.50,.48,1.365),(-.50,.48,1.365)
+])
+glass_panel("Rear windshield",[
+    (-.49,-.99,1.16),(.49,-.99,1.16),(.53,-.68,1.365),(-.53,-.68,1.365)
+])
 # Sport seats and dashboard visible through the glazing.
 cube("Dashboard",(0,.58,1.02),(1.12,.25,.10),interior,.045)
 for side in (-1,1):
