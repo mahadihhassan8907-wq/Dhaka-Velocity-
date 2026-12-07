@@ -661,7 +661,7 @@ func _run_smoke_checks() -> void:
 	_check(suv_discs == 4, "SUV must also receive four performance brake discs")
 	_check(suv_spokes == 20, "SUV must also receive twenty alloy spokes")
 	_check(sport_calipers == 4, "sport car must have four brake calipers")
-	var imported_sedan := game.get("sport_model") as Node3D
+	# Reuse imported_sedan from the earlier GLB fixture checks in this same function.
 	_check(imported_sedan != null, "the detailed imported sport sedan must be loaded")
 	if imported_sedan != null:
 		var imported_wheel_pivots: Array = imported_sedan.get_meta("glb_wheel_pivots", [])
