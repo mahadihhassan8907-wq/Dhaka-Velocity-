@@ -10,7 +10,7 @@ def material(name,color,metal=0.0,rough=.35,emission=None):
  p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
  if emission: p.inputs["Emission Color"].default_value=(*emission,1); p.inputs["Emission Strength"].default_value=1.8
  return m
-paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Smoked blue laminated glass",(.055,.12,.18),.22,.18); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight",(.72,.86,1),.2,.15,(.65,.82,1)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
+paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep smoked laminated glass",(.008,.018,.028),.05,.14); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight",(.72,.86,1),.2,.15,(.65,.82,1)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
 
 def cube(name,pos,size,mat,bevel=.05):
  bpy.ops.mesh.primitive_cube_add(size=1,location=pos); o=bpy.context.object; o.name=name; o.dimensions=size; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -96,32 +96,29 @@ def glass_panel(name, verts):
 for side in (-1,1):
     x=side*.575
     glass_panel("Front side glass "+str(side),[
-        (side*.57,.55,1.08),(side*.55,.34,1.31),(side*.55,-.015,1.33),(side*.57,-.08,1.08)
+        (side*.89,.55,1.015),(side*.59,.34,1.315),(side*.59,-.015,1.325),(side*.90,-.08,1.015)
     ])
     glass_panel("Rear side glass "+str(side),[
-        (side*.57,-.12,1.08),(side*.55,-.18,1.33),(side*.55,-.63,1.30),(side*.57,-.94,1.08)
+        (side*.90,-.12,1.015),(side*.59,-.18,1.325),(side*.59,-.63,1.295),(side*.88,-.94,1.005)
     ])
-    p=cube("A pillar "+str(side),(side*.565,.27,1.205),(.028,.045,.27),dark,.012)
-    p.rotation_euler[0]=math.radians(-34)
-    p=cube("C pillar "+str(side),(side*.565,-.79,1.20),(.03,.05,.25),dark,.012)
-    p.rotation_euler[0]=math.radians(28)
-    cube("B pillar "+str(side),(side*.58,-.105,1.205),(.025,.04,.24),dark,.009)
+    # Pillars now follow the inward-sloping greenhouse from beltline to roof.
+    p=cube("A pillar "+str(side),(side*.74,.27,1.17),(.038,.052,.39),dark,.014)
+    p.rotation_euler[1]=math.radians(-side*42)
+    p=cube("C pillar "+str(side),(side*.735,-.79,1.16),(.04,.055,.38),dark,.014)
+    p.rotation_euler[1]=math.radians(-side*42)
+    p=cube("B pillar "+str(side),(side*.755,-.105,1.17),(.035,.05,.30),dark,.012)
+    p.rotation_euler[1]=math.radians(-side*8)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
     cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
     sphere("Mirror "+str(side),(side*.77,.70,1.105),(.10,.13,.065),dark)
 
 # Sloped front and rear windshields, joined to the roof and dashboard.
 glass_panel("Windshield",[
-    (-.56,.79,1.02),(.56,.79,1.02),(.50,.48,1.335),(-.50,.48,1.335)
+    (-.88,.79,1.015),(.88,.79,1.015),(.50,.48,1.335),(-.50,.48,1.335)
 ])
 glass_panel("Rear windshield",[
-    (-.50,-1.02,1.02),(.50,-1.02,1.02),(.52,-.68,1.30),(-.52,-.68,1.30)
+    (-.88,-1.02,1.005),(.88,-1.02,1.005),(.52,-.68,1.30),(-.52,-.68,1.30)
 ])
-# Sport seats and dashboard visible through the glazing.
-cube("Dashboard",(0,.58,1.02),(1.12,.25,.10),interior,.045)
-for side in (-1,1):
-    cube("Front sport seat "+str(side),(side*.32,.10,1.00),(.32,.34,.42),interior,.08)
-    cube("Rear sport seat "+str(side),(side*.32,-.70,.98),(.32,.32,.36),interior,.07)
 
 # Integrated performance rear wing: swept supports and continuous aerofoil.
 for s in (-1, 1):
@@ -135,9 +132,9 @@ cube("Front grille",(0,2.205,.61),(.92,.045,.22),dark,.035)
 for z in (.55,.61,.67): cube("Grille slat "+str(z),(0,2.232,z),(.72,.012,.012),chrome,.004)
 for s in (-1,1):
  cube("LED headlamp "+str(s),(s*.62,2.13,.77),(.47,.07,.14),white,.04)
+ cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
+ cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
 cube("Rear LED lamp",(0,-2.205,.76),(1.18,.07,.15),red,.045)
-cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
-cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
 cube("Dashboard",(0,.60,1.02),(1.2,.34,.14),interior,.04)
 for s in (-1,1):
  cube("Front sport seat "+str(s),(s*.34,.12,1.02),(.38,.42,.50),interior,.07)
@@ -181,8 +178,3 @@ for o in bpy.context.scene.objects:
 bpy.context.view_layer.objects.active=shell
 bpy.ops.export_scene.gltf(filepath=OUT,export_format="GLB",use_selection=True,export_apply=True)
 print("GENERATED_HIGH_DETAIL_VELOCITY_SEDAN",OUT,os.path.getsize(OUT))
-for s in (-1,1):
- cube("LED headlamp "+str(s),(s*.62,2.13,.77),(.47,.07,.14),white,.04)
- cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
- cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
-cube("Rear LED lamp",(0,-2.205,.76),(1.18,.07,.15),red,.045)
