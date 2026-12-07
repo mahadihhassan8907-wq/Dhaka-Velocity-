@@ -10,7 +10,7 @@ def material(name,color,metal=0.0,rough=.35,emission=None):
  p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
  if emission: p.inputs["Emission Color"].default_value=(*emission,1); p.inputs["Emission Strength"].default_value=1.8
  return m
-paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep smoked laminated glass",(.008,.018,.028),.05,.14); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight",(.72,.86,1),.2,.15,(.65,.82,1)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
+paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep smoked laminated glass",(.008,.018,.028),.05,.14); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight lens",(.42,.58,.78),.25,.2,(.16,.30,.52)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
 
 def cube(name,pos,size,mat,bevel=.05):
  bpy.ops.mesh.primitive_cube_add(size=1,location=pos); o=bpy.context.object; o.name=name; o.dimensions=size; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -96,18 +96,18 @@ def glass_panel(name, verts):
 for side in (-1,1):
     x=side*.575
     glass_panel("Front side glass "+str(side),[
-        (side*.89,.55,1.015),(side*.59,.34,1.315),(side*.59,-.015,1.325),(side*.90,-.08,1.015)
+        (side*.82,.55,.865),(side*.56,.34,1.305),(side*.56,-.015,1.315),(side*.82,-.08,.865)
     ])
     glass_panel("Rear side glass "+str(side),[
-        (side*.90,-.12,1.015),(side*.59,-.18,1.325),(side*.59,-.63,1.295),(side*.88,-.94,1.005)
+        (side*.82,-.12,.865),(side*.56,-.18,1.315),(side*.56,-.63,1.285),(side*.80,-.94,.855)
     ])
-    # Pillars now follow the inward-sloping greenhouse from beltline to roof.
-    p=cube("A pillar "+str(side),(side*.74,.27,1.17),(.038,.052,.39),dark,.014)
-    p.rotation_euler[1]=math.radians(-side*42)
-    p=cube("C pillar "+str(side),(side*.735,-.79,1.16),(.04,.055,.38),dark,.014)
-    p.rotation_euler[1]=math.radians(-side*42)
-    p=cube("B pillar "+str(side),(side*.755,-.105,1.17),(.035,.05,.30),dark,.012)
-    p.rotation_euler[1]=math.radians(-side*8)
+    # A/B/C pillars sit on the glass plane and lean with the roofline.
+    p=cube("A pillar "+str(side),(side*.68,.415,1.13),(.045,.045,.39),dark,.014)
+    p.rotation_euler[0]=math.radians(-39)
+    p=cube("C pillar "+str(side),(side*.67,-.79,1.12),(.045,.045,.38),dark,.014)
+    p.rotation_euler[0]=math.radians(39)
+    p=cube("B pillar "+str(side),(side*.68,-.105,1.105),(.04,.045,.32),dark,.012)
+    p.rotation_euler[0]=math.radians(-3)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
     cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
     sphere("Mirror "+str(side),(side*.77,.70,1.105),(.10,.13,.065),dark)
@@ -134,7 +134,9 @@ for s in (-1,1):
  cube("LED headlamp "+str(s),(s*.62,2.13,.77),(.47,.07,.14),white,.04)
  cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
  cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
-cube("Rear LED lamp",(0,-2.205,.76),(1.18,.07,.15),red,.045)
+for s in (-1,1):
+ cube("Rear LED lamp "+str(s),(s*.57,-2.205,.76),(.48,.07,.15),red,.045)
+ cube("Rear lamp center trim",(0,-2.19,.76),(.10,.05,.11),dark,.02)
 cube("Dashboard",(0,.60,1.02),(1.2,.34,.14),interior,.04)
 for s in (-1,1):
  cube("Front sport seat "+str(s),(s*.34,.12,1.02),(.38,.42,.50),interior,.07)
