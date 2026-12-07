@@ -71,6 +71,20 @@ cabin=roof_skin()
 def glass_panel(name, verts):
     mesh=bpy.data.meshes.new(name+" mesh")
     mesh.from_pydata(verts,[],[tuple(range(len(verts)))])
+    # Explicitly orient each single-sided glass panel toward the exterior.
+    # Incorrect winding made the windscreen and one side of the cabin disappear in GLB renders.
+    mesh.update()
+    if name == "Windshield":
+        facing=Vector((0,1,0))
+    elif name == "Rear windshield":
+        facing=Vector((0,-1,0))
+    elif name.endswith("-1"):
+        facing=Vector((-1,0,0))
+    else:
+        facing=Vector((1,0,0))
+    if mesh.polygons and mesh.polygons[0].normal.dot(facing) < 0:
+        mesh.polygons[0].flip()
+        mesh.update()
     mesh.materials.append(glass)
     obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
     solid=obj.modifiers.new("Laminated glass thickness","SOLIDIFY"); solid.thickness=.012
