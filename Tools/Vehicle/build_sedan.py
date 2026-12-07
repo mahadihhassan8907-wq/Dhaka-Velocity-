@@ -144,6 +144,12 @@ for i in range(10):
 bpy.ops.object.select_all(action="DESELECT")
 for o in sp:o.select_set(True)
 bpy.context.view_layer.objects.active=sp[0]; bpy.ops.object.join(); sp[0].name="Forged spoke"
+# Convert arch-lip curves to mesh before the mesh-only GLB export.
+bpy.ops.object.select_all(action="DESELECT")
+for o in bpy.context.scene.objects:
+ if o.type=="CURVE": o.select_set(True)
+if bpy.context.selected_objects:
+ bpy.ops.object.convert(target="MESH")
 bpy.ops.object.select_all(action="DESELECT")
 for o in bpy.context.scene.objects:
  if o.type=="MESH": o.select_set(True)
