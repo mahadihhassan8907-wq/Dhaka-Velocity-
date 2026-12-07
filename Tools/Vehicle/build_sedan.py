@@ -95,3 +95,8 @@ for o in bpy.context.scene.objects:
 bpy.context.view_layer.objects.active=shell
 bpy.ops.export_scene.gltf(filepath=OUT,export_format="GLB",use_selection=True,export_apply=True)
 print("GENERATED_HIGH_DETAIL_VELOCITY_SEDAN",OUT,os.path.getsize(OUT))
+for s in (-1,1):
+ cube("LED headlamp "+str(s),(s*.62,2.13,.77),(.47,.07,.14),white,.04)
+ cube("Exhaust tip "+str(s),(s*.58,-2.16,.32),(.17,.15,.09),chrome,.03)
+ cube("Hood vent "+str(s),(s*.52,1.35,.98),(.12,.42,.025),dark,.012)
+cube("Rear LED lamp",(0,-2.205,.76),(1.18,.07,.15),red,.045)
