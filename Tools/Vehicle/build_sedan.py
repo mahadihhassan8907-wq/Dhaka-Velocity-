@@ -55,7 +55,7 @@ cube("Rear bumper",(0,-2.04,.47),(1.78,.13,.18),paint,.065)
 # Thin roof skin only. The cabin sides are glazing, not a solid oval shell.
 def roof_skin():
     verts=[]; faces=[]
-    stations=[(-.78,.50,1.29),(-.62,.55,1.345),(-.30,.585,1.37),(.12,.59,1.37),(.40,.55,1.345),(.58,.50,1.30)]
+    stations=[(-1.00,.49,1.285),(-.82,.55,1.34),(-.42,.585,1.37),(.18,.59,1.37),(.58,.55,1.34),(.80,.49,1.295)]
     for y,w,z in stations:
         verts.extend([(-w,y,z-.045),(-w*.72,y,z-.012),(0,y,z),(w*.72,y,z-.012),(w,y,z-.045)])
     for j in range(len(stations)-1):
@@ -96,10 +96,10 @@ def glass_panel(name, verts):
 for side in (-1,1):
     x=side*.575
     glass_panel("Front side glass "+str(side),[
-        (side*.82,.55,.865),(side*.50,.48,1.335),(side*.56,-.02,1.315),(side*.82,-.12,.865)
+        (side*.82,.72,.865),(side*.50,.78,1.335),(side*.56,-.02,1.315),(side*.82,-.08,.865)
     ])
     glass_panel("Rear side glass "+str(side),[
-        (side*.82,-.12,.865),(side*.56,-.02,1.315),(side*.52,-.68,1.30),(side*.80,-.94,.855)
+        (side*.82,-.08,.865),(side*.56,-.02,1.315),(side*.52,-.88,1.30),(side*.80,-1.05,.855)
     ])
     # Pillars are built directly between the matching glass corners so they
     # cannot float away from the sloped side glazing after GLB export.
@@ -109,19 +109,21 @@ for side in (-1,1):
         beam.rotation_mode="QUATERNION"
         beam.rotation_quaternion=Vector((0,0,1)).rotation_difference(delta.normalized())
         return beam
-    glass_pillar("A pillar "+str(side),(side*.82,.55,.865),(side*.50,.48,1.335),.042)
-    glass_pillar("C pillar "+str(side),(side*.80,-.94,.855),(side*.52,-.68,1.30),.042)
-    glass_pillar("B pillar "+str(side),(side*.82,-.12,.865),(side*.56,-.02,1.315),.038)
+    glass_pillar("A pillar "+str(side),(side*.82,.72,.865),(side*.50,.78,1.335),.042)
+    glass_pillar("C pillar "+str(side),(side*.80,-1.05,.855),(side*.52,-.88,1.30),.042)
+    glass_pillar("B pillar "+str(side),(side*.82,-.08,.865),(side*.56,-.02,1.315),.038)
     cube("Side skirt "+str(side),(side*.91,0,.38),(.10,2.45,.12),dark,.045)
-    cube("Door handle "+str(side),(side*.965,-.12,.78),(.025,.18,.035),chrome,.012)
+    cube("Front door handle "+str(side),(side*.965,.30,.78),(.025,.16,.035),chrome,.012)
+    cube("Rear door handle "+str(side),(side*.965,-.62,.78),(.025,.16,.035),chrome,.012)
+    cube("B-pillar door seam "+str(side),(side*.958,-.08,.61),(.012,.012,.39),dark,.004)
     sphere("Mirror "+str(side),(side*.77,.70,1.105),(.10,.13,.065),dark)
 
 # Sloped front and rear windshields, joined to the roof and dashboard.
 glass_panel("Windshield",[
-    (-.88,.79,1.015),(.88,.79,1.015),(.50,.48,1.335),(-.50,.48,1.335)
+    (-.88,.95,1.015),(.88,.95,1.015),(.50,.78,1.335),(-.50,.78,1.335)
 ])
 glass_panel("Rear windshield",[
-    (-.88,-1.02,1.005),(.88,-1.02,1.005),(.52,-.68,1.30),(-.52,-.68,1.30)
+    (-.88,-1.12,1.005),(.88,-1.12,1.005),(.52,-.88,1.30),(-.52,-.88,1.30)
 ])
 
 # Integrated performance rear wing: swept supports and continuous aerofoil.
