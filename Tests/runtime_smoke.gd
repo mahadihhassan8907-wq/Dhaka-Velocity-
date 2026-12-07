@@ -338,14 +338,14 @@ func _run_smoke_checks() -> void:
 			_check(_count_named_nodes(imported_sedan, "Rubber performance tire") == 4, "sport sedan GLB must duplicate its source tyre mesh to all four corners")
 			_check(_count_named_nodes(imported_sedan, "GLB_Wheel_Pivot_") == 4, "sport sedan GLB must have four independent wheel pivots")
 			var imported_body := imported_sedan.find_child("Sculpted body shell", true, false) as MeshInstance3D
-		if imported_body == null:
-			imported_body = imported_sedan.find_child("Body", true, false) as MeshInstance3D
-		_check(imported_body != null, "imported sport sedan must expose its main body shell")
-		if imported_body != null:
-			var imported_body_material := imported_body.get_active_material(0) as StandardMaterial3D
-			var selected_paint: Color = game.get("current_paint_color")
-			_check(imported_body_material != null and imported_body_material.albedo_color.is_equal_approx(selected_paint), "main imported body shell must receive the selected paint without losing its authored material")
-		var imported_wheel_pivots: Array = imported_sedan.get_meta("glb_wheel_pivots", [])
+			if imported_body == null:
+				imported_body = imported_sedan.find_child("Body", true, false) as MeshInstance3D
+			_check(imported_body != null, "imported sport sedan must expose its main body shell")
+			if imported_body != null:
+				var imported_body_material := imported_body.get_active_material(0) as StandardMaterial3D
+				var selected_paint: Color = game.get("current_paint_color")
+				_check(imported_body_material != null and imported_body_material.albedo_color.is_equal_approx(selected_paint), "main imported body shell must receive the selected paint without losing its authored material")
+			var imported_wheel_pivots: Array = imported_sedan.get_meta("glb_wheel_pivots", [])
 			_check(imported_wheel_pivots.size() == 4, "all four imported sedan wheel pivots must be registered")
 			if imported_wheel_pivots.size() == 4:
 				game.set("selected_suv", false)
