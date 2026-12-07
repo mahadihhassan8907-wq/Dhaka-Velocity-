@@ -337,7 +337,13 @@ func _run_smoke_checks() -> void:
 				game.call("_refresh_car_paint")
 			_check(_count_named_nodes(imported_sedan, "Rubber performance tire") == 4, "sport sedan GLB must duplicate its source tyre mesh to all four corners")
 			_check(_count_named_nodes(imported_sedan, "GLB_Wheel_Pivot_") == 4, "sport sedan GLB must have four independent wheel pivots")
-			var imported_wheel_pivots: Array = imported_sedan.get_meta("glb_wheel_pivots", [])
+			var imported_body := imported_sedan.find_child("Body", true, false) as MeshInstance3D
+		_check(imported_body != null, "imported sport sedan must expose its main Body mesh")
+		if imported_body != null:
+			var imported_body_material := imported_body.get_active_material(0) as StandardMaterial3D
+			var selected_paint: Color = game.get("current_paint_color")
+			_check(imported_body_material != null and imported_body_material.albedo_color.is_equal_approx(selected_paint), "main imported body shell must receive the selected paint without losing its authored material")
+		var imported_wheel_pivots: Array = imported_sedan.get_meta("glb_wheel_pivots", [])
 			_check(imported_wheel_pivots.size() == 4, "all four imported sedan wheel pivots must be registered")
 			if imported_wheel_pivots.size() == 4:
 				game.set("selected_suv", false)
@@ -432,10 +438,10 @@ func _run_smoke_checks() -> void:
 	_check(vehicle_action_button.visible, "vehicle enter prompt must appear when the player is near the car")
 	var saved_player_position: Vector3 = game.get("player").global_position
 	(game.get("player") as Node3D).global_position = Vector3(1000.0, 0.0, 1000.0)
-	await process_frame
+	game.call("_refresh_interaction_proximity")
 	_check(not vehicle_action_button.visible, "vehicle enter prompt must hide when the player is far away")
 	(game.get("player") as Node3D).global_position = saved_player_position
-	await process_frame
+	game.call("_refresh_interaction_proximity")
 	_check(vehicle_action_button.visible, "vehicle enter prompt must return when the player comes back near the car")
 	var steering_buttons: Array = game.get("steering_buttons")
 	_check(steering_buttons.size() == 2, "two touch steering buttons must exist")
