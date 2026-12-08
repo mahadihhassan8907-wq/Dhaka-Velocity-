@@ -4838,7 +4838,9 @@ func _get_shop_water_price() -> int:
 
 func _get_service_cost() -> int:
 	var fuel_cost := int(ceil((100.0 - fuel_level) * 2.0))
-	var repair_cost := int(ceil((100.0 - vehicle_condition) * 3.0))
+	var chassis_repair_cost := int(ceil((100.0 - vehicle_condition) * 3.0))
+	var component_quote: Dictionary = vehicle_damage_model.get_repair_quote()
+	var repair_cost := chassis_repair_cost + int(component_quote.get("total", 0))
 	var subtotal := fuel_cost + repair_cost
 	return maxi(0, subtotal - int(floor(float(subtotal) * _get_reputation_discount_rate())))
 
@@ -4890,7 +4892,11 @@ func _service_vehicle() -> void:
 		status_label.text = "SERVICE  •  Park inside a marked service bay"
 		return
 	var fuel_subtotal := int(ceil((100.0 - fuel_level) * 2.0))
-	var repair_subtotal := int(ceil((100.0 - vehicle_condition) * 3.0))
+	var chassis_repair_subtotal := int(ceil((100.0 - vehicle_condition) * 3.0))
+	var component_quote: Dictionary = vehicle_damage_model.get_repair_quote()
+	var component_repair_subtotal := int(component_quote.get("total", 0))
+	var repair_subtotal := chassis_repair_subtotal + component_repair_subtotal
+	var damaged_part_count := (component_quote.get("parts", {}) as Dictionary).size()
 	var discount_rate := _get_reputation_discount_rate()
 	var fuel_bill := fuel_subtotal - int(floor(float(fuel_subtotal) * discount_rate))
 	var repair_bill := repair_subtotal - int(floor(float(repair_subtotal) * discount_rate))
@@ -4920,7 +4926,7 @@ func _service_vehicle() -> void:
 		vehicle_status_label.text = "FUEL 100%  •  CONDITION 100%"
 	_save_game_settings()
 	var discount_percent := int(round(discount_rate * 100.0))
-	status_label.text = "SERVICE COMPLETE  •  Fuel $%d  +  Repair $%d  •  %d%% REP DISCOUNT  •  Total -$%d" % [fuel_bill, repair_bill, discount_percent, cost]
+	status_label.text = "SERVICE COMPLETE  •  Fuel $%d  +  Chassis $%d  +  %d parts $%d  •  %d%% REP DISCOUNT  •  Total -$%d" % [fuel_bill, chassis_repair_subtotal, damaged_part_count, component_repair_subtotal, discount_percent, cost]
 
 func _get_wallet_text() -> String:
 	return "WALLET  $%d    WATER  x%d    CITY REP  %d/6" % [cash_balance, water_bottles, city_reputation]
