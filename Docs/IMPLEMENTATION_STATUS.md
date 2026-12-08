@@ -20,7 +20,7 @@
 | Realism & Interaction Specification | Added | Architecture, priorities, event contract, performance budgets and acceptance tests |
 | VehicleDamageModel | Added; CI pending for latest component patch | Contact-zone classification, severity-scaled chassis/engine health, separate door/mirror/window/lamp/bumper health, cooldown, save/load, total-wreck state |
 | Vehicle collision integration | Added | Relative-velocity evaluation, local contact point, persistent damage, immobilized wreck state |
-| Vehicle damage presentation | Added; latest component visuals awaiting CI | Zone-based scrape meshes plus breakable mirror/window/lamp/bumper/door visuals where separately modelled; wreck fire particles and severe-impact blast burst; repairs restore parts |
+| Vehicle damage presentation | Added; component health, break visuals and door-impact regression checks CI verified | Zone-based scrape meshes plus breakable mirror/window/lamp/bumper/door visuals where separately modelled; wreck fire particles and severe-impact blast burst; repairs restore parts |
 | Wreck recovery | Added | Service action can tow a wreck to the nearest service point for a fixed recovery fee |
 | PedestrianImpactModel | Added | Speed-scaled startled/injured/seriously-injured/unconscious/fatal classification; fatal NPC state is non-graphic and shown as WASTED |
 | Pedestrian collision integration | Added | Injury states pause NPC movement; fatal NPCs are hidden and returned to their spawn after the response timer; WASTED feedback persists briefly |
