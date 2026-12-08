@@ -42,9 +42,9 @@ func tick(delta: float) -> void:
 
 
 func classify_zone(local_contact: Vector3) -> String:
-	if local_contact.y > 1.15:
+	if local_contact.y > 0.38:
 		return "roof"
-	if local_contact.y < 0.12:
+	if local_contact.y < -0.28:
 		return "underbody"
 	var front := local_contact.z < -0.72
 	var rear := local_contact.z > 0.72
