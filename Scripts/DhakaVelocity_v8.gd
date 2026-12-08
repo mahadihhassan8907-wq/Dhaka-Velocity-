@@ -3543,8 +3543,8 @@ func _on_vehicle_door_obstacle_entered(body: Node3D) -> void:
 	var impact: Dictionary = vehicle_damage_model.apply_impact(contact, relative_velocity)
 	if impact.is_empty():
 		vehicle_damage_model.part_health["driver_door"] = maxf(0.0, float(vehicle_damage_model.part_health["driver_door"]) - 8.0)
-	else:
-		vehicle_damage_model.part_health["driver_door"] = maxf(0.0, float(vehicle_damage_model.part_health["driver_door"]) - maxf(4.0, float(impact.get("part_loss", 0.0))))
+	elif String(impact.get("part", "")) != "driver_door":
+		vehicle_damage_model.part_health["driver_door"] = maxf(0.0, float(vehicle_damage_model.part_health["driver_door"]) - maxf(4.0, float(impact.get("component_loss", 0.0))))
 	vehicle_door_jammed = true
 	if float(vehicle_damage_model.part_health["driver_door"]) <= 0.0:
 		vehicle_door_detached = true
