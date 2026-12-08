@@ -2798,7 +2798,7 @@ func _build_car() -> void:
 			_cache_imported_vehicle_damage_parts(sport_model)
 			# Keep the physics collider and alternate SUV; hide only old sport-car visuals.
 			for old_visual in car.get_children():
-				if old_visual == sport_model or old_visual == suv_visual or old_visual is CollisionShape3D:
+				if old_visual == sport_model or old_visual == suv_visual or old_visual == vehicle_door_pivot or old_visual is CollisionShape3D or String(old_visual.name).begins_with("Passenger_Door_"):
 					continue
 				if old_visual is Node3D:
 					old_visual.visible = false
@@ -4870,7 +4870,7 @@ func _service_vehicle() -> void:
 		vehicle_damage_model.reset()
 		vehicle_door_jammed = false
 		vehicle_door_detached = false
-		if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = not is_instance_valid(sport_model)
+		if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = true
 		_set_vehicle_door_open(false)
 		vehicle_total_wreck = false
 		wreck_presentation_started = false
@@ -4909,7 +4909,7 @@ func _service_vehicle() -> void:
 	vehicle_damage_model.reset()
 	vehicle_door_jammed = false
 	vehicle_door_detached = false
-	if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = not is_instance_valid(sport_model)
+	if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = true
 	_set_vehicle_door_open(false)
 	vehicle_total_wreck = false
 	wreck_presentation_started = false
