@@ -1,6 +1,7 @@
 extends Node3D
 
 const DamageModel = preload("res://Scripts/VehicleDamageModel.gd")
+const PedestrianDamageModel = preload("res://Scripts/PedestrianImpactModel.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -255,6 +256,8 @@ var fuel_level := 100.0
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
+var pedestrian_damage_model = PedestrianDamageModel.new()
+var emergency_response_events: Array[Dictionary] = []
 var service_station_positions: Array[Vector3] = []
 var service_button: Button
 var vehicle_status_label: Label
@@ -2044,9 +2047,42 @@ func _build_pedestrians() -> void:
 			"alert_timer": 0.0,
 			"last_player_event": "",
 			"routine_state": "commuting",
+			"injury_state": "",
+			"injury_timer": 0.0,
+			"emergency_requested": false,
 			"left_leg": left_leg,
 			"right_leg": right_leg
 		})
+
+
+func _handle_pedestrian_impact(pedestrian_body: CharacterBody3D, relative_velocity: Vector3) -> void:
+	for pedestrian_index in range(pedestrians.size()):
+		var pedestrian: Dictionary = pedestrians[pedestrian_index]
+		if pedestrian.get("body") != pedestrian_body:
+			continue
+		if not String(pedestrian.get("injury_state", "")).is_empty():
+			return
+		var impact: Dictionary = pedestrian_damage_model.evaluate(relative_velocity)
+		if impact.is_empty():
+			return
+		var injury_state := String(impact["state"])
+		pedestrian["injury_state"] = injury_state
+		pedestrian["injury_timer"] = float(impact["recovery_time"])
+		pedestrian["routine_state"] = injury_state
+		pedestrian["axis"] = Vector3.ZERO
+		pedestrian_body.velocity = Vector3.ZERO
+		pedestrian["alert_timer"] = 0.0
+		if bool(impact["emergency_required"]) and not bool(pedestrian.get("emergency_requested", false)):
+			pedestrian["emergency_requested"] = true
+			emergency_response_events.append({
+				"type": "pedestrian_injury",
+				"name": String(pedestrian.get("name", "Pedestrian")),
+				"position": pedestrian_body.global_position,
+				"severity": float(impact["severity"]),
+				"state": injury_state
+			})
+		status_label.text = "PEDESTRIAN DOWN  •  Emergency response requested" if bool(impact["emergency_required"]) else "PEDESTRIAN STARTLED  •  Slow down"
+		return
 
 
 func _move_pedestrians(delta: float) -> void:
@@ -2072,6 +2108,31 @@ func _move_pedestrians(delta: float) -> void:
 	for pedestrian_index in range(pedestrians.size()):
 		var pedestrian: Dictionary = pedestrians[pedestrian_index]
 		var body := pedestrian["body"] as CharacterBody3D
+		var injury_state := String(pedestrian.get("injury_state", ""))
+		if not injury_state.is_empty():
+			pedestrian["injury_timer"] = maxf(0.0, float(pedestrian.get("injury_timer", 0.0)) - delta)
+			if float(pedestrian["injury_timer"]) <= 0.0:
+				match injury_state:
+					"unconscious":
+						pedestrian["injury_state"] = "seriously_injured"
+						pedestrian["injury_timer"] = 20.0
+					"seriously_injured":
+						pedestrian["injury_state"] = "injured"
+						pedestrian["injury_timer"] = 12.0
+					"injured":
+						pedestrian["injury_state"] = "assisted"
+						pedestrian["injury_timer"] = 4.0
+					_:
+						pedestrian["injury_state"] = ""
+						pedestrian["emergency_requested"] = false
+						pedestrian["routine_state"] = "recovering"
+				injury_state = String(pedestrian.get("injury_state", ""))
+			if not injury_state.is_empty():
+				pedestrian["routine_state"] = injury_state
+				pedestrian["axis"] = Vector3.ZERO
+				body.velocity = Vector3.ZERO
+				body.move_and_slide()
+				continue
 		var axis: Vector3 = pedestrian["axis"]
 		if bool(pedestrian.get("crossing", false)):
 			if traffic_light_phase != 4:
@@ -5302,6 +5363,12 @@ func _physics_process(delta: float) -> void:
 			var horizontal_impact := absf(hit.get_normal().y) < 0.65
 			if horizontal_impact and collider != null and collision_feedback_timer <= 0.0:
 				var relative_velocity := impact_velocity_before_move - hit.get_collider_velocity()
+				if collider is CharacterBody3D and String(collider.name) == "City_Pedestrian":
+					_handle_pedestrian_impact(collider as CharacterBody3D, relative_velocity)
+					speed *= 0.55
+					collision_feedback_timer = 0.8
+					impact_detected = true
+					break
 				var local_contact := car.to_local(hit.get_position())
 				var local_normal := car.global_basis.inverse() * hit.get_normal()
 				var damage_result: Dictionary = vehicle_damage_model.apply_impact(local_contact, relative_velocity, local_normal)
