@@ -787,8 +787,8 @@ func _run_smoke_checks() -> void:
 	_check(is_equal_approx(ayan_body.position.x, -8.6) and is_equal_approx(mira_body.position.x, 8.6), "both NPCs must safely complete their return crossing on the next WALK phase")
 
 	# Emergency response lifecycle: duplicate protection, siren cutoff and unit cleanup.
-	var emergency_script := load("res://Scripts/EmergencyResponseSystem.gd") as Script
-	var emergency_lifecycle: Node3D = emergency_script.new() as Node3D
+	var emergency_lifecycle_script := load("res://Scripts/EmergencyResponseSystem.gd") as Script
+	var emergency_lifecycle: Node3D = emergency_lifecycle_script.new() as Node3D
 	root.add_child(emergency_lifecycle)
 	var emergency_spawn := Vector3(250.0, 0.0, 250.0)
 	var emergency_target := emergency_spawn + Vector3(0.0, 0.0, 0.5)
@@ -811,7 +811,7 @@ func _run_smoke_checks() -> void:
 	root.remove_child(emergency_lifecycle)
 	emergency_lifecycle.queue_free()
 
-	var queue_manager: Node3D = emergency_script.new() as Node3D
+	var queue_manager: Node3D = emergency_lifecycle_script.new() as Node3D
 	root.add_child(queue_manager)
 	var accepted_emergency_calls := 0
 	for call_index in range(10):
