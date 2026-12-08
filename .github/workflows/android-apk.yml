@@ -1,7 +1,8 @@
 name: Dhaka Velocity - Android APK Build
 
 on:
-  # APK export is intentionally manual-only; development commits must never build an APK.
+  push:
+    branches: [godot-cloud-build]
   workflow_dispatch:
 
 permissions:
