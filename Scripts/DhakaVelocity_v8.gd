@@ -2074,6 +2074,8 @@ func _handle_pedestrian_impact(pedestrian_body: CharacterBody3D, relative_veloci
 		pedestrian["alert_timer"] = 0.0
 		if bool(impact["emergency_required"]) and not bool(pedestrian.get("emergency_requested", false)):
 			pedestrian["emergency_requested"] = true
+			if emergency_response_events.size() >= 16:
+				emergency_response_events.pop_front()
 			emergency_response_events.append({
 				"type": "pedestrian_injury",
 				"name": String(pedestrian.get("name", "Pedestrian")),
