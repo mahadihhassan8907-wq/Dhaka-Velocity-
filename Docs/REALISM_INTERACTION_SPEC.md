@@ -135,3 +135,13 @@ No feature is called complete solely because it appears in a scene or passes a s
 
 ---
 This document is the scope and architecture contract. It is not a claim that all listed systems are already implemented.
+
+
+## 12. Incident response and WASTED presentation addendum
+
+- Pedestrian impact classification includes a non-graphic fatal incident state at the highest impact tier. The event is communicated as a brief **WASTED** status, without gore or graphic injury assets.
+- Fatal NPCs are removed from active pedestrian movement/collision after a short presentation delay, remain recorded for emergency response, and return to their authored spawn point after the response timer. This is an NPC lifecycle rule, not the player's death/respawn system.
+- Emergency response uses a bounded queue and a maximum of two active ambulance units. Each unit has alternating red/blue beacons, travels to the incident, remains on scene briefly, then returns to its dispatch point. Arrival changes non-fatal NPCs to an assisted state.
+- The first ambulance prototype uses a direct approach/return path. Road-aware routing, traffic yielding, siren audio, dispatch UI, police response and emergency mission scoring remain future work.
+- Vehicle damage presentation shows zone-specific scrape marks, disables front headlamp meshes at critical front damage, and activates a low-cost fire effect after a total wreck. A one-shot particle burst is reserved for the most severe qualifying wrecks. The current burst is visual-only: it does not apply blast force or damage nearby objects.
+- All new effects must remain local to the active incident, be cleared by service/recovery, and be tested at the lowest Android graphics preset before being promoted to a release feature.
