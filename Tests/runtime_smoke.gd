@@ -110,6 +110,18 @@ func _run_smoke_checks() -> void:
 			if (scrape_variant as MeshInstance3D).visible:
 				reset_scrapes += 1
 		_check(reset_scrapes == 0, "repair must hide all component scrape marks")
+	# Individual exterior parts must visibly disappear when their own health reaches zero.
+	var driver_mirror_visual := game.find_child("DamagePart_Driver_Mirror", true, false) as MeshInstance3D
+	var passenger_door_visual := game.find_child("Passenger_Door_Outer_Panel", true, false) as MeshInstance3D
+	_check(driver_mirror_visual != null and passenger_door_visual != null, "procedural vehicle must expose separately addressable mirrors and doors")
+	if driver_mirror_visual != null:
+		var live_part_damage = game.get("vehicle_damage_model")
+		live_part_damage.part_health["driver_mirror"] = 0.0
+		game.call("_update_vehicle_damage_visuals")
+		_check(not driver_mirror_visual.visible, "destroyed driver mirror must disappear from the vehicle")
+		live_part_damage.reset()
+		game.call("_update_vehicle_damage_visuals")
+		_check(driver_mirror_visual.visible, "vehicle repair must restore the driver mirror visual")
 	var wreck_fire := game.get("wreck_fire_particles") as GPUParticles3D
 	var wreck_blast := game.get("wreck_blast_particles") as GPUParticles3D
 	var wreck_light := game.get("wreck_fire_light") as OmniLight3D
