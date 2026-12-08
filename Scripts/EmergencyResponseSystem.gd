@@ -83,8 +83,8 @@ func _dispatch_waiting_calls() -> void:
 	while not pending_calls.is_empty() and active_units.size() < MAX_ACTIVE_UNITS:
 		var call: Dictionary = pending_calls.pop_front()
 		var ambulance := _build_ambulance()
-		ambulance.global_position = call["spawn"]
 		add_child(ambulance)
+		ambulance.global_position = call["spawn"]
 		active_units.append({
 			"vehicle": ambulance,
 			"pedestrian_name": String(call["name"]),
