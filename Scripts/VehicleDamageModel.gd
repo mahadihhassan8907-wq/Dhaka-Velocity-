@@ -9,6 +9,7 @@ const IMPACT_COOLDOWN := 0.28
 
 var component_health: Dictionary = {}
 var part_health: Dictionary = {}
+var panel_deformation: Dictionary = {}
 var chassis_health := COMPONENT_MAX_HEALTH
 var engine_health := COMPONENT_MAX_HEALTH
 var total_wreck := false
@@ -28,6 +29,9 @@ func reset() -> void:
 		"roof": COMPONENT_MAX_HEALTH, "underbody": COMPONENT_MAX_HEALTH
 	}
 	part_health = {}
+	panel_deformation = {}
+	for zone in component_health.keys():
+		panel_deformation[zone] = 0.0
 	for part in [
 		"driver_door", "passenger_door", "driver_mirror", "passenger_mirror",
 		"front_windshield", "rear_windshield", "driver_window", "passenger_window",
@@ -131,15 +135,75 @@ func apply_impact(local_contact: Vector3, relative_velocity: Vector3, local_norm
 		"component_loss": component_loss, "chassis_loss": chassis_loss,
 		"engine_loss": engine_loss,
 		"condition_loss": chassis_loss * 0.55 + engine_loss * 0.45,
+		"deformation": _record_deformation(zone, severity),
+		"sparks": severity >= 0.16,
+		"debris_count": _debris_count(part, severity),
 		"total_wreck": total_wreck,
 		"blast_eligible": total_wreck and severity >= 0.92 and engine_health <= 12.0
 	}
+
+
+func _record_deformation(zone: String, severity: float) -> float:
+	var current := float(panel_deformation.get(zone, 0.0))
+	var added := pow(severity, 1.15) * 0.34
+	var result := clampf(current + added, 0.0, 1.0)
+	panel_deformation[zone] = result
+	return result
+
+
+func _debris_count(part: String, severity: float) -> int:
+	if part.ends_with("_window") or part.ends_with("_windshield"):
+		return 0 if severity < 0.22 else int(ceil(severity * 10.0))
+	if part.ends_with("_mirror") or part.ends_with("_lamp"):
+		return 0 if severity < 0.18 else int(ceil(severity * 4.0))
+	return 0
+
+
+func get_part_repair_cost(part: String) -> int:
+	if not part_health.has(part):
+		return -1
+	var missing := COMPONENT_MAX_HEALTH - float(part_health[part])
+	var base_cost := 0
+	if part.ends_with("_windshield"):
+		base_cost = 420
+	elif part.ends_with("_window"):
+		base_cost = 180
+	elif part.ends_with("_mirror"):
+		base_cost = 240
+	elif part.ends_with("_headlamp") or part.ends_with("_lamp"):
+		base_cost = 320
+	elif part.ends_with("_bumper"):
+		base_cost = 500
+	elif part.ends_with("_door"):
+		base_cost = 650
+	return int(ceil(float(base_cost) * missing / COMPONENT_MAX_HEALTH))
+
+
+func get_repair_quote(parts: Array = []) -> Dictionary:
+	var quote := {}
+	var total := 0
+	var selected: Array = parts if not parts.is_empty() else part_health.keys()
+	for part_value in selected:
+		var part := String(part_value)
+		var cost := get_part_repair_cost(part)
+		if cost >= 0 and cost > 0:
+			quote[part] = cost
+			total += cost
+	return {"parts": quote, "total": total}
+
+
+func repair_parts(parts: Array = []) -> Dictionary:
+	var quote := get_repair_quote(parts)
+	for part in quote["parts"].keys():
+		part_health[part] = COMPONENT_MAX_HEALTH
+	return quote
 
 
 func get_save_data() -> Dictionary:
 	return {
 		"component_health": component_health.duplicate(true),
 		"part_health": part_health.duplicate(true),
+		"panel_deformation": panel_deformation.duplicate(true),
 		"chassis_health": chassis_health,
 		"engine_health": engine_health,
 		"total_wreck": total_wreck
@@ -158,6 +222,11 @@ func load_save_data(data: Dictionary) -> void:
 		for key in part_health.keys():
 			if saved_parts.has(key):
 				part_health[key] = clampf(float(saved_parts[key]), 0.0, COMPONENT_MAX_HEALTH)
+	var saved_deformation: Variant = data.get("panel_deformation", {})
+	if saved_deformation is Dictionary:
+		for key in panel_deformation.keys():
+			if saved_deformation.has(key):
+				panel_deformation[key] = clampf(float(saved_deformation[key]), 0.0, 1.0)
 	chassis_health = clampf(float(data.get("chassis_health", COMPONENT_MAX_HEALTH)), 0.0, COMPONENT_MAX_HEALTH)
 	engine_health = clampf(float(data.get("engine_health", COMPONENT_MAX_HEALTH)), 0.0, COMPONENT_MAX_HEALTH)
 	total_wreck = bool(data.get("total_wreck", false)) or chassis_health <= 0.0 or engine_health <= 0.0
