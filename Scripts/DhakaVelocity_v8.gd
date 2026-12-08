@@ -4491,6 +4491,8 @@ func _service_vehicle() -> void:
 	cash_balance -= cost
 	fuel_level = 100.0
 	vehicle_condition = 100.0
+	vehicle_damage_model.reset()
+	vehicle_total_wreck = false
 	_refresh_wallet()
 	if is_instance_valid(vehicle_status_label):
 		vehicle_status_label.text = "FUEL 100%  •  CONDITION 100%"
