@@ -2,6 +2,7 @@ extends Node3D
 
 const DamageModel = preload("res://Scripts/VehicleDamageModel.gd")
 const PedestrianDamageModel = preload("res://Scripts/PedestrianImpactModel.gd")
+const EmergencyResponseManager = preload("res://Scripts/EmergencyResponseSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -265,6 +266,7 @@ var wreck_fire_light: OmniLight3D
 var wreck_presentation_started := false
 var pedestrian_damage_model = PedestrianDamageModel.new()
 var emergency_response_events: Array[Dictionary] = []
+var emergency_response_system: Node3D
 var pedestrian_wasted_feedback_timer := 0.0
 var service_station_positions: Array[Vector3] = []
 var service_button: Button
@@ -343,6 +345,7 @@ func _ready() -> void:
 	_build_car()
 	_build_traffic()
 	_build_pedestrians()
+	_build_emergency_response_system()
 	_build_camera()
 	_build_ui()
 	_build_vehicle_audio()
@@ -2003,6 +2006,33 @@ func _build_city_streetlight(world_position: Vector3) -> void:
 	street_light.visible = false
 	lamp.add_child(street_light)
 	city_street_lights.append(street_light)
+
+
+func _build_emergency_response_system() -> void:
+	emergency_response_system = EmergencyResponseManager.new()
+	emergency_response_system.name = "Dhaka_Emergency_Response_System"
+	add_child(emergency_response_system)
+	emergency_response_system.connect("unit_arrived", Callable(self, "_on_emergency_unit_arrived"))
+
+
+func _on_emergency_unit_arrived(pedestrian_name: String, incident_state: String) -> void:
+	for pedestrian_index in range(pedestrians.size()):
+		var pedestrian: Dictionary = pedestrians[pedestrian_index]
+		if String(pedestrian.get("name", "")) != pedestrian_name:
+			continue
+		if incident_state == "fatal":
+			pedestrian["routine_state"] = "emergency team completed response"
+			pedestrian["injury_timer"] = minf(float(pedestrian.get("injury_timer", 45.0)), 18.0)
+		else:
+			pedestrian["injury_state"] = "assisted"
+			pedestrian["injury_timer"] = 5.0
+			pedestrian["routine_state"] = "receiving medical assistance"
+			var body := pedestrian["body"] as CharacterBody3D
+			body.visible = true
+			var shapes: Array = body.find_children("*", "CollisionShape3D", true, false)
+			if not shapes.is_empty():
+				(shapes[0] as CollisionShape3D).set_deferred("disabled", false)
+		return
 
 
 func _build_pedestrians() -> void:
@@ -5494,6 +5524,13 @@ func _move_traffic(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	pedestrian_wasted_feedback_timer = maxf(0.0, pedestrian_wasted_feedback_timer - delta)
+	if is_instance_valid(emergency_response_system) and not emergency_response_events.is_empty():
+		var spawn_position := service_station_positions[0] if not service_station_positions.is_empty() else Vector3(-42.0, 0.0, 42.0)
+		while not emergency_response_events.is_empty():
+			var emergency_event: Dictionary = emergency_response_events.pop_front()
+			if not bool(emergency_response_system.call("dispatch", emergency_event, spawn_position)):
+				emergency_response_events.push_front(emergency_event)
+				break
 	_update_traffic_lights(delta)
 	_move_traffic(delta)
 	_move_pedestrians(delta)
