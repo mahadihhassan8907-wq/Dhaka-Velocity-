@@ -256,6 +256,13 @@ var fuel_level := 100.0
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
+var vehicle_damage_visual_root: Node3D
+var vehicle_damage_marks: Dictionary = {}
+var wreck_effect_root: Node3D
+var wreck_fire_particles: GPUParticles3D
+var wreck_blast_particles: GPUParticles3D
+var wreck_fire_light: OmniLight3D
+var wreck_presentation_started := false
 var pedestrian_damage_model = PedestrianDamageModel.new()
 var emergency_response_events: Array[Dictionary] = []
 var service_station_positions: Array[Vector3] = []
@@ -2703,6 +2710,160 @@ func _build_car() -> void:
 		push_warning("Detailed sport car GLB is not bundled yet; using procedural visuals.")
 	if is_instance_valid(sport_model):
 		_apply_imported_sedan_paint()
+	_build_vehicle_damage_visuals()
+
+
+func _build_vehicle_damage_visuals() -> void:
+	if is_instance_valid(vehicle_damage_visual_root):
+		vehicle_damage_visual_root.queue_free()
+	vehicle_damage_visual_root = Node3D.new()
+	vehicle_damage_visual_root.name = "Vehicle_Damage_Presentation"
+	car.add_child(vehicle_damage_visual_root)
+	vehicle_damage_marks.clear()
+	var scratch_material := _mat(Color(0.075, 0.065, 0.055))
+	scratch_material.roughness = 0.94
+	var bright_scratch_material := _mat(Color(0.38, 0.36, 0.32))
+	bright_scratch_material.roughness = 0.88
+	var zone_layout := {
+		"front": [Vector3(0.0, 0.08, -2.015), Vector3(0.0, 0.0, 0.0)],
+		"rear": [Vector3(0.0, 0.08, 2.015), Vector3(0.0, 0.0, 0.0)],
+		"left_side": [Vector3(-1.015, 0.12, 0.0), Vector3(0.0, 0.0, 0.0)],
+		"right_side": [Vector3(1.015, 0.12, 0.0), Vector3(0.0, 0.0, 0.0)],
+		"front_left": [Vector3(-0.92, 0.12, -1.48), Vector3(0.0, 0.0, 0.0)],
+		"front_right": [Vector3(0.92, 0.12, -1.48), Vector3(0.0, 0.0, 0.0)],
+		"rear_left": [Vector3(-0.92, 0.12, 1.48), Vector3(0.0, 0.0, 0.0)],
+		"rear_right": [Vector3(0.92, 0.12, 1.48), Vector3(0.0, 0.0, 0.0)],
+		"roof": [Vector3(0.0, 1.08, 0.0), Vector3(0.0, 0.0, 0.0)],
+		"underbody": [Vector3(0.0, -0.335, 0.0), Vector3(0.0, 0.0, 0.0)]
+	}
+	for zone_variant in zone_layout.keys():
+		var zone := String(zone_variant)
+		var mark_group := Node3D.new()
+		mark_group.name = "Damage_" + zone
+		vehicle_damage_visual_root.add_child(mark_group)
+		var anchor: Vector3 = zone_layout[zone][0]
+		for mark_index in range(3):
+			var mark_size := Vector3(0.018, 0.012, 0.34)
+			var mark_position := anchor
+			if zone == "front" or zone == "rear":
+				mark_size = Vector3(0.34, 0.018, 0.014)
+				mark_position.x += float(mark_index - 1) * 0.24
+			elif zone == "roof" or zone == "underbody":
+				mark_size = Vector3(0.32, 0.014, 0.018)
+				mark_position.z += float(mark_index - 1) * 0.28
+			else:
+				mark_position.z += float(mark_index - 1) * 0.28
+				mark_position.y += float(mark_index) * 0.035
+			var mark := _box(mark_group, mark_size, mark_position, Color(0.075, 0.065, 0.055) if mark_index != 1 else Color(0.38, 0.36, 0.32))
+			mark.name = "Scrape_Mark_%d" % mark_index
+			mark.material_override = scratch_material if mark_index != 1 else bright_scratch_material
+			mark.visible = false
+		vehicle_damage_marks[zone] = mark_group
+	_build_vehicle_wreck_effects()
+	_update_vehicle_damage_visuals()
+
+
+func _build_vehicle_wreck_effects() -> void:
+	wreck_effect_root = Node3D.new()
+	wreck_effect_root.name = "Vehicle_Wreck_Effects"
+	car.add_child(wreck_effect_root)
+	wreck_fire_light = OmniLight3D.new()
+	wreck_fire_light.name = "Wreck_Fire_Glow"
+	wreck_fire_light.position = Vector3(0.0, 0.55, 0.0)
+	wreck_fire_light.light_color = Color(1.0, 0.24, 0.035)
+	wreck_fire_light.light_energy = 2.2
+	wreck_fire_light.omni_range = 5.0
+	wreck_fire_light.visible = false
+	wreck_effect_root.add_child(wreck_fire_light)
+	var fire_material := ParticleProcessMaterial.new()
+	fire_material.direction = Vector3(0.0, 1.0, 0.0)
+	fire_material.spread = 28.0
+	fire_material.gravity = Vector3(0.0, 1.8, 0.0)
+	fire_material.initial_velocity_min = 0.45
+	fire_material.initial_velocity_max = 1.6
+	fire_material.scale_min = 0.08
+	fire_material.scale_max = 0.22
+	fire_material.color = Color(1.0, 0.25, 0.035, 0.72)
+	var fire_mesh := SphereMesh.new()
+	fire_mesh.radius = 0.075
+	fire_mesh.height = 0.15
+	var fire_mesh_material := _mat(Color(1.0, 0.22, 0.025))
+	fire_mesh_material.emission_enabled = true
+	fire_mesh_material.emission = Color(1.0, 0.16, 0.015)
+	fire_mesh_material.emission_energy_multiplier = 2.0
+	fire_mesh.material = fire_mesh_material
+	wreck_fire_particles = GPUParticles3D.new()
+	wreck_fire_particles.name = "Wreck_Fire_Particles"
+	wreck_fire_particles.position = Vector3(0.0, 0.32, 0.0)
+	wreck_fire_particles.amount = 18
+	wreck_fire_particles.lifetime = 1.1
+	wreck_fire_particles.emitting = false
+	wreck_fire_particles.process_material = fire_material
+	wreck_fire_particles.draw_pass_1 = fire_mesh
+	wreck_effect_root.add_child(wreck_fire_particles)
+	var blast_material := ParticleProcessMaterial.new()
+	blast_material.direction = Vector3(0.0, 1.0, 0.0)
+	blast_material.spread = 180.0
+	blast_material.gravity = Vector3(0.0, -4.0, 0.0)
+	blast_material.initial_velocity_min = 3.0
+	blast_material.initial_velocity_max = 8.0
+	blast_material.scale_min = 0.06
+	blast_material.scale_max = 0.18
+	blast_material.color = Color(1.0, 0.48, 0.08, 0.9)
+	var blast_mesh := SphereMesh.new()
+	blast_mesh.radius = 0.07
+	blast_mesh.height = 0.14
+	blast_mesh.material = fire_mesh_material
+	wreck_blast_particles = GPUParticles3D.new()
+	wreck_blast_particles.name = "Wreck_Blast_Burst"
+	wreck_blast_particles.position = Vector3(0.0, 0.35, 0.0)
+	wreck_blast_particles.amount = 32
+	wreck_blast_particles.lifetime = 0.72
+	wreck_blast_particles.one_shot = true
+	wreck_blast_particles.explosiveness = 1.0
+	wreck_blast_particles.emitting = false
+	wreck_blast_particles.process_material = blast_material
+	wreck_blast_particles.draw_pass_1 = blast_mesh
+	wreck_effect_root.add_child(wreck_blast_particles)
+
+
+func _update_vehicle_damage_visuals() -> void:
+	if vehicle_damage_marks.is_empty():
+		return
+	for zone_variant in vehicle_damage_marks.keys():
+		var zone := String(zone_variant)
+		var group := vehicle_damage_marks[zone] as Node3D
+		if group == null:
+			continue
+		var health := float(vehicle_damage_model.component_health.get(zone, 100.0))
+		for mark_index in range(group.get_child_count()):
+			var mark := group.get_child(mark_index) as MeshInstance3D
+			if mark != null:
+				mark.visible = health <= [88.0, 65.0, 38.0][mark_index]
+	if is_instance_valid(sport_model):
+		var front_health := minf(
+			float(vehicle_damage_model.component_health.get("front", 100.0)),
+			minf(float(vehicle_damage_model.component_health.get("front_left", 100.0)), float(vehicle_damage_model.component_health.get("front_right", 100.0)))
+		)
+		for lamp_node in sport_model.find_children("LED headlamp*", "MeshInstance3D", true, false):
+			(lamp_node as MeshInstance3D).visible = front_health > 18.0
+
+
+func _trigger_vehicle_wreck_presentation(blast_eligible: bool) -> void:
+	if wreck_presentation_started:
+		return
+	wreck_presentation_started = true
+	if is_instance_valid(wreck_fire_light):
+		wreck_fire_light.visible = true
+	if is_instance_valid(wreck_fire_particles):
+		wreck_fire_particles.emitting = true
+	if blast_eligible and is_instance_valid(wreck_blast_particles):
+		wreck_blast_particles.restart()
+		wreck_blast_particles.emitting = true
+	if engine_audio and engine_audio.playing:
+		engine_audio.stop()
+	if status_label:
+		status_label.text = "VEHICLE DESTROYED  •  Tow recovery required"
 
 
 func _add_car_detail_package(parent: Node3D, is_suv: bool) -> void:
@@ -4526,6 +4687,11 @@ func _service_vehicle() -> void:
 		vehicle_condition = 100.0
 		vehicle_damage_model.reset()
 		vehicle_total_wreck = false
+		wreck_presentation_started = false
+		if is_instance_valid(wreck_fire_light): wreck_fire_light.visible = false
+		if is_instance_valid(wreck_fire_particles): wreck_fire_particles.emitting = false
+		if is_instance_valid(wreck_blast_particles): wreck_blast_particles.emitting = false
+		_update_vehicle_damage_visuals()
 		_refresh_wallet()
 		_save_game_settings()
 		status_label.text = "RECOVERY COMPLETE  •  Vehicle towed and restored  •  -$%d" % recovery_cost
@@ -5379,7 +5545,9 @@ func _physics_process(delta: float) -> void:
 				if not damage_result.is_empty():
 					vehicle_condition = maxf(0.0, vehicle_condition - float(damage_result.get("condition_loss", 0.0)))
 					vehicle_total_wreck = bool(damage_result.get("total_wreck", false))
+					_update_vehicle_damage_visuals()
 					if vehicle_total_wreck:
+						_trigger_vehicle_wreck_presentation(bool(damage_result.get("blast_eligible", false)))
 						speed = 0.0
 						car.velocity = Vector3.ZERO
 					else:
