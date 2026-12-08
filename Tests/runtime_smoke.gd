@@ -114,6 +114,9 @@ func _run_smoke_checks() -> void:
 	var driver_mirror_visual := game.find_child("DamagePart_Driver_Mirror", true, false) as MeshInstance3D
 	var passenger_door_visual := game.find_child("Passenger_Door_Outer_Panel", true, false) as MeshInstance3D
 	_check(driver_mirror_visual != null and passenger_door_visual != null, "procedural vehicle must expose separately addressable mirrors and doors")
+	if is_instance_valid(game.get("sport_model")):
+		var imported_driver_door := game.get("vehicle_door_pivot") as Node3D
+		_check(imported_driver_door != null and imported_driver_door.visible, "imported sedan must keep its animated driver door visible")
 	if driver_mirror_visual != null:
 		var live_part_damage = game.get("vehicle_damage_model")
 		live_part_damage.part_health["driver_mirror"] = 0.0
