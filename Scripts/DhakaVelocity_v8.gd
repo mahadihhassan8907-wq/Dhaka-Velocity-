@@ -5721,6 +5721,20 @@ func _move_traffic(delta: float) -> void:
 		var green_for_lane := traffic_light_phase == 0 if i % 2 == 0 else traffic_light_phase == 2
 		# The protected pedestrian phase is an all-red clearance for every vehicle in the junction.
 		var should_stop := traffic_light_phase == 4 or (approaching_signal and not green_for_lane)
+		# Give dispatched ambulances a clear corridor: nearby traffic brakes while an
+		# emergency unit is travelling through the street, then resumes normally.
+		if is_instance_valid(emergency_response_system):
+			var active_emergency_units: Array = emergency_response_system.get("active_units")
+			for emergency_unit in active_emergency_units:
+				var emergency_vehicle := emergency_unit.get("vehicle") as Node3D
+				var emergency_phase := String(emergency_unit.get("phase", ""))
+				if not is_instance_valid(emergency_vehicle) or not emergency_phase in ["enroute", "returning"]:
+					continue
+				var traffic_xz := Vector2(traffic.global_position.x, traffic.global_position.z)
+				var emergency_xz := Vector2(emergency_vehicle.global_position.x, emergency_vehicle.global_position.z)
+				if traffic_xz.distance_to(emergency_xz) < 10.5:
+					should_stop = true
+					break
 		# Brake lamps only need a material update when this vehicle changes stop state.
 		# Avoid rewriting the same material values on every physics tick.
 		var was_stopped := bool(traffic.get_meta("traffic_stopped", false))
