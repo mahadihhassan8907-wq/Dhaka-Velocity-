@@ -84,7 +84,7 @@ func _run_smoke_checks() -> void:
 		_check(float(mirror_hit.get("deformation", 0.0)) > 0.0, "collision must accumulate persistent panel deformation data")
 		_check(bool(mirror_hit.get("sparks", false)), "medium/high-speed metal contact must request spark feedback")
 		_check(int(mirror_hit.get("debris_count", 0)) > 0, "broken mirror/glass-class impacts must provide a debris spawn count")
-		_check(float(restored_damage.panel_deformation["left_side"]) > 0.0, "panel deformation data must survive save/load")
+		_check(float(restored_damage.panel_deformation["front_left"]) > 0.0, "panel deformation data must survive save/load")
 		var repair_quote: Dictionary = damage_model.get_repair_quote(["driver_mirror"])
 		_check(int(repair_quote.get("total", 0)) > 0, "damaged component must produce a non-zero repair quote")
 		var repaired: Dictionary = damage_model.repair_parts(["driver_mirror"])
