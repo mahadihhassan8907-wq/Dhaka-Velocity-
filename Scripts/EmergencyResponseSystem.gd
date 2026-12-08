@@ -85,6 +85,9 @@ func _dispatch_waiting_calls() -> void:
 		var ambulance := _build_ambulance()
 		add_child(ambulance)
 		ambulance.global_position = call["spawn"]
+		var siren := ambulance.get_node_or_null("Emergency_Siren") as AudioStreamPlayer3D
+		if siren != null:
+			siren.play()
 		active_units.append({
 			"vehicle": ambulance,
 			"pedestrian_name": String(call["name"]),
@@ -99,6 +102,31 @@ func _dispatch_waiting_calls() -> void:
 			"blue_light": ambulance.get_node("Emergency_Blue_Light")
 		})
 		response_count += 1
+
+
+func _make_siren_stream() -> AudioStreamWAV:
+	# A compact, generated two-tone emergency siren; no external audio asset required.
+	var sample_rate := 22050
+	var duration := 1.0
+	var frames := int(sample_rate * duration)
+	var bytes := PackedByteArray()
+	bytes.resize(frames * 2)
+	for sample_index in range(frames):
+		var time := float(sample_index) / float(sample_rate)
+		var cycle_time := fposmod(time, 1.0)
+		var frequency := 780.0 if cycle_time < 0.5 else 980.0
+		var phase := TAU * frequency * time
+		var sample := (sin(phase) * 0.72 + sin(phase * 2.0) * 0.12) * 0.24
+		bytes.encode_s16(sample_index * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = bytes
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = frames
+	return stream
 
 
 func _build_ambulance() -> Node3D:
@@ -122,6 +150,14 @@ func _build_ambulance() -> Node3D:
 			wheel.position = Vector3(side * 0.96, 0.32, z)
 			wheel.material_override = _material(Color(0.025, 0.03, 0.035))
 			vehicle.add_child(wheel)
+	var siren := AudioStreamPlayer3D.new()
+	siren.name = "Emergency_Siren"
+	siren.stream = _make_siren_stream()
+	siren.volume_db = -8.0
+	siren.unit_size = 7.0
+	siren.max_distance = 58.0
+	siren.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	vehicle.add_child(siren)
 	var roof_bar := _box(vehicle, Vector3(1.0, 0.10, 0.24), Vector3(0.0, 1.72, -0.18), Color(0.08, 0.10, 0.12))
 	roof_bar.name = "Emergency_Lightbar"
 	var red_light := OmniLight3D.new()
