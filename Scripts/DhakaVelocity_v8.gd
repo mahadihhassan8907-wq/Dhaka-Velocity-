@@ -265,6 +265,7 @@ var wreck_fire_light: OmniLight3D
 var wreck_presentation_started := false
 var pedestrian_damage_model = PedestrianDamageModel.new()
 var emergency_response_events: Array[Dictionary] = []
+var pedestrian_wasted_feedback_timer := 0.0
 var service_station_positions: Array[Vector3] = []
 var service_button: Button
 var vehicle_status_label: Label
@@ -5490,7 +5491,8 @@ func _move_traffic(delta: float) -> void:
 		if wheel_parent != null and not bool(wheel_parent.get_meta("traffic_stopped", false)):
 			wheel_pivot.rotation.x += delta * 3.2 * float(wheel_pivot.get_meta("spin_direction", 1.0))
 
-func _physics_process(delta: float) -> void:
+	func _physics_process(delta: float) -> void:
+	pedestrian_wasted_feedback_timer = maxf(0.0, pedestrian_wasted_feedback_timer - delta)
 	_update_traffic_lights(delta)
 	_move_traffic(delta)
 	_move_pedestrians(delta)
@@ -5588,7 +5590,9 @@ func _physics_process(delta: float) -> void:
 					impact_detected = true
 					_save_game_settings()
 					break
-		if pedestrian_impact_detected:
+		if pedestrian_wasted_feedback_timer > 0.0:
+			status_label.text = "WASTED  •  Fatal pedestrian incident recorded"
+		elif pedestrian_impact_detected:
 			status_label.text = "PEDESTRIAN IMPACT  •  Emergency response requested"
 		elif collision_feedback_timer > 0.0:
 			status_label.text = "COLLISION  •  Vehicle impact detected!"
