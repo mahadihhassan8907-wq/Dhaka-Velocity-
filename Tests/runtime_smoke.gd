@@ -43,6 +43,8 @@ func _run_smoke_checks() -> void:
 		_check(low_impact.is_empty(), "low-speed contact must not create a damage event")
 		var front_impact: Dictionary = damage_model.apply_impact(Vector3(0.0, 0.5, -1.2), Vector3(0.0, 0.0, -20.0))
 		_check(String(front_impact.get("zone", "")) == "front", "front impact must be assigned to the front damage zone")
+		_check(String(damage_model.classify_zone(Vector3(0.0, 0.8, 0.0))) == "roof", "upper contact must map to the roof damage zone")
+		_check(String(damage_model.classify_zone(Vector3(0.0, -0.35, 0.0))) == "underbody", "low contact must map to the underbody damage zone")
 		_check(float(damage_model.component_health["front"]) < 100.0 and is_equal_approx(float(damage_model.component_health["rear"]), 100.0), "front collision must damage the front zone without damaging the rear")
 		_check(damage_model.apply_impact(Vector3(1.0, 0.5, 0.0), Vector3(10.0, 0.0, 0.0)).is_empty(), "same-frame repeated contact must be blocked by the impact cooldown")
 		damage_model.tick(0.30)
