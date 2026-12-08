@@ -60,6 +60,20 @@ func _run_smoke_checks() -> void:
 		restored_damage.load_save_data(wreck_save)
 		_check(bool(restored_damage.total_wreck), "total-wreck state must survive save/load")
 
+	# Pedestrian impact classification: non-graphic states scale with collision speed.
+	var pedestrian_model_script := load("res://Scripts/PedestrianImpactModel.gd") as Script
+	_check(pedestrian_model_script != null, "pedestrian impact model script must load")
+	if pedestrian_model_script != null:
+		var pedestrian_model = pedestrian_model_script.new()
+		var near_miss: Dictionary = pedestrian_model.evaluate(Vector3(0.0, 0.0, 1.0))
+		var minor_hit: Dictionary = pedestrian_model.evaluate(Vector3(0.0, 0.0, 4.0))
+		var serious_hit: Dictionary = pedestrian_model.evaluate(Vector3(0.0, 0.0, 9.0))
+		var severe_hit: Dictionary = pedestrian_model.evaluate(Vector3(0.0, 0.0, 18.0))
+		_check(near_miss.is_empty(), "very low-speed pedestrian contact must not create an injury state")
+		_check(String(minor_hit.get("state", "")) == "injured" and bool(minor_hit.get("emergency_required", false)), "moderate pedestrian impact must create an injury and request emergency response")
+		_check(String(serious_hit.get("state", "")) == "seriously_injured", "higher-speed pedestrian impact must create a serious injury state")
+		_check(String(severe_hit.get("state", "")) == "unconscious", "severe pedestrian impact must create an unconscious state")
+
 	var main_menu_panel := game.get("main_menu_panel") as Control
 	_check(main_menu_panel != null and main_menu_panel.visible, "game must open on a visible main menu")
 	_check(game.get_tree().paused, "main menu must pause world simulation until the player starts")
