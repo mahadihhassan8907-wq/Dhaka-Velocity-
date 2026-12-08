@@ -50,8 +50,8 @@ func tick(delta: float) -> void:
 
 
 func classify_zone(local_contact: Vector3) -> String:
-	if local_contact.y > 0.38:
-		return "roof"
+	# Resolve the contacted exterior panel before height. Mirrors, upper doors and
+	# windshields sit high on the vehicle but must not be misclassified as roof hits.
 	if local_contact.y < -0.28:
 		return "underbody"
 	var front := local_contact.z < -0.72
@@ -74,6 +74,8 @@ func classify_zone(local_contact: Vector3) -> String:
 		return "left_side"
 	if right:
 		return "right_side"
+	if local_contact.y > 0.38:
+		return "roof"
 	return "front"
 
 
