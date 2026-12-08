@@ -1,6 +1,6 @@
 # Dhaka Velocity — Implementation Status
 
-**Branch:** godot-cloud-build  
+**Working branch:** feature/emergency-response (based on godot-cloud-build)  
 **Engine:** Godot 4.4.1  
 **Scope:** Android-first, free-only development; no APK export is part of the current work.
 
@@ -20,17 +20,19 @@
 | Realism & Interaction Specification | Added | Architecture, priorities, event contract, performance budgets and acceptance tests |
 | VehicleDamageModel | Added | Contact-zone classification, severity-scaled component/chassis/engine health, cooldown, save/load, total-wreck state |
 | Vehicle collision integration | Added | Relative-velocity evaluation, local contact point, persistent damage, immobilized wreck state |
+| Vehicle damage presentation | Added; CI verified on prior integrated revision | Zone-based scrape meshes, damaged headlamp visibility, wreck fire particles and severe-impact blast burst; repairs clear visuals |
 | Wreck recovery | Added | Service action can tow a wreck to the nearest service point for a fixed recovery fee |
-| PedestrianImpactModel | Added | Speed-scaled startled/injured/seriously-injured/unconscious classification |
-| Pedestrian collision integration | Added | Injury states pause NPC movement; emergency-response event records are queued |
-| Automated tests | Added | Damage zone, impact cooldown, persistence, total-wreck and pedestrian severity checks |
+| PedestrianImpactModel | Added | Speed-scaled startled/injured/seriously-injured/unconscious/fatal classification; fatal NPC state is non-graphic and shown as WASTED |
+| Pedestrian collision integration | Added | Injury states pause NPC movement; fatal NPCs are hidden and returned to their spawn after the response timer; WASTED feedback persists briefly |
+| EmergencyResponseSystem | Added on feature branch; pending main-branch CI | Lightweight ambulance with alternating beacons, bounded dispatch queue, up to two active units, direct approach/onscene/return phases; arrival assists non-fatal NPCs |
+| Automated tests | Added | Damage zone, impact cooldown, persistence, total-wreck, scrape/fire/blast presentation, pedestrian severity/WASTED classification and ambulance dispatch movement |
 
 ## Not yet implemented (do not mark complete)
-- Visual panel deformation, broken windows/mirrors/lights and detachable door parts.
+- True panel deformation, broken windows/mirrors, detachable doors and per-part collision/repair; current scrape marks and headlamp failure are presentation prototypes.
 - Real-time open-door impact detection and door-jam states.
-- Sparks, scrape marks, smoke, fire and explosion presentation.
-- Actual ambulance/police dispatch vehicles, navigation and response completion. The current pedestrian module only records emergency-response events and applies temporary non-graphic NPC states.
-- Pedestrian death state; this remains gated by final content/rating decision.
+- Physical spark shower, smoke plume, explosion impulse, nearby-object damage and secondary-fire propagation; current blast is a bounded particle presentation only.
+- Road-aware ambulance pathfinding, siren audio, police dispatch, traffic yielding and full emergency mission/recovery completion; current ambulance follows a direct approach/return path.
+- Player-character death/WASTED and respawn system; current WASTED state applies to NPC fatal incidents only.
 - Full vehicle component repair pricing and component-specific garage repair UI.
 - Physical Android device validation and performance profiling.
 
@@ -38,11 +40,11 @@
 The GitHub Actions Godot validation workflow must pass script import, scene startup and gameplay regression smoke tests after each integrated change. A headless pass is not a substitute for a real Android device test.
 
 ## Next implementation sequence
-1. Confirm current CI pass and fix any parser/runtime regressions.
-2. Add visible vehicle damage states to existing car meshes with low-cost mesh/material variants.
-3. Add door/mirror/glass/lamp component interactions and repair persistence.
-4. Add emergency response actors and a bounded dispatch/recovery loop.
-5. Add vehicle fire/blast presentation only after the damage-state acceptance tests are stable.
+1. Pass CI for the current feature branch, then merge the verified work into godot-cloud-build.
+2. Add door/mirror/glass/lamp component interactions and repair persistence.
+3. Replace direct-line ambulance movement with road-aware routing and traffic-yield behaviour; add siren and dispatch feedback.
+4. Add full component repair pricing, player WASTED/respawn rules and emergency recovery missions.
+5. Improve panel deformation and secondary fire/blast consequences within Android performance budgets.
 6. Run a final regression and request the user's phone-side playtest.
 
 A row marked “Added” means code exists; it does not mean the full production feature is complete.
