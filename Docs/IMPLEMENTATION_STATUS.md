@@ -28,7 +28,7 @@
 | Automated tests | Added | Damage zone, impact cooldown, persistence, total-wreck, scrape/fire/blast presentation, pedestrian severity/WASTED classification and ambulance dispatch movement |
 
 ## Not yet implemented (do not mark complete)
-- True panel deformation, physical glass shards, detachable doors, door-jam physics and open-door collision detection; component health and hide-on-break visuals are now implemented as a lightweight first pass.
+- True panel deformation, physical glass shards and full detachable-door physics; per-part health, break visuals, open-door obstacle detection, door-jam and door-detachment states are implemented as a lightweight first pass.
 - Real-time open-door impact detection and door-jam states.
 - Physical spark shower, smoke plume, explosion impulse, nearby-object damage and secondary-fire propagation; current blast is a bounded particle presentation only.
 - Road-aware ambulance pathfinding, siren audio, police dispatch, traffic yielding and full emergency mission/recovery completion; current ambulance follows a direct approach/return path.
@@ -41,7 +41,7 @@ The GitHub Actions Godot validation workflow must pass script import, scene star
 
 ## Next implementation sequence
 1. Pass CI for the current feature branch, then merge the verified work into godot-cloud-build.
-2. Add real-time open-door impact detection, door-jam behaviour and component-specific repair pricing/UI.
+2. Add component-specific repair pricing/UI, physical door separation and glass debris, plus impact feedback such as sparks.
 3. Replace direct-line ambulance movement with road-aware routing and traffic-yield behaviour; add siren and dispatch feedback.
 4. Add full component repair pricing, player WASTED/respawn rules and emergency recovery missions.
 5. Improve panel deformation and secondary fire/blast consequences within Android performance budgets.
