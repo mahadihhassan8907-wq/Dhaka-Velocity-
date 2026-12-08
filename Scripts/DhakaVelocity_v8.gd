@@ -4505,7 +4505,7 @@ func _service_vehicle() -> void:
 		status_label.text = "SERVICE  •  Enter a vehicle first"
 		return
 	if vehicle_total_wreck:
-		var recovery_cost := 450
+		var recovery_cost := 180
 		if cash_balance < recovery_cost:
 			status_label.text = "RECOVERY  •  Tow costs $%d; wallet has $%d" % [recovery_cost, cash_balance]
 			return
@@ -5357,6 +5357,7 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(vehicle_status_label):
 			vehicle_status_label.text = "FUEL %d%%  •  CONDITION %d%%" % [int(fuel_level), int(vehicle_condition)]
 		var impact_detected := false
+		var pedestrian_impact_detected := false
 		for collision_index in range(car.get_slide_collision_count()):
 			var hit := car.get_slide_collision(collision_index)
 			var collider := hit.get_collider()
@@ -5365,6 +5366,7 @@ func _physics_process(delta: float) -> void:
 				var relative_velocity := impact_velocity_before_move - hit.get_collider_velocity()
 				if collider is CharacterBody3D and String(collider.name) == "City_Pedestrian":
 					_handle_pedestrian_impact(collider as CharacterBody3D, relative_velocity)
+					pedestrian_impact_detected = true
 					speed *= 0.55
 					collision_feedback_timer = 0.8
 					impact_detected = true
@@ -5385,7 +5387,9 @@ func _physics_process(delta: float) -> void:
 					impact_detected = true
 					_save_game_settings()
 					break
-		if collision_feedback_timer > 0.0:
+		if pedestrian_impact_detected:
+			status_label.text = "PEDESTRIAN IMPACT  •  Emergency response requested"
+		elif collision_feedback_timer > 0.0:
 			status_label.text = "COLLISION  •  Vehicle impact detected!"
 		elif fuel_level <= 0.0:
 			status_label.text = "OUT OF FUEL  •  Limp to a service station"
