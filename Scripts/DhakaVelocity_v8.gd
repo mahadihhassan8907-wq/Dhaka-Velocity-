@@ -2927,8 +2927,6 @@ func _build_vehicle_wreck_effects() -> void:
 
 
 func _update_vehicle_damage_visuals() -> void:
-	if vehicle_damage_marks.is_empty():
-		return
 	for part_variant in vehicle_damage_part_nodes.keys():
 		var part_key := String(part_variant)
 		var health := float(vehicle_damage_model.part_health.get(part_key, 100.0))
