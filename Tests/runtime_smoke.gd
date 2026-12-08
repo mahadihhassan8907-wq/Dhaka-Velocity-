@@ -71,10 +71,12 @@ func _run_smoke_checks() -> void:
 		var minor_hit: Dictionary = pedestrian_model.evaluate(Vector3(0.0, 0.0, 4.0))
 		var serious_hit: Dictionary = pedestrian_model.evaluate(Vector3(0.0, 0.0, 9.0))
 		var severe_hit: Dictionary = pedestrian_model.evaluate(Vector3(0.0, 0.0, 18.0))
+		var fatal_hit: Dictionary = pedestrian_model.evaluate(Vector3(0.0, 0.0, 28.0))
 		_check(near_miss.is_empty(), "very low-speed pedestrian contact must not create an injury state")
 		_check(String(minor_hit.get("state", "")) == "injured" and bool(minor_hit.get("emergency_required", false)), "moderate pedestrian impact must create an injury and request emergency response")
 		_check(String(serious_hit.get("state", "")) == "seriously_injured", "higher-speed pedestrian impact must create a serious injury state")
 		_check(String(severe_hit.get("state", "")) == "unconscious", "severe pedestrian impact must create an unconscious state")
+		_check(String(fatal_hit.get("state", "")) == "fatal" and bool(fatal_hit.get("fatal", false)), "extreme pedestrian impact must record a non-graphic fatal Wasted state")
 
 	# Runtime vehicle damage presentation must create visible, resettable marks and wreck effects.
 	var damage_visual_root := game.find_child("Vehicle_Damage_Presentation", true, false) as Node3D
