@@ -101,6 +101,7 @@ func _run_smoke_checks() -> void:
 		_check(reset_scrapes == 0, "repair must hide all component scrape marks")
 	var wreck_fire := game.get("wreck_fire_particles") as GPUParticles3D
 	var wreck_blast := game.get("wreck_blast_particles") as GPUParticles3D
+	var wreck_light := game.get("wreck_fire_light") as OmniLight3D
 	_check(wreck_fire != null and wreck_blast != null, "vehicle must prepare low-cost fire and one-shot blast presentation")
 	game.call("_trigger_vehicle_wreck_presentation", true)
 	_check(bool(game.get("wreck_presentation_started")), "total wreck must trigger its presentation exactly once")
@@ -108,6 +109,7 @@ func _run_smoke_checks() -> void:
 	_check(wreck_blast != null and wreck_blast.emitting, "catastrophic wreck must activate a one-shot blast burst")
 	if wreck_fire != null: wreck_fire.emitting = false
 	if wreck_blast != null: wreck_blast.emitting = false
+	if wreck_light != null: wreck_light.visible = false
 	game.set("wreck_presentation_started", false)
 
 	var main_menu_panel := game.get("main_menu_panel") as Control
