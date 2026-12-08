@@ -13,7 +13,13 @@ func evaluate(relative_velocity: Vector3) -> Dictionary:
 	var state := "startled"
 	var recovery_time := 3.0
 	var emergency_required := false
-	if impact_speed >= 14.0:
+	var fatal := false
+	if impact_speed >= 26.0:
+		state = "fatal"
+		recovery_time = 45.0
+		emergency_required = true
+		fatal = true
+	elif impact_speed >= 14.0:
 		state = "unconscious"
 		recovery_time = 30.0
 		emergency_required = true
@@ -30,5 +36,6 @@ func evaluate(relative_velocity: Vector3) -> Dictionary:
 		"severity": severity,
 		"state": state,
 		"recovery_time": recovery_time,
-		"emergency_required": emergency_required
+		"emergency_required": emergency_required,
+		"fatal": fatal
 	}
