@@ -5491,7 +5491,8 @@ func _move_traffic(delta: float) -> void:
 		if wheel_parent != null and not bool(wheel_parent.get_meta("traffic_stopped", false)):
 			wheel_pivot.rotation.x += delta * 3.2 * float(wheel_pivot.get_meta("spin_direction", 1.0))
 
-	func _physics_process(delta: float) -> void:
+
+func _physics_process(delta: float) -> void:
 	pedestrian_wasted_feedback_timer = maxf(0.0, pedestrian_wasted_feedback_timer - delta)
 	_update_traffic_lights(delta)
 	_move_traffic(delta)
