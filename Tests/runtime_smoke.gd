@@ -34,6 +34,32 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	# Vehicle damage model: zone selection, severity, cooldown, wreck state and persistence.
+	var damage_model_script := load("res://Scripts/VehicleDamageModel.gd") as Script
+	_check(damage_model_script != null, "vehicle damage model script must load")
+	if damage_model_script != null:
+		var damage_model = damage_model_script.new()
+		var low_impact: Dictionary = damage_model.apply_impact(Vector3(0.0, 0.5, -1.0), Vector3(0.0, 0.0, -0.8))
+		_check(low_impact.is_empty(), "low-speed contact must not create a damage event")
+		var front_impact: Dictionary = damage_model.apply_impact(Vector3(0.0, 0.5, -1.2), Vector3(0.0, 0.0, -20.0))
+		_check(String(front_impact.get("zone", "")) == "front", "front impact must be assigned to the front damage zone")
+		_check(float(damage_model.component_health["front"]) < 100.0 and is_equal_approx(float(damage_model.component_health["rear"]), 100.0), "front collision must damage the front zone without damaging the rear")
+		_check(damage_model.apply_impact(Vector3(1.0, 0.5, 0.0), Vector3(10.0, 0.0, 0.0)).is_empty(), "same-frame repeated contact must be blocked by the impact cooldown")
+		damage_model.tick(0.30)
+		var side_impact: Dictionary = damage_model.apply_impact(Vector3(0.8, 0.5, 0.0), Vector3(12.0, 0.0, 0.0))
+		_check(String(side_impact.get("zone", "")) == "right_side", "side impact must be assigned to the contacted side")
+		var saved_damage: Dictionary = damage_model.get_save_data()
+		var restored_damage = damage_model_script.new()
+		restored_damage.load_save_data(saved_damage)
+		_check(is_equal_approx(float(restored_damage.component_health["front"]), float(damage_model.component_health["front"])), "component damage must survive save/load")
+		for wreck_test_index in range(3):
+			damage_model.tick(0.30)
+			damage_model.apply_impact(Vector3(0.0, 0.5, -1.2), Vector3(0.0, 0.0, -40.0))
+		_check(bool(damage_model.total_wreck), "repeated severe front impacts must eventually create a total wreck")
+		var wreck_save: Dictionary = damage_model.get_save_data()
+		restored_damage.load_save_data(wreck_save)
+		_check(bool(restored_damage.total_wreck), "total-wreck state must survive save/load")
+
 	var main_menu_panel := game.get("main_menu_panel") as Control
 	_check(main_menu_panel != null and main_menu_panel.visible, "game must open on a visible main menu")
 	_check(game.get_tree().paused, "main menu must pause world simulation until the player starts")
