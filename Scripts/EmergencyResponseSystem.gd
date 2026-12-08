@@ -55,6 +55,7 @@ func _process(delta: float) -> void:
 			if offset.length() <= ARRIVAL_DISTANCE:
 				unit["phase"] = "onscene"
 				unit["scene_timer"] = 4.0
+				_set_siren_active(vehicle, false)
 				unit_arrived.emit(String(unit["pedestrian_name"]), String(unit["incident_state"]))
 			else:
 				var direction := offset.normalized()
@@ -69,6 +70,7 @@ func _process(delta: float) -> void:
 			var spawn: Vector3 = unit["spawn"]
 			var offset := spawn - vehicle.global_position
 			if offset.length() <= ARRIVAL_DISTANCE:
+				_set_siren_active(vehicle, false)
 				vehicle.queue_free()
 				active_units.remove_at(unit_index)
 			else:
@@ -77,6 +79,16 @@ func _process(delta: float) -> void:
 				if direction.length_squared() > 0.001:
 					vehicle.rotation.y = lerp_angle(vehicle.rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 5.0))
 		_dispatch_waiting_calls()
+
+
+func _set_siren_active(vehicle: Node3D, active: bool) -> void:
+	var siren := vehicle.get_node_or_null("Emergency_Siren") as AudioStreamPlayer3D
+	if siren == null:
+		return
+	if active and not siren.playing:
+		siren.play()
+	elif not active and siren.playing:
+		siren.stop()
 
 
 func _dispatch_waiting_calls() -> void:

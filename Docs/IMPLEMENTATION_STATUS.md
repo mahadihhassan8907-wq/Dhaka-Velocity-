@@ -48,3 +48,9 @@ The GitHub Actions Godot validation workflow must pass script import, scene star
 6. Run a final regression and request the user's phone-side playtest.
 
 A row marked “Added” means code exists; it does not mean the full production feature is complete.
+
+
+## Emergency response polish (latest batch)
+- Ambulance siren now stops on arrival at an incident and remains silent during the return leg; the siren node is checked safely before playback changes.
+- Runtime smoke coverage now exercises dispatch acceptance, duplicate-incident rejection, arrival transition, siren cutoff, return transition, cleanup and response-count integrity.
+- These changes are source-committed; GitHub Actions validation is required before marking them verified on the target engine/device.

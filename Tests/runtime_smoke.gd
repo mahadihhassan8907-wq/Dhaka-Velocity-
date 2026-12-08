@@ -786,6 +786,30 @@ func _run_smoke_checks() -> void:
 	game.call("_move_pedestrians", 6.0)
 	_check(is_equal_approx(ayan_body.position.x, -8.6) and is_equal_approx(mira_body.position.x, 8.6), "both NPCs must safely complete their return crossing on the next WALK phase")
 
+	# Emergency response lifecycle: duplicate protection, siren cutoff and unit cleanup.
+	var emergency_lifecycle := EmergencyResponseManager.new() if false else load("res://Scripts/EmergencyResponseSystem.gd").new()
+	root.add_child(emergency_lifecycle)
+	var emergency_spawn := Vector3(250.0, 0.0, 250.0)
+	var emergency_target := emergency_spawn + Vector3(0.0, 0.0, 0.5)
+	_check(bool(emergency_lifecycle.call("dispatch", {"name": "SmokeTestNPC", "position": emergency_target, "state": "injured"}, emergency_spawn)), "emergency manager must accept a new response request")
+	_check(not bool(emergency_lifecycle.call("dispatch", {"name": "SmokeTestNPC", "position": emergency_target, "state": "injured"}, emergency_spawn)), "emergency manager must reject duplicate pending or active incidents")
+	var lifecycle_units: Array = emergency_lifecycle.get("active_units")
+	_check(lifecycle_units.size() == 1, "accepted emergency request must create exactly one active ambulance")
+	if not lifecycle_units.is_empty():
+		var lifecycle_ambulance := lifecycle_units[0]["vehicle"] as Node3D
+		var lifecycle_siren := lifecycle_ambulance.get_node_or_null("Emergency_Siren") as AudioStreamPlayer3D
+		_check(lifecycle_siren != null and lifecycle_siren.stream is AudioStreamWAV, "ambulance must have its generated siren audio stream")
+		emergency_lifecycle.call("_process", 0.1)
+		_check(String(lifecycle_units[0].get("phase", "")) == "onscene", "ambulance must enter the on-scene phase when it reaches the incident")
+		_check(lifecycle_siren != null and not lifecycle_siren.playing, "ambulance siren must stop after arriving at the incident")
+		emergency_lifecycle.call("_process", 4.1)
+		_check(String(lifecycle_units[0].get("phase", "")) == "returning", "ambulance must return after completing on-scene assistance")
+		emergency_lifecycle.call("_process", 0.1)
+		_check(lifecycle_units.is_empty(), "ambulance must be removed after returning to its dispatch point")
+	_check(int(emergency_lifecycle.get("response_count")) == 1, "duplicate emergency requests must not inflate the response count")
+	root.remove_child(emergency_lifecycle)
+	emergency_lifecycle.queue_free()
+
 	# Cycle all saved graphics presets and verify the cycle is stable.
 	var starting_quality := int(game.get("graphics_quality"))
 	var city_details: Array = game.find_children("*", "MultiMeshInstance3D", true, false)
