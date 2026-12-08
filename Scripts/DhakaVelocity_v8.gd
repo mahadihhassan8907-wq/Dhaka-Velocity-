@@ -2056,6 +2056,8 @@ func _build_pedestrians() -> void:
 			"routine_state": "commuting",
 			"injury_state": "",
 			"injury_timer": 0.0,
+			"fatal_visibility_timer": 0.0,
+			"spawn_position": spec["position"],
 			"emergency_requested": false,
 			"left_leg": left_leg,
 			"right_leg": right_leg
@@ -2075,9 +2077,13 @@ func _handle_pedestrian_impact(pedestrian_body: CharacterBody3D, relative_veloci
 		var injury_state := String(impact["state"])
 		pedestrian["injury_state"] = injury_state
 		pedestrian["injury_timer"] = float(impact["recovery_time"])
+		pedestrian["fatal_visibility_timer"] = 1.5 if bool(impact.get("fatal", false)) else 0.0
 		pedestrian["routine_state"] = injury_state
 		pedestrian["axis"] = Vector3.ZERO
 		pedestrian_body.velocity = Vector3.ZERO
+		var pedestrian_collision := pedestrian_body.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D
+		if bool(impact.get("fatal", false)) and pedestrian_collision != null:
+			pedestrian_collision.set_deferred("disabled", true)
 		pedestrian["alert_timer"] = 0.0
 		if bool(impact["emergency_required"]) and not bool(pedestrian.get("emergency_requested", false)):
 			pedestrian["emergency_requested"] = true
@@ -2090,7 +2096,10 @@ func _handle_pedestrian_impact(pedestrian_body: CharacterBody3D, relative_veloci
 				"severity": float(impact["severity"]),
 				"state": injury_state
 			})
-		status_label.text = "PEDESTRIAN DOWN  •  Emergency response requested" if bool(impact["emergency_required"]) else "PEDESTRIAN STARTLED  •  Slow down"
+		if bool(impact.get("fatal", false)):
+			status_label.text = "WASTED  •  Fatal pedestrian incident recorded"
+		else:
+			status_label.text = "PEDESTRIAN DOWN  •  Emergency response requested" if bool(impact["emergency_required"]) else "PEDESTRIAN STARTLED  •  Slow down"
 		return
 
 
@@ -2120,7 +2129,22 @@ func _move_pedestrians(delta: float) -> void:
 		var injury_state := String(pedestrian.get("injury_state", ""))
 		if not injury_state.is_empty():
 			pedestrian["injury_timer"] = maxf(0.0, float(pedestrian.get("injury_timer", 0.0)) - delta)
-			if float(pedestrian["injury_timer"]) <= 0.0:
+			if injury_state == "fatal":
+				pedestrian["fatal_visibility_timer"] = maxf(0.0, float(pedestrian.get("fatal_visibility_timer", 0.0)) - delta)
+				if float(pedestrian["fatal_visibility_timer"]) <= 0.0:
+					body.visible = false
+				if float(pedestrian["injury_timer"]) <= 0.0:
+					pedestrian["injury_state"] = ""
+					pedestrian["emergency_requested"] = false
+					pedestrian["routine_state"] = "returned after emergency response"
+					pedestrian["fatal_visibility_timer"] = 0.0
+					body.global_position = pedestrian.get("spawn_position", body.global_position)
+					body.visible = true
+					var respawn_collision := body.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D
+					if respawn_collision != null:
+						respawn_collision.set_deferred("disabled", false)
+				injury_state = String(pedestrian.get("injury_state", ""))
+			elif float(pedestrian["injury_timer"]) <= 0.0:
 				match injury_state:
 					"unconscious":
 						pedestrian["injury_state"] = "seriously_injured"
