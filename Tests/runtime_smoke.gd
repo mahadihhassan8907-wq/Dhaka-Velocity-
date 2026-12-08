@@ -811,6 +811,22 @@ func _run_smoke_checks() -> void:
 	root.remove_child(emergency_lifecycle)
 	emergency_lifecycle.queue_free()
 
+	var queue_manager: Node3D = emergency_script.new() as Node3D
+	root.add_child(queue_manager)
+	var accepted_emergency_calls := 0
+	for call_index in range(10):
+		if bool(queue_manager.call("dispatch", {"name": "QueueNPC%02d" % call_index, "position": Vector3(300.0 + call_index, 0.0, 300.0), "state": "injured"}, Vector3(300.0, 0.0, 300.0))):
+			accepted_emergency_calls += 1
+	var queued_calls: Array = queue_manager.get("pending_calls")
+	var queued_units: Array = queue_manager.get("active_units")
+	_check(accepted_emergency_calls == 10, "emergency manager must accept two active and eight queued calls")
+	_check(queued_units.size() == 2 and queued_calls.size() == 8, "emergency manager must enforce its active-unit and pending-queue limits")
+	_check(not bool(queue_manager.call("dispatch", {"name": "OverflowNPC", "position": Vector3.ZERO, "state": "injured"}, Vector3.ZERO)), "emergency manager must reject calls when its pending queue is full")
+	_check(int(queue_manager.get("response_count")) == 2, "queued emergency calls must not spawn extra ambulances before a unit becomes available")
+	root.remove_child(queue_manager)
+	queue_manager.queue_free()
+	emergency_lifecycle.queue_free()
+
 	# Cycle all saved graphics presets and verify the cycle is stable.
 	var starting_quality := int(game.get("graphics_quality"))
 	var city_details: Array = game.find_children("*", "MultiMeshInstance3D", true, false)
