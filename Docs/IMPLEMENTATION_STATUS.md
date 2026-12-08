@@ -18,9 +18,9 @@
 | System | Code status | Current scope |
 |---|---|---|
 | Realism & Interaction Specification | Added | Architecture, priorities, event contract, performance budgets and acceptance tests |
-| VehicleDamageModel | Added; CI pending for latest component patch | Contact-zone classification, severity-scaled chassis/engine health, separate door/mirror/window/lamp/bumper health, cooldown, save/load, total-wreck state |
+| VehicleDamageModel | Expanded; latest CI pending | Contact-zone classification, severity-scaled chassis/engine health, separate component health, cumulative zone deformation data, collision feedback metadata, component repair quotes and paid repair/reset, cooldown and save/load |
 | Vehicle collision integration | Added | Relative-velocity evaluation, local contact point, persistent damage, immobilized wreck state |
-| Vehicle damage presentation | Added; component health, break visuals and door-impact regression checks CI verified | Zone-based scrape meshes plus breakable mirror/window/lamp/bumper/door visuals where separately modelled; wreck fire particles and severe-impact blast burst; repairs restore parts |
+| Vehicle damage presentation | First-pass visuals integrated; expanded model metadata CI pending | Zone-based scrape meshes, hide-on-break component visuals, wreck fire and blast particles; collision model now emits spark/debris feedback metadata and stores deformation values; these are not yet rendered as physical sparks, glass shards or bent body meshes |
 | Wreck recovery | Added | Service action can tow a wreck to the nearest service point for a fixed recovery fee |
 | PedestrianImpactModel | Added | Speed-scaled startled/injured/seriously-injured/unconscious/fatal classification; fatal NPC state is non-graphic and shown as WASTED |
 | Pedestrian collision integration | Added | Injury states pause NPC movement; fatal NPCs are hidden and returned to their spawn after the response timer; WASTED feedback persists briefly |
@@ -28,12 +28,12 @@
 | Automated tests | Added | Damage zone, impact cooldown, persistence, total-wreck, scrape/fire/blast presentation, pedestrian severity/WASTED classification and ambulance dispatch movement |
 
 ## Not yet implemented (do not mark complete)
-- True panel deformation, physical glass shards and full detachable-door physics; per-part health, break visuals, open-door obstacle detection, door-jam and door-detachment states are implemented as a lightweight first pass.
+- True mesh deformation and physical glass shards; per-part health and repair state exist, but deformation is currently stored as damage data rather than deforming the rendered body mesh. Door detachment is still a visual hide/jam simulation, not a separate rigid-body door.
 - Real-time open-door impact detection and door-jam states.
-- Physical spark shower, smoke plume, explosion impulse, nearby-object damage and secondary-fire propagation; current blast is a bounded particle presentation only.
+- Rendered spark showers and spawned glass debris; collision feedback is currently emitted as deterministic metadata for the presentation layer. Explosion impulse, nearby-object damage and secondary-fire propagation are not implemented; current blast is a bounded particle presentation only.
 - Road-aware ambulance pathfinding, siren audio, police dispatch, traffic yielding and full emergency mission/recovery completion; current ambulance follows a direct approach/return path.
 - Player-character death/WASTED and respawn system; current WASTED state applies to NPC fatal incidents only.
-- Full vehicle component repair pricing and component-specific garage repair UI.
+- Component repair pricing and model-level repair/reset are implemented; the in-game garage still lacks a component selection and itemized repair UI.
 - Physical Android device validation and performance profiling.
 
 ## Current validation gate
@@ -41,7 +41,7 @@ The GitHub Actions Godot validation workflow must pass script import, scene star
 
 ## Next implementation sequence
 1. Pass CI for the current feature branch, then merge the verified work into godot-cloud-build.
-2. Add component-specific repair pricing/UI, physical door separation and glass debris, plus impact feedback such as sparks.
+2. Integrate the new component repair quote into the garage UI; render the collision spark/debris metadata and add true mesh deformation / physical door separation where the mobile budget allows.
 3. Replace direct-line ambulance movement with road-aware routing and traffic-yield behaviour; add siren and dispatch feedback.
 4. Add full component repair pricing, player WASTED/respawn rules and emergency recovery missions.
 5. Improve panel deformation and secondary fire/blast consequences within Android performance budgets.
