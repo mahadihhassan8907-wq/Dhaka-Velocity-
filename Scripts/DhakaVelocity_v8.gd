@@ -2081,7 +2081,8 @@ func _handle_pedestrian_impact(pedestrian_body: CharacterBody3D, relative_veloci
 		pedestrian["routine_state"] = injury_state
 		pedestrian["axis"] = Vector3.ZERO
 		pedestrian_body.velocity = Vector3.ZERO
-		var pedestrian_collision := pedestrian_body.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D
+		var pedestrian_collisions: Array = pedestrian_body.find_children("*", "CollisionShape3D", true, false)
+		var pedestrian_collision := pedestrian_collisions[0] as CollisionShape3D if not pedestrian_collisions.is_empty() else null
 		if bool(impact.get("fatal", false)) and pedestrian_collision != null:
 			pedestrian_collision.set_deferred("disabled", true)
 		pedestrian["alert_timer"] = 0.0
@@ -2140,7 +2141,8 @@ func _move_pedestrians(delta: float) -> void:
 					pedestrian["fatal_visibility_timer"] = 0.0
 					body.global_position = pedestrian.get("spawn_position", body.global_position)
 					body.visible = true
-					var respawn_collision := body.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D
+					var respawn_collisions: Array = body.find_children("*", "CollisionShape3D", true, false)
+					var respawn_collision := respawn_collisions[0] as CollisionShape3D if not respawn_collisions.is_empty() else null
 					if respawn_collision != null:
 						respawn_collision.set_deferred("disabled", false)
 				injury_state = String(pedestrian.get("injury_state", ""))
