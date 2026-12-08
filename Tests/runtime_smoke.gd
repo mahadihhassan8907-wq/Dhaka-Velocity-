@@ -62,6 +62,17 @@ func _run_smoke_checks() -> void:
 		restored_damage.load_save_data(wreck_save)
 		_check(bool(restored_damage.total_wreck), "total-wreck state must survive save/load")
 
+		_check(String(damage_model.classify_part(Vector3(-0.96, 0.70, -0.78))) == "driver_mirror", "driver-side mirror contact must classify as a mirror impact")
+		_check(String(damage_model.classify_part(Vector3(0.92, 0.72, 0.35))) == "passenger_window", "passenger-side upper contact must classify as a window impact")
+		_check(String(damage_model.classify_part(Vector3(-0.91, 0.15, 0.35))) == "driver_door", "driver-side mid-body contact must classify as a door impact")
+		_check(String(damage_model.classify_part(Vector3(0.55, 0.30, -1.90))) == "front_right_headlamp", "front-right lamp contact must classify independently")
+		damage_model.reset()
+		var mirror_hit: Dictionary = damage_model.apply_impact(Vector3(-0.96, 0.70, -0.78), Vector3(-15.0, 0.0, 0.0))
+		_check(String(mirror_hit.get("part", "")) == "driver_mirror" and float(damage_model.part_health["driver_mirror"]) < 100.0, "mirror impact must reduce only the contacted mirror health")
+		_check(is_equal_approx(float(damage_model.part_health["passenger_mirror"]), 100.0), "opposite mirror must remain undamaged")
+		var part_save: Dictionary = damage_model.get_save_data()
+		restored_damage.load_save_data(part_save)
+		_check(is_equal_approx(float(restored_damage.part_health["driver_mirror"]), float(damage_model.part_health["driver_mirror"])), "individual part damage must survive save/load")
 	# Pedestrian impact classification: non-graphic states scale with collision speed.
 	var pedestrian_model_script := load("res://Scripts/PedestrianImpactModel.gd") as Script
 	_check(pedestrian_model_script != null, "pedestrian impact model script must load")
