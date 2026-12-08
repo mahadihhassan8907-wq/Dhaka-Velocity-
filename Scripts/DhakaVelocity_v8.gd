@@ -4870,7 +4870,7 @@ func _service_vehicle() -> void:
 		vehicle_damage_model.reset()
 		vehicle_door_jammed = false
 		vehicle_door_detached = false
-		if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = true
+		if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = not is_instance_valid(sport_model)
 		_set_vehicle_door_open(false)
 		vehicle_total_wreck = false
 		wreck_presentation_started = false
@@ -4909,7 +4909,7 @@ func _service_vehicle() -> void:
 	vehicle_damage_model.reset()
 	vehicle_door_jammed = false
 	vehicle_door_detached = false
-	if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = true
+	if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = not is_instance_valid(sport_model)
 	_set_vehicle_door_open(false)
 	vehicle_total_wreck = false
 	wreck_presentation_started = false
