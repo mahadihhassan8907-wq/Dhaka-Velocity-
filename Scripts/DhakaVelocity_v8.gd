@@ -266,6 +266,8 @@ var vehicle_damage_part_nodes: Dictionary = {}
 var wreck_effect_root: Node3D
 var wreck_fire_particles: GPUParticles3D
 var wreck_blast_particles: GPUParticles3D
+var collision_spark_particles: GPUParticles3D
+var collision_debris_particles: GPUParticles3D
 var wreck_fire_light: OmniLight3D
 var wreck_presentation_started := false
 var pedestrian_damage_model = PedestrianDamageModel.new()
@@ -2866,6 +2868,7 @@ func _build_vehicle_wreck_effects() -> void:
 	wreck_effect_root = Node3D.new()
 	wreck_effect_root.name = "Vehicle_Wreck_Effects"
 	car.add_child(wreck_effect_root)
+	_build_collision_feedback_emitters()
 	wreck_fire_light = OmniLight3D.new()
 	wreck_fire_light.name = "Wreck_Fire_Glow"
 	wreck_fire_light.position = Vector3(0.0, 0.55, 0.0)
@@ -2924,6 +2927,81 @@ func _build_vehicle_wreck_effects() -> void:
 	wreck_blast_particles.process_material = blast_material
 	wreck_blast_particles.draw_pass_1 = blast_mesh
 	wreck_effect_root.add_child(wreck_blast_particles)
+
+
+func _build_collision_feedback_emitters() -> void:
+	var spark_material := ParticleProcessMaterial.new()
+	spark_material.direction = Vector3(0.0, 0.25, 1.0)
+	spark_material.spread = 42.0
+	spark_material.gravity = Vector3(0.0, -9.0, 0.0)
+	spark_material.initial_velocity_min = 3.0
+	spark_material.initial_velocity_max = 7.5
+	spark_material.scale_min = 0.018
+	spark_material.scale_max = 0.045
+	spark_material.color = Color(1.0, 0.62, 0.16, 1.0)
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.025
+	spark_mesh.height = 0.05
+	var spark_material_visual := _mat(Color(1.0, 0.55, 0.12))
+	spark_material_visual.emission_enabled = true
+	spark_material_visual.emission = Color(1.0, 0.36, 0.06)
+	spark_material_visual.emission_energy_multiplier = 3.0
+	spark_mesh.material = spark_material_visual
+	collision_spark_particles = GPUParticles3D.new()
+	collision_spark_particles.name = "Collision_Sparks"
+	collision_spark_particles.amount = 28
+	collision_spark_particles.lifetime = 0.38
+	collision_spark_particles.one_shot = true
+	collision_spark_particles.explosiveness = 1.0
+	collision_spark_particles.emitting = false
+	collision_spark_particles.process_material = spark_material
+	collision_spark_particles.draw_pass_1 = spark_mesh
+	wreck_effect_root.add_child(collision_spark_particles)
+
+	var debris_material := ParticleProcessMaterial.new()
+	debris_material.direction = Vector3(0.0, 0.35, 1.0)
+	debris_material.spread = 68.0
+	debris_material.gravity = Vector3(0.0, -7.0, 0.0)
+	debris_material.initial_velocity_min = 1.0
+	debris_material.initial_velocity_max = 3.4
+	debris_material.scale_min = 0.025
+	debris_material.scale_max = 0.075
+	debris_material.color = Color(0.28, 0.72, 0.88, 0.82)
+	var debris_mesh := BoxMesh.new()
+	debris_mesh.size = Vector3(0.035, 0.012, 0.055)
+	debris_mesh.material = _mat(Color(0.24, 0.64, 0.82))
+	collision_debris_particles = GPUParticles3D.new()
+	collision_debris_particles.name = "Collision_Glass_Debris"
+	collision_debris_particles.amount = 18
+	collision_debris_particles.lifetime = 0.8
+	collision_debris_particles.one_shot = true
+	collision_debris_particles.explosiveness = 1.0
+	collision_debris_particles.emitting = false
+	collision_debris_particles.process_material = debris_material
+	collision_debris_particles.draw_pass_1 = debris_mesh
+	wreck_effect_root.add_child(collision_debris_particles)
+
+
+func _spawn_vehicle_collision_feedback(local_contact: Vector3, local_normal: Vector3, impact: Dictionary) -> void:
+	if not is_instance_valid(wreck_effect_root):
+		return
+	var severity := clampf(float(impact.get("severity", 0.0)), 0.0, 1.0)
+	if severity < 0.12:
+		return
+	if is_instance_valid(collision_spark_particles):
+		collision_spark_particles.position = local_contact
+		var spark_process := collision_spark_particles.process_material as ParticleProcessMaterial
+		if spark_process != null:
+			spark_process.direction = local_normal.normalized() if local_normal.length() > 0.1 else Vector3.UP
+		collision_spark_particles.amount = clampi(8 + int(severity * 28.0), 8, 36)
+		collision_spark_particles.restart()
+		collision_spark_particles.emitting = true
+	var debris_count := int(impact.get("debris_count", 0))
+	if debris_count > 0 and is_instance_valid(collision_debris_particles):
+		collision_debris_particles.position = local_contact
+		collision_debris_particles.amount = clampi(debris_count * 2, 4, 18)
+		collision_debris_particles.restart()
+		collision_debris_particles.emitting = true
 
 
 func _update_vehicle_damage_visuals() -> void:
@@ -5756,6 +5834,7 @@ func _physics_process(delta: float) -> void:
 				var local_normal := car.global_basis.inverse() * hit.get_normal()
 				var damage_result: Dictionary = vehicle_damage_model.apply_impact(local_contact, relative_velocity, local_normal)
 				if not damage_result.is_empty():
+					_spawn_vehicle_collision_feedback(local_contact, local_normal, damage_result)
 					vehicle_condition = maxf(0.0, vehicle_condition - float(damage_result.get("condition_loss", 0.0)))
 					vehicle_total_wreck = bool(damage_result.get("total_wreck", false))
 					_update_vehicle_damage_visuals()
