@@ -175,8 +175,15 @@ func _run_smoke_checks() -> void:
 		_check(dispatch_ok and emergency_system.active_units.size() == 1, "injury call must dispatch an ambulance")
 		if not emergency_system.active_units.is_empty():
 			var ambulance := emergency_system.active_units[0]["vehicle"] as Node3D
+			var ambulance_siren := ambulance.get_node_or_null("Emergency_Siren") as AudioStreamPlayer3D
+			_check(ambulance_siren != null and ambulance_siren.stream is AudioStreamWAV, "ambulance must include a generated siren audio stream")
+			_check(ambulance_siren != null and ambulance_siren.playing, "ambulance siren must start automatically when dispatched")
+			if ambulance_siren != null:
+				var siren_stream := ambulance_siren.stream as AudioStreamWAV
+				_check(siren_stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and siren_stream.mix_rate == 22050, "ambulance siren must loop at a mobile-friendly sample rate")
 			var ambulance_start := ambulance.global_position
 			emergency_system._process(0.5)
+			_check(ambulance_siren != null and ambulance_siren.playing, "ambulance siren must remain active while responding")
 			_check(ambulance.global_position.distance_to(ambulance_start) > 0.1, "ambulance must travel toward the incident")
 			_check(emergency_system.response_count == 1, "dispatch must increment the emergency response count")
 		emergency_system.queue_free()
