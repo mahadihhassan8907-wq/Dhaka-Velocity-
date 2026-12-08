@@ -4722,6 +4722,11 @@ func _service_vehicle() -> void:
 	vehicle_condition = 100.0
 	vehicle_damage_model.reset()
 	vehicle_total_wreck = false
+	wreck_presentation_started = false
+	if is_instance_valid(wreck_fire_light): wreck_fire_light.visible = false
+	if is_instance_valid(wreck_fire_particles): wreck_fire_particles.emitting = false
+	if is_instance_valid(wreck_blast_particles): wreck_blast_particles.emitting = false
+	_update_vehicle_damage_visuals()
 	_refresh_wallet()
 	if is_instance_valid(vehicle_status_label):
 		vehicle_status_label.text = "FUEL 100%  •  CONDITION 100%"
