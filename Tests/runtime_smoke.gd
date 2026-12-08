@@ -81,6 +81,17 @@ func _run_smoke_checks() -> void:
 		var part_save: Dictionary = damage_model.get_save_data()
 		restored_damage.load_save_data(part_save)
 		_check(is_equal_approx(float(restored_damage.part_health["driver_mirror"]), float(damage_model.part_health["driver_mirror"])), "individual part damage must survive save/load")
+		_check(float(mirror_hit.get("deformation", 0.0)) > 0.0, "collision must accumulate persistent panel deformation data")
+		_check(bool(mirror_hit.get("sparks", false)), "medium/high-speed metal contact must request spark feedback")
+		_check(int(mirror_hit.get("debris_count", 0)) > 0, "broken mirror/glass-class impacts must provide a debris spawn count")
+		_check(float(restored_damage.panel_deformation["left_side"]) > 0.0, "panel deformation data must survive save/load")
+		var repair_quote: Dictionary = damage_model.get_repair_quote(["driver_mirror"])
+		_check(int(repair_quote.get("total", 0)) > 0, "damaged component must produce a non-zero repair quote")
+		var repaired: Dictionary = damage_model.repair_parts(["driver_mirror"])
+		_check(int(repaired.get("total", 0)) == int(repair_quote.get("total", -1)), "repair must charge the quoted component price")
+		_check(is_equal_approx(float(damage_model.part_health["driver_mirror"]), 100.0), "paid component repair must restore the selected part")
+		_check(float(damage_model.part_health["passenger_mirror"]) == 100.0, "component repair must leave unselected parts unchanged")
+
 	# Pedestrian impact classification: non-graphic states scale with collision speed.
 	var pedestrian_model_script := load("res://Scripts/PedestrianImpactModel.gd") as Script
 	_check(pedestrian_model_script != null, "pedestrian impact model script must load")
