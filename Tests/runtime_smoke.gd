@@ -76,6 +76,38 @@ func _run_smoke_checks() -> void:
 		_check(String(serious_hit.get("state", "")) == "seriously_injured", "higher-speed pedestrian impact must create a serious injury state")
 		_check(String(severe_hit.get("state", "")) == "unconscious", "severe pedestrian impact must create an unconscious state")
 
+	# Runtime vehicle damage presentation must create visible, resettable marks and wreck effects.
+	var damage_visual_root := game.find_child("Vehicle_Damage_Presentation", true, false) as Node3D
+	_check(damage_visual_root != null, "player vehicle must build its damage presentation layer")
+	var front_damage_group := game.find_child("Damage_front", true, false) as Node3D
+	_check(front_damage_group != null and front_damage_group.get_child_count() == 3, "front damage zone must expose three lightweight scrape marks")
+	if front_damage_group != null:
+		var live_damage_model = game.get("vehicle_damage_model")
+		live_damage_model.component_health["front"] = 30.0
+		game.call("_update_vehicle_damage_visuals")
+		var visible_scrapes := 0
+		for scrape_variant in front_damage_group.get_children():
+			if (scrape_variant as MeshInstance3D).visible:
+				visible_scrapes += 1
+		_check(visible_scrapes == 3, "severe front damage must reveal all three scrape marks")
+		live_damage_model.reset()
+		game.call("_update_vehicle_damage_visuals")
+		var reset_scrapes := 0
+		for scrape_variant in front_damage_group.get_children():
+			if (scrape_variant as MeshInstance3D).visible:
+				reset_scrapes += 1
+		_check(reset_scrapes == 0, "repair must hide all component scrape marks")
+	var wreck_fire := game.get("wreck_fire_particles") as GPUParticles3D
+	var wreck_blast := game.get("wreck_blast_particles") as GPUParticles3D
+	_check(wreck_fire != null and wreck_blast != null, "vehicle must prepare low-cost fire and one-shot blast presentation")
+	game.call("_trigger_vehicle_wreck_presentation", true)
+	_check(bool(game.get("wreck_presentation_started")), "total wreck must trigger its presentation exactly once")
+	_check(wreck_fire != null and wreck_fire.emitting, "total wreck must activate visible fire particles")
+	_check(wreck_blast != null and wreck_blast.emitting, "catastrophic wreck must activate a one-shot blast burst")
+	if wreck_fire != null: wreck_fire.emitting = false
+	if wreck_blast != null: wreck_blast.emitting = false
+	game.set("wreck_presentation_started", false)
+
 	var main_menu_panel := game.get("main_menu_panel") as Control
 	_check(main_menu_panel != null and main_menu_panel.visible, "game must open on a visible main menu")
 	_check(game.get_tree().paused, "main menu must pause world simulation until the player starts")
