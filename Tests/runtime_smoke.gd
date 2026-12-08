@@ -112,6 +112,22 @@ func _run_smoke_checks() -> void:
 	if wreck_light != null: wreck_light.visible = false
 	game.set("wreck_presentation_started", false)
 
+	# Emergency response system must dispatch and move a lightweight ambulance unit.
+	var emergency_script := load("res://Scripts/EmergencyResponseSystem.gd") as Script
+	_check(emergency_script != null, "emergency response system script must load")
+	if emergency_script != null:
+		var emergency_system = emergency_script.new()
+		root.add_child(emergency_system)
+		var dispatch_ok: bool = emergency_system.dispatch({"name": "Test Pedestrian", "position": Vector3(0.0, 0.0, -12.0), "state": "injured"}, Vector3.ZERO)
+		_check(dispatch_ok and emergency_system.active_units.size() == 1, "injury call must dispatch an ambulance")
+		if not emergency_system.active_units.is_empty():
+			var ambulance := emergency_system.active_units[0]["vehicle"] as Node3D
+			var ambulance_start := ambulance.global_position
+			emergency_system._process(0.5)
+			_check(ambulance.global_position.distance_to(ambulance_start) > 0.1, "ambulance must travel toward the incident")
+			_check(emergency_system.response_count == 1, "dispatch must increment the emergency response count")
+		emergency_system.queue_free()
+
 	var main_menu_panel := game.get("main_menu_panel") as Control
 	_check(main_menu_panel != null and main_menu_panel.visible, "game must open on a visible main menu")
 	_check(game.get_tree().paused, "main menu must pause world simulation until the player starts")
