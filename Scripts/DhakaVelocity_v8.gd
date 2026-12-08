@@ -177,6 +177,9 @@ var vehicle_door_pivot: Node3D
 var vehicle_action_busy := false
 var vehicle_interaction_range := 5.8
 var vehicle_door_open := false
+var vehicle_door_damage_area: Area3D
+var vehicle_door_jammed := false
+var vehicle_door_detached := false
 var car_paint: MeshInstance3D
 var paint_index := 0
 var suv_visual: Node3D
@@ -3502,8 +3505,59 @@ func _build_player_vehicle_door() -> void:
 	_register_vehicle_damage_part(passenger_window, "passenger_window")
 	var door_trim := _box(vehicle_door_pivot, Vector3(0.12, 0.035, 1.0), Vector3(-0.035, 0.20, 0.52), Color(0.72, 0.76, 0.80))
 	door_trim.name = "Driver_Door_Chrome_Trim"
+	var door_area := Area3D.new()
+	door_area.name = "Driver_Door_Impact_Area"
+	door_area.position = Vector3(-0.035, 0.0, 0.52)
+	door_area.collision_layer = 0
+	door_area.collision_mask = 1
+	door_area.monitoring = false
+	door_area.monitorable = false
+	var door_area_shape := CollisionShape3D.new()
+	var door_box := BoxShape3D.new()
+	door_box.size = Vector3(0.30, 0.82, 1.12)
+	door_area_shape.shape = door_box
+	door_area.add_child(door_area_shape)
+	vehicle_door_pivot.add_child(door_area)
+	vehicle_door_damage_area = door_area
+	door_area.body_entered.connect(_on_vehicle_door_obstacle_entered)
 	vehicle_door_pivot.rotation.y = 0.0
 	vehicle_door_open = false
+	vehicle_door_jammed = false
+	vehicle_door_detached = false
+
+func _set_vehicle_door_open(is_open: bool) -> void:
+	vehicle_door_open = is_open and not vehicle_door_detached
+	if is_instance_valid(vehicle_door_damage_area):
+		vehicle_door_damage_area.monitoring = vehicle_door_open
+
+
+func _on_vehicle_door_obstacle_entered(body: Node3D) -> void:
+	if not vehicle_door_open or vehicle_door_detached or body == car or body == player:
+		return
+	var relative_velocity := Vector3(0.0, 0.0, 2.6)
+	if body is CharacterBody3D:
+		relative_velocity = -(body as CharacterBody3D).velocity
+	elif body is RigidBody3D:
+		relative_velocity = -(body as RigidBody3D).linear_velocity
+	var contact := car.to_local(vehicle_door_damage_area.global_position)
+	var impact: Dictionary = vehicle_damage_model.apply_impact(contact, relative_velocity)
+	if impact.is_empty():
+		vehicle_damage_model.part_health["driver_door"] = maxf(0.0, float(vehicle_damage_model.part_health["driver_door"]) - 8.0)
+	else:
+		vehicle_damage_model.part_health["driver_door"] = maxf(0.0, float(vehicle_damage_model.part_health["driver_door"]) - maxf(4.0, float(impact.get("part_loss", 0.0))))
+	vehicle_door_jammed = true
+	if float(vehicle_damage_model.part_health["driver_door"]) <= 0.0:
+		vehicle_door_detached = true
+		vehicle_door_open = false
+		vehicle_door_pivot.visible = false
+		if is_instance_valid(vehicle_door_damage_area):
+			vehicle_door_damage_area.monitoring = false
+		status_label.text = "DOOR TORN OFF  •  Driver door destroyed"
+	else:
+		status_label.text = "DOOR JAMMED  •  Repair required at a service station"
+	_update_vehicle_damage_visuals()
+	_save_game_settings()
+
 
 func _make_vehicle_lights(parent: Node3D) -> void:
 	for x in [-0.68, 0.68]:
@@ -4814,6 +4868,10 @@ func _service_vehicle() -> void:
 		fuel_level = 100.0
 		vehicle_condition = 100.0
 		vehicle_damage_model.reset()
+		vehicle_door_jammed = false
+		vehicle_door_detached = false
+		if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = true
+		_set_vehicle_door_open(false)
 		vehicle_total_wreck = false
 		wreck_presentation_started = false
 		if is_instance_valid(wreck_fire_light): wreck_fire_light.visible = false
@@ -4849,6 +4907,10 @@ func _service_vehicle() -> void:
 	fuel_level = 100.0
 	vehicle_condition = 100.0
 	vehicle_damage_model.reset()
+	vehicle_door_jammed = false
+	vehicle_door_detached = false
+	if is_instance_valid(vehicle_door_pivot): vehicle_door_pivot.visible = true
+	_set_vehicle_door_open(false)
 	vehicle_total_wreck = false
 	wreck_presentation_started = false
 	if is_instance_valid(wreck_fire_light): wreck_fire_light.visible = false
@@ -5296,18 +5358,21 @@ func _toggle_vehicle() -> void:
 		var active_visual := character_visuals[character_index]
 		active_visual.position = Vector3(0.0, -0.42, 0.0)
 		active_visual.scale = Vector3(0.88, 0.88, 0.88)
-		var door_tween := create_tween()
-		door_tween.tween_property(vehicle_door_pivot, "rotation:y", -1.08, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		await door_tween.finished
+		if not vehicle_door_detached and not vehicle_door_open:
+			_set_vehicle_door_open(true)
+			var door_tween := create_tween()
+			door_tween.tween_property(vehicle_door_pivot, "rotation:y", -1.08, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			await door_tween.finished
 		var stand_tween := create_tween()
 		stand_tween.set_parallel(true)
 		stand_tween.tween_property(active_visual, "position", Vector3.ZERO, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		stand_tween.tween_property(active_visual, "scale", Vector3.ONE, 0.42)
 		await stand_tween.finished
-		var close_tween := create_tween()
-		close_tween.tween_property(vehicle_door_pivot, "rotation:y", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		await close_tween.finished
-		vehicle_door_open = false
+		if not vehicle_door_jammed and not vehicle_door_detached:
+			var close_tween := create_tween()
+			close_tween.tween_property(vehicle_door_pivot, "rotation:y", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			await close_tween.finished
+			_set_vehicle_door_open(false)
 		driving = false
 		if enter_exit_button:
 			enter_exit_button.text = "ENTER"
@@ -5325,10 +5390,11 @@ func _toggle_vehicle() -> void:
 		approach_tween.tween_property(player, "global_position", door_approach, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		await approach_tween.finished
 		player.rotation.y = car.global_rotation.y
-		var door_tween := create_tween()
-		door_tween.tween_property(vehicle_door_pivot, "rotation:y", -1.08, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		await door_tween.finished
-		vehicle_door_open = true
+		if not vehicle_door_detached and not vehicle_door_open:
+			_set_vehicle_door_open(true)
+			var door_tween := create_tween()
+			door_tween.tween_property(vehicle_door_pivot, "rotation:y", -1.08, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			await door_tween.finished
 		var active_visual := character_visuals[character_index]
 		var sit_tween := create_tween()
 		sit_tween.set_parallel(true)
@@ -5336,10 +5402,11 @@ func _toggle_vehicle() -> void:
 		sit_tween.tween_property(active_visual, "scale", Vector3(0.88, 0.88, 0.88), 0.38)
 		await sit_tween.finished
 		player.visible = false
-		var close_tween := create_tween()
-		close_tween.tween_property(vehicle_door_pivot, "rotation:y", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		await close_tween.finished
-		vehicle_door_open = false
+		if not vehicle_door_jammed and not vehicle_door_detached:
+			var close_tween := create_tween()
+			close_tween.tween_property(vehicle_door_pivot, "rotation:y", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			await close_tween.finished
+			_set_vehicle_door_open(false)
 		driving = true
 		camera_yaw = 0.0
 		if engine_audio and not engine_audio.playing:
