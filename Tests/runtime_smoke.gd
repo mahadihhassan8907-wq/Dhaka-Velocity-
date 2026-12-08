@@ -122,6 +122,14 @@ func _run_smoke_checks() -> void:
 		live_part_damage.reset()
 		game.call("_update_vehicle_damage_visuals")
 		_check(driver_mirror_visual.visible, "vehicle repair must restore the driver mirror visual")
+	# The hinged driver door must monitor nearby bodies only while open.
+	var door_area := game.get("vehicle_door_damage_area") as Area3D
+	_check(door_area != null and door_area.collision_mask == 1, "driver door must have a lightweight obstacle-detection area")
+	if door_area != null:
+		game.call("_set_vehicle_door_open", true)
+		_check(door_area.monitoring, "door obstacle detection must activate while the door is open")
+		game.call("_set_vehicle_door_open", false)
+		_check(not door_area.monitoring, "door obstacle detection must deactivate after the door closes")
 	var wreck_fire := game.get("wreck_fire_particles") as GPUParticles3D
 	var wreck_blast := game.get("wreck_blast_particles") as GPUParticles3D
 	var wreck_light := game.get("wreck_fire_light") as OmniLight3D
