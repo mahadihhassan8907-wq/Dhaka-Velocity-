@@ -259,6 +259,7 @@ var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
 var vehicle_damage_visual_root: Node3D
 var vehicle_damage_marks: Dictionary = {}
+var vehicle_damage_part_nodes: Dictionary = {}
 var wreck_effect_root: Node3D
 var wreck_fire_particles: GPUParticles3D
 var wreck_blast_particles: GPUParticles3D
@@ -580,6 +581,42 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInst
 	node.material_override = _mat(color)
 	parent.add_child(node)
 	return node
+
+
+func _register_vehicle_damage_part(part_node: Node3D, part_key: String) -> void:
+	if not is_instance_valid(part_node) or part_key.is_empty():
+		return
+	if not vehicle_damage_part_nodes.has(part_key):
+		vehicle_damage_part_nodes[part_key] = []
+	var registered: Array = vehicle_damage_part_nodes[part_key]
+	if not registered.has(part_node):
+		registered.append(part_node)
+
+
+func _cache_imported_vehicle_damage_parts(imported_root: Node3D) -> void:
+	if not is_instance_valid(imported_root):
+		return
+	for candidate in imported_root.find_children("*", "MeshInstance3D", true, false):
+		var part_node := candidate as MeshInstance3D
+		var part_name := String(part_node.name).to_lower()
+		var local_position := car.to_local(part_node.global_position)
+		var side_prefix := "driver_" if local_position.x < 0.0 else "passenger_"
+		if part_name.contains("mirror"):
+			_register_vehicle_damage_part(part_node, side_prefix + "mirror")
+		elif part_name.contains("front side glass") or part_name.contains("rear side glass"):
+			_register_vehicle_damage_part(part_node, side_prefix + "window")
+		elif part_name == "windshield":
+			_register_vehicle_damage_part(part_node, "front_windshield")
+		elif part_name.contains("rear windshield"):
+			_register_vehicle_damage_part(part_node, "rear_windshield")
+		elif part_name.contains("led headlamp"):
+			_register_vehicle_damage_part(part_node, "front_left_headlamp" if local_position.x < 0.0 else "front_right_headlamp")
+		elif part_name.contains("rear led lamp"):
+			_register_vehicle_damage_part(part_node, "rear_left_lamp" if local_position.x < 0.0 else "rear_right_lamp")
+		elif part_name.contains("front bumper"):
+			_register_vehicle_damage_part(part_node, "front_bumper")
+		elif part_name.contains("rear bumper"):
+			_register_vehicle_damage_part(part_node, "rear_bumper")
 
 func _solid_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
@@ -2650,6 +2687,7 @@ func _apply_character_palette(root: Node3D, jacket_color: Color, pants_color: Co
 			mesh_part.material_override = _mat(pants_color)
 
 func _build_car() -> void:
+	vehicle_damage_part_nodes.clear()
 	car = CharacterBody3D.new()
 	car.name = "Velocity"
 	car.position = Vector3(0, 0.53, 5)
@@ -2754,6 +2792,7 @@ func _build_car() -> void:
 			_setup_imported_sedan_lighting(sport_model)
 			_setup_imported_sedan_cabin(sport_model)
 			sport_model.visible = not selected_suv
+			_cache_imported_vehicle_damage_parts(sport_model)
 			# Keep the physics collider and alternate SUV; hide only old sport-car visuals.
 			for old_visual in car.get_children():
 				if old_visual == sport_model or old_visual == suv_visual or old_visual is CollisionShape3D:
@@ -2887,6 +2926,14 @@ func _build_vehicle_wreck_effects() -> void:
 func _update_vehicle_damage_visuals() -> void:
 	if vehicle_damage_marks.is_empty():
 		return
+	for part_variant in vehicle_damage_part_nodes.keys():
+		var part_key := String(part_variant)
+		var health := float(vehicle_damage_model.part_health.get(part_key, 100.0))
+		var part_nodes: Array = vehicle_damage_part_nodes[part_key]
+		for part_node_variant in part_nodes:
+			var part_node := part_node_variant as Node3D
+			if is_instance_valid(part_node):
+				part_node.visible = health > 0.0
 	for zone_variant in vehicle_damage_marks.keys():
 		var zone := String(zone_variant)
 		var group := vehicle_damage_marks[zone] as Node3D
@@ -2932,23 +2979,37 @@ func _add_car_detail_package(parent: Node3D, is_suv: bool) -> void:
 	var cabin_length := 1.0 if is_suv else 0.78
 	# Front windshield and rear glass.
 	var windshield := _box(parent, Vector3(1.38, 0.055, 0.62 if is_suv else 0.52), Vector3(0.0, cabin_height, -0.88), glass)
+	windshield.name = "DamagePart_Front_Windshield"
+	_register_vehicle_damage_part(windshield, "front_windshield")
 	windshield.rotation.x = -0.42
 	var rear_glass := _box(parent, Vector3(1.30, 0.055, 0.42), Vector3(0.0, cabin_height, 0.78), glass)
+	rear_glass.name = "DamagePart_Rear_Windshield"
+	_register_vehicle_damage_part(rear_glass, "rear_windshield")
 	rear_glass.rotation.x = 0.38
 	# Side windows, mirrors, door handles and lower side skirts.
 	for side in [-1.0, 1.0]:
-		_box(parent, Vector3(0.035, 0.42 if is_suv else 0.32, 0.78 if is_suv else 0.62), Vector3(side * 0.79, cabin_height, -0.12), glass)
-		_box(parent, Vector3(0.20, 0.10, 0.22), Vector3(side * 1.02, 0.58, -0.78), trim)
+		var side_window := _box(parent, Vector3(0.035, 0.42 if is_suv else 0.32, 0.78 if is_suv else 0.62), Vector3(side * 0.79, cabin_height, -0.12), glass)
+		side_window.name = "DamagePart_%s_Window" % ("Driver" if side < 0.0 else "Passenger")
+		_register_vehicle_damage_part(side_window, "driver_window" if side < 0.0 else "passenger_window")
+		var mirror := _box(parent, Vector3(0.20, 0.10, 0.22), Vector3(side * 1.02, 0.58, -0.78), trim)
+		mirror.name = "DamagePart_%s_Mirror" % ("Driver" if side < 0.0 else "Passenger")
+		_register_vehicle_damage_part(mirror, "driver_mirror" if side < 0.0 else "passenger_mirror")
 		_box(parent, Vector3(0.07, 0.07, 0.24), Vector3(side * 1.015, 0.22, 0.25), chrome)
 		_box(parent, Vector3(0.10, 0.16, 2.45), Vector3(side * 0.96, -0.25, 0.0), trim)
 	# Front grille, bumper, rear bumper, exhaust tips and tail lamps.
 	_box(parent, Vector3(0.92, 0.20, 0.075), Vector3(0.0, -0.12, -1.94), trim)
 	for line_y in [-0.18, -0.12, -0.06]:
 		_box(parent, Vector3(0.72, 0.018, 0.02), Vector3(0.0, line_y, -2.0), chrome)
-	_box(parent, Vector3(1.88, 0.16, 0.18), Vector3(0.0, -0.30, -1.88), trim)
-	_box(parent, Vector3(1.88, 0.16, 0.18), Vector3(0.0, -0.30, 1.88), trim)
+	var front_bumper := _box(parent, Vector3(1.88, 0.16, 0.18), Vector3(0.0, -0.30, -1.88), trim)
+	front_bumper.name = "DamagePart_Front_Bumper"
+	_register_vehicle_damage_part(front_bumper, "front_bumper")
+	var rear_bumper := _box(parent, Vector3(1.88, 0.16, 0.18), Vector3(0.0, -0.30, 1.88), trim)
+	rear_bumper.name = "DamagePart_Rear_Bumper"
+	_register_vehicle_damage_part(rear_bumper, "rear_bumper")
 	for side in [-1.0, 1.0]:
 		var tail := _box(parent, Vector3(0.42, 0.16, 0.07), Vector3(side * 0.68, 0.12, 1.94), red)
+		tail.name = "DamagePart_%s_Rear_Lamp" % ("Driver" if side < 0.0 else "Passenger")
+		_register_vehicle_damage_part(tail, "rear_left_lamp" if side < 0.0 else "rear_right_lamp")
 		var tail_material := _mat(red)
 		tail_material.emission_enabled = true
 		tail_material.emission = red
@@ -3429,8 +3490,16 @@ func _build_player_vehicle_door() -> void:
 	car.add_child(vehicle_door_pivot)
 	var door_panel := _box(vehicle_door_pivot, Vector3(0.10, 0.78, 1.05), Vector3(-0.035, 0.0, 0.52), Color(0.12, 0.16, 0.20))
 	door_panel.name = "Driver_Door_Outer_Panel"
+	_register_vehicle_damage_part(door_panel, "driver_door")
 	var door_window := _box(vehicle_door_pivot, Vector3(0.075, 0.36, 0.92), Vector3(-0.025, 0.48, 0.52), Color(0.10, 0.24, 0.31))
 	door_window.name = "Driver_Door_Window"
+	_register_vehicle_damage_part(door_window, "driver_window")
+	var passenger_door := _box(car, Vector3(0.08, 0.66, 1.02), Vector3(1.005, -0.03, -0.40), Color(0.12, 0.16, 0.20))
+	passenger_door.name = "Passenger_Door_Outer_Panel"
+	_register_vehicle_damage_part(passenger_door, "passenger_door")
+	var passenger_window := _box(car, Vector3(0.045, 0.34, 0.90), Vector3(0.995, 0.48, -0.40), Color(0.10, 0.24, 0.31))
+	passenger_window.name = "Passenger_Door_Window"
+	_register_vehicle_damage_part(passenger_window, "passenger_window")
 	var door_trim := _box(vehicle_door_pivot, Vector3(0.12, 0.035, 1.0), Vector3(-0.035, 0.20, 0.52), Color(0.72, 0.76, 0.80))
 	door_trim.name = "Driver_Door_Chrome_Trim"
 	vehicle_door_pivot.rotation.y = 0.0
@@ -3439,6 +3508,8 @@ func _build_player_vehicle_door() -> void:
 func _make_vehicle_lights(parent: Node3D) -> void:
 	for x in [-0.68, 0.68]:
 		var head := _box(parent, Vector3(0.42, 0.16, 0.06), Vector3(x, 0.12, -1.93), Color(1.0, 0.88, 0.58))
+		head.name = "DamagePart_%s_Front_Headlamp" % ("Driver" if x < 0.0 else "Passenger")
+		_register_vehicle_damage_part(head, "front_left_headlamp" if x < 0.0 else "front_right_headlamp")
 		var head_material := _mat(Color(1.0, 0.88, 0.58))
 		head_material.emission_enabled = true
 		head_material.emission = Color(1.0, 0.78, 0.38)
