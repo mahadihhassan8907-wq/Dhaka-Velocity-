@@ -1,5 +1,7 @@
 extends Node3D
 
+const DamageModel = preload("res://Scripts/VehicleDamageModel.gd")
+
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
 class MultiTouchButton extends Button:
@@ -251,6 +253,8 @@ var cash_balance := 250
 var water_bottles := 0
 var fuel_level := 100.0
 var vehicle_condition := 100.0
+var vehicle_damage_model = DamageModel.new()
+var vehicle_total_wreck := false
 var service_station_positions: Array[Vector3] = []
 var service_button: Button
 var vehicle_status_label: Label
@@ -429,6 +433,8 @@ func _load_saved_settings() -> void:
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
 	fuel_level = clampf(float(config.get_value("vehicle", "fuel", fuel_level)), 0.0, 100.0)
 	vehicle_condition = clampf(float(config.get_value("vehicle", "condition", vehicle_condition)), 0.0, 100.0)
+	vehicle_damage_model.load_save_data(config.get_value("vehicle", "damage_state", {}))
+	vehicle_total_wreck = vehicle_damage_model.total_wreck
 	cheat_codes_enabled = bool(config.get_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled))
 	time_of_day = clampf(float(config.get_value("world", "time_of_day", time_of_day)), 0.0, 1.0)
 	var saved_talk_counts: Array = config.get_value("city", "pedestrian_dialogue_counts", [])
@@ -479,6 +485,7 @@ func _save_game_settings() -> void:
 	config.set_value("economy", "water_bottles", water_bottles)
 	config.set_value("vehicle", "fuel", fuel_level)
 	config.set_value("vehicle", "condition", vehicle_condition)
+	config.set_value("vehicle", "damage_state", vehicle_damage_model.get_save_data())
 	config.set_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled)
 	config.set_value("world", "time_of_day", time_of_day)
 	config.set_value("city", "pedestrian_dialogue_counts", pedestrian_dialogue_counts)
@@ -4433,7 +4440,34 @@ func _get_service_cost() -> int:
 
 
 func _service_vehicle() -> void:
-	if not driving or absf(speed) >= 1.5:
+	if not driving:
+		status_label.text = "SERVICE  •  Enter a vehicle first"
+		return
+	if vehicle_total_wreck:
+		var recovery_cost := 450
+		if cash_balance < recovery_cost:
+			status_label.text = "RECOVERY  •  Tow costs $%d; wallet has $%d" % [recovery_cost, cash_balance]
+			return
+		var nearest_station := car.global_position
+		var nearest_distance := INF
+		for station_position in service_station_positions:
+			var distance_to_station := car.global_position.distance_to(station_position)
+			if distance_to_station < nearest_distance:
+				nearest_distance = distance_to_station
+				nearest_station = station_position
+		cash_balance -= recovery_cost
+		car.global_position = nearest_station + Vector3(0.0, 0.0, 4.0)
+		car.velocity = Vector3.ZERO
+		speed = 0.0
+		fuel_level = 100.0
+		vehicle_condition = 100.0
+		vehicle_damage_model.reset()
+		vehicle_total_wreck = false
+		_refresh_wallet()
+		_save_game_settings()
+		status_label.text = "RECOVERY COMPLETE  •  Vehicle towed and restored  •  -$%d" % recovery_cost
+		return
+	if absf(speed) >= 1.5:
 		status_label.text = "SERVICE  •  Stop your vehicle first"
 		return
 	var station_distance := 99999.0
@@ -5198,6 +5232,7 @@ func _physics_process(delta: float) -> void:
 	_update_traffic_lights(delta)
 	_move_traffic(delta)
 	_move_pedestrians(delta)
+	vehicle_damage_model.tick(delta)
 	if driving:
 		var using_nitro := nitro_pressed and throttle_input > 0.0 and nitro_energy > 0.0 and not brake_pressed
 		if using_nitro:
@@ -5213,7 +5248,9 @@ func _physics_process(delta: float) -> void:
 		_update_turn_signals(delta)
 		_update_reverse_lights(throttle_input < 0.0 and absf(speed) < 5.0)
 		var target_speed := 0.0 if brake_pressed else ((24.0 if using_nitro else 16.0) * (1.0 + float(engine_upgrade_level) * 0.08)) if throttle_input > 0.0 else throttle_input * 8.0
-		if vehicle_condition <= 0.0:
+		if vehicle_total_wreck:
+			target_speed = 0.0
+		elif vehicle_condition <= 0.0:
 			target_speed = 3.0 if throttle_input > 0.0 else 0.0
 		elif vehicle_condition < 30.0:
 			target_speed *= 0.65
@@ -5250,6 +5287,7 @@ func _physics_process(delta: float) -> void:
 		var forward_velocity := -car.global_basis.z * speed
 		var drift_slide := car.global_basis.x * steer_input * absf(speed) * 0.34 * drift_intensity
 		car.velocity = forward_velocity + drift_slide
+		var impact_velocity_before_move := car.velocity
 		car.move_and_slide()
 		if absf(speed) > 0.1 and fuel_level > 0.0:
 			fuel_level = maxf(0.0, fuel_level - delta * (0.018 + absf(speed) * 0.0012) * (1.35 if using_nitro else 1.0) * (1.0 - float(fuel_efficiency_level) * 0.14))
@@ -5261,24 +5299,29 @@ func _physics_process(delta: float) -> void:
 			var collider := hit.get_collider()
 			var horizontal_impact := absf(hit.get_normal().y) < 0.65
 			if horizontal_impact and collider != null and collision_feedback_timer <= 0.0:
-				var traffic_hit := collider is AnimatableBody3D and String(collider.name).begins_with("Traffic_")
-				if traffic_hit:
-					vehicle_condition = maxf(0.0, vehicle_condition - 14.0)
-					speed *= 0.25
-					car.velocity = hit.get_normal() * 2.0
-					collision_feedback_timer = 1.0
+				var relative_velocity := impact_velocity_before_move - hit.get_collider_velocity()
+				var local_contact := car.to_local(hit.get_position())
+				var local_normal := car.global_basis.inverse() * hit.get_normal()
+				var damage_result: Dictionary = vehicle_damage_model.apply_impact(local_contact, relative_velocity, local_normal)
+				if not damage_result.is_empty():
+					vehicle_condition = maxf(0.0, vehicle_condition - float(damage_result.get("condition_loss", 0.0)))
+					vehicle_total_wreck = bool(damage_result.get("total_wreck", false))
+					if vehicle_total_wreck:
+						speed = 0.0
+						car.velocity = Vector3.ZERO
+					else:
+						speed *= 0.25 if collider is AnimatableBody3D else 0.55
+						car.velocity = hit.get_normal() * 2.0 if collider is AnimatableBody3D else car.velocity
+					collision_feedback_timer = 1.0 if collider is AnimatableBody3D else 0.65
 					impact_detected = true
-					break
-				elif absf(speed) > 2.0:
-					vehicle_condition = maxf(0.0, vehicle_condition - clampf(absf(speed) * 0.75, 3.0, 18.0))
-					speed *= 0.55
-					collision_feedback_timer = 0.65
-					impact_detected = true
+					_save_game_settings()
 					break
 		if collision_feedback_timer > 0.0:
 			status_label.text = "COLLISION  •  Vehicle impact detected!"
 		elif fuel_level <= 0.0:
 			status_label.text = "OUT OF FUEL  •  Limp to a service station"
+		elif vehicle_total_wreck:
+			status_label.text = "TOTAL WRECK  •  Use SERVICE for recovery tow"
 		elif vehicle_condition <= 0.0:
 			status_label.text = "ENGINE DAMAGED  •  Visit a service station"
 		elif traffic_blocked:
