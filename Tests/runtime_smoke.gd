@@ -957,6 +957,20 @@ func _run_smoke_checks() -> void:
 		_check(is_equal_approx(float(police_system.get("heat")), 0.0), "clearing wanted level must reset accumulated heat")
 		police_system.free()
 
+	# Shop snack purchase, consumption, stamina restoration and persistence.
+	game.set("cash_balance", 200)
+	game.set("snack_bars", 0)
+	game.set("stamina", 40.0)
+	game.call("_buy_shop_snack")
+	_check(int(game.get("cash_balance")) == 165, "buying a snack must deduct its $35 base price")
+	_check(int(game.get("snack_bars")) == 1, "buying a snack must add one item to inventory")
+	game.call("_eat_shop_snack")
+	_check(int(game.get("snack_bars")) == 0, "eating a snack must consume one inventory item")
+	_check(is_equal_approx(float(game.get("stamina")), 75.0), "eating a snack must restore 35 stamina")
+	var economy_config := ConfigFile.new()
+	_check(economy_config.load("user://dhaka_velocity.cfg") == OK, "shop inventory must save to the persistent game file")
+	_check(int(economy_config.get_value("economy", "snack_bars", -1)) == 0, "snack inventory must persist after consumption")
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
