@@ -257,6 +257,7 @@ var shop_interaction_button: Button
 var shop_purchase_button: Button
 var cash_balance := 250
 var water_bottles := 0
+var snack_bars := 0
 var fuel_level := 100.0
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
@@ -282,6 +283,8 @@ var vehicle_status_label: Label
 var wallet_label: Label
 var stamina_label: Label
 var shop_drink_button: Button
+var shop_snack_button: Button
+var snack_eat_button: Button
 var stamina := 100.0
 var brake_lamps: Array[MeshInstance3D] = []
 var reverse_lamps: Array[MeshInstance3D] = []
@@ -456,6 +459,7 @@ func _load_saved_settings() -> void:
 	else:
 		character_cash[character_index] = cash_balance
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
+	snack_bars = maxi(0, int(config.get_value("economy", "snack_bars", snack_bars)))
 	fuel_level = clampf(float(config.get_value("vehicle", "fuel", fuel_level)), 0.0, 100.0)
 	vehicle_condition = clampf(float(config.get_value("vehicle", "condition", vehicle_condition)), 0.0, 100.0)
 	vehicle_damage_model.load_save_data(config.get_value("vehicle", "damage_state", {}))
@@ -508,6 +512,7 @@ func _save_game_settings() -> void:
 	config.set_value("characters", "cash_balances", character_cash)
 	config.set_value("economy", "cash", cash_balance)
 	config.set_value("economy", "water_bottles", water_bottles)
+	config.set_value("economy", "snack_bars", snack_bars)
 	config.set_value("vehicle", "fuel", fuel_level)
 	config.set_value("vehicle", "condition", vehicle_condition)
 	config.set_value("vehicle", "damage_state", vehicle_damage_model.get_save_data())
@@ -4069,15 +4074,31 @@ func _build_ui() -> void:
 	shop_purchase_button.pressed.connect(_buy_shop_water)
 	shop_drink_button = _make_button("DRINK WATER", 156)
 	shop_drink_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	shop_drink_button.position = Vector2(-178, -336)
+	shop_drink_button.position = Vector2(-178, -394)
 	shop_drink_button.size = Vector2(156, 48)
 	shop_drink_button.custom_minimum_size = Vector2(156, 48)
 	layer.add_child(shop_drink_button)
 	shop_drink_button.visible = false
 	shop_drink_button.pressed.connect(_drink_shop_water)
+	shop_snack_button = _make_button("BUY SNACK $35", 156)
+	shop_snack_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	shop_snack_button.position = Vector2(-178, -336)
+	shop_snack_button.size = Vector2(156, 48)
+	shop_snack_button.custom_minimum_size = Vector2(156, 48)
+	layer.add_child(shop_snack_button)
+	shop_snack_button.visible = false
+	shop_snack_button.pressed.connect(_buy_shop_snack)
+	snack_eat_button = _make_button("EAT SNACK", 156)
+	snack_eat_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	snack_eat_button.position = Vector2(-178, -452)
+	snack_eat_button.size = Vector2(156, 48)
+	snack_eat_button.custom_minimum_size = Vector2(156, 48)
+	layer.add_child(snack_eat_button)
+	snack_eat_button.visible = false
+	snack_eat_button.pressed.connect(_eat_shop_snack)
 	service_button = _make_button("SERVICE", 156)
 	service_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	service_button.position = Vector2(-178, -452)
+	service_button.position = Vector2(-178, -510)
 	service_button.size = Vector2(156, 48)
 	service_button.custom_minimum_size = Vector2(156, 48)
 	layer.add_child(service_button)
@@ -5012,7 +5033,7 @@ func _service_vehicle() -> void:
 	status_label.text = "SERVICE COMPLETE  •  Fuel $%d  +  Chassis $%d  +  %d parts $%d  •  %d%% REP DISCOUNT  •  Total -$%d" % [fuel_bill, chassis_repair_subtotal, damaged_part_count, component_repair_subtotal, discount_percent, cost]
 
 func _get_wallet_text() -> String:
-	return "WALLET  $%d    WATER  x%d    CITY REP  %d/6" % [cash_balance, water_bottles, city_reputation]
+	return "WALLET  $%d    WATER x%d  SNACK x%d  REP %d/6" % [cash_balance, water_bottles, snack_bars, city_reputation]
 
 func _refresh_wallet() -> void:
 	if is_instance_valid(wallet_label):
@@ -5041,6 +5062,30 @@ func _drink_shop_water() -> void:
 	stamina_label.text = "STAMINA  %d%%" % int(stamina)
 	_save_game_settings()
 	status_label.text = "DRANK WATER  •  Stamina restored"
+
+func _buy_shop_snack() -> void:
+	var price := maxi(1, int(ceil(35.0 * (1.0 - _get_reputation_discount_rate()))))
+	if cash_balance < price:
+		status_label.text = "SHOP  •  Need $%d, wallet has $%d" % [price, cash_balance]
+		return
+	cash_balance -= price
+	snack_bars += 1
+	_refresh_wallet()
+	_save_game_settings()
+	status_label.text = "SNACK PURCHASED  •  Inventory x%d  •  Cash $%d" % [snack_bars, cash_balance]
+
+
+func _eat_shop_snack() -> void:
+	if snack_bars <= 0:
+		status_label.text = "INVENTORY  •  No snacks available"
+		return
+	snack_bars -= 1
+	stamina = minf(100.0, stamina + 35.0)
+	_refresh_wallet()
+	stamina_label.text = "STAMINA  %d%%" % int(stamina)
+	_save_game_settings()
+	status_label.text = "SNACK EATEN  •  Stamina restored by 35"
+
 
 func _toggle_shop_door() -> void:
 	if not is_instance_valid(shop_door_pivot):
@@ -5643,15 +5688,22 @@ func _refresh_interaction_proximity() -> void:
 		shop_interaction_button.text = "OPEN SHOP" if not shop_door_open else "CLOSE SHOP"
 		var counter_distance := player.global_position.distance_to(shop_counter_position)
 		shop_purchase_button.visible = shop_door_open and counter_distance < 3.0
+		shop_snack_button.visible = shop_door_open and counter_distance < 3.0
 	else:
 		if is_instance_valid(shop_interaction_button):
 			shop_interaction_button.visible = false
 		if is_instance_valid(shop_purchase_button):
 			shop_purchase_button.visible = false
+		if is_instance_valid(shop_snack_button):
+			shop_snack_button.visible = false
 	if is_instance_valid(shop_purchase_button):
 		shop_purchase_button.text = "BUY WATER $%d" % _get_shop_water_price()
 	if is_instance_valid(shop_drink_button):
 		shop_drink_button.visible = not driving and water_bottles > 0
+	if is_instance_valid(shop_snack_button):
+		shop_snack_button.text = "BUY SNACK $%d" % maxi(1, int(ceil(35.0 * (1.0 - _get_reputation_discount_rate()))))
+	if is_instance_valid(snack_eat_button):
+		snack_eat_button.visible = not driving and snack_bars > 0
 	if is_instance_valid(service_button):
 		var near_service := false
 		if driving and absf(speed) < 1.5:
