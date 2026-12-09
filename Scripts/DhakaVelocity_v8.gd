@@ -10,6 +10,7 @@ const PropertyPortfolioModel = preload("res://Scripts/PropertyPortfolio.gd")
 const PassengerTripModel = preload("res://Scripts/PassengerTripSystem.gd")
 const CityInstitutionModel = preload("res://Scripts/CityInstitutionSystem.gd")
 const BankingModel = preload("res://Scripts/BankingSystem.gd")
+const RaceManagerModel = preload("res://Scripts/RaceSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -287,6 +288,12 @@ var bank_balance := 0
 var bank_node: Node3D
 var bank_deposit_button: Button
 var bank_withdraw_button: Button
+var race_system = RaceManagerModel.new()
+var race_start_button: Button
+var race_hud_label: Label
+var race_start_positions: Array[Vector3] = []
+var race_markers_by_race: Array = []
+var nearest_race_index := -1
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -556,6 +563,7 @@ func _load_saved_settings() -> void:
 		character_cash[character_index] = cash_balance
 	property_portfolio.load_save_data(config.get_value("property_portfolio", "state", {}))
 	bank_balance = maxi(0, int(config.get_value("banking", "balance", bank_balance)))
+	race_system.load_save_data(config.get_value("races", "state", {}))
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
 	snack_bars = maxi(0, int(config.get_value("economy", "snack_bars", snack_bars)))
 	fuel_level = clampf(float(config.get_value("vehicle", "fuel", fuel_level)), 0.0, 100.0)
@@ -621,6 +629,7 @@ func _save_game_settings() -> void:
 	config.set_value("economy", "cash", cash_balance)
 	config.set_value("property_portfolio", "state", property_portfolio.get_save_data())
 	config.set_value("banking", "balance", bank_balance)
+	config.set_value("races", "state", race_system.get_save_data())
 	config.set_value("economy", "water_bottles", water_bottles)
 	config.set_value("economy", "snack_bars", snack_bars)
 	config.set_value("vehicle", "fuel", fuel_level)
@@ -973,6 +982,7 @@ func _build_city() -> void:
 	_build_city_properties()
 	_build_city_institutions()
 	_build_city_bank()
+	_build_city_races()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -4307,6 +4317,19 @@ func _build_ui() -> void:
 	layer.add_child(bank_withdraw_button)
 	bank_withdraw_button.visible = false
 	bank_withdraw_button.pressed.connect(_bank_withdraw)
+	race_start_button = _make_button("START RACE", 220)
+	race_start_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	race_start_button.position = Vector2(12, 230)
+	race_start_button.size = Vector2(220, 44)
+	race_start_button.custom_minimum_size = Vector2(220, 44)
+	layer.add_child(race_start_button)
+	race_start_button.visible = false
+	race_start_button.pressed.connect(_start_nearest_race)
+	race_hud_label = Label.new()
+	race_hud_label.position = Vector2(12, 280)
+	race_hud_label.add_theme_font_size_override("font_size", 17)
+	layer.add_child(race_hud_label)
+	race_hud_label.visible = false
 	property_upgrade_button = _make_button("UPGRADE", 170)
 	property_upgrade_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	property_upgrade_button.position = Vector2(-356, -670)
@@ -5524,6 +5547,48 @@ func _build_city_bank() -> void:
 	bank_node.add_child(bank_light)
 
 
+func _build_city_races() -> void:
+	var ring_mesh := CylinderMesh.new()
+	ring_mesh.top_radius = 3.2
+	ring_mesh.bottom_radius = 3.2
+	ring_mesh.height = 0.16
+	var ring_material := _city_material(Color(0.08, 0.78, 1.0))
+	ring_material.emission_enabled = true
+	ring_material.emission = Color(0.02, 0.48, 0.9)
+	ring_material.emission_energy_multiplier = 1.8
+	for race_index in range(race_system.get_race_count()):
+		var info: Dictionary = race_system.get_race_info(race_index)
+		var start_position: Vector3 = info["start"]
+		race_start_positions.append(start_position)
+		var arch := Node3D.new()
+		arch.name = "Race_Start_" + str(race_index + 1)
+		arch.position = start_position
+		add_child(arch)
+		_city_box(arch, Vector3(0.55, 5.0, 0.55), Vector3(-5.2, 2.5, 0.0), Color(0.12, 0.20, 0.27))
+		_city_box(arch, Vector3(0.55, 5.0, 0.55), Vector3(5.2, 2.5, 0.0), Color(0.12, 0.20, 0.27))
+		_city_box(arch, Vector3(11.0, 0.65, 0.65), Vector3(0.0, 5.0, 0.0), Color(0.08, 0.42, 0.60))
+		var start_label := Label3D.new()
+		start_label.text = String(info["name"]) + "  •  START"
+		start_label.position = Vector3(0.0, 6.1, 0.0)
+		start_label.font_size = 34
+		start_label.pixel_size = 0.012
+		start_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		start_label.modulate = Color(0.40, 0.92, 1.0)
+		arch.add_child(start_label)
+		var route: Array = info["checkpoints"]
+		var markers: Array[MeshInstance3D] = []
+		for checkpoint_index in range(route.size()):
+			var marker := MeshInstance3D.new()
+			marker.name = "Race_%02d_Checkpoint_%02d" % [race_index + 1, checkpoint_index + 1]
+			marker.mesh = ring_mesh
+			marker.material_override = ring_material
+			marker.position = Vector3(route[checkpoint_index].x, 0.22, route[checkpoint_index].z)
+			marker.visible = false
+			add_child(marker)
+			markers.append(marker)
+		race_markers_by_race.append(markers)
+
+
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
 	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
@@ -6404,6 +6469,7 @@ func _refresh_interaction_proximity() -> void:
 	_update_property_proximity()
 	_update_institution_proximity()
 	_update_bank_proximity()
+	_update_race_proximity()
 	nearest_pedestrian_index = -1
 	var nearest_pedestrian_distance := 4.2
 	if not driving:
@@ -6564,6 +6630,73 @@ func _bank_withdraw() -> void:
 	_save_game_settings()
 
 
+func _update_race_proximity() -> void:
+	var active_index := int(race_system.active_race)
+	if active_index >= 0:
+		race_start_button.visible = false
+		race_hud_label.visible = true
+		var info: Dictionary = race_system.get_race_info(active_index)
+		race_hud_label.text = "%s  •  CHECKPOINT %d/%d  •  %ds" % [String(info["name"]), int(race_system.checkpoint_index), int(info["checkpoint_count"]), int(ceil(race_system.elapsed_time))]
+		return
+	race_hud_label.visible = false
+	nearest_race_index = -1
+	if not driving or not is_instance_valid(car):
+		race_start_button.visible = false
+		return
+	var nearest_distance := 14.0
+	for index in range(race_start_positions.size()):
+		var distance := car.global_position.distance_to(race_start_positions[index])
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_race_index = index
+	race_start_button.visible = nearest_race_index >= 0
+	if nearest_race_index >= 0:
+		var info: Dictionary = race_system.get_race_info(nearest_race_index)
+		race_start_button.text = "START %s  •  $%d" % [String(info["name"]), int(info["reward"])]
+
+
+func _start_nearest_race() -> void:
+	if not driving or nearest_race_index < 0:
+		return
+	if not race_system.start(nearest_race_index):
+		return
+	_set_race_markers(nearest_race_index)
+	status_label.text = "RACE STARTED  •  Hit every glowing checkpoint"
+	_update_race_proximity()
+	_save_game_settings()
+
+
+func _set_race_markers(race_index: int) -> void:
+	for index in range(race_markers_by_race.size()):
+		var markers: Array = race_markers_by_race[index]
+		for marker_index in range(markers.size()):
+			var marker := markers[marker_index] as MeshInstance3D
+			marker.visible = index == race_index and marker_index == int(race_system.checkpoint_index)
+
+
+func _update_active_race(delta: float) -> void:
+	if int(race_system.active_race) < 0 or not driving or not is_instance_valid(car):
+		return
+	race_system.advance_time(delta)
+	var target: Vector3 = race_system.get_current_checkpoint()
+	if car.global_position.distance_to(target) > 8.0:
+		return
+	var result: Dictionary = race_system.advance_checkpoint()
+	if bool(result.get("completed", false)):
+		for markers in race_markers_by_race:
+			for marker in markers:
+				(marker as MeshInstance3D).visible = false
+		var reward := int(result.get("reward", 0))
+		cash_balance += reward
+		_refresh_wallet()
+		status_label.text = "RACE COMPLETE  •  %s  •  %ds  •  +$%d" % [String(result.get("name", "RACE")), int(float(result.get("time", 0.0))), reward]
+		_save_game_settings()
+	else:
+		_set_race_markers(int(race_system.active_race))
+		status_label.text = "RACE CHECKPOINT  •  %d/%d" % [int(result.get("checkpoint_index", 0)), int(result.get("checkpoint_count", 0))]
+	_update_race_proximity()
+
+
 func _talk_to_nearest_pedestrian() -> void:
 	if driving or nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
 		return
@@ -6649,6 +6782,7 @@ func _move_traffic(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	property_portfolio.advance(delta)
+	_update_active_race(delta)
 	traffic_law_system.tick(delta)
 	_check_speed_cameras()
 	if is_instance_valid(police_pursuit_system):

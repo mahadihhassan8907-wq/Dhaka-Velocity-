@@ -1055,6 +1055,29 @@ func _run_smoke_checks() -> void:
 		_check(not bool(bank.withdraw(0, 100, 500).get("success", false)), "bank must reject withdrawals above account balance")
 		_check(not bool(bank.deposit(0, 100, 500).get("success", false)), "bank must reject deposits above wallet cash")
 
+	# Multi-route city racing, checkpoint progression, rewards and persistent best times.
+	var race_script := load("res://Scripts/RaceSystem.gd") as Script
+	_check(race_script != null, "race system script must load")
+	if race_script != null:
+		var races = race_script.new()
+		_check(races.get_race_count() == 3, "three city race events must be registered")
+		_check(not races.start(9), "invalid race index must be rejected")
+		_check(races.start(0), "valid race must start")
+		_check(not races.start(1), "overlapping races must be rejected")
+		races.advance_time(12.5)
+		var race_result: Dictionary = {}
+		for checkpoint in range(8):
+			race_result = races.advance_checkpoint()
+		_check(bool(race_result.get("completed", false)) and int(race_result.get("reward", 0)) == 800, "metro sprint must complete after all checkpoints and award its prize")
+		_check(is_equal_approx(float(race_result.get("time", 0.0)), 12.5), "race timer must measure elapsed driving time")
+		var race_save: Dictionary = races.get_save_data()
+		var restored_races = race_script.new()
+		restored_races.load_save_data(race_save)
+		_check(is_equal_approx(float(restored_races.get_race_info(0).get("best_time", 0.0)), 12.5) and int(restored_races.get_race_info(0).get("completed", 0)) == 1, "best race time and completion count must persist")
+		restored_races.start(1)
+		restored_races.cancel()
+		_check(int(restored_races.active_race) == -1, "race cancellation must return the system to free roam")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")
