@@ -1014,6 +1014,22 @@ func _run_smoke_checks() -> void:
 		upgraded_restore.load_save_data(upgraded_save)
 		_check(int(upgraded_restore.get_property_info(0).get("upgrade_level", 0)) == 1, "property upgrade level must persist across save/load")
 
+	# Taxi passenger jobs require a vehicle pickup and a vehicle drop-off.
+	var passenger_script := load("res://Scripts/PassengerTripSystem.gd") as Script
+	_check(passenger_script != null, "passenger trip system script must load")
+	if passenger_script != null:
+		var trip = passenger_script.new()
+		trip.start()
+		_check(not trip.pickup(false), "taxi passenger cannot be collected on foot")
+		_check(trip.pickup(true) and trip.is_passenger_onboard(), "taxi passenger must board only after vehicle pickup")
+		_check(not trip.deliver(false), "taxi trip cannot be completed on foot")
+		_check(trip.deliver(true), "taxi trip must complete after vehicle drop-off")
+		trip.reset()
+		_check(int(trip.state) == 0, "completed passenger trip must reset cleanly")
+		trip.start()
+		trip.cancel()
+		_check(int(trip.state) == 4, "passenger trip cancellation must close the active trip")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")

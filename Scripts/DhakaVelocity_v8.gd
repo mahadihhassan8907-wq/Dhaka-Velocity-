@@ -7,6 +7,7 @@ const PolicePursuitManager = preload("res://Scripts/PolicePursuitSystem.gd")
 const TrafficLawSystem = preload("res://Scripts/TrafficLawSystem.gd")
 const VehicleFuelModel = preload("res://Scripts/VehicleFuelSystem.gd")
 const PropertyPortfolioModel = preload("res://Scripts/PropertyPortfolio.gd")
+const PassengerTripModel = preload("res://Scripts/PassengerTripSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -353,6 +354,8 @@ var character_world_positions: Array[Vector3] = [Vector3(-5, 1, 5), Vector3(112,
 var character_cash: Array[int] = [250, 180, 320]
 var personal_mission_marker: MeshInstance3D
 var side_job_marker: MeshInstance3D
+var side_job_passenger: Node3D
+var passenger_trip = PassengerTripModel.new()
 var side_job_active := false
 var side_job_index := 0
 var side_job_stage := 0
@@ -4741,6 +4744,12 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	side_job_marker.visible = false
 	add_child(side_job_marker)
 	if side_job_active:
+		if side_job_index == 2:
+			passenger_trip.start()
+			_spawn_side_job_passenger()
+			if side_job_stage == 1:
+				passenger_trip.pickup(true)
+				_attach_side_job_passenger_to_car()
 		_update_side_job(0.0)
 
 
@@ -4898,6 +4907,8 @@ func _toggle_side_job() -> void:
 		side_job_stage = 0
 		if is_instance_valid(side_job_marker):
 			side_job_marker.visible = false
+		passenger_trip.cancel()
+		_clear_side_job_passenger()
 		status_label.text = "SIDE JOB CANCELLED"
 		mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[character_index]
 		_update_life_menu()
@@ -4909,6 +4920,9 @@ func _toggle_side_job() -> void:
 	side_job_active = true
 	side_job_stage = 0
 	side_job_time_remaining = side_job_time_limit
+	if side_job_index == 2:
+		passenger_trip.start()
+		_spawn_side_job_passenger()
 	var pickup: Vector3 = side_job_pickups[side_job_index]
 	if is_instance_valid(side_job_marker):
 		side_job_marker.global_position = Vector3(pickup.x, 0.18, pickup.z)
@@ -4919,6 +4933,41 @@ func _toggle_side_job() -> void:
 	_save_game_settings()
 
 
+func _spawn_side_job_passenger() -> void:
+	_clear_side_job_passenger()
+	side_job_passenger = Node3D.new()
+	side_job_passenger.name = "TaxiPassenger"
+	side_job_passenger.position = side_job_pickups[2]
+	_character_capsule(side_job_passenger, 0.24, 0.82, Vector3(0.0, 1.18, 0.0), Color(0.18, 0.42, 0.62))
+	_character_sphere(side_job_passenger, 0.17, Vector3(0.0, 1.76, 0.0), Color(0.72, 0.55, 0.42))
+	_character_capsule(side_job_passenger, 0.085, 0.58, Vector3(-0.29, 1.18, 0.0), Color(0.18, 0.42, 0.62))
+	_character_capsule(side_job_passenger, 0.085, 0.58, Vector3(0.29, 1.18, 0.0), Color(0.18, 0.42, 0.62))
+	_character_capsule(side_job_passenger, 0.105, 0.70, Vector3(-0.12, 0.48, 0.0), Color(0.12, 0.15, 0.19))
+	_character_capsule(side_job_passenger, 0.105, 0.70, Vector3(0.12, 0.48, 0.0), Color(0.12, 0.15, 0.19))
+	var fare_tag := Label3D.new()
+	fare_tag.text = "TAXI PASSENGER"
+	fare_tag.position = Vector3(0.0, 2.25, 0.0)
+	fare_tag.font_size = 24
+	fare_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	fare_tag.modulate = Color(0.35, 0.92, 1.0)
+	side_job_passenger.add_child(fare_tag)
+	add_child(side_job_passenger)
+
+
+func _attach_side_job_passenger_to_car() -> void:
+	if not is_instance_valid(side_job_passenger) or not is_instance_valid(car):
+		return
+	side_job_passenger.reparent(car, false)
+	side_job_passenger.position = Vector3(0.72, 0.78, 0.08)
+	side_job_passenger.rotation = Vector3.ZERO
+
+
+func _clear_side_job_passenger() -> void:
+	if is_instance_valid(side_job_passenger):
+		side_job_passenger.queue_free()
+	side_job_passenger = null
+
+
 func _update_side_job(delta: float) -> void:
 	if not side_job_active:
 		return
@@ -4926,6 +4975,8 @@ func _update_side_job(delta: float) -> void:
 	if side_job_time_remaining <= 0.0:
 		side_job_active = false
 		side_job_stage = 0
+		passenger_trip.cancel()
+		_clear_side_job_passenger()
 		if is_instance_valid(side_job_marker):
 			side_job_marker.visible = false
 		status_label.text = "SIDE JOB FAILED  •  Time expired"
@@ -4943,13 +4994,24 @@ func _update_side_job(delta: float) -> void:
 	mission_label.text = "%s  •  %s  •  %dm  •  %ds" % [side_job_names[side_job_index], stage_name, int(distance), int(ceil(side_job_time_remaining))]
 	if distance > 6.0:
 		return
+	if side_job_index == 2 and side_job_stage == 1 and not driving:
+		mission_label.text = "TAXI FARE  •  PASSENGER ON BOARD  •  ENTER VEHICLE"
+		return
 	if side_job_stage == 0:
+		if side_job_index == 2:
+			if not passenger_trip.pickup(driving):
+				status_label.text = "TAXI PICKUP  •  Enter your vehicle to collect the passenger"
+				return
+			_attach_side_job_passenger_to_car()
 		side_job_stage = 1
 		var dropoff: Vector3 = side_job_dropoffs[side_job_index]
 		if is_instance_valid(side_job_marker):
 			side_job_marker.global_position = Vector3(dropoff.x, 0.18, dropoff.z)
-		status_label.text = "PACKAGE COLLECTED  •  Deliver it before time runs out"
+		status_label.text = "PASSENGER ON BOARD  •  Drive safely to the destination" if side_job_index == 2 else "PACKAGE COLLECTED  •  Deliver it before time runs out"
 		_save_game_settings()
+		return
+	if side_job_index == 2 and not passenger_trip.deliver(driving):
+		status_label.text = "TAXI FARE  •  Keep the passenger in your vehicle"
 		return
 	var reward := side_job_rewards[side_job_index] + int(floor(side_job_time_remaining / 30.0)) * 10
 	side_job_completed += 1
@@ -4957,6 +5019,8 @@ func _update_side_job(delta: float) -> void:
 	side_job_active = false
 	side_job_stage = 0
 	side_job_time_remaining = 0.0
+	passenger_trip.reset()
+	_clear_side_job_passenger()
 	if is_instance_valid(side_job_marker):
 		side_job_marker.visible = false
 	cash_balance += reward
