@@ -156,6 +156,9 @@ var pedestrian_wait_lamps: Array[MeshInstance3D] = []
 var pedestrian_walk_lamps: Array[MeshInstance3D] = []
 var city_sun: DirectionalLight3D
 var city_environment: Environment
+var weather_controller: Node3D
+var weather_button: Button
+var rain_enabled := false
 var city_sky_material: ProceduralSkyMaterial
 var time_of_day := 0.36
 var day_night_visual_refresh := 0.0
@@ -377,6 +380,7 @@ func _ready() -> void:
 	_build_ui()
 	_build_vehicle_audio()
 	_apply_graphics_upgrade()
+	_build_weather_system()
 	steering_mode_button.text = "STEER: WHEEL" if steering_mode == 1 else "STEER: BUTTONS"
 	steering_wheel.visible = steering_mode == 1
 	for button in steering_buttons:
@@ -388,6 +392,33 @@ func _ready() -> void:
 		if lamp_material:
 			lamp_material.emission_energy_multiplier = 0.7 if headlights_enabled else 0.0
 	_update_control_visibility()
+
+func _build_weather_system() -> void:
+	var weather_script := load("res://Scripts/WeatherController.gd") as Script
+	if weather_script == null:
+		push_warning("Weather controller script could not be loaded.")
+		return
+	weather_controller = weather_script.new()
+	weather_controller.name = "Weather_Controller"
+	add_child(weather_controller)
+	weather_controller.call("configure", city_environment, camera, city_sun, graphics_quality)
+	weather_controller.call("set_rain", rain_enabled)
+	_refresh_weather_button()
+
+
+func _toggle_weather() -> void:
+	rain_enabled = not rain_enabled
+	if is_instance_valid(weather_controller):
+		weather_controller.call("set_rain", rain_enabled)
+	_refresh_weather_button()
+	status_label.text = "WEATHER  •  Rain started" if rain_enabled else "WEATHER  •  Skies clearing"
+	_save_game_settings()
+
+
+func _refresh_weather_button() -> void:
+	if is_instance_valid(weather_button):
+		weather_button.text = "WEATHER: RAIN" if rain_enabled else "WEATHER: CLEAR"
+
 
 func _apply_graphics_upgrade() -> void:
 	# Mobile-friendly sky, restrained distance haze and filmic color grading.
@@ -479,6 +510,7 @@ func _load_saved_settings() -> void:
 	vehicle_total_wreck = vehicle_damage_model.total_wreck
 	cheat_codes_enabled = bool(config.get_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled))
 	time_of_day = clampf(float(config.get_value("world", "time_of_day", time_of_day)), 0.0, 1.0)
+	rain_enabled = bool(config.get_value("world", "rain_enabled", rain_enabled))
 	var saved_talk_counts: Array = config.get_value("city", "pedestrian_dialogue_counts", [])
 	for i in range(mini(6, saved_talk_counts.size())):
 		pedestrian_dialogue_counts[i] = maxi(0, int(saved_talk_counts[i]))
@@ -538,6 +570,7 @@ func _save_game_settings() -> void:
 	config.set_value("vehicle", "damage_state", vehicle_damage_model.get_save_data())
 	config.set_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled)
 	config.set_value("world", "time_of_day", time_of_day)
+	config.set_value("world", "rain_enabled", rain_enabled)
 	config.set_value("city", "pedestrian_dialogue_counts", pedestrian_dialogue_counts)
 	config.set_value("city", "pedestrian_met", pedestrian_met)
 	config.set_value("city", "pedestrian_relationships", pedestrian_relationships)
@@ -4505,6 +4538,13 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	life_button.custom_minimum_size = Vector2(148, 42)
 	layer.add_child(life_button)
 	life_button.pressed.connect(_toggle_life_menu)
+	weather_button = _make_button("WEATHER: CLEAR", 132)
+	weather_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	weather_button.position = Vector2(12, 158)
+	weather_button.size = Vector2(132, 40)
+	weather_button.custom_minimum_size = Vector2(132, 40)
+	layer.add_child(weather_button)
+	weather_button.pressed.connect(_toggle_weather)
 	life_menu_panel = PanelContainer.new()
 	life_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
 	life_menu_panel.position = Vector2(-180, -210)

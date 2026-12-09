@@ -34,6 +34,18 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	# Weather toggle: rain particles, atmosphere and clear-weather restoration.
+	var weather_system: Node3D = game.get("weather_controller") as Node3D
+	_check(is_instance_valid(weather_system), "weather controller must be created with the game world")
+	if is_instance_valid(weather_system):
+		weather_system.call("set_rain", true)
+		_check(bool(weather_system.get("rain_enabled")), "rain mode must enable when requested")
+		var rain_fx: GPUParticles3D = weather_system.get("rain_particles") as GPUParticles3D
+		_check(is_instance_valid(rain_fx) and rain_fx.emitting, "rain mode must emit visible rainfall particles")
+		weather_system.call("set_rain", false)
+		_check(not bool(weather_system.get("rain_enabled")), "clear mode must disable rainfall")
+		_check(not rain_fx.emitting, "clear mode must stop rainfall particles")
+
 	# Vehicle damage model: zone selection, severity, cooldown, wreck state and persistence.
 	var damage_model_script := load("res://Scripts/VehicleDamageModel.gd") as Script
 	_check(damage_model_script != null, "vehicle damage model script must load")
