@@ -971,6 +971,29 @@ func _run_smoke_checks() -> void:
 	_check(economy_config.load("user://dhaka_velocity.cfg") == OK, "shop inventory must save to the persistent game file")
 	_check(int(economy_config.get_value("economy", "snack_bars", -1)) == 0, "snack inventory must persist after consumption")
 
+	# Repeatable side job: pickup, delivery, time bonus, cash reward and persistence.
+	game.set("character_mission_active", [false, false, false])
+	game.set("side_job_active", false)
+	game.set("side_job_index", 0)
+	game.set("side_job_completed", 0)
+	game.set("cash_balance", 0)
+	game.call("_toggle_side_job")
+	_check(bool(game.get("side_job_active")), "side job must start from the life menu")
+	_check(int(game.get("side_job_stage")) == 0, "side job must begin at the pickup stage")
+	var pickup_position: Vector3 = game.get("side_job_pickups")[0]
+	game.get("player").global_position = pickup_position
+	game.call("_update_side_job", 0.1)
+	_check(int(game.get("side_job_stage")) == 1, "reaching the pickup must advance the job to delivery")
+	var dropoff_position: Vector3 = game.get("side_job_dropoffs")[0]
+	game.get("player").global_position = dropoff_position
+	game.call("_update_side_job", 0.1)
+	_check(not bool(game.get("side_job_active")), "reaching the dropoff must complete the side job")
+	_check(int(game.get("side_job_completed")) == 1, "completed side jobs must increment the career counter")
+	_check(int(game.get("cash_balance")) > 0, "a completed side job must pay its cash reward and time bonus")
+	var side_job_config := ConfigFile.new()
+	_check(side_job_config.load("user://dhaka_velocity.cfg") == OK, "side job progress must save to the game file")
+	_check(int(side_job_config.get_value("side_jobs", "completed", 0)) == 1, "side job completion count must persist")
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
