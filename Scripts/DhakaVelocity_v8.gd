@@ -4,6 +4,7 @@ const DamageModel = preload("res://Scripts/VehicleDamageModel.gd")
 const PedestrianDamageModel = preload("res://Scripts/PedestrianImpactModel.gd")
 const EmergencyResponseManager = preload("res://Scripts/EmergencyResponseSystem.gd")
 const PolicePursuitManager = preload("res://Scripts/PolicePursuitSystem.gd")
+const TrafficLawSystem = preload("res://Scripts/TrafficLawSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -279,6 +280,11 @@ var pedestrian_damage_model = PedestrianDamageModel.new()
 var emergency_response_events: Array[Dictionary] = []
 var emergency_response_system: Node3D
 var police_pursuit_system: Node3D
+var traffic_law_system = TrafficLawSystem.new()
+var speed_camera_positions: Array[Vector3] = [Vector3(4.8, 0.0, -60.0), Vector3(-4.8, 0.0, 60.0)]
+var speed_camera_flash_lights: Array[OmniLight3D] = []
+var speed_camera_flash_timer := 0.0
+var active_speed_camera_flash := -1
 var pedestrian_wasted_feedback_timer := 0.0
 var service_station_positions: Array[Vector3] = []
 var service_button: Button
@@ -521,6 +527,7 @@ func _load_saved_settings() -> void:
 	for i in range(mini(6, saved_relationships.size())):
 		pedestrian_relationships[i] = clampi(int(saved_relationships[i]), 0, 100)
 	city_reputation = maxi(0, int(config.get_value("city", "reputation", city_reputation)))
+	traffic_law_system.load_save_data(config.get_value("traffic_law", "state", {}))
 	var saved_positions: Array = config.get_value("characters", "world_positions", [])
 	for i in range(mini(3, saved_positions.size())):
 		if typeof(saved_positions[i]) == TYPE_VECTOR3:
@@ -575,6 +582,7 @@ func _save_game_settings() -> void:
 	config.set_value("city", "pedestrian_met", pedestrian_met)
 	config.set_value("city", "pedestrian_relationships", pedestrian_relationships)
 	config.set_value("city", "reputation", city_reputation)
+	config.set_value("traffic_law", "state", traffic_law_system.get_save_data())
 	config.set_value("side_jobs", "index", side_job_index)
 	config.set_value("side_jobs", "stage", side_job_stage)
 	config.set_value("side_jobs", "completed", side_job_completed)
@@ -907,6 +915,7 @@ func _build_city() -> void:
 	_build_city_service_stations()
 	_build_city_bus_stops()
 	_build_city_traffic_lights()
+	_build_city_speed_cameras()
 	_build_outer_districts()
 	_build_city_major_landmarks()
 	city_sun = DirectionalLight3D.new()
@@ -1024,6 +1033,39 @@ func _build_city_traffic_lights() -> void:
 			traffic_negative_green_lamps.append(green_lamp)
 	_build_pedestrian_crossing_signals()
 	_refresh_traffic_light_visuals()
+
+
+func _build_city_speed_cameras() -> void:
+	var pole_material := _city_material(Color(0.18, 0.22, 0.25))
+	var camera_material := _city_material(Color(0.055, 0.075, 0.09))
+	var lens_material := _city_material(Color(0.82, 0.12, 0.06))
+	lens_material.emission_enabled = true
+	lens_material.emission = Color(1.0, 0.04, 0.015)
+	lens_material.emission_energy_multiplier = 0.65
+	for index in range(speed_camera_positions.size()):
+		var camera_root := Node3D.new()
+		camera_root.name = "Speed_Camera_%02d" % (index + 1)
+		camera_root.position = speed_camera_positions[index]
+		add_child(camera_root)
+		_city_box(camera_root, Vector3(0.14, 3.8, 0.14), Vector3(0.0, 1.9, 0.0), pole_material.albedo_color)
+		_city_box(camera_root, Vector3(0.82, 0.46, 0.58), Vector3(0.0, 3.92, -0.08), camera_material.albedo_color).material_override = camera_material
+		_city_box(camera_root, Vector3(0.22, 0.16, 0.06), Vector3(0.0, 3.92, -0.39), lens_material.albedo_color).material_override = lens_material
+		var sign_label := Label3D.new()
+		sign_label.text = "SPEED 50"
+		sign_label.font_size = 28
+		sign_label.position = Vector3(0.0, 2.75, -0.42)
+		sign_label.modulate = Color(1.0, 0.88, 0.36)
+		sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		camera_root.add_child(sign_label)
+		var flash := OmniLight3D.new()
+		flash.name = "Speed_Camera_Flash"
+		flash.position = Vector3(0.0, 3.92, -0.5)
+		flash.light_color = Color(1.0, 0.08, 0.025)
+		flash.light_energy = 2.0
+		flash.omni_range = 7.0
+		flash.visible = false
+		camera_root.add_child(flash)
+		speed_camera_flash_lights.append(flash)
 
 
 func _build_pedestrian_crossing_signals() -> void:
@@ -4694,7 +4736,7 @@ func _get_world_statistics_text() -> String:
 	for completed_count in character_mission_completed:
 		total_completed += int(completed_count)
 	var vehicle_name := "SUV" if selected_suv else "SPORT SEDAN"
-	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/9 missions completed\nWALLET  •  $%d  |  WATER %d\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, cash_balance, water_bottles, vehicle_name, fuel_level, vehicle_condition]
+	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/9 missions completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
 
 
 func _manual_save_game() -> void:
@@ -5821,6 +5863,11 @@ func _zoom_out() -> void:
 	camera_zoom = clampf(camera_zoom + 0.18, 0.25, 2.5)
 
 func _process(delta: float) -> void:
+	if speed_camera_flash_timer > 0.0:
+		speed_camera_flash_timer = maxf(0.0, speed_camera_flash_timer - delta)
+		if speed_camera_flash_timer <= 0.0 and active_speed_camera_flash >= 0 and active_speed_camera_flash < speed_camera_flash_lights.size():
+			speed_camera_flash_lights[active_speed_camera_flash].visible = false
+			active_speed_camera_flash = -1
 	_update_character_idle_poses(delta)
 	_update_character_animation_state(delta)
 	_update_imported_sedan_wheels(delta)
@@ -5852,6 +5899,29 @@ func _process(delta: float) -> void:
 		character_autosave_timer = 0.0
 		character_world_positions[character_index] = player.global_position
 		_save_game_settings()
+func _check_speed_cameras() -> void:
+	if not driving or not is_instance_valid(car):
+		return
+	var speed_kmh := absf(speed) * 3.6
+	for index in range(speed_camera_positions.size()):
+		var distance := car.global_position.distance_to(speed_camera_positions[index])
+		var violation: Dictionary = traffic_law_system.check_speed_camera(speed_kmh, distance)
+		if violation.is_empty():
+			continue
+		var fine := int(violation["fine"])
+		cash_balance = maxi(0, cash_balance - fine)
+		_refresh_wallet()
+		status_label.text = "SPEED CAMERA  •  %d km/h in %d zone  •  -$%d" % [int(violation["speed_kmh"]), int(violation["speed_limit_kmh"]), fine]
+		if index < speed_camera_flash_lights.size():
+			for flash in speed_camera_flash_lights:
+				flash.visible = false
+			speed_camera_flash_lights[index].visible = true
+			active_speed_camera_flash = index
+			speed_camera_flash_timer = 0.35
+		_save_game_settings()
+		break
+
+
 func _refresh_interaction_proximity() -> void:
 	if is_instance_valid(enter_exit_button):
 		var car_distance_for_prompt := player.global_position.distance_to(car.global_position)
@@ -5989,6 +6059,8 @@ func _move_traffic(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	traffic_law_system.tick(delta)
+	_check_speed_cameras()
 	if is_instance_valid(police_pursuit_system):
 		police_pursuit_system.call("set_target", car if driving else player)
 	pedestrian_wasted_feedback_timer = maxf(0.0, pedestrian_wasted_feedback_timer - delta)

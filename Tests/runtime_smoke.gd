@@ -34,6 +34,24 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	# Traffic law: speed camera threshold, graduated fine, cooldown and persistence.
+	var traffic_script := load("res://Scripts/TrafficLawSystem.gd") as Script
+	_check(traffic_script != null, "traffic law system script must load")
+	if traffic_script != null:
+		var traffic_law = traffic_script.new()
+		_check(traffic_law.check_speed_camera(48.0, 2.0).is_empty(), "driving below the enforcement threshold must not trigger a fine")
+		var first_ticket: Dictionary = traffic_law.check_speed_camera(60.0, 2.0)
+		_check(int(first_ticket.get("fine", 0)) == 45, "speed camera must calculate a graduated fine for speeding")
+		_check(traffic_law.check_speed_camera(70.0, 2.0).is_empty(), "camera cooldown must prevent repeated fines at the same location")
+		traffic_law.tick(12.0)
+		_check(not traffic_law.check_speed_camera(70.0, 2.0).is_empty(), "speed camera must enforce again after its cooldown")
+		var law_save: Dictionary = traffic_law.get_save_data()
+		var restored_law = traffic_script.new()
+		restored_law.load_save_data(law_save)
+		_check(int(restored_law.get("total_fines")) == 2, "traffic fine history must survive save/load")
+		traffic_law.free()
+		restored_law.free()
+
 	# Weather toggle: rain particles, atmosphere and clear-weather restoration.
 	var weather_system: Node3D = game.get("weather_controller") as Node3D
 	_check(is_instance_valid(weather_system), "weather controller must be created with the game world")
