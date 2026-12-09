@@ -1,8 +1,6 @@
 name: Dhaka Velocity - Android APK Build
 
 on:
-  push:
-    branches: [godot-cloud-build]
   workflow_dispatch:
 
 permissions:
