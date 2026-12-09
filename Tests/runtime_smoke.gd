@@ -1126,6 +1126,22 @@ func _run_smoke_checks() -> void:
 		_check(not bool(facilities.train_driving(100,1).get("success",false)), "driving lessons must reject insufficient funds")
 		_check(not bool(facilities.train_driving(10000,3).get("success",false)), "driving academy must enforce its maximum skill level")
 
+	# Public transport buses follow fixed city routes and pause at designated stops.
+	var transport_script := load("res://Scripts/PublicTransportSystem.gd") as Script
+	_check(transport_script != null, "public transport system script must load")
+	if transport_script != null:
+		var transport = transport_script.new()
+		_check(transport.get_bus_count() == 2, "metro loop and airport feeder buses must be registered")
+		var bus_info: Dictionary = transport.get_bus_info(0)
+		var bus_start: Vector3 = bus_info["initial_position"]
+		var moving: Dictionary = transport.advance(0,bus_start,20.0)
+		_check(bool(moving.get("stopped",false)) and moving.get("position") == Vector3(0.0,0.0,-89.5), "metro bus must reach and stop at its first passenger stop")
+		var waiting: Dictionary = transport.advance(0,moving["position"],1.0)
+		_check(bool(waiting.get("stopped",false)) and waiting.get("position") == moving["position"], "bus must remain stationary during passenger dwell time")
+		var resumed: Dictionary = transport.advance(0,waiting["position"],4.0)
+		_check(resumed.get("position") != waiting.get("position"), "bus must resume its route after the stop dwell timer")
+		_check(transport.advance(9,bus_start,1.0).is_empty(), "invalid bus index must be rejected")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")

@@ -14,6 +14,7 @@ const RaceManagerModel = preload("res://Scripts/RaceSystem.gd")
 const CollectibleModel = preload("res://Scripts/CollectibleSystem.gd")
 const BusinessPortfolioModel = preload("res://Scripts/BusinessPortfolio.gd")
 const CityFacilityModel = preload("res://Scripts/CityFacilitySystem.gd")
+const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -315,6 +316,8 @@ var facility_nodes: Array[Node3D] = []
 var facility_action_button: Button
 var nearest_facility_index := -1
 var driving_skill_level := 0
+var public_transport_system = PublicTransportModel.new()
+var city_bus_nodes: Array[Node3D] = []
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -1006,6 +1009,7 @@ func _build_city() -> void:
 
 	_build_city_service_stations()
 	_build_city_bus_stops()
+	_build_city_buses()
 	_build_city_traffic_lights()
 	_build_city_speed_cameras()
 	_build_outer_districts()
@@ -5896,6 +5900,84 @@ func _build_city_facilities() -> void:
 		_city_box(academy,Vector3(0.14,0.04,20.0),Vector3(lane*15.0,0.18,20.0),Color(0.88,0.88,0.80))
 
 
+func _build_city_buses() -> void:
+	var body_colors: Array[Color] = [Color(0.08,0.34,0.52),Color(0.72,0.18,0.08)]
+	for index in range(public_transport_system.get_bus_count()):
+		var info: Dictionary = public_transport_system.get_bus_info(index)
+		var bus := Node3D.new()
+		bus.name = "City_Bus_" + str(index + 1)
+		bus.position = info["initial_position"]
+		add_child(bus)
+		city_bus_nodes.append(bus)
+		var body_material := _city_material(body_colors[index])
+		var glass_material := _city_material(Color(0.08,0.24,0.31))
+		var trim_material := _city_material(Color(0.78,0.81,0.80))
+		_city_box(bus,Vector3(3.0,2.7,9.6),Vector3(0.0,1.85,0.0),body_colors[index])
+		_city_box(bus,Vector3(2.82,0.32,9.2),Vector3(0.0,0.38,0.0),Color(0.10,0.13,0.16))
+		_city_box(bus,Vector3(2.82,0.16,9.3),Vector3(0.0,3.22,0.0),trim_material.albedo_color)
+		# Continuous passenger glazing with individual metal mullions.
+		for side in [-1.0,1.0]:
+			for window_index in range(5):
+				var z := -3.65 + float(window_index)*1.75
+				_city_box(bus,Vector3(0.12,1.20,1.42),Vector3(side*1.53,2.42,z),glass_material.albedo_color)
+				_city_box(bus,Vector3(0.16,1.28,0.10),Vector3(side*1.60,2.42,z+0.76),trim_material.albedo_color)
+			_city_box(bus,Vector3(0.14,1.22,0.12),Vector3(side*1.60,2.42,z-0.78),trim_material.albedo_color)
+		# Front windscreen, rear glass, destination display and mirrors.
+		_city_box(bus,Vector3(2.35,1.35,0.12),Vector3(0.0,2.48,-4.88),glass_material.albedo_color)
+		_city_box(bus,Vector3(2.35,1.15,0.12),Vector3(0.0,2.42,4.88),glass_material.albedo_color)
+		_city_box(bus,Vector3(1.8,0.42,0.14),Vector3(0.0,3.0,-4.96),Color(0.04,0.08,0.11))
+		var route_sign := Label3D.new()
+		route_sign.text = String(info["route_name"])
+		route_sign.position = Vector3(0.0,3.05,-5.02)
+		route_sign.font_size = 20
+		route_sign.pixel_size = 0.008
+		route_sign.modulate = Color(0.55,0.95,1.0)
+		bus.add_child(route_sign)
+		for side in [-1.0,1.0]:
+			for wheel_z in [-3.3,0.0,3.3]:
+				var wheel := MeshInstance3D.new()
+				var wheel_mesh := CylinderMesh.new()
+				wheel_mesh.top_radius = 0.55
+				wheel_mesh.bottom_radius = 0.55
+				wheel_mesh.height = 0.34
+				wheel.mesh = wheel_mesh
+				wheel.rotation.z = PI*0.5
+				wheel.position = Vector3(side*1.56,0.62,wheel_z)
+				wheel.material_override = _city_material(Color(0.035,0.04,0.045))
+				bus.add_child(wheel)
+			_city_box(bus,Vector3(0.12,0.75,0.12),Vector3(side*1.68,2.75,-4.2),trim_material.albedo_color)
+			var mirror := MeshInstance3D.new()
+			var mirror_mesh := SphereMesh.new()
+			mirror_mesh.radius = 0.22
+			mirror_mesh.height = 0.38
+			mirror.mesh = mirror_mesh
+			mirror.position = Vector3(side*1.85,2.7,-4.5)
+			mirror.material_override = trim_material
+			bus.add_child(mirror)
+		for light_x in [-0.95,0.95]:
+			var headlight := OmniLight3D.new()
+			headlight.position = Vector3(light_x,1.35,-4.95)
+			headlight.light_color = Color(0.72,0.88,1.0)
+			headlight.light_energy = 0.35
+			headlight.omni_range = 5.0
+			bus.add_child(headlight)
+		_city_box(bus,Vector3(1.5,0.35,2.0),Vector3(0.0,3.42,1.0),Color(0.48,0.52,0.55))
+
+
+func _update_city_buses(delta: float) -> void:
+	for index in range(city_bus_nodes.size()):
+		var bus := city_bus_nodes[index]
+		if not is_instance_valid(bus):
+			continue
+		var result: Dictionary = public_transport_system.advance(index,bus.global_position,delta)
+		if result.is_empty():
+			continue
+		bus.global_position = result["position"]
+		var direction: Vector3 = result["direction"]
+		if direction.length_squared() > 0.01:
+			bus.look_at(bus.global_position + direction,Vector3.UP)
+
+
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
 	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
@@ -7273,6 +7355,7 @@ func _move_traffic(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_city_buses(delta)
 	property_portfolio.advance(delta)
 	business_portfolio.advance(delta)
 	_update_active_race(delta)
