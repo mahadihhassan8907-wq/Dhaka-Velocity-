@@ -1113,6 +1113,19 @@ func _run_smoke_checks() -> void:
 		restored_businesses.load_save_data(business_save)
 		_check(bool(restored_businesses.get_business_info(0).get("owned", false)) and int(restored_businesses.get_business_info(0).get("upgrade_level", 0)) == 1, "business ownership and upgrade level must persist")
 
+	# Hotel check-in and driving academy lessons must enforce prices and progression.
+	var facility_script := load("res://Scripts/CityFacilitySystem.gd") as Script
+	_check(facility_script != null, "city facility system script must load")
+	if facility_script != null:
+		var facilities = facility_script.new()
+		var hotel: Dictionary = facilities.hotel_check_in(200,35.0)
+		_check(bool(hotel.get("success",false)) and int(hotel.get("cash_after",0)) == 80 and float(hotel.get("stamina_after",0.0)) == 100.0, "hotel check-in must restore stamina and charge the correct fee")
+		_check(not bool(facilities.hotel_check_in(50,35.0).get("success",false)), "hotel must reject insufficient funds")
+		var lesson: Dictionary = facilities.train_driving(1000,0)
+		_check(bool(lesson.get("success",false)) and int(lesson.get("level",0)) == 1 and int(lesson.get("cash_after",0)) == 400, "driving academy must unlock the first skill level")
+		_check(not bool(facilities.train_driving(100,1).get("success",false)), "driving lessons must reject insufficient funds")
+		_check(not bool(facilities.train_driving(10000,3).get("success",false)), "driving academy must enforce its maximum skill level")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")

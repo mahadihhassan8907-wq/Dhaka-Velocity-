@@ -13,6 +13,7 @@ const BankingModel = preload("res://Scripts/BankingSystem.gd")
 const RaceManagerModel = preload("res://Scripts/RaceSystem.gd")
 const CollectibleModel = preload("res://Scripts/CollectibleSystem.gd")
 const BusinessPortfolioModel = preload("res://Scripts/BusinessPortfolio.gd")
+const CityFacilityModel = preload("res://Scripts/CityFacilitySystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -309,6 +310,11 @@ var business_nodes: Array[Node3D] = []
 var business_action_button: Button
 var business_upgrade_button: Button
 var nearest_business_index := -1
+var city_facility_service = CityFacilityModel.new()
+var facility_nodes: Array[Node3D] = []
+var facility_action_button: Button
+var nearest_facility_index := -1
+var driving_skill_level := 0
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -582,6 +588,7 @@ func _load_saved_settings() -> void:
 		character_cash[character_index] = cash_balance
 	property_portfolio.load_save_data(config.get_value("property_portfolio", "state", {}))
 	bank_balance = maxi(0, int(config.get_value("banking", "balance", bank_balance)))
+	driving_skill_level = clampi(int(config.get_value("player", "driving_skill_level", driving_skill_level)),0,3)
 	race_system.load_save_data(config.get_value("races", "state", {}))
 	collectible_system.load_save_data(config.get_value("collectibles", "state", {}))
 	business_portfolio.load_save_data(config.get_value("businesses", "state", {}))
@@ -650,6 +657,7 @@ func _save_game_settings() -> void:
 	config.set_value("economy", "cash", cash_balance)
 	config.set_value("property_portfolio", "state", property_portfolio.get_save_data())
 	config.set_value("banking", "balance", bank_balance)
+	config.set_value("player", "driving_skill_level", driving_skill_level)
 	config.set_value("races", "state", race_system.get_save_data())
 	config.set_value("collectibles", "state", collectible_system.get_save_data())
 	config.set_value("businesses", "state", business_portfolio.get_save_data())
@@ -1009,6 +1017,7 @@ func _build_city() -> void:
 	_build_city_races()
 	_build_city_collectibles()
 	_build_city_businesses()
+	_build_city_facilities()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -4388,6 +4397,14 @@ func _build_ui() -> void:
 	layer.add_child(business_upgrade_button)
 	business_upgrade_button.visible = false
 	business_upgrade_button.pressed.connect(_upgrade_nearest_business)
+	facility_action_button = _make_button("CITY FACILITY", 220)
+	facility_action_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	facility_action_button.position = Vector2(12, 500)
+	facility_action_button.size = Vector2(220, 44)
+	facility_action_button.custom_minimum_size = Vector2(220, 44)
+	layer.add_child(facility_action_button)
+	facility_action_button.visible = false
+	facility_action_button.pressed.connect(_interact_with_city_facility)
 	property_upgrade_button = _make_button("UPGRADE", 170)
 	property_upgrade_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	property_upgrade_button.position = Vector2(-356, -670)
@@ -5813,6 +5830,72 @@ func _build_city_property_interiors() -> void:
 		root.add_child(interior_sign)
 
 
+func _build_city_facilities() -> void:
+	var hotel := Node3D.new()
+	hotel.name = "Dhaka_Grand_Hotel"
+	hotel.position = Vector3(155.0,0.0,-235.0)
+	add_child(hotel)
+	facility_nodes.append(hotel)
+	_city_solid_box(hotel,Vector3(34.0,0.30,28.0),Vector3(0.0,0.15,0.0),Color(0.22,0.25,0.27))
+	_city_solid_box(hotel,Vector3(24.0,20.0,19.0),Vector3(0.0,10.2,-1.0),Color(0.62,0.60,0.54))
+	_city_box(hotel,Vector3(25.0,0.55,20.0),Vector3(0.0,20.45,-1.0),Color(0.12,0.24,0.32))
+	for floor in range(5):
+		for x in [-9.0,-4.5,0.0,4.5,9.0]:
+			_city_box(hotel,Vector3(2.6,2.0,0.16),Vector3(x,2.6+float(floor)*3.5,8.62),Color(0.10,0.28,0.37))
+			_city_box(hotel,Vector3(0.12,2.1,0.20),Vector3(x+1.35,2.6+float(floor)*3.5,8.72),Color(0.82,0.82,0.76))
+		_city_box(hotel,Vector3(24.0,0.14,1.5),Vector3(0.0,1.2+float(floor)*3.5,9.3),Color(0.72,0.68,0.58))
+	_city_box(hotel,Vector3(13.0,0.35,5.0),Vector3(0.0,3.0,13.0),Color(0.10,0.18,0.23))
+	_city_box(hotel,Vector3(12.0,0.20,5.2),Vector3(0.0,5.5,13.0),Color(0.72,0.66,0.52))
+	var hotel_sign := Label3D.new()
+	hotel_sign.text = "DHAKA GRAND HOTEL  •  5 STAR"
+	hotel_sign.position = Vector3(0.0,22.2,8.8)
+	hotel_sign.font_size = 36
+	hotel_sign.pixel_size = 0.012
+	hotel_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hotel_sign.modulate = Color(1.0,0.82,0.46)
+	hotel.add_child(hotel_sign)
+	var hotel_light := OmniLight3D.new()
+	hotel_light.position = Vector3(0.0,4.0,12.0)
+	hotel_light.light_color = Color(1.0,0.78,0.46)
+	hotel_light.light_energy = 1.2
+	hotel_light.omni_range = 14.0
+	hotel.add_child(hotel_light)
+
+	var academy := Node3D.new()
+	academy.name = "Dhaka_Driving_Academy"
+	academy.position = Vector3(-155.0,0.0,245.0)
+	add_child(academy)
+	facility_nodes.append(academy)
+	_city_solid_box(academy,Vector3(32.0,0.28,24.0),Vector3(0.0,0.14,0.0),Color(0.22,0.25,0.27))
+	_city_solid_box(academy,Vector3(24.0,8.0,16.0),Vector3(0.0,4.2,-1.0),Color(0.64,0.68,0.68))
+	_city_box(academy,Vector3(25.0,0.45,17.0),Vector3(0.0,8.45,-1.0),Color(0.12,0.34,0.44))
+	_city_box(academy,Vector3(15.0,4.0,0.16),Vector3(0.0,4.2,7.1),Color(0.08,0.25,0.31))
+	for x in [-6.0,-2.0,2.0,6.0]:
+		_city_box(academy,Vector3(0.12,4.2,0.20),Vector3(x,4.2,7.25),Color(0.82,0.84,0.82))
+	var academy_sign := Label3D.new()
+	academy_sign.text = "DHAKA DRIVING ACADEMY"
+	academy_sign.position = Vector3(0.0,10.2,7.5)
+	academy_sign.font_size = 34
+	academy_sign.pixel_size = 0.012
+	academy_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	academy_sign.modulate = Color(0.48,0.90,1.0)
+	academy.add_child(academy_sign)
+	# A compact training pad with slalom cones and a marked braking lane.
+	_city_box(academy,Vector3(38.0,0.16,22.0),Vector3(0.0,0.08,20.0),Color(0.26,0.29,0.30))
+	for cone_index in range(6):
+		var cone := MeshInstance3D.new()
+		var cone_mesh := CylinderMesh.new()
+		cone_mesh.top_radius = 0.08
+		cone_mesh.bottom_radius = 0.38
+		cone_mesh.height = 0.9
+		cone.mesh = cone_mesh
+		cone.position = Vector3(-12.0+float(cone_index)*4.8,0.53,14.0+float(cone_index%2)*9.0)
+		cone.material_override = _city_material(Color(0.96,0.36,0.08))
+		academy.add_child(cone)
+	for lane in [-1.0,1.0]:
+		_city_box(academy,Vector3(0.14,0.04,20.0),Vector3(lane*15.0,0.18,20.0),Color(0.88,0.88,0.80))
+
+
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
 	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
@@ -6697,6 +6780,7 @@ func _refresh_interaction_proximity() -> void:
 	_update_race_proximity()
 	_update_collectible_proximity()
 	_update_business_proximity()
+	_update_facility_proximity()
 	nearest_pedestrian_index = -1
 	var nearest_pedestrian_distance := 4.2
 	if not driving:
@@ -7058,6 +7142,53 @@ func _upgrade_nearest_business() -> void:
 	_save_game_settings()
 
 
+func _update_facility_proximity() -> void:
+	nearest_facility_index = -1
+	if driving or not is_instance_valid(player):
+		facility_action_button.visible = false
+		return
+	var nearest_distance := 12.0
+	for index in range(facility_nodes.size()):
+		var distance := player.global_position.distance_to(facility_nodes[index].global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_facility_index = index
+	facility_action_button.visible = nearest_facility_index >= 0
+	if nearest_facility_index == 0:
+		facility_action_button.text = "HOTEL CHECK-IN  •  $120"
+	elif nearest_facility_index == 1:
+		var costs: Array[int] = [600,1200,2000]
+		facility_action_button.visible = driving_skill_level < 3
+		facility_action_button.text = "DRIVING LESSON  •  $%d" % costs[driving_skill_level] if driving_skill_level < 3 else "DRIVING SKILL MAXED"
+
+
+func _interact_with_city_facility() -> void:
+	if driving or nearest_facility_index < 0:
+		return
+	if nearest_facility_index == 0:
+		var result: Dictionary = city_facility_service.hotel_check_in(cash_balance,stamina)
+		if bool(result.get("success",false)):
+			cash_balance = int(result["cash_after"])
+			stamina = float(result["stamina_after"])
+			time_of_day = 0.34
+			_update_day_night_visuals()
+			_refresh_wallet()
+			status_label.text = "HOTEL CHECK-IN  •  Rested and ready for a new day"
+		else:
+			status_label.text = "HOTEL  •  %s" % String(result.get("reason","unavailable")).to_upper()
+	elif nearest_facility_index == 1:
+		var result: Dictionary = city_facility_service.train_driving(cash_balance,driving_skill_level)
+		if bool(result.get("success",false)):
+			cash_balance = int(result["cash_after"])
+			driving_skill_level = int(result["level"])
+			_refresh_wallet()
+			status_label.text = "DRIVING ACADEMY  •  Skill level %d unlocked" % driving_skill_level
+		else:
+			status_label.text = "DRIVING ACADEMY  •  %s" % String(result.get("reason","unavailable")).to_upper()
+	_update_facility_proximity()
+	_save_game_settings()
+
+
 func _talk_to_nearest_pedestrian() -> void:
 	if driving or nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
 		return
@@ -7192,6 +7323,7 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(weather_controller):
 			traction_multiplier = float(weather_controller.call("get_traction_multiplier"))
 		var acceleration := 28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0
+		acceleration *= 1.0 + float(driving_skill_level) * 0.035
 		acceleration *= traction_multiplier
 		if throttle_input > 0.0:
 			acceleration *= vehicle_fuel_model.get_power_multiplier(fuel_grade_index)
@@ -7214,7 +7346,7 @@ func _physics_process(delta: float) -> void:
 			collision_feedback_timer = maxf(0.0, collision_feedback_timer - delta)
 		var steering_strength := clampf(absf(speed) / 4.0, 0.0, 1.0)
 		var speed_ratio := clampf(absf(speed) / 16.0, 0.0, 1.0)
-		var steering_rate := lerpf(1.45, 0.82, speed_ratio) * lerpf(1.0, 0.86, 1.0 - traction_multiplier)
+		var steering_rate := lerpf(1.45, 0.82, speed_ratio) * lerpf(1.0, 0.86, 1.0 - traction_multiplier) * (1.0 + float(driving_skill_level) * 0.025)
 		if drift_pressed:
 			steering_rate *= 1.28
 		steering_visual = move_toward(steering_visual, steer_input, delta * 5.0)
