@@ -51,10 +51,12 @@ func clear_wanted() -> void:
 func _advance_wanted(delta: float) -> void:
 	if wanted_level <= 0:
 		return
+	var previous_time := time_since_crime
 	time_since_crime += maxf(delta, 0.0)
 	if time_since_crime < CRIME_DECAY_DELAY:
 		return
-	star_decay_timer += maxf(delta, 0.0)
+	var decay_delta := maxf(0.0, time_since_crime - maxf(previous_time, CRIME_DECAY_DELAY))
+	star_decay_timer += decay_delta
 	while star_decay_timer >= STAR_DECAY_INTERVAL and wanted_level > 0:
 		star_decay_timer -= STAR_DECAY_INTERVAL
 		heat = maxf(0.0, heat - 1.0)
