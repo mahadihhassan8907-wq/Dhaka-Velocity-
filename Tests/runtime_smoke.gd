@@ -970,6 +970,18 @@ func _run_smoke_checks() -> void:
 	_check(FileAccess.file_exists("user://dhaka_velocity.cfg"), "manual save action must write the persistent game file")
 
 
+	# Police arrest requires close proximity and a stationary target for the full hold duration.
+	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
+	_check(arrest_script != null, "police arrest system script must load")
+	if arrest_script != null:
+		var arrest_system = arrest_script.new()
+		arrest_system.report_crime(2.0)
+		_check(not bool(arrest_system.call("_advance_arrest", 2.0, 0.0, 1.0)), "police must not arrest before the hold duration")
+		_check(not bool(arrest_system.call("_advance_arrest", 6.0, 0.0, 1.0)), "moving out of arrest range must reset the arrest timer")
+		_check(not bool(arrest_system.call("_advance_arrest", 2.0, 0.0, 1.0)), "arrest timer must restart after escaping the capture radius")
+		_check(bool(arrest_system.call("_advance_arrest", 2.0, 0.0, 1.6)), "police must arrest a stationary target after 2.5 seconds in range")
+		arrest_system.clear_wanted()
+
 	# Wanted level and police dispatch state must escalate, cap at five stars and decay.
 	var police_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(police_script != null, "police pursuit system script must load")

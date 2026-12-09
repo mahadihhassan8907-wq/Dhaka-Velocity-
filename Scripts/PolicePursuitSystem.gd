@@ -6,8 +6,14 @@ const MAX_POLICE_UNITS := 3
 const DISPATCH_INTERVAL := 3.5
 const CRIME_DECAY_DELAY := 28.0
 const STAR_DECAY_INTERVAL := 12.0
+const ARREST_DISTANCE := 3.5
+const ARREST_SPEED_LIMIT := 1.5
+const ARREST_DURATION := 2.5
+
+signal player_arrested(fine: int)
 
 var wanted_level := 0
+var arrest_timer := 0.0
 var heat := 0.0
 var time_since_crime := 0.0
 var dispatch_timer := 0.0
@@ -37,6 +43,7 @@ func report_crime(severity: float = 1.0) -> int:
 
 
 func clear_wanted() -> void:
+	arrest_timer = 0.0
 	heat = 0.0
 	wanted_level = 0
 	time_since_crime = 0.0
@@ -46,6 +53,17 @@ func clear_wanted() -> void:
 			unit.queue_free()
 	police_units.clear()
 	_update_hud()
+
+
+func _advance_arrest(distance_to_target: float, target_speed: float, delta: float) -> bool:
+	if wanted_level <= 0:
+		arrest_timer = 0.0
+		return false
+	if distance_to_target <= ARREST_DISTANCE and target_speed <= ARREST_SPEED_LIMIT:
+		arrest_timer += maxf(delta, 0.0)
+	else:
+		arrest_timer = 0.0
+	return arrest_timer >= ARREST_DURATION
 
 
 func _advance_wanted(delta: float) -> void:
@@ -143,6 +161,14 @@ func _update_police_units(delta: float) -> void:
 			var chase_speed := 7.0 + float(wanted_level) * 1.25
 			unit.global_position += direction * minf(chase_speed * delta, distance)
 			unit.rotation.y = lerp_angle(unit.rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 3.5))
+		var target_speed := INF
+		if target is CharacterBody3D:
+			target_speed = (target as CharacterBody3D).velocity.length()
+		if _advance_arrest(distance, target_speed, delta):
+			var arrest_fine := 150 + wanted_level * 75
+			player_arrested.emit(arrest_fine)
+			clear_wanted()
+			return
 		var flash_timer := float(unit.get_meta("flash_timer", 0.0)) + delta
 		if flash_timer >= 0.22:
 			flash_timer = 0.0

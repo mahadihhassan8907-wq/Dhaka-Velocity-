@@ -382,6 +382,7 @@ func _ready() -> void:
 	police_pursuit_system = PolicePursuitManager.new()
 	police_pursuit_system.name = "Police_Pursuit_System"
 	add_child(police_pursuit_system)
+	police_pursuit_system.player_arrested.connect(_on_player_arrested)
 	_build_camera()
 	_build_ui()
 	_build_vehicle_audio()
@@ -398,6 +399,25 @@ func _ready() -> void:
 		if lamp_material:
 			lamp_material.emission_energy_multiplier = 0.7 if headlights_enabled else 0.0
 	_update_control_visibility()
+
+func _on_player_arrested(fine: int) -> void:
+	cash_balance = maxi(0, cash_balance - fine)
+	speed = 0.0
+	if is_instance_valid(car):
+		car.velocity = Vector3.ZERO
+	if is_instance_valid(player):
+		player.velocity = Vector3.ZERO
+	var release_position: Vector3 = character_home_positions[character_index]
+	if is_instance_valid(player):
+		player.global_position = release_position
+	if is_instance_valid(car):
+		car.global_position = release_position + Vector3(4.0, 0.0, 0.0)
+	driving = false
+	_update_control_visibility()
+	_refresh_wallet()
+	status_label.text = "BUSTED  •  $%d fine paid  •  Released at home" % fine
+	_save_game_settings()
+
 
 func _build_weather_system() -> void:
 	var weather_script := load("res://Scripts/WeatherController.gd") as Script
