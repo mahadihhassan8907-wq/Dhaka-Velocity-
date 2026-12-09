@@ -15,7 +15,6 @@ func configure(environment: Environment, camera: Camera3D, sun: DirectionalLight
 	weather_sun = sun
 	if is_instance_valid(weather_environment):
 		base_fog_density = weather_environment.fog_density
-	if is_instance_valid(weather_sun):
 	_build_rain_particles(clampi(quality, 0, 2))
 
 
