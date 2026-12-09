@@ -280,6 +280,10 @@ var property_action_button: Button
 var property_upgrade_button: Button
 var nearest_property_index := -1
 var property_nodes: Array[Node3D] = []
+var property_interior_nodes: Array[Node3D] = []
+var active_property_interior_index := -1
+var property_return_position := Vector3.ZERO
+var property_exit_button: Button
 var property_visual_upgrade_levels: Array[int] = [-1, -1, -1]
 var city_institution_service = CityInstitutionModel.new()
 var institution_action_button: Button
@@ -999,6 +1003,7 @@ func _build_city() -> void:
 	_build_outer_districts()
 	_build_city_major_landmarks()
 	_build_city_properties()
+	_build_city_property_interiors()
 	_build_city_institutions()
 	_build_city_bank()
 	_build_city_races()
@@ -4314,6 +4319,14 @@ func _build_ui() -> void:
 	layer.add_child(property_action_button)
 	property_action_button.visible = false
 	property_action_button.pressed.connect(_interact_with_property)
+	property_exit_button = _make_button("EXIT PROPERTY", 190)
+	property_exit_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	property_exit_button.position = Vector2(12, 500)
+	property_exit_button.size = Vector2(190, 44)
+	property_exit_button.custom_minimum_size = Vector2(190, 44)
+	layer.add_child(property_exit_button)
+	property_exit_button.visible = false
+	property_exit_button.pressed.connect(_exit_property_interior)
 	institution_action_button = _make_button("CITY SERVICE", 204)
 	institution_action_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	institution_action_button.position = Vector2(22, -190)
@@ -5735,6 +5748,71 @@ func _build_city_businesses() -> void:
 		root.add_child(sign)
 
 
+func _build_city_property_interiors() -> void:
+	var interior_positions: Array[Vector3] = [Vector3(1200.0,0.0,1200.0),Vector3(1280.0,0.0,1200.0),Vector3(1360.0,0.0,1200.0)]
+	for index in range(interior_positions.size()):
+		var root := Node3D.new()
+		root.name = "Property_Interior_%02d" % (index + 1)
+		root.position = interior_positions[index]
+		add_child(root)
+		property_interior_nodes.append(root)
+		var wall_color := Color(0.68,0.70,0.69) if index == 0 else Color(0.78,0.70,0.56) if index == 1 else Color(0.48,0.54,0.60)
+		var floor_color := Color(0.34,0.30,0.26) if index == 0 else Color(0.48,0.40,0.29) if index == 1 else Color(0.22,0.25,0.29)
+		_city_solid_box(root,Vector3(18.0,0.32,16.0),Vector3(0.0,-0.16,0.0),floor_color)
+		_city_solid_box(root,Vector3(18.0,0.25,16.0),Vector3(0.0,4.55,0.0),wall_color.darkened(0.12))
+		_city_solid_box(root,Vector3(0.30,4.5,16.0),Vector3(-8.85,2.25,0.0),wall_color)
+		_city_solid_box(root,Vector3(0.30,4.5,16.0),Vector3(8.85,2.25,0.0),wall_color)
+		_city_solid_box(root,Vector3(18.0,4.5,0.30),Vector3(0.0,2.25,-7.85),wall_color)
+		_city_solid_box(root,Vector3(6.4,4.5,0.30),Vector3(-5.8,2.25,7.85),wall_color)
+		_city_solid_box(root,Vector3(6.4,4.5,0.30),Vector3(5.8,2.25,7.85),wall_color)
+		# Wide front windows and a clear doorway create a walkable, enclosed room.
+		_city_box(root,Vector3(5.4,2.5,0.12),Vector3(-5.7,2.7,-7.65),Color(0.12,0.28,0.34))
+		_city_box(root,Vector3(5.4,2.5,0.12),Vector3(5.7,2.7,-7.65),Color(0.12,0.28,0.34))
+		_city_box(root,Vector3(0.14,2.6,0.18),Vector3(0.0,2.7,-7.70),Color(0.78,0.82,0.82))
+		if index == 0:
+			# Apartment: lounge, media wall, compact kitchen and bedroom.
+			_city_solid_box(root,Vector3(5.0,0.72,1.5),Vector3(-4.7,0.38,-1.0),Color(0.18,0.25,0.31))
+			_city_box(root,Vector3(5.0,0.9,0.34),Vector3(-4.7,1.12,-1.58),Color(0.24,0.34,0.40))
+			_city_box(root,Vector3(2.8,1.8,0.18),Vector3(0.0,1.65,-7.55),Color(0.06,0.08,0.10))
+			_city_solid_box(root,Vector3(4.5,0.8,2.8),Vector3(5.1,0.42,3.7),Color(0.55,0.52,0.47))
+			_city_box(root,Vector3(4.2,0.22,2.5),Vector3(5.1,0.95,3.7),Color(0.82,0.82,0.76))
+			_city_box(root,Vector3(4.2,1.0,0.3),Vector3(5.1,1.35,2.35),Color(0.72,0.74,0.70))
+			_city_solid_box(root,Vector3(5.0,0.9,1.0),Vector3(4.8,0.48,-4.2),Color(0.30,0.32,0.30))
+		elif index == 1:
+			# Villa: premium sectional seating, dining table, bedroom and warm feature wall.
+			_city_solid_box(root,Vector3(6.0,0.78,1.7),Vector3(-4.4,0.42,-1.6),Color(0.36,0.27,0.19))
+			_city_box(root,Vector3(6.0,1.0,0.30),Vector3(-4.4,1.18,-2.28),Color(0.55,0.42,0.29))
+			_city_solid_box(root,Vector3(4.2,0.30,2.2),Vector3(3.5,1.0,-2.6),Color(0.30,0.21,0.14))
+			for chair_x in [1.0,6.0]:
+				_city_solid_box(root,Vector3(1.0,0.8,1.0),Vector3(chair_x,0.4,-2.6),Color(0.55,0.42,0.29))
+			_city_solid_box(root,Vector3(4.5,0.7,3.0),Vector3(5.0,0.35,4.1),Color(0.64,0.60,0.52))
+			_city_box(root,Vector3(4.2,0.18,2.7),Vector3(5.0,0.82,4.1),Color(0.92,0.88,0.78))
+			_city_box(root,Vector3(7.0,2.5,0.18),Vector3(0.0,2.0,-7.5),Color(0.26,0.31,0.29))
+		else:
+			# Business loft: conference table, executive desk, workstations and server rack.
+			_city_solid_box(root,Vector3(7.0,0.65,2.4),Vector3(0.0,0.35,0.0),Color(0.20,0.24,0.28))
+			_city_box(root,Vector3(6.6,0.12,2.1),Vector3(0.0,0.76,0.0),Color(0.52,0.42,0.29))
+			for chair_x in [-5.0,-2.5,2.5,5.0]:
+				_city_solid_box(root,Vector3(1.0,0.9,1.0),Vector3(chair_x,0.45,2.0),Color(0.12,0.16,0.20))
+			_city_solid_box(root,Vector3(4.0,0.8,1.4),Vector3(-5.5,0.4,-5.0),Color(0.25,0.29,0.31))
+			for rack_index in range(3):
+				_city_box(root,Vector3(1.2,3.2,1.0),Vector3(6.4,1.6,-5.2+float(rack_index)*2.4),Color(0.08,0.12,0.17))
+				_city_box(root,Vector3(0.8,0.12,0.08),Vector3(6.4,2.2,-5.7+float(rack_index)*2.4),Color(0.10,0.75,0.88))
+		var interior_light := OmniLight3D.new()
+		interior_light.position = Vector3(0.0,3.7,0.0)
+		interior_light.light_color = Color(1.0,0.84,0.66) if index != 2 else Color(0.66,0.82,1.0)
+		interior_light.light_energy = 1.4
+		interior_light.omni_range = 18.0
+		root.add_child(interior_light)
+		var interior_sign := Label3D.new()
+		interior_sign.text = String(property_portfolio.get_property_info(index).get("name","PROPERTY"))
+		interior_sign.position = Vector3(0.0,3.2,-7.4)
+		interior_sign.font_size = 24
+		interior_sign.pixel_size = 0.009
+		interior_sign.modulate = Color(0.55,0.88,1.0)
+		root.add_child(interior_sign)
+
+
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
 	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
@@ -6244,7 +6322,7 @@ func _update_control_visibility() -> void:
 	if steering_mode_button:
 		steering_mode_button.visible = driving
 	if character_button:
-		character_button.visible = not driving
+		character_button.visible = not driving and active_property_interior_index < 0
 	if camera_mode_button:
 		camera_mode_button.visible = not driving
 		camera_mode_button.text = "CAMERA: FIRST PERSON" if first_person_mode else "CAMERA: THIRD PERSON"
@@ -6545,8 +6623,9 @@ func _process(delta: float) -> void:
 	character_autosave_timer += delta
 	if character_autosave_timer >= 15.0 and is_instance_valid(player):
 		character_autosave_timer = 0.0
-		character_world_positions[character_index] = player.global_position
-		_save_game_settings()
+		if active_property_interior_index < 0:
+			character_world_positions[character_index] = player.global_position
+			_save_game_settings()
 func _check_speed_cameras() -> void:
 	if not driving or not is_instance_valid(car):
 		return
@@ -6651,7 +6730,7 @@ func _update_property_proximity() -> void:
 		var info: Dictionary = property_portfolio.get_property_info(nearest_property_index)
 		if bool(info.get("owned", false)):
 			var pending := int(info.get("pending", 0))
-			property_action_button.text = "COLLECT RENT  •  $%d" % pending if pending > 0 else "PROPERTY  •  OWNED"
+			property_action_button.text = "COLLECT RENT  •  $%d" % pending if pending > 0 else "ENTER PROPERTY"
 			property_upgrade_button.text = "UPGRADE  •  $%d" % int(info.get("upgrade_cost", 0))
 		else:
 			property_action_button.text = "BUY  •  $%d" % int(info.get("price", 0))
@@ -6662,13 +6741,14 @@ func _interact_with_property() -> void:
 		return
 	var info: Dictionary = property_portfolio.get_property_info(nearest_property_index)
 	if bool(info.get("owned", false)):
-		var collected := property_portfolio.collect_rent(nearest_property_index)
-		if collected > 0:
+		var pending := int(info.get("pending", 0))
+		if pending > 0:
+			var collected := property_portfolio.collect_rent(nearest_property_index)
 			cash_balance += collected
 			_refresh_wallet()
 			status_label.text = "PROPERTY INCOME  •  %s  •  +$%d" % [String(info.get("name", "PROPERTY")), collected]
 		else:
-			status_label.text = "PROPERTY  •  Income builds while you play"
+			_enter_property_interior(nearest_property_index)
 	else:
 		var result: Dictionary = property_portfolio.purchase(nearest_property_index, cash_balance)
 		if bool(result.get("success", false)):
@@ -6678,6 +6758,33 @@ func _interact_with_property() -> void:
 		else:
 			status_label.text = "PROPERTY  •  Need $%d more" % int(result.get("shortfall", 0))
 	_update_property_proximity()
+	_save_game_settings()
+
+
+func _enter_property_interior(index: int) -> void:
+	if index < 0 or index >= property_interior_nodes.size() or not is_instance_valid(player):
+		return
+	property_return_position = player.global_position
+	character_world_positions[character_index] = property_return_position
+	active_property_interior_index = index
+	player.global_position = property_interior_nodes[index].global_position + Vector3(0.0,1.0,5.2)
+	player.velocity = Vector3.ZERO
+	property_exit_button.visible = true
+	status_label.text = "PROPERTY INTERIOR  •  %s  •  Explore, then exit when ready" % String(property_portfolio.get_property_info(index).get("name","PROPERTY"))
+	_update_control_visibility()
+	_save_game_settings()
+
+
+func _exit_property_interior() -> void:
+	if active_property_interior_index < 0 or not is_instance_valid(player):
+		return
+	player.global_position = property_return_position
+	player.velocity = Vector3.ZERO
+	character_world_positions[character_index] = player.global_position
+	active_property_interior_index = -1
+	property_exit_button.visible = false
+	status_label.text = "PROPERTY EXITED  •  Back in Dhaka"
+	_update_control_visibility()
 	_save_game_settings()
 
 
