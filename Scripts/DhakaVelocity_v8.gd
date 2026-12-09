@@ -3,6 +3,7 @@ extends Node3D
 const DamageModel = preload("res://Scripts/VehicleDamageModel.gd")
 const PedestrianDamageModel = preload("res://Scripts/PedestrianImpactModel.gd")
 const EmergencyResponseManager = preload("res://Scripts/EmergencyResponseSystem.gd")
+const PolicePursuitManager = preload("res://Scripts/PolicePursuitSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -273,6 +274,7 @@ var wreck_presentation_started := false
 var pedestrian_damage_model = PedestrianDamageModel.new()
 var emergency_response_events: Array[Dictionary] = []
 var emergency_response_system: Node3D
+var police_pursuit_system: Node3D
 var pedestrian_wasted_feedback_timer := 0.0
 var service_station_positions: Array[Vector3] = []
 var service_button: Button
@@ -352,6 +354,9 @@ func _ready() -> void:
 	_build_traffic()
 	_build_pedestrians()
 	_build_emergency_response_system()
+	police_pursuit_system = PolicePursuitManager.new()
+	police_pursuit_system.name = "Police_Pursuit_System"
+	add_child(police_pursuit_system)
 	_build_camera()
 	_build_ui()
 	_build_vehicle_audio()
@@ -5757,6 +5762,8 @@ func _move_traffic(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(police_pursuit_system):
+		police_pursuit_system.call("set_target", car if driving else player)
 	pedestrian_wasted_feedback_timer = maxf(0.0, pedestrian_wasted_feedback_timer - delta)
 	if is_instance_valid(emergency_response_system) and not emergency_response_events.is_empty():
 		var spawn_position := service_station_positions[0] if not service_station_positions.is_empty() else Vector3(-42.0, 0.0, 42.0)
@@ -5839,6 +5846,8 @@ func _physics_process(delta: float) -> void:
 				var relative_velocity := impact_velocity_before_move - hit.get_collider_velocity()
 				if collider is CharacterBody3D and String(collider.name) == "City_Pedestrian":
 					_handle_pedestrian_impact(collider as CharacterBody3D, relative_velocity)
+					if is_instance_valid(police_pursuit_system):
+						police_pursuit_system.call("report_crime", 2.0 if relative_velocity.length() >= 8.0 else 1.0)
 					pedestrian_impact_detected = true
 					speed *= 0.55
 					collision_feedback_timer = 0.8
@@ -5848,6 +5857,8 @@ func _physics_process(delta: float) -> void:
 				var local_normal := car.global_basis.inverse() * hit.get_normal()
 				var damage_result: Dictionary = vehicle_damage_model.apply_impact(local_contact, relative_velocity, local_normal)
 				if not damage_result.is_empty():
+					if collider is AnimatableBody3D and is_instance_valid(police_pursuit_system):
+						police_pursuit_system.call("report_crime", 1.0)
 					_spawn_vehicle_collision_feedback(local_contact, local_normal, damage_result)
 					vehicle_condition = maxf(0.0, vehicle_condition - float(damage_result.get("condition_loss", 0.0)))
 					vehicle_total_wreck = bool(damage_result.get("total_wreck", false))
