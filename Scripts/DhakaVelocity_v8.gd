@@ -6,6 +6,7 @@ const EmergencyResponseManager = preload("res://Scripts/EmergencyResponseSystem.
 const PolicePursuitManager = preload("res://Scripts/PolicePursuitSystem.gd")
 const TrafficLawSystem = preload("res://Scripts/TrafficLawSystem.gd")
 const VehicleFuelModel = preload("res://Scripts/VehicleFuelSystem.gd")
+const PropertyPortfolioModel = preload("res://Scripts/PropertyPortfolio.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -268,6 +269,10 @@ var vehicle_fuel_model = VehicleFuelModel.new()
 var fuel_grade_index := 0
 var fuel_grade_button: Button
 var refuel_button: Button
+var property_portfolio = PropertyPortfolioModel.new()
+var property_action_button: Button
+var nearest_property_index := -1
+var property_nodes: Array[Node3D] = []
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -533,6 +538,7 @@ func _load_saved_settings() -> void:
 		cash_balance = character_cash[character_index]
 	else:
 		character_cash[character_index] = cash_balance
+	property_portfolio.load_save_data(config.get_value("property_portfolio", "state", {}))
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
 	snack_bars = maxi(0, int(config.get_value("economy", "snack_bars", snack_bars)))
 	fuel_level = clampf(float(config.get_value("vehicle", "fuel", fuel_level)), 0.0, 100.0)
@@ -596,6 +602,7 @@ func _save_game_settings() -> void:
 	character_cash[character_index] = cash_balance
 	config.set_value("characters", "cash_balances", character_cash)
 	config.set_value("economy", "cash", cash_balance)
+	config.set_value("property_portfolio", "state", property_portfolio.get_save_data())
 	config.set_value("economy", "water_bottles", water_bottles)
 	config.set_value("economy", "snack_bars", snack_bars)
 	config.set_value("vehicle", "fuel", fuel_level)
@@ -945,6 +952,7 @@ func _build_city() -> void:
 	_build_city_speed_cameras()
 	_build_outer_districts()
 	_build_city_major_landmarks()
+	_build_city_properties()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -4247,6 +4255,14 @@ func _build_ui() -> void:
 	layer.add_child(refuel_button)
 	refuel_button.visible = false
 	refuel_button.pressed.connect(_refuel_vehicle)
+	property_action_button = _make_button("PROPERTY", 170)
+	property_action_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	property_action_button.position = Vector2(-178, -670)
+	property_action_button.size = Vector2(170, 46)
+	property_action_button.custom_minimum_size = Vector2(170, 46)
+	layer.add_child(property_action_button)
+	property_action_button.visible = false
+	property_action_button.pressed.connect(_interact_with_property)
 	npc_talk_button = _make_button("TALK", 150)
 	npc_talk_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	npc_talk_button.position = Vector2(-356, -132)
@@ -5158,6 +5174,60 @@ func _update_cheat_codes_button() -> void:
 
 
 
+func _build_city_properties() -> void:
+	var property_data: Array[Dictionary] = [
+		{"name": "GULSHAN SKY RESIDENCE", "kind": "LUXURY APARTMENT", "position": Vector3(-232.0, 0.0, 142.0), "facade": Color(0.54, 0.61, 0.66), "accent": Color(0.18, 0.42, 0.52)},
+		{"name": "RIVERFRONT VILLA", "kind": "WATERFRONT HOUSE", "position": Vector3(236.0, 0.0, -142.0), "facade": Color(0.72, 0.64, 0.49), "accent": Color(0.20, 0.39, 0.32)},
+		{"name": "MOTIJHEEL BUSINESS LOFT", "kind": "COMMERCIAL SUITE", "position": Vector3(236.0, 0.0, 142.0), "facade": Color(0.48, 0.52, 0.59), "accent": Color(0.12, 0.25, 0.38)}
+	]
+	for index in range(property_data.size()):
+		var data: Dictionary = property_data[index]
+		var root := Node3D.new()
+		root.name = "Property_" + str(index + 1)
+		root.position = data["position"]
+		add_child(root)
+		property_nodes.append(root)
+		var facade: Color = data["facade"]
+		var accent: Color = data["accent"]
+		_city_solid_box(root, Vector3(24.0, 0.32, 20.0), Vector3(0.0, 0.16, 0.0), Color(0.22, 0.25, 0.27))
+		_city_solid_box(root, Vector3(18.0, 9.0, 13.0), Vector3(0.0, 4.8, -1.0), facade)
+		_city_box(root, Vector3(19.0, 0.42, 14.0), Vector3(0.0, 9.45, -1.0), accent)
+		_city_box(root, Vector3(13.8, 5.2, 0.18), Vector3(0.0, 4.7, 5.62), Color(0.10, 0.25, 0.31))
+		for x in [-6.0, -3.0, 0.0, 3.0, 6.0]:
+			_city_box(root, Vector3(0.12, 5.3, 0.24), Vector3(x, 4.7, 5.78), Color(0.72, 0.78, 0.80))
+		for y in [2.2, 4.7, 7.2]:
+			_city_box(root, Vector3(13.9, 0.12, 0.24), Vector3(0.0, y, 5.78), Color(0.72, 0.78, 0.80))
+		_city_box(root, Vector3(2.0, 3.0, 0.30), Vector3(0.0, 1.8, 5.92), Color(0.08, 0.13, 0.17))
+		for side in [-1.0, 1.0]:
+			for floor in range(1, 4):
+				_city_box(root, Vector3(0.18, 1.55, 2.2), Vector3(side * 9.12, 1.9 + float(floor - 1) * 2.25, -1.2), Color(0.12, 0.29, 0.36))
+				_city_box(root, Vector3(0.34, 0.12, 2.5), Vector3(side * 9.32, 1.08 + float(floor) * 2.25, -1.2), Color(0.72, 0.75, 0.76))
+			_city_box(root, Vector3(0.24, 8.6, 0.32), Vector3(side * 8.85, 4.7, 5.2), accent)
+			_city_box(root, Vector3(3.0, 0.55, 2.4), Vector3(side * 8.7, 0.48, 8.0), Color(0.16, 0.24, 0.18))
+			var canopy := MeshInstance3D.new()
+			var canopy_mesh := SphereMesh.new()
+			canopy_mesh.radius = 1.05
+			canopy_mesh.height = 1.8
+			canopy.mesh = canopy_mesh
+			canopy.position = Vector3(side * 8.7, 1.65, 8.0)
+			canopy.material_override = _city_material(Color(0.14, 0.34, 0.20))
+			root.add_child(canopy)
+		var entrance_light := OmniLight3D.new()
+		entrance_light.position = Vector3(0.0, 5.0, 7.0)
+		entrance_light.light_color = Color(0.72, 0.88, 1.0)
+		entrance_light.light_energy = 1.2
+		entrance_light.omni_range = 11.0
+		root.add_child(entrance_light)
+		var sign := Label3D.new()
+		sign.text = String(data["name"]) + "\\n" + String(data["kind"])
+		sign.position = Vector3(0.0, 10.7, 5.8)
+		sign.font_size = 34
+		sign.pixel_size = 0.012
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.modulate = Color(0.55, 0.92, 1.0)
+		root.add_child(sign)
+
+
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
 	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
@@ -6035,6 +6105,7 @@ func _refresh_interaction_proximity() -> void:
 		refuel_button.text = "REFUEL  •  $%d" % vehicle_fuel_model.get_refuel_quote(fuel_level, fuel_grade_index, _get_reputation_discount_rate())
 	if is_instance_valid(home_rest_button):
 		home_rest_button.visible = not driving and player.global_position.distance_to(character_home_positions[character_index]) < 9.0
+	_update_property_proximity()
 	nearest_pedestrian_index = -1
 	var nearest_pedestrian_distance := 4.2
 	if not driving:
@@ -6049,6 +6120,51 @@ func _refresh_interaction_proximity() -> void:
 		if nearest_pedestrian_index >= 0:
 			npc_talk_button.text = "TALK • " + String(pedestrians[nearest_pedestrian_index]["name"])
 	_update_personal_life()
+
+func _update_property_proximity() -> void:
+	nearest_property_index = -1
+	if driving or not is_instance_valid(player):
+		property_action_button.visible = false
+		return
+	var nearest_distance := 10.0
+	for index in range(property_nodes.size()):
+		var distance := player.global_position.distance_to(property_nodes[index].global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_property_index = index
+	property_action_button.visible = nearest_property_index >= 0
+	if nearest_property_index >= 0:
+		var info: Dictionary = property_portfolio.get_property_info(nearest_property_index)
+		if bool(info.get("owned", false)):
+			var pending := int(info.get("pending", 0))
+			property_action_button.text = "COLLECT RENT  •  $%d" % pending if pending > 0 else "PROPERTY  •  OWNED"
+		else:
+			property_action_button.text = "BUY  •  $%d" % int(info.get("price", 0))
+
+
+func _interact_with_property() -> void:
+	if driving or nearest_property_index < 0:
+		return
+	var info: Dictionary = property_portfolio.get_property_info(nearest_property_index)
+	if bool(info.get("owned", false)):
+		var collected := property_portfolio.collect_rent(nearest_property_index)
+		if collected > 0:
+			cash_balance += collected
+			_refresh_wallet()
+			status_label.text = "PROPERTY INCOME  •  %s  •  +$%d" % [String(info.get("name", "PROPERTY")), collected]
+		else:
+			status_label.text = "PROPERTY  •  Income builds while you play"
+	else:
+		var result: Dictionary = property_portfolio.purchase(nearest_property_index, cash_balance)
+		if bool(result.get("success", false)):
+			cash_balance = int(result["cash_after"])
+			_refresh_wallet()
+			status_label.text = "PROPERTY PURCHASED  •  %s" % String(info.get("name", "PROPERTY"))
+		else:
+			status_label.text = "PROPERTY  •  Need $%d more" % int(result.get("shortfall", 0))
+	_update_property_proximity()
+	_save_game_settings()
+
 
 func _talk_to_nearest_pedestrian() -> void:
 	if driving or nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
@@ -6134,6 +6250,7 @@ func _move_traffic(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	property_portfolio.advance(delta)
 	traffic_law_system.tick(delta)
 	_check_speed_cameras()
 	if is_instance_valid(police_pursuit_system):

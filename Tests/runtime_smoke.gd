@@ -986,6 +986,27 @@ func _run_smoke_checks() -> void:
 		var discounted_quote: int = fuel_model.get_refuel_quote(50.0, 1, 0.1)
 		_check(discounted_quote < fuel_model.get_refuel_quote(50.0, 1), "city reputation discount must reduce premium fuel price")
 
+	# Property ownership, passive income, collection and save/load integrity.
+	var property_script := load("res://Scripts/PropertyPortfolio.gd") as Script
+	_check(property_script != null, "property portfolio script must load")
+	if property_script != null:
+		var portfolio = property_script.new()
+		var poor_purchase: Dictionary = portfolio.purchase(0, 1000)
+		_check(not bool(poor_purchase.get("success", false)) and int(poor_purchase.get("shortfall", 0)) == 41000, "property purchase must reject insufficient funds with exact shortfall")
+		var purchase: Dictionary = portfolio.purchase(0, 50000)
+		_check(bool(purchase.get("success", false)) and int(purchase.get("cash_after", 0)) == 8000, "property purchase must deduct exact asking price")
+		_check(not bool(portfolio.purchase(0, 50000).get("success", false)), "owned property cannot be purchased twice")
+		portfolio.advance(239.0)
+		_check(int(portfolio.get_property_info(0).get("pending", 0)) == 0, "property rent must not mature early")
+		portfolio.advance(1.0)
+		_check(int(portfolio.get_property_info(0).get("pending", 0)) == 420, "owned property must accrue its advertised rent on schedule")
+		var saved_state: Dictionary = portfolio.get_save_data()
+		var restored = property_script.new()
+		restored.load_save_data(saved_state)
+		_check(bool(restored.get_property_info(0).get("owned", false)) and int(restored.get_property_info(0).get("pending", 0)) == 420, "property ownership and rent must survive save/load")
+		_check(int(restored.collect_rent(0)) == 420 and int(restored.collect_rent(0)) == 0, "rent collection must pay once and clear the balance")
+		_check(int(restored.collect_rent(1)) == 0, "unowned property cannot generate collectable rent")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")
