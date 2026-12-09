@@ -6134,6 +6134,7 @@ func _update_property_proximity() -> void:
 	nearest_property_index = -1
 	if driving or not is_instance_valid(player):
 		property_action_button.visible = false
+		property_upgrade_button.visible = false
 		return
 	var nearest_distance := 10.0
 	for index in range(property_nodes.size()):
