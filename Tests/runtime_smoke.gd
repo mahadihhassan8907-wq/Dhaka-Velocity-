@@ -939,6 +939,24 @@ func _run_smoke_checks() -> void:
 	game.call("_manual_save_game")
 	_check(FileAccess.file_exists("user://dhaka_velocity.cfg"), "manual save action must write the persistent game file")
 
+
+	# Wanted level and police dispatch state must escalate, cap at five stars and decay.
+	var police_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
+	_check(police_script != null, "police pursuit system script must load")
+	if police_script != null:
+		var police_system = police_script.new()
+		_check(int(police_system.report_crime(1.0)) == 1, "a minor traffic offence must create one wanted star")
+		_check(int(police_system.report_crime(2.0)) == 3, "a more serious incident must escalate the wanted level")
+		_check(int(police_system.report_crime(9.0)) == 5, "wanted level must be capped at five stars")
+		police_system.call("_advance_wanted", 29.0)
+		_check(int(police_system.get("wanted_level")) == 5, "wanted stars must not decay during the initial cooldown")
+		police_system.call("_advance_wanted", 12.0)
+		_check(int(police_system.get("wanted_level")) == 4, "wanted level must decay one star after the cooldown")
+		police_system.call("clear_wanted")
+		_check(int(police_system.get("wanted_level")) == 0, "clearing wanted level must reset all stars")
+		_check(is_equal_approx(float(police_system.get("heat")), 0.0), "clearing wanted level must reset accumulated heat")
+		police_system.free()
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
