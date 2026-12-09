@@ -4939,10 +4939,11 @@ func _update_day_night_visuals() -> void:
 	var daylight := clampf(sin(angle) * 1.8 + 0.15, 0.06, 1.0)
 	var night_factor := 1.0 - daylight
 	city_sun.rotation_degrees = Vector3(-180.0 + time_of_day * 360.0, -30.0, 0.0)
-	city_sun.light_energy = lerpf(0.12, 1.25, daylight)
+	var rain_light_factor := 0.74 if rain_enabled else 1.0
+	city_sun.light_energy = lerpf(0.12, 1.25, daylight) * rain_light_factor
 	city_sun.light_color = Color(1.0, 0.72, 0.48).lerp(Color(1.0, 0.96, 0.86), daylight)
 	city_environment.ambient_light_color = Color(0.12, 0.17, 0.30).lerp(Color(0.62, 0.68, 0.76), daylight)
-	city_environment.ambient_light_energy = lerpf(0.28, 0.88, daylight)
+	city_environment.ambient_light_energy = lerpf(0.28, 0.88, daylight) * (0.84 if rain_enabled else 1.0)
 	city_environment.ambient_light_sky_contribution = lerpf(0.12, 0.38, daylight)
 	# Blend the procedural sky and distance haze through dawn, daylight and night.
 	if city_sky_material != null:
@@ -4950,7 +4951,8 @@ func _update_day_night_visuals() -> void:
 		city_sky_material.sky_horizon_color = Color(0.12, 0.16, 0.27).lerp(Color(0.68, 0.76, 0.82), daylight)
 		city_sky_material.ground_bottom_color = Color(0.018, 0.022, 0.035).lerp(Color(0.10, 0.12, 0.13), daylight)
 		city_sky_material.ground_horizon_color = Color(0.09, 0.12, 0.19).lerp(Color(0.48, 0.50, 0.48), daylight)
-		city_environment.fog_light_color = Color(0.12, 0.16, 0.25).lerp(Color(0.62, 0.69, 0.74), daylight)
+		var daylight_fog := Color(0.12, 0.16, 0.25).lerp(Color(0.62, 0.69, 0.74), daylight)
+		city_environment.fog_light_color = daylight_fog.lerp(Color(0.43, 0.51, 0.59), 0.42) if rain_enabled else daylight_fog
 	var desired_night_lighting := 1 if night_factor > 0.62 else 0
 	if desired_night_lighting != night_lighting_state:
 		night_lighting_state = desired_night_lighting
@@ -6025,7 +6027,11 @@ func _physics_process(delta: float) -> void:
 		# Emergency limp mode prevents a depleted car from becoming permanently stranded.
 		if fuel_level <= 0.0:
 			target_speed = 2.4 if throttle_input > 0.0 else 0.0
+		var traction_multiplier := 1.0
+		if is_instance_valid(weather_controller):
+			traction_multiplier = float(weather_controller.call("get_traction_multiplier"))
 		var acceleration := 28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0
+		acceleration *= traction_multiplier
 		if throttle_input > 0.0:
 			acceleration *= 1.0 + float(engine_upgrade_level) * 0.12
 		var traffic_blocked := false
@@ -6046,14 +6052,15 @@ func _physics_process(delta: float) -> void:
 			collision_feedback_timer = maxf(0.0, collision_feedback_timer - delta)
 		var steering_strength := clampf(absf(speed) / 4.0, 0.0, 1.0)
 		var speed_ratio := clampf(absf(speed) / 16.0, 0.0, 1.0)
-		var steering_rate := lerpf(1.45, 0.82, speed_ratio)
+		var steering_rate := lerpf(1.45, 0.82, speed_ratio) * lerpf(1.0, 0.86, 1.0 - traction_multiplier)
 		if drift_pressed:
 			steering_rate *= 1.28
 		steering_visual = move_toward(steering_visual, steer_input, delta * 5.0)
 		car.rotate_y(-steering_visual * steering_strength * delta * steering_rate * signf(speed))
 		drift_intensity = move_toward(drift_intensity, 1.0 if drift_pressed and absf(speed) > 5.0 and absf(steer_input) > 0.1 else 0.0, delta * 2.8)
 		var forward_velocity := -car.global_basis.z * speed
-		var drift_slide := car.global_basis.x * steer_input * absf(speed) * 0.34 * drift_intensity
+		var wet_slide_factor := 0.34 + (1.0 - traction_multiplier) * 0.42
+		var drift_slide := car.global_basis.x * steer_input * absf(speed) * wet_slide_factor * drift_intensity
 		car.velocity = forward_velocity + drift_slide
 		var impact_velocity_before_move := car.velocity
 		car.move_and_slide()

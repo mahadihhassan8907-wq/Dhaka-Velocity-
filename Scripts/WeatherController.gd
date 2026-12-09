@@ -7,8 +7,6 @@ var weather_sun: DirectionalLight3D
 var rain_particles: GPUParticles3D
 var rain_enabled := false
 var base_fog_density := 0.001
-var base_ambient_energy := 0.8
-var base_sun_energy := 1.2
 
 
 func configure(environment: Environment, camera: Camera3D, sun: DirectionalLight3D, quality: int) -> void:
@@ -17,9 +15,7 @@ func configure(environment: Environment, camera: Camera3D, sun: DirectionalLight
 	weather_sun = sun
 	if is_instance_valid(weather_environment):
 		base_fog_density = weather_environment.fog_density
-		base_ambient_energy = weather_environment.ambient_light_energy
 	if is_instance_valid(weather_sun):
-		base_sun_energy = weather_sun.light_energy
 	_build_rain_particles(clampi(quality, 0, 2))
 
 
@@ -61,10 +57,10 @@ func set_rain(enabled: bool) -> void:
 		rain_particles.visible = rain_enabled
 	if is_instance_valid(weather_environment):
 		weather_environment.fog_density = base_fog_density * (2.0 if rain_enabled else 1.0)
-		weather_environment.fog_light_color = Color(0.43, 0.51, 0.59) if rain_enabled else Color(0.62, 0.69, 0.74)
-		weather_environment.ambient_light_energy = base_ambient_energy * (0.78 if rain_enabled else 1.0)
-	if is_instance_valid(weather_sun):
-		weather_sun.light_energy = base_sun_energy * (0.72 if rain_enabled else 1.0)
+
+
+func get_traction_multiplier() -> float:
+	return 0.78 if rain_enabled else 1.0
 
 
 func _process(_delta: float) -> void:

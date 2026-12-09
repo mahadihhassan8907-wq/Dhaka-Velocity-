@@ -40,10 +40,12 @@ func _run_smoke_checks() -> void:
 	if is_instance_valid(weather_system):
 		weather_system.call("set_rain", true)
 		_check(bool(weather_system.get("rain_enabled")), "rain mode must enable when requested")
+		_check(is_equal_approx(float(weather_system.call("get_traction_multiplier")), 0.78), "rain must reduce vehicle traction")
 		var rain_fx: GPUParticles3D = weather_system.get("rain_particles") as GPUParticles3D
 		_check(is_instance_valid(rain_fx) and rain_fx.emitting, "rain mode must emit visible rainfall particles")
 		weather_system.call("set_rain", false)
 		_check(not bool(weather_system.get("rain_enabled")), "clear mode must disable rainfall")
+		_check(is_equal_approx(float(weather_system.call("get_traction_multiplier")), 1.0), "clear weather must restore normal vehicle traction")
 		_check(not rain_fx.emitting, "clear mode must stop rainfall particles")
 
 	# Vehicle damage model: zone selection, severity, cooldown, wreck state and persistence.
