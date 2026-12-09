@@ -12,6 +12,7 @@ const CityInstitutionModel = preload("res://Scripts/CityInstitutionSystem.gd")
 const BankingModel = preload("res://Scripts/BankingSystem.gd")
 const RaceManagerModel = preload("res://Scripts/RaceSystem.gd")
 const CollectibleModel = preload("res://Scripts/CollectibleSystem.gd")
+const BusinessPortfolioModel = preload("res://Scripts/BusinessPortfolio.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -299,6 +300,11 @@ var collectible_system = CollectibleModel.new()
 var collectible_nodes: Array[Node3D] = []
 var collectible_action_button: Button
 var nearest_collectible_index := -1
+var business_portfolio = BusinessPortfolioModel.new()
+var business_nodes: Array[Node3D] = []
+var business_action_button: Button
+var business_upgrade_button: Button
+var nearest_business_index := -1
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -574,6 +580,7 @@ func _load_saved_settings() -> void:
 	bank_balance = maxi(0, int(config.get_value("banking", "balance", bank_balance)))
 	race_system.load_save_data(config.get_value("races", "state", {}))
 	collectible_system.load_save_data(config.get_value("collectibles", "state", {}))
+	business_portfolio.load_save_data(config.get_value("businesses", "state", {}))
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
 	snack_bars = maxi(0, int(config.get_value("economy", "snack_bars", snack_bars)))
 	fuel_level = clampf(float(config.get_value("vehicle", "fuel", fuel_level)), 0.0, 100.0)
@@ -641,6 +648,7 @@ func _save_game_settings() -> void:
 	config.set_value("banking", "balance", bank_balance)
 	config.set_value("races", "state", race_system.get_save_data())
 	config.set_value("collectibles", "state", collectible_system.get_save_data())
+	config.set_value("businesses", "state", business_portfolio.get_save_data())
 	config.set_value("economy", "water_bottles", water_bottles)
 	config.set_value("economy", "snack_bars", snack_bars)
 	config.set_value("vehicle", "fuel", fuel_level)
@@ -995,6 +1003,7 @@ func _build_city() -> void:
 	_build_city_bank()
 	_build_city_races()
 	_build_city_collectibles()
+	_build_city_businesses()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -4350,6 +4359,22 @@ func _build_ui() -> void:
 	layer.add_child(collectible_action_button)
 	collectible_action_button.visible = false
 	collectible_action_button.pressed.connect(_collect_nearest_token)
+	business_action_button = _make_button("BUSINESS", 220)
+	business_action_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	business_action_button.position = Vector2(12, 390)
+	business_action_button.size = Vector2(220, 44)
+	business_action_button.custom_minimum_size = Vector2(220, 44)
+	layer.add_child(business_action_button)
+	business_action_button.visible = false
+	business_action_button.pressed.connect(_interact_with_business)
+	business_upgrade_button = _make_button("BUSINESS UPGRADE", 220)
+	business_upgrade_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	business_upgrade_button.position = Vector2(12, 440)
+	business_upgrade_button.size = Vector2(220, 44)
+	business_upgrade_button.custom_minimum_size = Vector2(220, 44)
+	layer.add_child(business_upgrade_button)
+	business_upgrade_button.visible = false
+	business_upgrade_button.pressed.connect(_upgrade_nearest_business)
 	property_upgrade_button = _make_button("UPGRADE", 170)
 	property_upgrade_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	property_upgrade_button.position = Vector2(-356, -670)
@@ -5655,6 +5680,61 @@ func _build_city_collectibles() -> void:
 		collectible_nodes.append(root)
 
 
+func _build_city_businesses() -> void:
+	var business_data: Array[Dictionary] = [
+		{"name":"RIVERPORT COURIER DEPOT","kind":"LOGISTICS COMPANY","position":Vector3(-60.0,0.0,245.0),"facade":Color(0.56,0.58,0.56),"accent":Color(0.12,0.34,0.48),"type":0},
+		{"name":"VELOCITY PERFORMANCE WORKSHOP","kind":"AUTOMOTIVE BUSINESS","position":Vector3(-235.0,0.0,-142.0),"facade":Color(0.48,0.52,0.55),"accent":Color(0.72,0.22,0.08),"type":1},
+		{"name":"METRO CORNER MARKET","kind":"RETAIL BUSINESS","position":Vector3(80.0,0.0,145.0),"facade":Color(0.68,0.64,0.54),"accent":Color(0.12,0.42,0.30),"type":2}
+	]
+	for index in range(business_data.size()):
+		var data: Dictionary = business_data[index]
+		var root := Node3D.new()
+		root.name = "Business_" + str(index + 1)
+		root.position = data["position"]
+		add_child(root)
+		business_nodes.append(root)
+		var facade: Color = data["facade"]
+		var accent: Color = data["accent"]
+		if int(data["type"]) == 0:
+			_city_solid_box(root,Vector3(30.0,0.28,24.0),Vector3(0.0,0.14,0.0),Color(0.22,0.25,0.27))
+			_city_solid_box(root,Vector3(24.0,9.0,17.0),Vector3(0.0,4.8,-1.0),facade)
+			_city_box(root,Vector3(25.0,0.42,18.0),Vector3(0.0,9.45,-1.0),accent)
+			for bay_x in [-7.0,7.0]:
+				_city_box(root,Vector3(8.5,5.8,0.18),Vector3(bay_x,3.4,7.65),Color(0.08,0.13,0.17))
+				_city_box(root,Vector3(8.0,5.3,0.16),Vector3(bay_x,3.3,7.82),Color(0.38,0.43,0.45))
+				for stripe in range(5):
+					_city_box(root,Vector3(0.12,5.1,0.18),Vector3(bay_x-3.2+float(stripe)*1.6,3.3,7.94),Color(0.78,0.80,0.78))
+			for crate_index in range(4):
+				_city_box(root,Vector3(1.2,1.1,1.2),Vector3(-10.0+float(crate_index)*2.0,0.65,11.0),Color(0.48,0.32,0.18))
+		elif int(data["type"]) == 1:
+			_city_solid_box(root,Vector3(30.0,0.28,24.0),Vector3(0.0,0.14,0.0),Color(0.22,0.25,0.27))
+			_city_solid_box(root,Vector3(24.0,9.0,17.0),Vector3(0.0,4.8,-1.0),facade)
+			_city_box(root,Vector3(25.0,0.42,18.0),Vector3(0.0,9.45,-1.0),accent)
+			for bay_x in [-7.0,7.0]:
+				_city_box(root,Vector3(9.0,6.0,0.18),Vector3(bay_x,3.5,7.7),Color(0.07,0.10,0.13))
+				_city_box(root,Vector3(8.4,5.4,0.12),Vector3(bay_x,3.5,7.88),Color(0.22,0.26,0.29))
+				_city_box(root,Vector3(0.20,6.2,0.22),Vector3(bay_x-4.4,3.5,7.98),Color(0.85,0.86,0.84))
+				_city_box(root,Vector3(0.20,6.2,0.22),Vector3(bay_x+4.4,3.5,7.98),Color(0.85,0.86,0.84))
+				for lift_x in [-2.8,2.8]:
+					_city_box(root,Vector3(0.18,2.6,0.18),Vector3(bay_x+lift_x,1.3,4.0),Color(0.75,0.76,0.73))
+		else:
+			_city_solid_box(root,Vector3(22.0,0.28,18.0),Vector3(0.0,0.14,0.0),Color(0.22,0.25,0.27))
+			_city_solid_box(root,Vector3(17.0,7.0,12.0),Vector3(0.0,3.8,-1.0),facade)
+			_city_box(root,Vector3(18.0,0.40,13.0),Vector3(0.0,7.45,-1.0),accent)
+			_city_box(root,Vector3(13.0,4.2,0.16),Vector3(0.0,3.8,5.2),Color(0.08,0.28,0.32))
+			for shelf_x in [-5.0,-2.5,0.0,2.5,5.0]:
+				_city_box(root,Vector3(0.35,1.4,0.55),Vector3(shelf_x,1.5,2.0),Color(0.32,0.36,0.34))
+				_city_box(root,Vector3(0.32,0.22,0.50),Vector3(shelf_x,2.25,2.0),Color(0.84,0.48,0.16))
+		var sign := Label3D.new()
+		sign.text = String(data["name"]) + "\\n" + String(data["kind"])
+		sign.position = Vector3(0.0,11.0,8.4)
+		sign.font_size = 32
+		sign.pixel_size = 0.012
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.modulate = Color(0.52,0.92,1.0)
+		root.add_child(sign)
+
+
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
 	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
@@ -6537,6 +6617,7 @@ func _refresh_interaction_proximity() -> void:
 	_update_bank_proximity()
 	_update_race_proximity()
 	_update_collectible_proximity()
+	_update_business_proximity()
 	nearest_pedestrian_index = -1
 	var nearest_pedestrian_distance := 4.2
 	if not driving:
@@ -6809,6 +6890,67 @@ func _collect_nearest_token() -> void:
 	_save_game_settings()
 
 
+func _update_business_proximity() -> void:
+	nearest_business_index = -1
+	if driving or not is_instance_valid(player):
+		business_action_button.visible = false
+		business_upgrade_button.visible = false
+		return
+	var nearest_distance := 11.0
+	for index in range(business_nodes.size()):
+		var distance := player.global_position.distance_to(business_nodes[index].global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_business_index = index
+	business_action_button.visible = nearest_business_index >= 0
+	business_upgrade_button.visible = nearest_business_index >= 0 and bool(business_portfolio.get_business_info(nearest_business_index).get("owned", false)) and int(business_portfolio.get_business_info(nearest_business_index).get("upgrade_level", 0)) < 3
+	if nearest_business_index >= 0:
+		var info: Dictionary = business_portfolio.get_business_info(nearest_business_index)
+		if bool(info.get("owned", false)):
+			business_action_button.text = "COLLECT INCOME  •  $%d" % int(info.get("pending", 0))
+			business_upgrade_button.text = "UPGRADE  •  $%d" % int(info.get("upgrade_cost", 0))
+		else:
+			business_action_button.text = "BUY BUSINESS  •  $%d" % int(info.get("price", 0))
+
+
+func _interact_with_business() -> void:
+	if driving or nearest_business_index < 0:
+		return
+	var info: Dictionary = business_portfolio.get_business_info(nearest_business_index)
+	if bool(info.get("owned", false)):
+		var collected := business_portfolio.collect_income(nearest_business_index)
+		if collected > 0:
+			cash_balance += collected
+			_refresh_wallet()
+			status_label.text = "BUSINESS INCOME  •  %s  •  +$%d" % [String(info.get("name", "BUSINESS")), collected]
+		else:
+			status_label.text = "BUSINESS  •  Income builds while you play"
+	else:
+		var result: Dictionary = business_portfolio.purchase(nearest_business_index, cash_balance)
+		if bool(result.get("success", false)):
+			cash_balance = int(result["cash_after"])
+			_refresh_wallet()
+			status_label.text = "BUSINESS ACQUIRED  •  %s" % String(info.get("name", "BUSINESS"))
+		else:
+			status_label.text = "BUSINESS  •  Need $%d more" % int(result.get("shortfall", 0))
+	_update_business_proximity()
+	_save_game_settings()
+
+
+func _upgrade_nearest_business() -> void:
+	if driving or nearest_business_index < 0:
+		return
+	var result: Dictionary = business_portfolio.upgrade(nearest_business_index, cash_balance)
+	if bool(result.get("success", false)):
+		cash_balance = int(result["cash_after"])
+		_refresh_wallet()
+		status_label.text = "BUSINESS UPGRADED  •  LEVEL %d  •  INCOME +30%%" % int(result["level"])
+	else:
+		status_label.text = "BUSINESS UPGRADE  •  %s" % String(result.get("reason", "unavailable")).to_upper()
+	_update_business_proximity()
+	_save_game_settings()
+
+
 func _talk_to_nearest_pedestrian() -> void:
 	if driving or nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
 		return
@@ -6894,6 +7036,7 @@ func _move_traffic(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	property_portfolio.advance(delta)
+	business_portfolio.advance(delta)
 	_update_active_race(delta)
 	for collectible_node in collectible_nodes:
 		if is_instance_valid(collectible_node) and collectible_node.visible:

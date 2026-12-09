@@ -1093,6 +1093,26 @@ func _run_smoke_checks() -> void:
 		_check(restored_tokens.is_collected(0) and restored_tokens.get_collected_count() == 1, "collected token progress must persist across save/load")
 		_check(not bool(restored_tokens.collect(-1).get("success", false)), "invalid collectible index must be rejected")
 
+	# Business ownership, passive income, paid upgrades and save/load.
+	var business_script := load("res://Scripts/BusinessPortfolio.gd") as Script
+	_check(business_script != null, "business portfolio script must load")
+	if business_script != null:
+		var businesses = business_script.new()
+		var denied: Dictionary = businesses.purchase(0, 5000)
+		_check(not bool(denied.get("success", false)) and int(denied.get("shortfall", 0)) == 25000, "business acquisition must reject insufficient capital")
+		var acquired: Dictionary = businesses.purchase(0, 35000)
+		_check(bool(acquired.get("success", false)) and int(acquired.get("cash_after", 0)) == 5000, "business purchase must deduct the correct price")
+		businesses.advance(300.0)
+		_check(int(businesses.get_business_info(0).get("pending", 0)) == 450, "business must generate its scheduled passive income")
+		var collected := businesses.collect_income(0)
+		_check(collected == 450 and businesses.collect_income(0) == 0, "business income must be collected only once")
+		var upgrade: Dictionary = businesses.upgrade(0, 10000)
+		_check(bool(upgrade.get("success", false)) and int(businesses.get_business_info(0).get("income_per_cycle", 0)) == 585, "business upgrade must increase revenue by 30 percent")
+		var business_save: Dictionary = businesses.get_save_data()
+		var restored_businesses = business_script.new()
+		restored_businesses.load_save_data(business_save)
+		_check(bool(restored_businesses.get_business_info(0).get("owned", false)) and int(restored_businesses.get_business_info(0).get("upgrade_level", 0)) == 1, "business ownership and upgrade level must persist")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")
