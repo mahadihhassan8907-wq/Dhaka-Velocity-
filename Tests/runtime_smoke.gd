@@ -1104,7 +1104,7 @@ func _run_smoke_checks() -> void:
 		_check(bool(acquired.get("success", false)) and int(acquired.get("cash_after", 0)) == 5000, "business purchase must deduct the correct price")
 		businesses.advance(300.0)
 		_check(int(businesses.get_business_info(0).get("pending", 0)) == 450, "business must generate its scheduled passive income")
-		var collected := businesses.collect_income(0)
+		var collected: int = businesses.collect_income(0)
 		_check(collected == 450 and businesses.collect_income(0) == 0, "business income must be collected only once")
 		var upgrade: Dictionary = businesses.upgrade(0, 10000)
 		_check(bool(upgrade.get("success", false)) and int(businesses.get_business_info(0).get("income_per_cycle", 0)) == 585, "business upgrade must increase revenue by 30 percent")
