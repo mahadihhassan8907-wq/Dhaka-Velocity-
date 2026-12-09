@@ -149,6 +149,7 @@ func _build_police_vehicle(root: Node3D) -> void:
 
 
 func _update_police_units(delta: float) -> void:
+	var closest_distance := INF
 	for index in range(police_units.size() - 1, -1, -1):
 		var unit := police_units[index]
 		if not is_instance_valid(unit):
@@ -161,14 +162,7 @@ func _update_police_units(delta: float) -> void:
 			var chase_speed := 7.0 + float(wanted_level) * 1.25
 			unit.global_position += direction * minf(chase_speed * delta, distance)
 			unit.rotation.y = lerp_angle(unit.rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 3.5))
-		var target_speed := INF
-		if target is CharacterBody3D:
-			target_speed = (target as CharacterBody3D).velocity.length()
-		if _advance_arrest(distance, target_speed, delta):
-			var arrest_fine := 150 + wanted_level * 75
-			player_arrested.emit(arrest_fine)
-			clear_wanted()
-			return
+		closest_distance = minf(closest_distance, unit.global_position.distance_to(target.global_position))
 		var flash_timer := float(unit.get_meta("flash_timer", 0.0)) + delta
 		if flash_timer >= 0.22:
 			flash_timer = 0.0
@@ -181,6 +175,13 @@ func _update_police_units(delta: float) -> void:
 			if is_instance_valid(blue):
 				blue.visible = not red_on
 		unit.set_meta("flash_timer", flash_timer)
+	var target_speed := INF
+	if target is CharacterBody3D:
+		target_speed = (target as CharacterBody3D).velocity.length()
+	if _advance_arrest(closest_distance, target_speed, delta):
+		var arrest_fine := 150 + wanted_level * 75
+		player_arrested.emit(arrest_fine)
+		clear_wanted()
 
 
 func _build_hud() -> void:
