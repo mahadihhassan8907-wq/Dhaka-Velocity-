@@ -970,6 +970,22 @@ func _run_smoke_checks() -> void:
 	_check(FileAccess.file_exists("user://dhaka_velocity.cfg"), "manual save action must write the persistent game file")
 
 
+	# Fuel grades affect engine response and economy; pump purchases support partial fills and discounts.
+	var fuel_script := load("res://Scripts/VehicleFuelSystem.gd") as Script
+	_check(fuel_script != null, "vehicle fuel system script must load")
+	if fuel_script != null:
+		var fuel_model = fuel_script.new()
+		_check(fuel_model.get_grade_name(0) == "REGULAR", "default fuel grade must be regular")
+		_check(float(fuel_model.get_power_multiplier(2)) > float(fuel_model.get_power_multiplier(0)), "racing fuel must improve engine response")
+		_check(float(fuel_model.get_consumption_multiplier(2)) > float(fuel_model.get_consumption_multiplier(0)), "racing fuel must consume more fuel")
+		_check(int(fuel_model.get_refuel_quote(50.0, 0)) == 100, "regular fuel quote must use the base pump price")
+		var full_receipt: Dictionary = fuel_model.purchase_refuel(50.0, 200, 0)
+		_check(int(full_receipt.get("added", 0)) == 50 and int(full_receipt.get("cash_after", 0)) == 100, "fuel pump must refill the tank and charge the correct amount")
+		var partial_receipt: Dictionary = fuel_model.purchase_refuel(10.0, 30, 2)
+		_check(int(partial_receipt.get("added", 0)) == 7 and float(partial_receipt.get("fuel_after", 0.0)) == 17.0, "limited cash must buy only an affordable partial refuel")
+		var discounted_quote: int = fuel_model.get_refuel_quote(50.0, 1, 0.1)
+		_check(discounted_quote < fuel_model.get_refuel_quote(50.0, 1), "city reputation discount must reduce premium fuel price")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")

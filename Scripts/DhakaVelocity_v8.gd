@@ -5,6 +5,7 @@ const PedestrianDamageModel = preload("res://Scripts/PedestrianImpactModel.gd")
 const EmergencyResponseManager = preload("res://Scripts/EmergencyResponseSystem.gd")
 const PolicePursuitManager = preload("res://Scripts/PolicePursuitSystem.gd")
 const TrafficLawSystem = preload("res://Scripts/TrafficLawSystem.gd")
+const VehicleFuelModel = preload("res://Scripts/VehicleFuelSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -263,6 +264,10 @@ var cash_balance := 250
 var water_bottles := 0
 var snack_bars := 0
 var fuel_level := 100.0
+var vehicle_fuel_model = VehicleFuelModel.new()
+var fuel_grade_index := 0
+var fuel_grade_button: Button
+var refuel_button: Button
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -531,6 +536,7 @@ func _load_saved_settings() -> void:
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
 	snack_bars = maxi(0, int(config.get_value("economy", "snack_bars", snack_bars)))
 	fuel_level = clampf(float(config.get_value("vehicle", "fuel", fuel_level)), 0.0, 100.0)
+	fuel_grade_index = clampi(int(config.get_value("vehicle", "fuel_grade", fuel_grade_index)), 0, 2)
 	vehicle_condition = clampf(float(config.get_value("vehicle", "condition", vehicle_condition)), 0.0, 100.0)
 	vehicle_damage_model.load_save_data(config.get_value("vehicle", "damage_state", {}))
 	vehicle_total_wreck = vehicle_damage_model.total_wreck
@@ -593,6 +599,7 @@ func _save_game_settings() -> void:
 	config.set_value("economy", "water_bottles", water_bottles)
 	config.set_value("economy", "snack_bars", snack_bars)
 	config.set_value("vehicle", "fuel", fuel_level)
+	config.set_value("vehicle", "fuel_grade", fuel_grade_index)
 	config.set_value("vehicle", "condition", vehicle_condition)
 	config.set_value("vehicle", "damage_state", vehicle_damage_model.get_save_data())
 	config.set_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled)
@@ -4224,6 +4231,22 @@ func _build_ui() -> void:
 	layer.add_child(service_button)
 	service_button.visible = false
 	service_button.pressed.connect(_service_vehicle)
+	fuel_grade_button = _make_button("FUEL: REGULAR", 156)
+	fuel_grade_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	fuel_grade_button.position = Vector2(-178, -568)
+	fuel_grade_button.size = Vector2(156, 44)
+	fuel_grade_button.custom_minimum_size = Vector2(156, 44)
+	layer.add_child(fuel_grade_button)
+	fuel_grade_button.visible = false
+	fuel_grade_button.pressed.connect(_cycle_fuel_grade)
+	refuel_button = _make_button("REFUEL", 156)
+	refuel_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	refuel_button.position = Vector2(-178, -618)
+	refuel_button.size = Vector2(156, 44)
+	refuel_button.custom_minimum_size = Vector2(156, 44)
+	layer.add_child(refuel_button)
+	refuel_button.visible = false
+	refuel_button.pressed.connect(_refuel_vehicle)
 	npc_talk_button = _make_button("TALK", 150)
 	npc_talk_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	npc_talk_button.position = Vector2(-356, -132)
@@ -5185,6 +5208,34 @@ func _get_service_cost() -> int:
 	return maxi(0, subtotal - int(floor(float(subtotal) * _get_reputation_discount_rate())))
 
 
+func _cycle_fuel_grade() -> void:
+	fuel_grade_index = (fuel_grade_index + 1) % vehicle_fuel_model.get_grade_count()
+	fuel_grade_button.text = "FUEL: " + vehicle_fuel_model.get_grade_name(fuel_grade_index)
+	status_label.text = "FUEL GRADE  •  %s selected" % vehicle_fuel_model.get_grade_name(fuel_grade_index)
+	_save_game_settings()
+
+
+func _refuel_vehicle() -> void:
+	if not driving or absf(speed) >= 1.5:
+		status_label.text = "REFUEL  •  Stop inside a fuel station first"
+		return
+	var station_distance := INF
+	for station_position in service_station_positions:
+		station_distance = minf(station_distance, car.global_position.distance_to(station_position))
+	if station_distance >= 9.0:
+		status_label.text = "REFUEL  •  Move beside a fuel pump"
+		return
+	var receipt: Dictionary = vehicle_fuel_model.purchase_refuel(fuel_level, cash_balance, fuel_grade_index, _get_reputation_discount_rate())
+	if int(receipt.get("added", 0)) <= 0:
+		status_label.text = "REFUEL  •  Tank full or insufficient cash"
+		return
+	fuel_level = float(receipt["fuel_after"])
+	cash_balance = int(receipt["cash_after"])
+	_refresh_wallet()
+	_save_game_settings()
+	status_label.text = "REFUELLED  •  %d%% added  •  %s  •  -$%d" % [int(receipt["added"]), vehicle_fuel_model.get_grade_name(fuel_grade_index), int(receipt["cost"])]
+
+
 func _service_vehicle() -> void:
 	if not driving:
 		status_label.text = "SERVICE  •  Enter a vehicle first"
@@ -5978,6 +6029,10 @@ func _refresh_interaction_proximity() -> void:
 					break
 		service_button.visible = near_service
 		service_button.text = "SERVICE  •  $%d" % _get_service_cost()
+		fuel_grade_button.visible = near_service
+		fuel_grade_button.text = "FUEL: " + vehicle_fuel_model.get_grade_name(fuel_grade_index)
+		refuel_button.visible = near_service and fuel_level < 99.9
+		refuel_button.text = "REFUEL  •  $%d" % vehicle_fuel_model.get_refuel_quote(fuel_level, fuel_grade_index, _get_reputation_discount_rate())
 	if is_instance_valid(home_rest_button):
 		home_rest_button.visible = not driving and player.global_position.distance_to(character_home_positions[character_index]) < 9.0
 	nearest_pedestrian_index = -1
@@ -6125,6 +6180,7 @@ func _physics_process(delta: float) -> void:
 		var acceleration := 28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0
 		acceleration *= traction_multiplier
 		if throttle_input > 0.0:
+			acceleration *= vehicle_fuel_model.get_power_multiplier(fuel_grade_index)
 			acceleration *= 1.0 + float(engine_upgrade_level) * 0.12
 		var traffic_blocked := false
 		for traffic in traffic_cars:
@@ -6157,7 +6213,7 @@ func _physics_process(delta: float) -> void:
 		var impact_velocity_before_move := car.velocity
 		car.move_and_slide()
 		if absf(speed) > 0.1 and fuel_level > 0.0:
-			fuel_level = maxf(0.0, fuel_level - delta * (0.018 + absf(speed) * 0.0012) * (1.35 if using_nitro else 1.0) * (1.0 - float(fuel_efficiency_level) * 0.14))
+			fuel_level = maxf(0.0, fuel_level - delta * (0.018 + absf(speed) * 0.0012) * (1.35 if using_nitro else 1.0) * (1.0 - float(fuel_efficiency_level) * 0.14) * vehicle_fuel_model.get_consumption_multiplier(fuel_grade_index))
 		if is_instance_valid(vehicle_status_label):
 			vehicle_status_label.text = "FUEL %d%%  •  CONDITION %d%%" % [int(fuel_level), int(vehicle_condition)]
 		var impact_detected := false
