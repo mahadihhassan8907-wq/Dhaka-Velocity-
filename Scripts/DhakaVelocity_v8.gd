@@ -11,6 +11,7 @@ const PassengerTripModel = preload("res://Scripts/PassengerTripSystem.gd")
 const CityInstitutionModel = preload("res://Scripts/CityInstitutionSystem.gd")
 const BankingModel = preload("res://Scripts/BankingSystem.gd")
 const RaceManagerModel = preload("res://Scripts/RaceSystem.gd")
+const CollectibleModel = preload("res://Scripts/CollectibleSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -294,6 +295,10 @@ var race_hud_label: Label
 var race_start_positions: Array[Vector3] = []
 var race_markers_by_race: Array = []
 var nearest_race_index := -1
+var collectible_system = CollectibleModel.new()
+var collectible_nodes: Array[Node3D] = []
+var collectible_action_button: Button
+var nearest_collectible_index := -1
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -564,6 +569,7 @@ func _load_saved_settings() -> void:
 	property_portfolio.load_save_data(config.get_value("property_portfolio", "state", {}))
 	bank_balance = maxi(0, int(config.get_value("banking", "balance", bank_balance)))
 	race_system.load_save_data(config.get_value("races", "state", {}))
+	collectible_system.load_save_data(config.get_value("collectibles", "state", {}))
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
 	snack_bars = maxi(0, int(config.get_value("economy", "snack_bars", snack_bars)))
 	fuel_level = clampf(float(config.get_value("vehicle", "fuel", fuel_level)), 0.0, 100.0)
@@ -630,6 +636,7 @@ func _save_game_settings() -> void:
 	config.set_value("property_portfolio", "state", property_portfolio.get_save_data())
 	config.set_value("banking", "balance", bank_balance)
 	config.set_value("races", "state", race_system.get_save_data())
+	config.set_value("collectibles", "state", collectible_system.get_save_data())
 	config.set_value("economy", "water_bottles", water_bottles)
 	config.set_value("economy", "snack_bars", snack_bars)
 	config.set_value("vehicle", "fuel", fuel_level)
@@ -983,6 +990,7 @@ func _build_city() -> void:
 	_build_city_institutions()
 	_build_city_bank()
 	_build_city_races()
+	_build_city_collectibles()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -4330,6 +4338,14 @@ func _build_ui() -> void:
 	race_hud_label.add_theme_font_size_override("font_size", 17)
 	layer.add_child(race_hud_label)
 	race_hud_label.visible = false
+	collectible_action_button = _make_button("COLLECT TOKEN", 220)
+	collectible_action_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	collectible_action_button.position = Vector2(12, 340)
+	collectible_action_button.size = Vector2(220, 44)
+	collectible_action_button.custom_minimum_size = Vector2(220, 44)
+	layer.add_child(collectible_action_button)
+	collectible_action_button.visible = false
+	collectible_action_button.pressed.connect(_collect_nearest_token)
 	property_upgrade_button = _make_button("UPGRADE", 170)
 	property_upgrade_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	property_upgrade_button.position = Vector2(-356, -670)
@@ -5589,6 +5605,52 @@ func _build_city_races() -> void:
 		race_markers_by_race.append(markers)
 
 
+func _build_city_collectibles() -> void:
+	var coin_mesh := CylinderMesh.new()
+	coin_mesh.top_radius = 0.62
+	coin_mesh.bottom_radius = 0.62
+	coin_mesh.height = 0.16
+	var coin_material := _city_material(Color(0.95, 0.68, 0.18))
+	coin_material.metallic = 0.82
+	coin_material.roughness = 0.22
+	coin_material.emission_enabled = true
+	coin_material.emission = Color(0.65, 0.30, 0.035)
+	coin_material.emission_energy_multiplier = 0.8
+	for index in range(collectible_system.get_count()):
+		var root := Node3D.new()
+		root.name = "Dhaka_Heritage_Token_%02d" % (index + 1)
+		var location: Vector3 = collectible_system.get_location(index)
+		root.position = location + Vector3(0.0, 1.15, 0.0)
+		add_child(root)
+		var coin := MeshInstance3D.new()
+		coin.mesh = coin_mesh
+		coin.rotation.x = PI * 0.5
+		coin.material_override = coin_material
+		root.add_child(coin)
+		var core := MeshInstance3D.new()
+		var core_mesh := SphereMesh.new()
+		core_mesh.radius = 0.22
+		core_mesh.height = 0.44
+		core.mesh = core_mesh
+		core.material_override = _city_material(Color(1.0, 0.88, 0.48))
+		root.add_child(core)
+		var token_label := Label3D.new()
+		token_label.text = "DV"
+		token_label.position = Vector3(0.0, 0.0, -0.10)
+		token_label.font_size = 24
+		token_label.pixel_size = 0.008
+		token_label.modulate = Color(0.22, 0.15, 0.05)
+		root.add_child(token_label)
+		var glow := OmniLight3D.new()
+		glow.position = Vector3(0.0, 0.0, 0.0)
+		glow.light_color = Color(1.0, 0.66, 0.20)
+		glow.light_energy = 0.55
+		glow.omni_range = 4.5
+		root.add_child(glow)
+		root.visible = not collectible_system.is_collected(index)
+		collectible_nodes.append(root)
+
+
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
 	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
@@ -6470,6 +6532,7 @@ func _refresh_interaction_proximity() -> void:
 	_update_institution_proximity()
 	_update_bank_proximity()
 	_update_race_proximity()
+	_update_collectible_proximity()
 	nearest_pedestrian_index = -1
 	var nearest_pedestrian_distance := 4.2
 	if not driving:
@@ -6697,6 +6760,42 @@ func _update_active_race(delta: float) -> void:
 	_update_race_proximity()
 
 
+func _update_collectible_proximity() -> void:
+	nearest_collectible_index = -1
+	if driving or not is_instance_valid(player):
+		collectible_action_button.visible = false
+		return
+	var nearest_distance := 4.5
+	for index in range(collectible_nodes.size()):
+		if collectible_system.is_collected(index):
+			continue
+		var distance := player.global_position.distance_to(collectible_nodes[index].global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_collectible_index = index
+	collectible_action_button.visible = nearest_collectible_index >= 0
+	if nearest_collectible_index >= 0:
+		collectible_action_button.text = "COLLECT TOKEN  •  %d/%d" % [collectible_system.get_collected_count(), collectible_system.get_count()]
+
+
+func _collect_nearest_token() -> void:
+	if driving or nearest_collectible_index < 0:
+		return
+	var result: Dictionary = collectible_system.collect(nearest_collectible_index)
+	if not bool(result.get("success", false)):
+		return
+	collectible_nodes[nearest_collectible_index].visible = false
+	cash_balance += int(result.get("reward", 0))
+	_refresh_wallet()
+	status_label.text = "HERITAGE TOKEN FOUND  •  +$%d  •  %d/%d" % [int(result.get("reward", 0)), int(result.get("collected_count", 0)), int(result.get("total", 0))]
+	if bool(result.get("all_collected", false)):
+		status_label.text = "DHaka HERITAGE SET COMPLETE  •  BONUS +$500"
+		cash_balance += 500
+		_refresh_wallet()
+	_update_collectible_proximity()
+	_save_game_settings()
+
+
 func _talk_to_nearest_pedestrian() -> void:
 	if driving or nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
 		return
@@ -6783,6 +6882,9 @@ func _move_traffic(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	property_portfolio.advance(delta)
 	_update_active_race(delta)
+	for collectible_node in collectible_nodes:
+		if is_instance_valid(collectible_node) and collectible_node.visible:
+			collectible_node.rotate_y(delta * 1.35)
 	traffic_law_system.tick(delta)
 	_check_speed_cameras()
 	if is_instance_valid(police_pursuit_system):

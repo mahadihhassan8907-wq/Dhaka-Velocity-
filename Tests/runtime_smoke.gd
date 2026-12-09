@@ -1078,6 +1078,21 @@ func _run_smoke_checks() -> void:
 		restored_races.cancel()
 		_check(int(restored_races.active_race) == -1, "race cancellation must return the system to free roam")
 
+	# Collectible heritage tokens are unique, reward-bearing and persistent.
+	var collectible_script := load("res://Scripts/CollectibleSystem.gd") as Script
+	_check(collectible_script != null, "collectible system script must load")
+	if collectible_script != null:
+		var tokens = collectible_script.new()
+		_check(tokens.get_count() == 12 and tokens.get_collected_count() == 0, "twelve heritage tokens must be available at a fresh save")
+		var token_result: Dictionary = tokens.collect(0)
+		_check(bool(token_result.get("success", false)) and int(token_result.get("reward", 0)) == 75, "collecting a token must award its fixed reward")
+		_check(not bool(tokens.collect(0).get("success", false)), "a collected token cannot be collected twice")
+		var token_save: Dictionary = tokens.get_save_data()
+		var restored_tokens = collectible_script.new()
+		restored_tokens.load_save_data(token_save)
+		_check(restored_tokens.is_collected(0) and restored_tokens.get_collected_count() == 1, "collected token progress must persist across save/load")
+		_check(not bool(restored_tokens.collect(-1).get("success", false)), "invalid collectible index must be rejected")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")
