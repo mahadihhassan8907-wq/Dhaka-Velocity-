@@ -439,6 +439,10 @@ func _ready() -> void:
 	_update_control_visibility()
 
 func _on_player_arrested(fine: int) -> void:
+	race_system.cancel()
+	for race_markers in race_markers_by_race:
+		for race_marker in race_markers:
+			(race_marker as MeshInstance3D).visible = false
 	cash_balance = maxi(0, cash_balance - fine)
 	speed = 0.0
 	if is_instance_valid(car):
@@ -6663,7 +6667,7 @@ func _update_bank_proximity() -> void:
 	if near_bank:
 		bank_deposit_button.text = "DEPOSIT ALL  •  $%d" % cash_balance
 		var withdraw_amount := mini(500, bank_balance)
-		bank_withdraw_button.text = "WITHDRAW  •  $%d" % withdraw_amount
+		bank_withdraw_button.text = "WITHDRAW  •  $%d  /  BAL $%d" % [withdraw_amount, bank_balance]
 
 
 func _bank_deposit_all() -> void:
@@ -6738,7 +6742,15 @@ func _set_race_markers(race_index: int) -> void:
 
 
 func _update_active_race(delta: float) -> void:
-	if int(race_system.active_race) < 0 or not driving or not is_instance_valid(car):
+	if int(race_system.active_race) < 0:
+		return
+	if not driving or not is_instance_valid(car):
+		race_system.cancel()
+		for markers in race_markers_by_race:
+			for marker in markers:
+				(marker as MeshInstance3D).visible = false
+		status_label.text = "RACE CANCELLED  •  Vehicle exited"
+		_update_race_proximity()
 		return
 	race_system.advance_time(delta)
 	var target: Vector3 = race_system.get_current_checkpoint()
@@ -6752,7 +6764,8 @@ func _update_active_race(delta: float) -> void:
 		var reward := int(result.get("reward", 0))
 		cash_balance += reward
 		_refresh_wallet()
-		status_label.text = "RACE COMPLETE  •  %s  •  %ds  •  +$%d" % [String(result.get("name", "RACE")), int(float(result.get("time", 0.0))), reward]
+		var record_text := "  •  NEW BEST TIME" if bool(result.get("new_record", false)) else ""
+		status_label.text = "RACE COMPLETE  •  %s  •  %ds  •  +$%d%s" % [String(result.get("name", "RACE")), int(float(result.get("time", 0.0))), reward, record_text]
 		_save_game_settings()
 	else:
 		_set_race_markers(int(race_system.active_race))
@@ -6789,7 +6802,7 @@ func _collect_nearest_token() -> void:
 	_refresh_wallet()
 	status_label.text = "HERITAGE TOKEN FOUND  •  +$%d  •  %d/%d" % [int(result.get("reward", 0)), int(result.get("collected_count", 0)), int(result.get("total", 0))]
 	if bool(result.get("all_collected", false)):
-		status_label.text = "DHaka HERITAGE SET COMPLETE  •  BONUS +$500"
+		status_label.text = "DHAKA HERITAGE SET COMPLETE  •  BONUS +$500"
 		cash_balance += 500
 		_refresh_wallet()
 	_update_collectible_proximity()
