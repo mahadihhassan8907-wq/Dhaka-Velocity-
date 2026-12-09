@@ -49,8 +49,6 @@ func _run_smoke_checks() -> void:
 		var restored_law = traffic_script.new()
 		restored_law.load_save_data(law_save)
 		_check(int(restored_law.get("total_fines")) == 2, "traffic fine history must survive save/load")
-		traffic_law.free()
-		restored_law.free()
 
 	# Weather toggle: rain particles, atmosphere and clear-weather restoration.
 	var weather_system: Node3D = game.get("weather_controller") as Node3D
