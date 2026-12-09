@@ -274,6 +274,7 @@ var property_action_button: Button
 var property_upgrade_button: Button
 var nearest_property_index := -1
 var property_nodes: Array[Node3D] = []
+var property_visual_upgrade_levels: Array[int] = [-1, -1, -1]
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -5235,6 +5236,46 @@ func _build_city_properties() -> void:
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign.modulate = Color(0.55, 0.92, 1.0)
 		root.add_child(sign)
+		_apply_property_upgrade_visual(index)
+
+
+func _apply_property_upgrade_visual(index: int) -> void:
+	if index < 0 or index >= property_nodes.size():
+		return
+	var root := property_nodes[index]
+	var target_level := int(property_portfolio.get_property_info(index).get("upgrade_level", 0))
+	for level in range(property_visual_upgrade_levels[index] + 1, target_level + 1):
+		if level == 1:
+			# Renovation I: premium rooftop solar array and brushed-metal roof edging.
+			for panel_index in range(4):
+				_city_box(root, Vector3(2.8, 0.12, 1.7), Vector3(-5.1 + float(panel_index % 2) * 3.4, 9.82, -3.2 + float(panel_index / 2) * 2.2), Color(0.08, 0.18, 0.28))
+			_city_box(root, Vector3(18.4, 0.22, 0.16), Vector3(0.0, 9.78, -7.55), Color(0.72, 0.78, 0.80))
+		elif level == 2:
+			# Renovation II: illuminated forecourt, upgraded glazing and premium landscaping.
+			for side in [-1.0, 1.0]:
+				var bollard := OmniLight3D.new()
+				bollard.position = Vector3(side * 7.5, 1.1, 9.0)
+				bollard.light_color = Color(0.72, 0.88, 1.0)
+				bollard.light_energy = 0.65
+				bollard.omni_range = 6.0
+				root.add_child(bollard)
+				_city_box(root, Vector3(0.24, 1.1, 0.24), Vector3(side * 7.5, 0.55, 9.0), Color(0.72, 0.78, 0.80))
+			_city_box(root, Vector3(15.0, 0.18, 2.2), Vector3(0.0, 8.4, 6.9), Color(0.12, 0.25, 0.31))
+		else:
+			# Renovation III: glass penthouse lounge and landscaped rooftop deck.
+			_city_box(root, Vector3(8.0, 2.2, 5.0), Vector3(0.0, 10.8, -1.0), Color(0.16, 0.34, 0.42))
+			_city_box(root, Vector3(8.2, 0.16, 5.2), Vector3(0.0, 12.0, -1.0), Color(0.72, 0.78, 0.80))
+			for x in [-3.8, -1.9, 0.0, 1.9, 3.8]:
+				_city_box(root, Vector3(0.10, 2.0, 0.12), Vector3(x, 10.8, 1.55), Color(0.72, 0.78, 0.80))
+			var rooftop_tree := MeshInstance3D.new()
+			var rooftop_mesh := SphereMesh.new()
+			rooftop_mesh.radius = 0.8
+			rooftop_mesh.height = 1.4
+			rooftop_tree.mesh = rooftop_mesh
+			rooftop_tree.position = Vector3(6.0, 10.8, -4.0)
+			rooftop_tree.material_override = _city_material(Color(0.14, 0.38, 0.22))
+			root.add_child(rooftop_tree)
+		property_visual_upgrade_levels[index] = target_level
 
 
 func _build_city_service_stations() -> void:
@@ -6184,6 +6225,7 @@ func _upgrade_nearest_property() -> void:
 	var result: Dictionary = property_portfolio.upgrade(nearest_property_index, cash_balance)
 	if bool(result.get("success", false)):
 		cash_balance = int(result["cash_after"])
+		_apply_property_upgrade_visual(nearest_property_index)
 		_refresh_wallet()
 		status_label.text = "PROPERTY UPGRADED  •  LEVEL %d  •  RENT +35%%" % int(result["level"])
 	else:
