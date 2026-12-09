@@ -17,8 +17,11 @@ func get_bus_info(index: int) -> Dictionary:
 func advance(index: int, current_position: Vector3, delta: float) -> Dictionary:
 	if index < 0 or index >= BUS_ROUTES.size() or delta <= 0.0: return {}
 	if dwell_remaining[index] > 0.0:
-		dwell_remaining[index] = maxf(0.0,dwell_remaining[index]-delta)
-		return {"position":current_position,"direction":Vector3.ZERO,"stopped":true,"route_name":String(BUS_ROUTES[index]["name"])}
+		var dwell_used := minf(delta,dwell_remaining[index])
+		dwell_remaining[index] = maxf(0.0,dwell_remaining[index]-dwell_used)
+		delta -= dwell_used
+		if delta <= 0.0:
+			return {"position":current_position,"direction":Vector3.ZERO,"stopped":true,"route_name":String(BUS_ROUTES[index]["name"])}
 	var points: Array = BUS_ROUTES[index]["points"]
 	var target_info: Dictionary = points[route_indices[index]]
 	var target: Vector3 = target_info["position"]
