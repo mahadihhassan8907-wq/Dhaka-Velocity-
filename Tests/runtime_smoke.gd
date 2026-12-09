@@ -980,6 +980,9 @@ func _run_smoke_checks() -> void:
 		_check(not bool(arrest_system.call("_advance_arrest", 6.0, 0.0, 1.0)), "moving out of arrest range must reset the arrest timer")
 		_check(not bool(arrest_system.call("_advance_arrest", 2.0, 0.0, 1.0)), "arrest timer must restart after escaping the capture radius")
 		_check(bool(arrest_system.call("_advance_arrest", 2.0, 0.0, 1.6)), "police must arrest a stationary target after 2.5 seconds in range")
+		arrest_system.call("_advance_arrest", 2.0, 0.0, 2.0)
+		arrest_system.report_crime(1.0)
+		_check(not bool(arrest_system.call("_advance_arrest", 2.0, 0.0, 1.0)), "a new crime must reset the arrest hold timer")
 		arrest_system.clear_wanted()
 
 	# Wanted level and police dispatch state must escalate, cap at five stars and decay.

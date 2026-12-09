@@ -382,7 +382,7 @@ func _ready() -> void:
 	police_pursuit_system = PolicePursuitManager.new()
 	police_pursuit_system.name = "Police_Pursuit_System"
 	add_child(police_pursuit_system)
-	police_pursuit_system.player_arrested.connect(_on_player_arrested)
+	police_pursuit_system.connect("player_arrested", _on_player_arrested)
 	_build_camera()
 	_build_ui()
 	_build_vehicle_audio()

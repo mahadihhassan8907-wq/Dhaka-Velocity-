@@ -36,6 +36,7 @@ func report_crime(severity: float = 1.0) -> int:
 		return wanted_level
 	heat = clampf(heat + severity, 0.0, 5.0)
 	wanted_level = clampi(int(ceil(heat)), 0, 5)
+	arrest_timer = 0.0
 	time_since_crime = 0.0
 	star_decay_timer = 0.0
 	_update_hud()
