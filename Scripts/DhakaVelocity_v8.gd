@@ -5406,7 +5406,7 @@ func _build_city_institutions() -> void:
 	for x in [-12.0, -6.0, 0.0, 6.0, 12.0]:
 		_city_box(police, Vector3(0.32, 7.0, 0.42), Vector3(x, 4.2, 10.2), Color(0.80, 0.84, 0.85))
 		_city_box(police, Vector3(2.6, 2.4, 0.16), Vector3(x, 8.1, 9.5), Color(0.12, 0.30, 0.42))
-	_city_box(police, Vector3(2.0, 0.25, 0.22), Vector3(x, 1.2, 10.3), Color(0.80, 0.84, 0.85))
+		_city_box(police, Vector3(2.0, 0.25, 0.22), Vector3(x, 1.2, 10.3), Color(0.80, 0.84, 0.85))
 	_city_box(police, Vector3(15.0, 0.22, 5.0), Vector3(0.0, 0.22, 15.5), Color(0.16, 0.19, 0.21))
 	var police_sign := Label3D.new()
 	police_sign.text = "DHAKA METROPOLITAN POLICE"
