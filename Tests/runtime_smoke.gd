@@ -1030,6 +1030,19 @@ func _run_smoke_checks() -> void:
 		trip.cancel()
 		_check(int(trip.state) == 4, "passenger trip cancellation must close the active trip")
 
+	# Civic services: hospital treatment and police-station bail payments.
+	var institution_script := load("res://Scripts/CityInstitutionSystem.gd") as Script
+	_check(institution_script != null, "city institution service script must load")
+	if institution_script != null:
+		var services = institution_script.new()
+		var treatment: Dictionary = services.treat(100, 40.0)
+		_check(bool(treatment.get("success", false)) and float(treatment.get("stamina_after", 0.0)) == 100.0 and int(treatment.get("cash_after", 0)) == 20, "hospital treatment must restore stamina and charge the fixed fee")
+		_check(not bool(services.treat(20, 40.0).get("success", false)), "hospital treatment must reject insufficient funds")
+		var bail: Dictionary = services.pay_bail(1000, 3)
+		_check(bool(bail.get("success", false)) and int(bail.get("fine", 0)) == 750 and int(bail.get("cash_after", 0)) == 250, "police bail must scale with wanted level")
+		_check(not bool(services.pay_bail(100, 2).get("success", false)), "police bail must reject insufficient funds")
+		_check(not bool(services.pay_bail(1000, 0).get("success", false)), "police station must not charge bail without a wanted level")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")

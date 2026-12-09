@@ -8,6 +8,7 @@ const TrafficLawSystem = preload("res://Scripts/TrafficLawSystem.gd")
 const VehicleFuelModel = preload("res://Scripts/VehicleFuelSystem.gd")
 const PropertyPortfolioModel = preload("res://Scripts/PropertyPortfolio.gd")
 const PassengerTripModel = preload("res://Scripts/PassengerTripSystem.gd")
+const CityInstitutionModel = preload("res://Scripts/CityInstitutionSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -276,6 +277,10 @@ var property_upgrade_button: Button
 var nearest_property_index := -1
 var property_nodes: Array[Node3D] = []
 var property_visual_upgrade_levels: Array[int] = [-1, -1, -1]
+var city_institution_service = CityInstitutionModel.new()
+var institution_action_button: Button
+var institution_nodes: Array[Node3D] = []
+var nearest_institution_index := -1
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -958,6 +963,7 @@ func _build_city() -> void:
 	_build_outer_districts()
 	_build_city_major_landmarks()
 	_build_city_properties()
+	_build_city_institutions()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -4268,6 +4274,14 @@ func _build_ui() -> void:
 	layer.add_child(property_action_button)
 	property_action_button.visible = false
 	property_action_button.pressed.connect(_interact_with_property)
+	institution_action_button = _make_button("CITY SERVICE", 204)
+	institution_action_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	institution_action_button.position = Vector2(22, -190)
+	institution_action_button.size = Vector2(204, 46)
+	institution_action_button.custom_minimum_size = Vector2(204, 46)
+	layer.add_child(institution_action_button)
+	institution_action_button.visible = false
+	institution_action_button.pressed.connect(_interact_with_city_institution)
 	property_upgrade_button = _make_button("UPGRADE", 170)
 	property_upgrade_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	property_upgrade_button.position = Vector2(-356, -670)
@@ -5342,6 +5356,111 @@ func _apply_property_upgrade_visual(index: int) -> void:
 		property_visual_upgrade_levels[index] = target_level
 
 
+func _build_city_institutions() -> void:
+	# Distinct civic landmarks use the same PBR material pipeline as the city core.
+	var hospital := Node3D.new()
+	hospital.name = "Dhaka_Central_Medical_Centre"
+	hospital.position = Vector3(-155.0, 0.0, -155.0)
+	add_child(hospital)
+	institution_nodes.append(hospital)
+	_city_solid_box(hospital, Vector3(46.0, 0.28, 34.0), Vector3(0.0, 0.14, 0.0), Color(0.24, 0.29, 0.32))
+	_city_solid_box(hospital, Vector3(34.0, 14.0, 23.0), Vector3(0.0, 7.2, -2.0), Color(0.78, 0.82, 0.82))
+	_city_box(hospital, Vector3(35.0, 0.48, 24.0), Vector3(0.0, 14.45, -2.0), Color(0.12, 0.34, 0.48))
+	for floor in range(4):
+		for x in range(-14, 15, 4):
+			_city_box(hospital, Vector3(2.4, 1.65, 0.16), Vector3(float(x), 2.2 + float(floor) * 3.0, 9.62), Color(0.12, 0.36, 0.48))
+			_city_box(hospital, Vector3(0.10, 1.78, 0.20), Vector3(float(x) + 1.25, 2.2 + float(floor) * 3.0, 9.72), Color(0.78, 0.84, 0.86))
+	_city_box(hospital, Vector3(18.0, 0.38, 5.0), Vector3(0.0, 4.3, 14.5), Color(0.10, 0.34, 0.48))
+	_city_box(hospital, Vector3(16.0, 0.16, 5.2), Vector3(0.0, 6.8, 14.5), Color(0.86, 0.89, 0.88))
+	_city_box(hospital, Vector3(0.55, 3.0, 0.55), Vector3(0.0, 17.0, 9.0), Color(0.82, 0.10, 0.12))
+	_city_box(hospital, Vector3(3.0, 0.55, 0.55), Vector3(0.0, 17.0, 9.0), Color(0.82, 0.10, 0.12))
+	var hospital_sign := Label3D.new()
+	hospital_sign.text = "DHAKA CENTRAL MEDICAL CENTRE"
+	hospital_sign.position = Vector3(0.0, 16.0, 10.2)
+	hospital_sign.font_size = 38
+	hospital_sign.pixel_size = 0.012
+	hospital_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hospital_sign.modulate = Color(0.45, 0.92, 1.0)
+	hospital.add_child(hospital_sign)
+	# Rooftop H marker and perimeter lights make the medical landing area readable at a distance.
+	_city_box(hospital, Vector3(10.0, 0.16, 10.0), Vector3(0.0, 14.85, -2.0), Color(0.20, 0.24, 0.27))
+	_city_box(hospital, Vector3(0.6, 0.10, 4.8), Vector3(0.0, 15.0, -2.0), Color(0.86, 0.88, 0.88))
+	_city_box(hospital, Vector3(4.8, 0.10, 0.6), Vector3(0.0, 15.0, -2.0), Color(0.86, 0.88, 0.88))
+	for side in [-1.0, 1.0]:
+		var landing_light := OmniLight3D.new()
+		landing_light.position = Vector3(side * 5.5, 15.2, -7.0)
+		landing_light.light_color = Color(0.25, 0.85, 1.0)
+		landing_light.light_energy = 0.8
+		landing_light.omni_range = 5.0
+		hospital.add_child(landing_light)
+
+	var police := Node3D.new()
+	police.name = "Dhaka_Metropolitan_Police_HQ"
+	police.position = Vector3(0.0, 0.0, -252.0)
+	add_child(police)
+	institution_nodes.append(police)
+	_city_solid_box(police, Vector3(42.0, 0.28, 30.0), Vector3(0.0, 0.14, 0.0), Color(0.22, 0.26, 0.29))
+	_city_solid_box(police, Vector3(31.0, 12.0, 21.0), Vector3(0.0, 6.2, -1.5), Color(0.48, 0.56, 0.62))
+	_city_box(police, Vector3(32.0, 0.52, 22.0), Vector3(0.0, 12.45, -1.5), Color(0.06, 0.18, 0.32))
+	_city_box(police, Vector3(18.0, 5.4, 0.18), Vector3(0.0, 7.4, 9.15), Color(0.08, 0.22, 0.34))
+	for x in [-12.0, -6.0, 0.0, 6.0, 12.0]:
+		_city_box(police, Vector3(0.32, 7.0, 0.42), Vector3(x, 4.2, 10.2), Color(0.80, 0.84, 0.85))
+		_city_box(police, Vector3(2.6, 2.4, 0.16), Vector3(x, 8.1, 9.5), Color(0.12, 0.30, 0.42))
+	_city_box(police, Vector3(2.0, 0.25, 0.22), Vector3(x, 1.2, 10.3), Color(0.80, 0.84, 0.85))
+	_city_box(police, Vector3(15.0, 0.22, 5.0), Vector3(0.0, 0.22, 15.5), Color(0.16, 0.19, 0.21))
+	var police_sign := Label3D.new()
+	police_sign.text = "DHAKA METROPOLITAN POLICE"
+	police_sign.position = Vector3(0.0, 14.0, 9.0)
+	police_sign.font_size = 36
+	police_sign.pixel_size = 0.012
+	police_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	police_sign.modulate = Color(0.55, 0.82, 1.0)
+	police.add_child(police_sign)
+	for side in [-1.0, 1.0]:
+		_city_box(police, Vector3(5.0, 0.18, 0.18), Vector3(side * 4.0, 1.2, 15.0), Color(0.82, 0.85, 0.86))
+		var blue_beacon := OmniLight3D.new()
+		blue_beacon.position = Vector3(side * 12.0, 1.0, 14.0)
+		blue_beacon.light_color = Color(0.05, 0.22, 1.0)
+		blue_beacon.light_energy = 0.7
+		blue_beacon.omni_range = 5.0
+		police.add_child(blue_beacon)
+
+	var fire := Node3D.new()
+	fire.name = "Dhaka_Fire_And_Rescue_Station"
+	fire.position = Vector3(165.0, 0.0, 250.0)
+	add_child(fire)
+	var fire_position := fire.global_position
+	service_station_positions.append(fire_position)
+	_city_solid_box(fire, Vector3(44.0, 0.28, 30.0), Vector3(0.0, 0.14, 0.0), Color(0.22, 0.25, 0.27))
+	_city_solid_box(fire, Vector3(34.0, 10.0, 20.0), Vector3(0.0, 5.2, -1.0), Color(0.66, 0.68, 0.67))
+	_city_box(fire, Vector3(35.0, 0.48, 21.0), Vector3(0.0, 10.45, -1.0), Color(0.62, 0.10, 0.08))
+	for bay_x in [-9.0, 9.0]:
+		_city_box(fire, Vector3(10.0, 6.2, 0.22), Vector3(bay_x, 3.6, 9.2), Color(0.10, 0.16, 0.19))
+		_city_box(fire, Vector3(9.5, 5.7, 0.18), Vector3(bay_x, 3.5, 9.4), Color(0.42, 0.48, 0.50))
+		for stripe in range(6):
+			_city_box(fire, Vector3(0.12, 5.6, 0.22), Vector3(bay_x - 4.0 + float(stripe) * 1.6, 3.5, 9.55), Color(0.70, 0.73, 0.73))
+	_city_box(fire, Vector3(36.0, 0.30, 2.8), Vector3(0.0, 8.2, 10.5), Color(0.78, 0.08, 0.06))
+	var fire_sign := Label3D.new()
+	fire_sign.text = "FIRE  •  RESCUE  •  AMBULANCE"
+	fire_sign.position = Vector3(0.0, 12.0, 8.8)
+	fire_sign.font_size = 34
+	fire_sign.pixel_size = 0.012
+	fire_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	fire_sign.modulate = Color(1.0, 0.52, 0.34)
+	fire.add_child(fire_sign)
+	var tower := Node3D.new()
+	tower.name = "Fire_Station_Siren_Tower"
+	tower.position = Vector3(15.0, 10.0, -8.0)
+	fire.add_child(tower)
+	_city_box(tower, Vector3(1.0, 10.0, 1.0), Vector3(0.0, 5.0, 0.0), Color(0.52, 0.55, 0.57))
+	var siren_light := OmniLight3D.new()
+	siren_light.position = Vector3(0.0, 10.5, 0.0)
+	siren_light.light_color = Color(1.0, 0.10, 0.04)
+	siren_light.light_energy = 0.8
+	siren_light.omni_range = 9.0
+	tower.add_child(siren_light)
+
+
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
 	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
@@ -6220,6 +6339,7 @@ func _refresh_interaction_proximity() -> void:
 	if is_instance_valid(home_rest_button):
 		home_rest_button.visible = not driving and player.global_position.distance_to(character_home_positions[character_index]) < 9.0
 	_update_property_proximity()
+	_update_institution_proximity()
 	nearest_pedestrian_index = -1
 	var nearest_pedestrian_distance := 4.2
 	if not driving:
@@ -6295,6 +6415,51 @@ func _upgrade_nearest_property() -> void:
 	else:
 		status_label.text = "PROPERTY UPGRADE  •  %s" % String(result.get("reason", "unavailable")).to_upper()
 	_update_property_proximity()
+	_save_game_settings()
+
+
+func _update_institution_proximity() -> void:
+	nearest_institution_index = -1
+	if driving or not is_instance_valid(player):
+		institution_action_button.visible = false
+		return
+	var nearest_distance := 12.0
+	for index in range(institution_nodes.size()):
+		var distance := player.global_position.distance_to(institution_nodes[index].global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_institution_index = index
+	var wanted := int(police_pursuit_system.get("wanted_level")) if is_instance_valid(police_pursuit_system) else 0
+	institution_action_button.visible = nearest_institution_index == 0 and stamina < 99.5 or nearest_institution_index == 1 and wanted > 0
+	if nearest_institution_index == 0:
+		institution_action_button.text = "HOSPITAL TREATMENT  •  $%d" % city_institution_service.HOSPITAL_TREATMENT_COST
+	elif nearest_institution_index == 1:
+		institution_action_button.text = "PAY BAIL  •  $%d" % (city_institution_service.BAIL_PER_WANTED_LEVEL * wanted)
+
+
+func _interact_with_city_institution() -> void:
+	if driving or nearest_institution_index < 0:
+		return
+	if nearest_institution_index == 0:
+		var treatment: Dictionary = city_institution_service.treat(cash_balance, stamina)
+		if bool(treatment.get("success", false)):
+			cash_balance = int(treatment["cash_after"])
+			stamina = float(treatment["stamina_after"])
+			_refresh_wallet()
+			status_label.text = "HOSPITAL  •  Treatment complete  •  Stamina restored"
+		else:
+			status_label.text = "HOSPITAL  •  %s" % String(treatment.get("reason", "unavailable")).to_upper()
+	elif nearest_institution_index == 1:
+		var wanted := int(police_pursuit_system.get("wanted_level")) if is_instance_valid(police_pursuit_system) else 0
+		var bail: Dictionary = city_institution_service.pay_bail(cash_balance, wanted)
+		if bool(bail.get("success", false)):
+			cash_balance = int(bail["cash_after"])
+			police_pursuit_system.call("clear_wanted")
+			_refresh_wallet()
+			status_label.text = "POLICE HQ  •  Bail paid  •  Wanted level cleared"
+		else:
+			status_label.text = "POLICE HQ  •  %s" % String(bail.get("reason", "unavailable")).to_upper()
+	_update_institution_proximity()
 	_save_game_settings()
 
 
