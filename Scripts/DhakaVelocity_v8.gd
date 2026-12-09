@@ -9,6 +9,7 @@ const VehicleFuelModel = preload("res://Scripts/VehicleFuelSystem.gd")
 const PropertyPortfolioModel = preload("res://Scripts/PropertyPortfolio.gd")
 const PassengerTripModel = preload("res://Scripts/PassengerTripSystem.gd")
 const CityInstitutionModel = preload("res://Scripts/CityInstitutionSystem.gd")
+const BankingModel = preload("res://Scripts/BankingSystem.gd")
 
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
@@ -281,6 +282,11 @@ var city_institution_service = CityInstitutionModel.new()
 var institution_action_button: Button
 var institution_nodes: Array[Node3D] = []
 var nearest_institution_index := -1
+var banking_system = BankingModel.new()
+var bank_balance := 0
+var bank_node: Node3D
+var bank_deposit_button: Button
+var bank_withdraw_button: Button
 var vehicle_condition := 100.0
 var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
@@ -549,6 +555,7 @@ func _load_saved_settings() -> void:
 	else:
 		character_cash[character_index] = cash_balance
 	property_portfolio.load_save_data(config.get_value("property_portfolio", "state", {}))
+	bank_balance = maxi(0, int(config.get_value("banking", "balance", bank_balance)))
 	water_bottles = maxi(0, int(config.get_value("economy", "water_bottles", water_bottles)))
 	snack_bars = maxi(0, int(config.get_value("economy", "snack_bars", snack_bars)))
 	fuel_level = clampf(float(config.get_value("vehicle", "fuel", fuel_level)), 0.0, 100.0)
@@ -613,6 +620,7 @@ func _save_game_settings() -> void:
 	config.set_value("characters", "cash_balances", character_cash)
 	config.set_value("economy", "cash", cash_balance)
 	config.set_value("property_portfolio", "state", property_portfolio.get_save_data())
+	config.set_value("banking", "balance", bank_balance)
 	config.set_value("economy", "water_bottles", water_bottles)
 	config.set_value("economy", "snack_bars", snack_bars)
 	config.set_value("vehicle", "fuel", fuel_level)
@@ -964,6 +972,7 @@ func _build_city() -> void:
 	_build_city_major_landmarks()
 	_build_city_properties()
 	_build_city_institutions()
+	_build_city_bank()
 	city_sun = DirectionalLight3D.new()
 	city_sun.name = "DhakaSunAndMoon"
 	city_sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
@@ -4282,6 +4291,22 @@ func _build_ui() -> void:
 	layer.add_child(institution_action_button)
 	institution_action_button.visible = false
 	institution_action_button.pressed.connect(_interact_with_city_institution)
+	bank_deposit_button = _make_button("DEPOSIT ALL", 196)
+	bank_deposit_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	bank_deposit_button.position = Vector2(12, 126)
+	bank_deposit_button.size = Vector2(196, 44)
+	bank_deposit_button.custom_minimum_size = Vector2(196, 44)
+	layer.add_child(bank_deposit_button)
+	bank_deposit_button.visible = false
+	bank_deposit_button.pressed.connect(_bank_deposit_all)
+	bank_withdraw_button = _make_button("WITHDRAW", 196)
+	bank_withdraw_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	bank_withdraw_button.position = Vector2(12, 176)
+	bank_withdraw_button.size = Vector2(196, 44)
+	bank_withdraw_button.custom_minimum_size = Vector2(196, 44)
+	layer.add_child(bank_withdraw_button)
+	bank_withdraw_button.visible = false
+	bank_withdraw_button.pressed.connect(_bank_withdraw)
 	property_upgrade_button = _make_button("UPGRADE", 170)
 	property_upgrade_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	property_upgrade_button.position = Vector2(-356, -670)
@@ -5461,6 +5486,44 @@ func _build_city_institutions() -> void:
 	tower.add_child(siren_light)
 
 
+func _build_city_bank() -> void:
+	bank_node = Node3D.new()
+	bank_node.name = "Dhaka_Commercial_Bank"
+	bank_node.position = Vector3(0.0, 0.0, 145.0)
+	add_child(bank_node)
+	_city_solid_box(bank_node, Vector3(36.0, 0.28, 28.0), Vector3(0.0, 0.14, 0.0), Color(0.22, 0.25, 0.28))
+	_city_solid_box(bank_node, Vector3(28.0, 12.0, 20.0), Vector3(0.0, 6.2, -1.0), Color(0.56, 0.61, 0.65))
+	_city_box(bank_node, Vector3(29.0, 0.52, 21.0), Vector3(0.0, 12.45, -1.0), Color(0.06, 0.18, 0.28))
+	_city_box(bank_node, Vector3(22.0, 6.2, 0.18), Vector3(0.0, 6.8, 8.85), Color(0.08, 0.26, 0.34))
+	for x in [-9.0, -4.5, 0.0, 4.5, 9.0]:
+		_city_box(bank_node, Vector3(0.14, 6.2, 0.22), Vector3(x, 6.8, 8.98), Color(0.78, 0.82, 0.84))
+	for y in [4.0, 7.0, 10.0]:
+		_city_box(bank_node, Vector3(22.0, 0.12, 0.22), Vector3(0.0, y, 8.98), Color(0.78, 0.82, 0.84))
+	for side in [-1.0, 1.0]:
+		_city_box(bank_node, Vector3(0.7, 8.0, 0.7), Vector3(side * 12.2, 4.2, 9.3), Color(0.80, 0.83, 0.84))
+	_city_box(bank_node, Vector3(7.0, 0.32, 5.0), Vector3(0.0, 0.28, 14.0), Color(0.13, 0.16, 0.19))
+	_city_box(bank_node, Vector3(8.0, 0.38, 2.2), Vector3(0.0, 9.5, 10.2), Color(0.06, 0.20, 0.29))
+	var bank_sign := Label3D.new()
+	bank_sign.text = "DHAKA COMMERCIAL BANK"
+	bank_sign.position = Vector3(0.0, 10.0, 10.4)
+	bank_sign.font_size = 38
+	bank_sign.pixel_size = 0.012
+	bank_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bank_sign.modulate = Color(0.48, 0.88, 1.0)
+	bank_node.add_child(bank_sign)
+	# Two ATM kiosks sit beside the main entrance for quick account access.
+	for side in [-1.0, 1.0]:
+		_city_box(bank_node, Vector3(1.35, 2.2, 0.9), Vector3(side * 5.5, 1.2, 11.2), Color(0.07, 0.11, 0.14))
+		_city_box(bank_node, Vector3(0.9, 0.75, 0.08), Vector3(side * 5.5, 1.45, 11.68), Color(0.10, 0.55, 0.65))
+		_city_box(bank_node, Vector3(0.52, 0.12, 0.08), Vector3(side * 5.5, 0.88, 11.68), Color(0.82, 0.84, 0.82))
+	var bank_light := OmniLight3D.new()
+	bank_light.position = Vector3(0.0, 5.0, 12.0)
+	bank_light.light_color = Color(0.58, 0.82, 1.0)
+	bank_light.light_energy = 1.0
+	bank_light.omni_range = 12.0
+	bank_node.add_child(bank_light)
+
+
 func _build_city_service_stations() -> void:
 	# Three compact, reusable roadside service points; all geometry is procedural.
 	service_station_positions = [Vector3(-18.0, 0.0, 0.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0)]
@@ -6340,6 +6403,7 @@ func _refresh_interaction_proximity() -> void:
 		home_rest_button.visible = not driving and player.global_position.distance_to(character_home_positions[character_index]) < 9.0
 	_update_property_proximity()
 	_update_institution_proximity()
+	_update_bank_proximity()
 	nearest_pedestrian_index = -1
 	var nearest_pedestrian_distance := 4.2
 	if not driving:
@@ -6460,6 +6524,43 @@ func _interact_with_city_institution() -> void:
 		else:
 			status_label.text = "POLICE HQ  •  %s" % String(bail.get("reason", "unavailable")).to_upper()
 	_update_institution_proximity()
+	_save_game_settings()
+
+
+func _update_bank_proximity() -> void:
+	var near_bank := not driving and is_instance_valid(player) and is_instance_valid(bank_node) and player.global_position.distance_to(bank_node.global_position) < 11.0
+	bank_deposit_button.visible = near_bank and cash_balance > 0
+	bank_withdraw_button.visible = near_bank and bank_balance > 0
+	if near_bank:
+		bank_deposit_button.text = "DEPOSIT ALL  •  $%d" % cash_balance
+		var withdraw_amount := mini(500, bank_balance)
+		bank_withdraw_button.text = "WITHDRAW  •  $%d" % withdraw_amount
+
+
+func _bank_deposit_all() -> void:
+	var result: Dictionary = banking_system.deposit(cash_balance, bank_balance, cash_balance)
+	if bool(result.get("success", false)):
+		cash_balance = int(result["cash_after"])
+		bank_balance = int(result["balance_after"])
+		_refresh_wallet()
+		status_label.text = "BANK DEPOSIT  •  $%d transferred to account" % int(result["amount"])
+	else:
+		status_label.text = "BANK  •  %s" % String(result.get("reason", "unavailable")).to_upper()
+	_update_bank_proximity()
+	_save_game_settings()
+
+
+func _bank_withdraw() -> void:
+	var amount := mini(500, bank_balance)
+	var result: Dictionary = banking_system.withdraw(cash_balance, bank_balance, amount)
+	if bool(result.get("success", false)):
+		cash_balance = int(result["cash_after"])
+		bank_balance = int(result["balance_after"])
+		_refresh_wallet()
+		status_label.text = "BANK WITHDRAWAL  •  $%d added to wallet" % int(result["amount"])
+	else:
+		status_label.text = "BANK  •  %s" % String(result.get("reason", "unavailable")).to_upper()
+	_update_bank_proximity()
 	_save_game_settings()
 
 

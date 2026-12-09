@@ -1043,6 +1043,18 @@ func _run_smoke_checks() -> void:
 		_check(not bool(services.pay_bail(100, 2).get("success", false)), "police bail must reject insufficient funds")
 		_check(not bool(services.pay_bail(1000, 0).get("success", false)), "police station must not charge bail without a wanted level")
 
+	# Bank account deposits and withdrawals must preserve the total cash balance.
+	var bank_script := load("res://Scripts/BankingSystem.gd") as Script
+	_check(bank_script != null, "banking system script must load")
+	if bank_script != null:
+		var bank = bank_script.new()
+		var deposit: Dictionary = bank.deposit(1200, 400, 1200)
+		_check(bool(deposit.get("success", false)) and int(deposit.get("cash_after", 0)) == 0 and int(deposit.get("balance_after", 0)) == 1600, "bank deposit must move wallet cash into account without loss")
+		var withdraw: Dictionary = bank.withdraw(0, 1600, 500)
+		_check(bool(withdraw.get("success", false)) and int(withdraw.get("cash_after", 0)) == 500 and int(withdraw.get("balance_after", 0)) == 1100, "bank withdrawal must move account funds into wallet")
+		_check(not bool(bank.withdraw(0, 100, 500).get("success", false)), "bank must reject withdrawals above account balance")
+		_check(not bool(bank.deposit(0, 100, 500).get("success", false)), "bank must reject deposits above wallet cash")
+
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
 	_check(arrest_script != null, "police arrest system script must load")
