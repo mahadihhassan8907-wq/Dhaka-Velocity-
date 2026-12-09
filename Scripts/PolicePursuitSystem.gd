@@ -1,0 +1,196 @@
+extends Node3D
+class_name PolicePursuitSystem
+
+# Lightweight arcade pursuit for the Android prototype.
+const MAX_POLICE_UNITS := 3
+const DISPATCH_INTERVAL := 3.5
+const CRIME_DECAY_DELAY := 28.0
+const STAR_DECAY_INTERVAL := 12.0
+
+var wanted_level := 0
+var heat := 0.0
+var time_since_crime := 0.0
+var dispatch_timer := 0.0
+var star_decay_timer := 0.0
+var target: Node3D
+var police_units: Array[Node3D] = []
+var hud_label: Label
+
+
+func _ready() -> void:
+	_build_hud()
+
+
+func set_target(value: Node3D) -> void:
+	target = value
+
+
+func report_crime(severity: float = 1.0) -> int:
+	if severity <= 0.0:
+		return wanted_level
+	heat = clampf(heat + severity, 0.0, 5.0)
+	wanted_level = clampi(int(ceil(heat)), 0, 5)
+	time_since_crime = 0.0
+	star_decay_timer = 0.0
+	_update_hud()
+	return wanted_level
+
+
+func clear_wanted() -> void:
+	heat = 0.0
+	wanted_level = 0
+	time_since_crime = 0.0
+	star_decay_timer = 0.0
+	for unit in police_units:
+		if is_instance_valid(unit):
+			unit.queue_free()
+	police_units.clear()
+	_update_hud()
+
+
+func _advance_wanted(delta: float) -> void:
+	if wanted_level <= 0:
+		return
+	time_since_crime += maxf(delta, 0.0)
+	if time_since_crime < CRIME_DECAY_DELAY:
+		return
+	star_decay_timer += maxf(delta, 0.0)
+	while star_decay_timer >= STAR_DECAY_INTERVAL and wanted_level > 0:
+		star_decay_timer -= STAR_DECAY_INTERVAL
+		heat = maxf(0.0, heat - 1.0)
+		wanted_level = clampi(int(ceil(heat)), 0, 5)
+		_update_hud()
+	if wanted_level == 0:
+		clear_wanted()
+
+
+func _process(delta: float) -> void:
+	_advance_wanted(delta)
+	if wanted_level <= 0 or not is_instance_valid(target):
+		return
+	dispatch_timer += delta
+	var desired_units := mini(MAX_POLICE_UNITS, 1 + int(floor(float(wanted_level - 1) / 2.0)))
+	if police_units.size() < desired_units and dispatch_timer >= DISPATCH_INTERVAL:
+		dispatch_timer = 0.0
+		_spawn_police_unit()
+	_update_police_units(delta)
+
+
+func _spawn_police_unit() -> void:
+	if not is_instance_valid(target) or police_units.size() >= MAX_POLICE_UNITS:
+		return
+	var unit := Node3D.new()
+	unit.name = "Police_Pursuit_Unit_%02d" % (police_units.size() + 1)
+	var angle := float(police_units.size()) * 2.2 + 1.0
+	unit.position = target.global_position + Vector3(cos(angle) * 22.0, 0.0, sin(angle) * 22.0)
+	add_child(unit)
+	_build_police_vehicle(unit)
+	police_units.append(unit)
+
+
+func _build_police_vehicle(root: Node3D) -> void:
+	var body_material := _make_material(Color(0.035, 0.075, 0.14))
+	var white_material := _make_material(Color(0.88, 0.91, 0.93))
+	var glass_material := _make_material(Color(0.025, 0.10, 0.16))
+	_add_box(root, Vector3(1.9, 0.62, 3.8), Vector3(0.0, 0.62, 0.0), body_material)
+	_add_box(root, Vector3(1.48, 0.68, 1.8), Vector3(0.0, 1.22, -0.12), glass_material)
+	_add_box(root, Vector3(1.92, 0.18, 1.12), Vector3(0.0, 0.78, 0.0), white_material)
+	for side in [-1.0, 1.0]:
+		for axle in [-1.25, 1.25]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.32
+			wheel_mesh.bottom_radius = 0.32
+			wheel_mesh.height = 0.18
+			wheel.mesh = wheel_mesh
+			wheel.rotation.z = PI * 0.5
+			wheel.position = Vector3(side * 0.98, 0.32, axle)
+			wheel.material_override = _make_material(Color(0.018, 0.022, 0.028))
+			root.add_child(wheel)
+	var bar := _add_box(root, Vector3(0.88, 0.12, 0.25), Vector3(0.0, 1.67, -0.12), body_material)
+	bar.name = "Police_Lightbar"
+	var red := OmniLight3D.new()
+	red.name = "Police_Red_Light"
+	red.position = Vector3(-0.28, 1.78, -0.12)
+	red.light_color = Color(1.0, 0.025, 0.015)
+	red.light_energy = 1.7
+	red.omni_range = 6.5
+	root.add_child(red)
+	var blue := OmniLight3D.new()
+	blue.name = "Police_Blue_Light"
+	blue.position = Vector3(0.28, 1.78, -0.12)
+	blue.light_color = Color(0.025, 0.18, 1.0)
+	blue.light_energy = 1.7
+	blue.omni_range = 6.5
+	root.add_child(blue)
+	root.set_meta("red_light", red)
+	root.set_meta("blue_light", blue)
+	root.set_meta("flash_timer", 0.0)
+
+
+func _update_police_units(delta: float) -> void:
+	for index in range(police_units.size() - 1, -1, -1):
+		var unit := police_units[index]
+		if not is_instance_valid(unit):
+			police_units.remove_at(index)
+			continue
+		var offset := target.global_position - unit.global_position
+		var distance := offset.length()
+		if distance > 0.05:
+			var direction := offset / distance
+			var chase_speed := 7.0 + float(wanted_level) * 1.25
+			unit.global_position += direction * minf(chase_speed * delta, distance)
+			unit.rotation.y = lerp_angle(unit.rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 3.5))
+		var flash_timer := float(unit.get_meta("flash_timer", 0.0)) + delta
+		if flash_timer >= 0.22:
+			flash_timer = 0.0
+			var red_on := not bool(unit.get_meta("red_on", false))
+			unit.set_meta("red_on", red_on)
+			var red := unit.get_meta("red_light") as OmniLight3D
+			var blue := unit.get_meta("blue_light") as OmniLight3D
+			if is_instance_valid(red):
+				red.visible = red_on
+			if is_instance_valid(blue):
+				blue.visible = not red_on
+		unit.set_meta("flash_timer", flash_timer)
+
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "Police_Wanted_HUD"
+	layer.layer = 8
+	add_child(layer)
+	hud_label = Label.new()
+	hud_label.name = "Wanted_Stars"
+	hud_label.position = Vector2(18.0, 18.0)
+	hud_label.add_theme_font_size_override("font_size", 28)
+	hud_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.22))
+	hud_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
+	hud_label.add_theme_constant_override("shadow_offset_x", 2)
+	hud_label.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(hud_label)
+	_update_hud()
+
+
+func _update_hud() -> void:
+	if not is_instance_valid(hud_label):
+		return
+	hud_label.text = "WANTED  " + ("★".repeat(wanted_level) if wanted_level > 0 else "—")
+
+
+func _add_box(parent: Node3D, size: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = position
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+
+func _make_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.48
+	return material
