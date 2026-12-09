@@ -1006,6 +1006,13 @@ func _run_smoke_checks() -> void:
 		_check(bool(restored.get_property_info(0).get("owned", false)) and int(restored.get_property_info(0).get("pending", 0)) == 420, "property ownership and rent must survive save/load")
 		_check(int(restored.collect_rent(0)) == 420 and int(restored.collect_rent(0)) == 0, "rent collection must pay once and clear the balance")
 		_check(int(restored.collect_rent(1)) == 0, "unowned property cannot generate collectable rent")
+		var upgrade_result: Dictionary = restored.upgrade(0, 10000)
+		_check(bool(upgrade_result.get("success", false)) and int(upgrade_result.get("level", 0)) == 1, "owned property must support a paid level-one upgrade")
+		_check(int(restored.get_property_info(0).get("rent_per_cycle", 0)) == 567, "property upgrade must increase advertised rent by 35 percent")
+		var upgraded_save: Dictionary = restored.get_save_data()
+		var upgraded_restore = property_script.new()
+		upgraded_restore.load_save_data(upgraded_save)
+		_check(int(upgraded_restore.get_property_info(0).get("upgrade_level", 0)) == 1, "property upgrade level must persist across save/load")
 
 	# Police arrest requires close proximity and a stationary target for the full hold duration.
 	var arrest_script := load("res://Scripts/PolicePursuitSystem.gd") as Script

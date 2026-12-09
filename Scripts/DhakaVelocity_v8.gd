@@ -271,6 +271,7 @@ var fuel_grade_button: Button
 var refuel_button: Button
 var property_portfolio = PropertyPortfolioModel.new()
 var property_action_button: Button
+var property_upgrade_button: Button
 var nearest_property_index := -1
 var property_nodes: Array[Node3D] = []
 var vehicle_condition := 100.0
@@ -4263,6 +4264,14 @@ func _build_ui() -> void:
 	layer.add_child(property_action_button)
 	property_action_button.visible = false
 	property_action_button.pressed.connect(_interact_with_property)
+	property_upgrade_button = _make_button("UPGRADE", 170)
+	property_upgrade_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	property_upgrade_button.position = Vector2(-356, -670)
+	property_upgrade_button.size = Vector2(170, 46)
+	property_upgrade_button.custom_minimum_size = Vector2(170, 46)
+	layer.add_child(property_upgrade_button)
+	property_upgrade_button.visible = false
+	property_upgrade_button.pressed.connect(_upgrade_nearest_property)
 	npc_talk_button = _make_button("TALK", 150)
 	npc_talk_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	npc_talk_button.position = Vector2(-356, -132)
@@ -6133,11 +6142,13 @@ func _update_property_proximity() -> void:
 			nearest_distance = distance
 			nearest_property_index = index
 	property_action_button.visible = nearest_property_index >= 0
+	property_upgrade_button.visible = nearest_property_index >= 0 and bool(property_portfolio.get_property_info(nearest_property_index).get("owned", false)) and int(property_portfolio.get_property_info(nearest_property_index).get("upgrade_level", 0)) < 3
 	if nearest_property_index >= 0:
 		var info: Dictionary = property_portfolio.get_property_info(nearest_property_index)
 		if bool(info.get("owned", false)):
 			var pending := int(info.get("pending", 0))
 			property_action_button.text = "COLLECT RENT  •  $%d" % pending if pending > 0 else "PROPERTY  •  OWNED"
+			property_upgrade_button.text = "UPGRADE  •  $%d" % int(info.get("upgrade_cost", 0))
 		else:
 			property_action_button.text = "BUY  •  $%d" % int(info.get("price", 0))
 
@@ -6162,6 +6173,20 @@ func _interact_with_property() -> void:
 			status_label.text = "PROPERTY PURCHASED  •  %s" % String(info.get("name", "PROPERTY"))
 		else:
 			status_label.text = "PROPERTY  •  Need $%d more" % int(result.get("shortfall", 0))
+	_update_property_proximity()
+	_save_game_settings()
+
+
+func _upgrade_nearest_property() -> void:
+	if driving or nearest_property_index < 0:
+		return
+	var result: Dictionary = property_portfolio.upgrade(nearest_property_index, cash_balance)
+	if bool(result.get("success", false)):
+		cash_balance = int(result["cash_after"])
+		_refresh_wallet()
+		status_label.text = "PROPERTY UPGRADED  •  LEVEL %d  •  RENT +35%%" % int(result["level"])
+	else:
+		status_label.text = "PROPERTY UPGRADE  •  %s" % String(result.get("reason", "unavailable")).to_upper()
 	_update_property_proximity()
 	_save_game_settings()
 
