@@ -4937,16 +4937,16 @@ func _spawn_side_job_passenger() -> void:
 	_clear_side_job_passenger()
 	side_job_passenger = Node3D.new()
 	side_job_passenger.name = "TaxiPassenger"
-	side_job_passenger.position = side_job_pickups[2]
-	_character_capsule(side_job_passenger, 0.24, 0.82, Vector3(0.0, 1.18, 0.0), Color(0.18, 0.42, 0.62))
-	_character_sphere(side_job_passenger, 0.17, Vector3(0.0, 1.76, 0.0), Color(0.72, 0.55, 0.42))
-	_character_capsule(side_job_passenger, 0.085, 0.58, Vector3(-0.29, 1.18, 0.0), Color(0.18, 0.42, 0.62))
-	_character_capsule(side_job_passenger, 0.085, 0.58, Vector3(0.29, 1.18, 0.0), Color(0.18, 0.42, 0.62))
-	_character_capsule(side_job_passenger, 0.105, 0.70, Vector3(-0.12, 0.48, 0.0), Color(0.12, 0.15, 0.19))
-	_character_capsule(side_job_passenger, 0.105, 0.70, Vector3(0.12, 0.48, 0.0), Color(0.12, 0.15, 0.19))
+	side_job_passenger.position = side_job_pickups[2] + Vector3(0.0, 1.0, 0.0)
+	# Reuse the same authored, rigged Felix character model used by the player cast.
+	var passenger_visual := _load_protagonist_model(1)
+	if passenger_visual == null:
+		passenger_visual = _build_original_hero_visual(1)
+	passenger_visual.name = "TaxiPassenger_Felix"
+	side_job_passenger.add_child(passenger_visual)
 	var fare_tag := Label3D.new()
 	fare_tag.text = "TAXI PASSENGER"
-	fare_tag.position = Vector3(0.0, 2.25, 0.0)
+	fare_tag.position = Vector3(0.0, 2.35, 0.0)
 	fare_tag.font_size = 24
 	fare_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	fare_tag.modulate = Color(0.35, 0.92, 1.0)
@@ -4958,7 +4958,7 @@ func _attach_side_job_passenger_to_car() -> void:
 	if not is_instance_valid(side_job_passenger) or not is_instance_valid(car):
 		return
 	side_job_passenger.reparent(car, false)
-	side_job_passenger.position = Vector3(0.72, 0.78, 0.08)
+	side_job_passenger.position = Vector3(0.72, 1.78, 0.08)
 	side_job_passenger.rotation = Vector3.ZERO
 
 
