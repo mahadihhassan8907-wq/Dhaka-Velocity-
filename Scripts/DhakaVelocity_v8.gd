@@ -331,6 +331,17 @@ var character_home_nodes: Array[Node3D] = []
 var character_world_positions: Array[Vector3] = [Vector3(-5, 1, 5), Vector3(112, 1.2, -119.5), Vector3(-112, 1.2, 104.5)]
 var character_cash: Array[int] = [250, 180, 320]
 var personal_mission_marker: MeshInstance3D
+var side_job_marker: MeshInstance3D
+var side_job_active := false
+var side_job_index := 0
+var side_job_stage := 0
+var side_job_completed := 0
+var side_job_time_remaining := 0.0
+var side_job_time_limit := 180.0
+var side_job_names: Array[String] = ["COURIER RUN", "FOOD DELIVERY", "PASSENGER PICKUP", "EXPRESS PARCEL"]
+var side_job_pickups: Array[Vector3] = [Vector3(-15, 0, 15), Vector3(0, 0, 0), Vector3(-96, 0, 0), Vector3(96, 0, 0)]
+var side_job_dropoffs: Array[Vector3] = [Vector3(0, 0, -96), Vector3(96, 0, 96), Vector3(0, 0, 96), Vector3(-96, 0, -96)]
+var side_job_rewards: Array[int] = [180, 220, 200, 260]
 var character_autosave_timer := 0.0
 var character_mission_steps: Array[int] = [0, 0, 0]
 var character_mission_active: Array[bool] = [false, false, false]
@@ -339,6 +350,8 @@ var life_menu_panel: PanelContainer
 var life_character_label: Label
 var life_profile_label: Label
 var life_mission_label: Label
+var side_job_label: Label
+var side_job_button: Button
 var mission_catalog_label: Label
 var world_stats_label: Label
 var life_track_button: Button
@@ -480,6 +493,13 @@ func _load_saved_settings() -> void:
 	for i in range(mini(3, saved_positions.size())):
 		if typeof(saved_positions[i]) == TYPE_VECTOR3:
 			character_world_positions[i] = saved_positions[i]
+	side_job_index = posmod(int(config.get_value("side_jobs", "index", side_job_index)), side_job_names.size())
+	side_job_stage = clampi(int(config.get_value("side_jobs", "stage", 0)), 0, 1)
+	side_job_completed = maxi(0, int(config.get_value("side_jobs", "completed", 0)))
+	side_job_active = bool(config.get_value("side_jobs", "active", false))
+	side_job_time_remaining = clampf(float(config.get_value("side_jobs", "time_remaining", 0.0)), 0.0, side_job_time_limit)
+	if side_job_active and side_job_time_remaining <= 0.0:
+		side_job_active = false
 	var saved_steps: Array = config.get_value("story", "mission_steps", [])
 	var saved_active: Array = config.get_value("story", "mission_active", [])
 	var saved_completed: Array = config.get_value("story", "mission_completed", [])
@@ -522,6 +542,11 @@ func _save_game_settings() -> void:
 	config.set_value("city", "pedestrian_met", pedestrian_met)
 	config.set_value("city", "pedestrian_relationships", pedestrian_relationships)
 	config.set_value("city", "reputation", city_reputation)
+	config.set_value("side_jobs", "index", side_job_index)
+	config.set_value("side_jobs", "stage", side_job_stage)
+	config.set_value("side_jobs", "completed", side_job_completed)
+	config.set_value("side_jobs", "active", side_job_active)
+	config.set_value("side_jobs", "time_remaining", side_job_time_remaining)
 	config.set_value("story", "mission_steps", character_mission_steps)
 	config.set_value("story", "mission_active", character_mission_active)
 	config.set_value("story", "mission_completed", character_mission_completed)
@@ -4519,6 +4544,11 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	mission_catalog_label.custom_minimum_size.y = 84
 	mission_catalog_label.add_theme_font_size_override("font_size", 13)
 	content.add_child(mission_catalog_label)
+	side_job_label = Label.new()
+	side_job_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side_job_label.custom_minimum_size.y = 54
+	side_job_label.add_theme_font_size_override("font_size", 13)
+	content.add_child(side_job_label)
 	life_mission_label = Label.new()
 	life_mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	life_mission_label.custom_minimum_size.y = 78
@@ -4529,6 +4559,9 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	life_track_button = _make_button("START PERSONAL MISSION", 300)
 	content.add_child(life_track_button)
 	life_track_button.pressed.connect(_toggle_personal_mission)
+	side_job_button = _make_button("START SIDE JOB", 300)
+	content.add_child(side_job_button)
+	side_job_button.pressed.connect(_toggle_side_job)
 	var save_button := _make_button("SAVE GAME NOW", 300)
 	content.add_child(save_button)
 	save_button.pressed.connect(_manual_save_game)
@@ -4546,6 +4579,18 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	personal_mission_marker.material_override = _mat(Color(1.0, 0.72, 0.12))
 	personal_mission_marker.visible = false
 	add_child(personal_mission_marker)
+	side_job_marker = MeshInstance3D.new()
+	side_job_marker.name = "SideJobBeacon"
+	var side_beacon_mesh := CylinderMesh.new()
+	side_beacon_mesh.top_radius = 1.15
+	side_beacon_mesh.bottom_radius = 1.15
+	side_beacon_mesh.height = 0.16
+	side_job_marker.mesh = side_beacon_mesh
+	side_job_marker.material_override = _mat(Color(0.15, 0.78, 1.0))
+	side_job_marker.visible = false
+	add_child(side_job_marker)
+	if side_job_active:
+		_update_side_job(0.0)
 
 
 func _toggle_life_menu() -> void:
@@ -4624,6 +4669,14 @@ func _update_life_menu() -> void:
 	var index := character_index
 	var missions := _get_personal_missions(index)
 	var step := character_mission_steps[index]
+	if is_instance_valid(side_job_label):
+		if side_job_active:
+			var stage_text := "PICKUP" if side_job_stage == 0 else "DELIVERY"
+			side_job_label.text = "SIDE JOB ACTIVE  •  %s\n%s  •  %ds remaining" % [side_job_names[side_job_index], stage_text, int(ceil(side_job_time_remaining))]
+			side_job_button.text = "CANCEL SIDE JOB"
+		else:
+			side_job_label.text = "REPEATABLE SIDE JOBS  •  %d completed\nPick up a parcel and deliver it before the 180-second timer ends." % side_job_completed
+			side_job_button.text = "START SIDE JOB  •  $%d+" % side_job_rewards[side_job_index]
 	life_character_label.text = character_names[index] + "  •  " + character_home_names[index]
 	life_profile_label.text = _get_character_profile(index) + "\nPersonal funds: $%d" % cash_balance
 	mission_catalog_label.text = _get_personal_mission_catalog_text(index)
@@ -4665,6 +4718,9 @@ func _go_to_character_home() -> void:
 
 
 func _toggle_personal_mission() -> void:
+	if side_job_active:
+		status_label.text = "Finish or cancel the active side job first"
+		return
 	var index := character_index
 	if character_mission_steps[index] >= 3:
 		return
@@ -4680,6 +4736,82 @@ func _toggle_personal_mission() -> void:
 		personal_mission_marker.visible = false
 		status_label.text = "Personal mission tracking paused"
 		mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[index]
+	_update_life_menu()
+	_save_game_settings()
+
+
+func _toggle_side_job() -> void:
+	if side_job_active:
+		side_job_active = false
+		side_job_time_remaining = 0.0
+		side_job_stage = 0
+		if is_instance_valid(side_job_marker):
+			side_job_marker.visible = false
+		status_label.text = "SIDE JOB CANCELLED"
+		mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[character_index]
+		_update_life_menu()
+		_save_game_settings()
+		return
+	if character_mission_active[character_index]:
+		status_label.text = "Finish your personal mission before starting a side job"
+		return
+	side_job_active = true
+	side_job_stage = 0
+	side_job_time_remaining = side_job_time_limit
+	var pickup: Vector3 = side_job_pickups[side_job_index]
+	if is_instance_valid(side_job_marker):
+		side_job_marker.global_position = Vector3(pickup.x, 0.18, pickup.z)
+		side_job_marker.visible = true
+	status_label.text = "SIDE JOB ACCEPTED  •  Collect the package"
+	mission_label.text = "%s  •  PICKUP  •  180s" % side_job_names[side_job_index]
+	_update_life_menu()
+	_save_game_settings()
+
+
+func _update_side_job(delta: float) -> void:
+	if not side_job_active:
+		return
+	side_job_time_remaining = maxf(0.0, side_job_time_remaining - maxf(delta, 0.0))
+	if side_job_time_remaining <= 0.0:
+		side_job_active = false
+		side_job_stage = 0
+		if is_instance_valid(side_job_marker):
+			side_job_marker.visible = false
+		status_label.text = "SIDE JOB FAILED  •  Time expired"
+		mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[character_index]
+		_update_life_menu()
+		_save_game_settings()
+		return
+	var target: Vector3 = side_job_pickups[side_job_index] if side_job_stage == 0 else side_job_dropoffs[side_job_index]
+	if is_instance_valid(side_job_marker):
+		side_job_marker.global_position = Vector3(target.x, 0.18, target.z)
+		side_job_marker.visible = true
+	var actor_position: Vector3 = car.global_position if driving and is_instance_valid(car) else player.global_position
+	var distance := actor_position.distance_to(target)
+	var stage_name := "PICKUP" if side_job_stage == 0 else "DELIVERY"
+	mission_label.text = "%s  •  %s  •  %dm  •  %ds" % [side_job_names[side_job_index], stage_name, int(distance), int(ceil(side_job_time_remaining))]
+	if distance > 6.0:
+		return
+	if side_job_stage == 0:
+		side_job_stage = 1
+		var dropoff: Vector3 = side_job_dropoffs[side_job_index]
+		if is_instance_valid(side_job_marker):
+			side_job_marker.global_position = Vector3(dropoff.x, 0.18, dropoff.z)
+		status_label.text = "PACKAGE COLLECTED  •  Deliver it before time runs out"
+		_save_game_settings()
+		return
+	var reward := side_job_rewards[side_job_index] + int(floor(side_job_time_remaining / 30.0)) * 10
+	side_job_completed += 1
+	side_job_index = (side_job_index + 1) % side_job_names.size()
+	side_job_active = false
+	side_job_stage = 0
+	side_job_time_remaining = 0.0
+	if is_instance_valid(side_job_marker):
+		side_job_marker.visible = false
+	cash_balance += reward
+	_refresh_wallet()
+	status_label.text = "SIDE JOB COMPLETE  •  +$%d  •  %d completed" % [reward, side_job_completed]
+	mission_label.text = "%s  •  FREE ROAM" % character_names[character_index]
 	_update_life_menu()
 	_save_game_settings()
 
@@ -5668,6 +5800,7 @@ func _process(delta: float) -> void:
 	if world_time_save_refresh >= 30.0:
 		world_time_save_refresh = 0.0
 		_save_game_settings()
+	_update_side_job(delta)
 	interaction_proximity_refresh += delta
 	if interaction_proximity_refresh >= 0.15:
 		interaction_proximity_refresh = 0.0
