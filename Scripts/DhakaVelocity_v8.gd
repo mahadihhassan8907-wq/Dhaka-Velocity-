@@ -426,6 +426,16 @@ var phone_menu_panel: PanelContainer
 var phone_number_input: LineEdit
 var main_menu_panel: PanelContainer
 var main_menu_backdrop: ColorRect
+var settings_panel: PanelContainer
+var credits_panel: PanelContainer
+var garage_scroll: ScrollContainer
+var master_volume_linear := 1.0
+var settings_return_to_pause := false
+var credits_return_to_main := true
+var settings_graphics_button: Button
+var settings_steering_button: Button
+var settings_camera_button: Button
+var master_volume_label: Label
 
 func _ready() -> void:
 	_load_saved_settings()
@@ -443,6 +453,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_ui()
 	_build_vehicle_audio()
+	_apply_master_volume()
 	_apply_graphics_upgrade()
 	_build_weather_system()
 	steering_mode_button.text = "STEER: WHEEL" if steering_mode == 1 else "STEER: BUTTONS"
@@ -580,6 +591,8 @@ func _load_saved_settings() -> void:
 	fuel_efficiency_level = clampi(int(config.get_value("garage", "fuel_efficiency_level", fuel_efficiency_level)), 0, 3)
 	headlights_enabled = bool(config.get_value("garage", "headlights_enabled", headlights_enabled))
 	steering_mode = clampi(int(config.get_value("controls", "steering_mode", steering_mode)), 0, 1)
+	master_volume_linear = clampf(float(config.get_value("audio", "master_volume", master_volume_linear)), 0.0, 1.0)
+	first_person_mode = bool(config.get_value("camera", "first_person", first_person_mode))
 	character_index = clampi(int(config.get_value("characters", "selected", character_index)), 0, 2)
 	cash_balance = maxi(0, int(config.get_value("economy", "cash", cash_balance)))
 	if config.has_section_key("characters", "cash_balances"):
@@ -651,6 +664,8 @@ func _save_game_settings() -> void:
 	config.set_value("garage", "fuel_efficiency_level", fuel_efficiency_level)
 	config.set_value("garage", "headlights_enabled", headlights_enabled)
 	config.set_value("controls", "steering_mode", steering_mode)
+	config.set_value("audio", "master_volume", master_volume_linear)
+	config.set_value("camera", "first_person", first_person_mode)
 	config.set_value("characters", "selected", character_index)
 	if is_instance_valid(player):
 		character_world_positions[character_index] = player.global_position
@@ -4166,7 +4181,7 @@ func _build_ui() -> void:
 	drift.button_up.connect(func(): drift_pressed = false)
 	horn.button_down.connect(_press_horn)
 	horn.button_up.connect(_release_horn)
-	var garage_scroll := ScrollContainer.new()
+	garage_scroll = ScrollContainer.new()
 	# Keep the vehicle/character customization drawer below the top-left HUD.
 	# This avoids colliding with the top-right clock/zoom controls and lower action buttons.
 	garage_scroll.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -4497,6 +4512,8 @@ func _build_ui() -> void:
 	_build_life_menu(layer)
 	_build_phone_menu(layer)
 	_build_main_menu(layer)
+	_build_settings_panel(layer)
+	_build_credits_panel(layer)
 
 
 
@@ -4594,15 +4611,16 @@ func _open_main_menu_missions() -> void:
 
 func _open_main_menu_garage() -> void:
 	_start_game_from_main_menu()
+	if is_instance_valid(garage_scroll):
+		garage_scroll.visible = true
+		garage_scroll.scroll_vertical = 0
 	if is_instance_valid(status_label):
-		status_label.text = "GARAGE  •  Use the vehicle panel on the right to customize your car"
+		status_label.text = "GARAGE  •  Vehicle paint, rims, upgrades and character controls are on the left"
 
 
 func _open_main_menu_settings() -> void:
 	_start_game_from_main_menu()
-	if is_instance_valid(pause_menu_panel):
-		pause_menu_panel.visible = true
-		get_tree().paused = true
+	_show_settings_panel(false)
 
 
 func _open_main_menu_city_map() -> void:
@@ -4618,8 +4636,171 @@ func _open_main_menu_stats() -> void:
 
 
 func _show_game_credits() -> void:
+	if is_instance_valid(credits_panel):
+		credits_panel.visible = true
+		credits_return_to_main = is_instance_valid(main_menu_panel) and main_menu_panel.visible
+		if is_instance_valid(main_menu_backdrop):
+			main_menu_backdrop.visible = credits_return_to_main
 	if is_instance_valid(status_label):
-		status_label.text = "DHAKA VELOCITY  •  An independent open-city driving project"
+		status_label.text = "CREDITS  •  Dhaka Velocity"
+
+
+func _build_settings_panel(layer: CanvasLayer) -> void:
+	settings_panel = PanelContainer.new()
+	settings_panel.name = "SettingsPanel"
+	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+	settings_panel.position = Vector2(-180, -260)
+	settings_panel.size = Vector2(360, 520)
+	settings_panel.custom_minimum_size = Vector2(360, 520)
+	settings_panel.visible = false
+	settings_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(settings_panel)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	settings_panel.add_child(scroll)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	scroll.add_child(content)
+	var heading := Label.new()
+	heading.text = "GAME SETTINGS"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 25)
+	content.add_child(heading)
+	var graphics_caption := Label.new()
+	graphics_caption.text = "GRAPHICS QUALITY"
+	graphics_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(graphics_caption)
+	settings_graphics_button = _make_button("GRAPHICS: BALANCED", 300)
+	content.add_child(settings_graphics_button)
+	settings_graphics_button.pressed.connect(_cycle_graphics_quality)
+	var audio_caption := Label.new()
+	audio_caption.text = "MASTER AUDIO VOLUME"
+	audio_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(audio_caption)
+	master_volume_label = Label.new()
+	master_volume_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(master_volume_label)
+	var volume_slider := HSlider.new()
+	volume_slider.min_value = 0.0
+	volume_slider.max_value = 1.0
+	volume_slider.step = 0.05
+	volume_slider.value = master_volume_linear
+	volume_slider.custom_minimum_size = Vector2(280, 36)
+	volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(volume_slider)
+	volume_slider.value_changed.connect(_on_master_volume_changed)
+	var controls_caption := Label.new()
+	controls_caption.text = "DRIVING & CAMERA"
+	controls_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(controls_caption)
+	settings_steering_button = _make_button("STEERING: BUTTONS", 300)
+	content.add_child(settings_steering_button)
+	settings_steering_button.pressed.connect(_toggle_steering_mode)
+	settings_camera_button = _make_button("CAMERA: THIRD PERSON", 300)
+	content.add_child(settings_camera_button)
+	settings_camera_button.pressed.connect(_toggle_camera_mode)
+	var note := Label.new()
+	note.text = "Camera view can only be changed while on foot. Settings are saved when you close this page."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(note)
+	var close_button := _make_button("SAVE & CLOSE", 300)
+	content.add_child(close_button)
+	close_button.pressed.connect(_close_settings_panel)
+	_update_settings_panel_labels()
+
+
+func _show_settings_panel(return_to_pause: bool) -> void:
+	if not is_instance_valid(settings_panel):
+		return
+	settings_return_to_pause = return_to_pause
+	if return_to_pause and is_instance_valid(pause_menu_panel):
+		pause_menu_panel.visible = false
+	settings_panel.visible = true
+	get_tree().paused = true
+	_update_settings_panel_labels()
+
+
+func _close_settings_panel() -> void:
+	if not is_instance_valid(settings_panel):
+		return
+	settings_panel.visible = false
+	_save_game_settings()
+	if settings_return_to_pause and is_instance_valid(pause_menu_panel):
+		pause_menu_panel.visible = true
+		get_tree().paused = true
+	else:
+		get_tree().paused = false
+	if is_instance_valid(status_label):
+		status_label.text = "SETTINGS SAVED"
+
+
+func _update_settings_panel_labels() -> void:
+	if is_instance_valid(settings_graphics_button):
+		settings_graphics_button.text = "GRAPHICS: " + ["PERFORMANCE", "BALANCED", "QUALITY"][graphics_quality]
+	if is_instance_valid(settings_steering_button):
+		settings_steering_button.text = "STEERING: " + ("WHEEL" if steering_mode == 1 else "BUTTONS")
+	if is_instance_valid(settings_camera_button):
+		settings_camera_button.text = "CAMERA: " + ("FIRST PERSON" if first_person_mode else "THIRD PERSON")
+	if is_instance_valid(master_volume_label):
+		master_volume_label.text = "%d%%" % int(round(master_volume_linear * 100.0))
+
+
+func _on_master_volume_changed(value: float) -> void:
+	master_volume_linear = clampf(value, 0.0, 1.0)
+	_apply_master_volume()
+	_update_settings_panel_labels()
+
+
+func _apply_master_volume() -> void:
+	var master_bus := AudioServer.get_bus_index("Master")
+	if master_bus >= 0:
+		AudioServer.set_bus_volume_linear(master_bus, master_volume_linear)
+
+
+func _build_credits_panel(layer: CanvasLayer) -> void:
+	credits_panel = PanelContainer.new()
+	credits_panel.name = "CreditsPanel"
+	credits_panel.set_anchors_preset(Control.PRESET_CENTER)
+	credits_panel.position = Vector2(-180, -245)
+	credits_panel.size = Vector2(360, 490)
+	credits_panel.custom_minimum_size = Vector2(360, 490)
+	credits_panel.visible = false
+	credits_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(credits_panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	credits_panel.add_child(content)
+	var heading := Label.new()
+	heading.text = "DHAKA VELOCITY"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 26)
+	content.add_child(heading)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+	var details := Label.new()
+	details.text = "AN INDEPENDENT OPEN-CITY DRIVING PROJECT\n\nGame design & implementation\nDhaka Velocity project team\n\nEngine\nGodot Engine 4.4.1\n\nProject direction\nA mobile-first driving experience inspired by the energy and streets of Dhaka.\n\nThank you for playing and helping test the project."
+	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(details)
+	var close_button := _make_button("BACK", 300)
+	content.add_child(close_button)
+	close_button.pressed.connect(_close_credits_panel)
+
+
+func _close_credits_panel() -> void:
+	if is_instance_valid(credits_panel):
+		credits_panel.visible = false
+	if credits_return_to_main:
+		if is_instance_valid(main_menu_panel):
+			main_menu_panel.visible = true
+		if is_instance_valid(main_menu_backdrop):
+			main_menu_backdrop.visible = true
+		get_tree().paused = true
 
 
 func _build_pause_menu(layer: CanvasLayer) -> void:
@@ -4640,9 +4821,14 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	pause_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(pause_menu_panel)
 
+	var pause_scroll := ScrollContainer.new()
+	pause_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pause_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pause_menu_panel.add_child(pause_scroll)
 	var menu_content := VBoxContainer.new()
-	menu_content.add_theme_constant_override("separation", 12)
-	pause_menu_panel.add_child(menu_content)
+	menu_content.add_theme_constant_override("separation", 8)
+	menu_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pause_scroll.add_child(menu_content)
 	var title := Label.new()
 	title.text = "GAME PAUSED"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4656,6 +4842,9 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	var save_button := _make_button("SAVE PROGRESS", 300)
 	menu_content.add_child(save_button)
 	save_button.pressed.connect(_manual_save_game)
+	var settings_button := _make_button("SETTINGS", 300)
+	menu_content.add_child(settings_button)
+	settings_button.pressed.connect(func() -> void: _show_settings_panel(true))
 
 	var stats_button := _make_button("WORLD & PLAYER STATS", 300)
 	menu_content.add_child(stats_button)
@@ -5358,6 +5547,7 @@ func _cycle_graphics_quality() -> void:
 	graphics_quality = (graphics_quality + 1) % 3
 	_apply_graphics_upgrade()
 	_update_graphics_quality_button()
+	_update_settings_panel_labels()
 	_save_game_settings()
 	if is_instance_valid(status_label):
 		status_label.text = "GRAPHICS PRESET  •  " + ["PERFORMANCE", "BALANCED", "QUALITY"][graphics_quality]
@@ -6262,6 +6452,7 @@ func _toggle_steering_mode() -> void:
 	steering_visual = 0.0
 	status_label.text = "Steering mode: %s" % ("Virtual wheel" if use_wheel else "Left/right buttons")
 	_save_game_settings()
+	_update_settings_panel_labels()
 
 func _set_wheel_steering(value: float) -> void:
 	if steering_mode == 1:
@@ -6784,8 +6975,12 @@ func _rotate_orbit_camera(drag_delta: Vector2) -> void:
 
 func _toggle_camera_mode() -> void:
 	if driving:
+		if is_instance_valid(status_label):
+			status_label.text = "CAMERA  •  Exit the vehicle to change on-foot view"
 		return
 	first_person_mode = not first_person_mode
+	_save_game_settings()
+	_update_settings_panel_labels()
 	if first_person_mode:
 		camera_yaw = player.global_rotation.y
 		first_person_pitch = 0.0
