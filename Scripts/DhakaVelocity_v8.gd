@@ -5969,7 +5969,7 @@ func _build_city_buses() -> void:
 				var z := -3.65 + float(window_index)*1.75
 				_city_box(bus,Vector3(0.12,1.20,1.42),Vector3(side*1.53,2.42,z),glass_material.albedo_color)
 				_city_box(bus,Vector3(0.16,1.28,0.10),Vector3(side*1.60,2.42,z+0.76),trim_material.albedo_color)
-			_city_box(bus,Vector3(0.14,1.22,0.12),Vector3(side*1.60,2.42,z-0.78),trim_material.albedo_color)
+				_city_box(bus,Vector3(0.14,1.22,0.12),Vector3(side*1.60,2.42,z-0.78),trim_material.albedo_color)
 		# Front windscreen, rear glass, destination display and mirrors.
 		_city_box(bus,Vector3(2.35,1.35,0.12),Vector3(0.0,2.48,-4.88),glass_material.albedo_color)
 		_city_box(bus,Vector3(2.35,1.15,0.12),Vector3(0.0,2.42,4.88),glass_material.albedo_color)
