@@ -1013,6 +1013,27 @@ func _run_smoke_checks() -> void:
 		var upgraded_restore = property_script.new()
 		upgraded_restore.load_save_data(upgraded_save)
 		_check(int(upgraded_restore.get_property_info(0).get("upgrade_level", 0)) == 1, "property upgrade level must persist across save/load")
+		# Edge cases: invalid IDs, fractional timer persistence and the three-level cap.
+		_check(portfolio.get_property_info(-1).is_empty(), "invalid property index must return an empty record")
+		_check(not bool(portfolio.purchase(-1, 100000).get("success", false)), "invalid property purchase index must be rejected")
+		_check(int(portfolio.collect_rent(-1)) == 0, "invalid property rent collection must pay nothing")
+		var timed_property = property_script.new()
+		_check(bool(timed_property.purchase(1, 100000).get("success", false)), "second property must be purchasable")
+		timed_property.advance(120.0)
+		var timed_property_restore = property_script.new()
+		timed_property_restore.load_save_data(timed_property.get_save_data())
+		timed_property_restore.advance(120.0)
+		_check(int(timed_property_restore.get_property_info(1).get("pending", 0)) == 680, "partial property rent timer must survive save/load")
+		var capped_property = property_script.new()
+		capped_property.purchase(0, 1000000)
+		for level_index in range(3):
+			var cap_upgrade: Dictionary = capped_property.upgrade(0, 1000000)
+			_check(bool(cap_upgrade.get("success", false)), "property upgrades must succeed through level three")
+		_check(int(capped_property.get_property_info(0).get("upgrade_level", 0)) == 3, "property upgrade level must stop at three")
+		_check(not bool(capped_property.upgrade(0, 1000000).get("success", false)), "property cannot be upgraded beyond level three")
+		capped_property.advance(480.0)
+		_check(int(capped_property.get_property_info(0).get("pending", 0)) == 1722, "level-three property must accrue two correctly upgraded rent cycles")
+
 
 	# Taxi passenger jobs require a vehicle pickup and a vehicle drop-off.
 	var passenger_script := load("res://Scripts/PassengerTripSystem.gd") as Script
@@ -1054,6 +1075,12 @@ func _run_smoke_checks() -> void:
 		_check(bool(withdraw.get("success", false)) and int(withdraw.get("cash_after", 0)) == 500 and int(withdraw.get("balance_after", 0)) == 1100, "bank withdrawal must move account funds into wallet")
 		_check(not bool(bank.withdraw(0, 100, 500).get("success", false)), "bank must reject withdrawals above account balance")
 		_check(not bool(bank.deposit(0, 100, 500).get("success", false)), "bank must reject deposits above wallet cash")
+		_check(not bool(bank.deposit(1200, 400, -100).get("success", false)), "bank must reject negative deposit amounts")
+		_check(not bool(bank.withdraw(0, 1600, -100).get("success", false)), "bank must reject negative withdrawal amounts")
+		_check(not bool(bank.withdraw(0, 1600, 0).get("success", false)), "bank must reject zero-value withdrawals")
+		var clamped_deposit: Dictionary = bank.deposit(250, 50, 9999)
+		_check(bool(clamped_deposit.get("success", false)) and int(clamped_deposit.get("amount", 0)) == 250 and int(clamped_deposit.get("cash_after", -1)) == 0 and int(clamped_deposit.get("balance_after", -1)) == 300, "bank must clamp oversized deposits to available wallet cash without creating money")
+
 
 	# Multi-route city racing, checkpoint progression, rewards and persistent best times.
 	var race_script := load("res://Scripts/RaceSystem.gd") as Script
@@ -1112,6 +1139,27 @@ func _run_smoke_checks() -> void:
 		var restored_businesses = business_script.new()
 		restored_businesses.load_save_data(business_save)
 		_check(bool(restored_businesses.get_business_info(0).get("owned", false)) and int(restored_businesses.get_business_info(0).get("upgrade_level", 0)) == 1, "business ownership and upgrade level must persist")
+		# Edge cases: invalid IDs, fractional timer persistence and the three-level cap.
+		_check(businesses.get_business_info(-1).is_empty(), "invalid business index must return an empty record")
+		_check(not bool(businesses.purchase(-1, 100000).get("success", false)), "invalid business purchase index must be rejected")
+		_check(int(businesses.collect_income(-1)) == 0, "invalid business income collection must pay nothing")
+		var timed_businesses = business_script.new()
+		_check(bool(timed_businesses.purchase(1, 100000).get("success", false)), "second business must be purchasable")
+		timed_businesses.advance(150.0)
+		var timed_business_restore = business_script.new()
+		timed_business_restore.load_save_data(timed_businesses.get_save_data())
+		timed_business_restore.advance(150.0)
+		_check(int(timed_business_restore.get_business_info(1).get("pending", 0)) == 600, "partial business income timer must survive save/load")
+		var capped_businesses = business_script.new()
+		capped_businesses.purchase(0, 1000000)
+		for level_index in range(3):
+			var cap_upgrade: Dictionary = capped_businesses.upgrade(0, 1000000)
+			_check(bool(cap_upgrade.get("success", false)), "business upgrades must succeed through level three")
+		_check(int(capped_businesses.get_business_info(0).get("upgrade_level", 0)) == 3, "business upgrade level must stop at three")
+		_check(not bool(capped_businesses.upgrade(0, 1000000).get("success", false)), "business cannot be upgraded beyond level three")
+		capped_businesses.advance(600.0)
+		_check(int(capped_businesses.get_business_info(0).get("pending", 0)) == 1710, "level-three business must accrue two correctly upgraded income cycles")
+
 
 	# Hotel check-in and driving academy lessons must enforce prices and progression.
 	var facility_script := load("res://Scripts/CityFacilitySystem.gd") as Script
