@@ -4782,7 +4782,18 @@ func _build_credits_panel(layer: CanvasLayer) -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(scroll)
 	var details := Label.new()
-	details.text = "AN INDEPENDENT OPEN-CITY DRIVING PROJECT\n\nGame design & implementation\nDhaka Velocity project team\n\nEngine\nGodot Engine 4.4.1\n\nProject direction\nA mobile-first driving experience inspired by the energy and streets of Dhaka.\n\nThank you for playing and helping test the project."
+	details.text = """AN INDEPENDENT OPEN-CITY DRIVING PROJECT
+
+Game design & implementation
+Dhaka Velocity project team
+
+Engine
+Godot Engine 4.4.1
+
+Project direction
+A mobile-first driving experience inspired by the energy and streets of Dhaka.
+
+Thank you for playing and helping test the project."""
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
