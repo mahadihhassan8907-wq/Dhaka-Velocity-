@@ -1259,6 +1259,50 @@ func _run_smoke_checks() -> void:
 	_check(side_job_config.load("user://dhaka_velocity.cfg") == OK, "side job progress must save to the game file")
 	_check(int(side_job_config.get_value("side_jobs", "completed", 0)) == 1, "side job completion count must persist")
 
+	# Main menu entries now open real garage, settings and credits UI.
+	var settings_ui: Control = game.get("settings_panel") as Control
+	var credits_ui: Control = game.get("credits_panel") as Control
+	var garage_ui: ScrollContainer = game.get("garage_scroll") as ScrollContainer
+	_check(is_instance_valid(settings_ui), "dedicated settings panel must be created")
+	_check(is_instance_valid(credits_ui), "dedicated credits panel must be created")
+	_check(is_instance_valid(garage_ui), "garage customization drawer must be available")
+	game.call("_open_main_menu_settings")
+	_check(settings_ui.visible and paused, "main menu settings must open as a modal pause page")
+	game.call("_on_master_volume_changed", 0.35)
+	_check(is_equal_approx(float(game.get("master_volume_linear")), 0.35), "master volume slider must update the saved audio setting")
+	_check(is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index("Master")), 0.35), "master volume slider must affect the actual audio bus")
+	game.call("_toggle_camera_mode")
+	_check(bool(game.get("first_person_mode")), "camera settings must switch to first-person view while on foot")
+	game.call("_toggle_camera_mode")
+	_check(not bool(game.get("first_person_mode")), "camera settings must switch back to third-person view")
+	game.call("_toggle_steering_mode")
+	_check(int(game.get("steering_mode")) == 1, "settings must switch to virtual-wheel steering")
+	game.call("_toggle_steering_mode")
+	_check(int(game.get("steering_mode")) == 0, "settings must switch back to button steering")
+	game.call("_close_settings_panel")
+	_check(not settings_ui.visible and not paused, "closing settings from the main menu must return to active gameplay")
+	var ui_settings_config := ConfigFile.new()
+	_check(ui_settings_config.load("user://dhaka_velocity.cfg") == OK, "settings must save to the persistent game configuration")
+	_check(is_equal_approx(float(ui_settings_config.get_value("audio", "master_volume", -1.0)), 0.35), "master volume preference must persist")
+	game.get("main_menu_panel").visible = true
+	game.get("main_menu_backdrop").visible = true
+	paused = true
+	game.call("_show_game_credits")
+	_check(credits_ui.visible, "credits entry must open a dedicated credits panel")
+	game.call("_close_credits_panel")
+	_check(not credits_ui.visible and game.get("main_menu_panel").visible, "credits back button must return to the main menu")
+	game.call("_open_main_menu_garage")
+	_check(is_instance_valid(garage_ui) and garage_ui.visible, "garage entry must expose the real vehicle customization controls")
+	_check(String(game.get("status_label").text).contains("GARAGE"), "garage entry must confirm the opened customization area")
+	game.call("_toggle_pause_menu")
+	_check(bool(game.get("pause_menu_panel").visible) and paused, "pause button must open a paused game menu")
+	game.call("_show_settings_panel", true)
+	_check(settings_ui.visible and not game.get("pause_menu_panel").visible and paused, "pause menu settings must open without resuming the world")
+	game.call("_close_settings_panel")
+	_check(not settings_ui.visible and game.get("pause_menu_panel").visible and paused, "closing pause settings must return to the paused menu")
+	game.call("_toggle_pause_menu")
+	_check(not game.get("pause_menu_panel").visible and not paused, "resume must close the pause menu and unpause the world")
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
