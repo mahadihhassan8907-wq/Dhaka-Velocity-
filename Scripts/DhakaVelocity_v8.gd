@@ -4511,14 +4511,14 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 	main_menu_panel = PanelContainer.new()
 	main_menu_panel.name = "MainMenuPanel"
 	main_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-	main_menu_panel.position = Vector2(-190, -245)
-	main_menu_panel.size = Vector2(380, 490)
-	main_menu_panel.custom_minimum_size = Vector2(380, 490)
+	main_menu_panel.position = Vector2(-210, -300)
+	main_menu_panel.size = Vector2(420, 600)
+	main_menu_panel.custom_minimum_size = Vector2(420, 600)
 	main_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(main_menu_panel)
 
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
+	content.add_theme_constant_override("separation", 8)
 	main_menu_panel.add_child(content)
 	var title := Label.new()
 	title.text = "DHAKA VELOCITY"
@@ -4531,8 +4531,8 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 	subtitle.add_theme_font_size_override("font_size", 12)
 	content.add_child(subtitle)
 
-	var start_button := _make_button("START FREE ROAM", 320)
-	start_button.custom_minimum_size.y = 52
+	var start_button := _make_button("CONTINUE / FREE ROAM", 360)
+	start_button.custom_minimum_size.y = 48
 	content.add_child(start_button)
 	start_button.pressed.connect(_start_game_from_main_menu)
 
@@ -4540,6 +4540,16 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 	mission_button.custom_minimum_size.y = 46
 	content.add_child(mission_button)
 	mission_button.pressed.connect(_open_main_menu_missions)
+
+	var map_button := _make_button("CITY MAP & PHONE", 360)
+	map_button.custom_minimum_size.y = 42
+	content.add_child(map_button)
+	map_button.pressed.connect(_open_main_menu_city_map)
+
+	var stats_button := _make_button("WORLD & PLAYER STATS", 360)
+	stats_button.custom_minimum_size.y = 42
+	content.add_child(stats_button)
+	stats_button.pressed.connect(_open_main_menu_stats)
 
 	var garage_button := _make_button("GARAGE & VEHICLES", 320)
 	garage_button.custom_minimum_size.y = 46
@@ -4551,8 +4561,13 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 	content.add_child(settings_button)
 	settings_button.pressed.connect(_open_main_menu_settings)
 
+	var credits_button := _make_button("CREDITS", 360)
+	credits_button.custom_minimum_size.y = 38
+	content.add_child(credits_button)
+	credits_button.pressed.connect(_show_game_credits)
+
 	var exit_button := _make_button("EXIT GAME", 320)
-	exit_button.custom_minimum_size.y = 42
+	exit_button.custom_minimum_size.y = 38
 	content.add_child(exit_button)
 	exit_button.pressed.connect(func() -> void: get_tree().quit())
 
@@ -4590,6 +4605,23 @@ func _open_main_menu_settings() -> void:
 		get_tree().paused = true
 
 
+func _open_main_menu_city_map() -> void:
+	_start_game_from_main_menu()
+	_toggle_phone_menu()
+
+
+func _open_main_menu_stats() -> void:
+	_start_game_from_main_menu()
+	if is_instance_valid(life_menu_panel):
+		life_menu_panel.visible = true
+		_update_life_menu()
+
+
+func _show_game_credits() -> void:
+	if is_instance_valid(status_label):
+		status_label.text = "DHAKA VELOCITY  •  An independent open-city driving project"
+
+
 func _build_pause_menu(layer: CanvasLayer) -> void:
 	var pause_button := _make_button("PAUSE", 104)
 	pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -4601,9 +4633,9 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 
 	pause_menu_panel = PanelContainer.new()
 	pause_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_menu_panel.position = Vector2(-180, -260)
-	pause_menu_panel.size = Vector2(360, 520)
-	pause_menu_panel.custom_minimum_size = Vector2(360, 520)
+	pause_menu_panel.position = Vector2(-190, -300)
+	pause_menu_panel.size = Vector2(380, 600)
+	pause_menu_panel.custom_minimum_size = Vector2(380, 600)
 	pause_menu_panel.visible = false
 	pause_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(pause_menu_panel)
@@ -4620,6 +4652,22 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	var resume_button := _make_button("RESUME GAME", 280)
 	menu_content.add_child(resume_button)
 	resume_button.pressed.connect(_toggle_pause_menu)
+
+	var save_button := _make_button("SAVE PROGRESS", 300)
+	menu_content.add_child(save_button)
+	save_button.pressed.connect(_manual_save_game)
+
+	var stats_button := _make_button("WORLD & PLAYER STATS", 300)
+	menu_content.add_child(stats_button)
+	stats_button.pressed.connect(func() -> void:
+		if is_instance_valid(life_menu_panel):
+			life_menu_panel.visible = true
+			_update_life_menu()
+	)
+
+	var phone_button := _make_button("CITY PHONE & SERVICES", 300)
+	menu_content.add_child(phone_button)
+	phone_button.pressed.connect(_toggle_phone_menu)
 
 	cheat_codes_button = _make_button("CHEAT CODES: OFF", 280)
 	menu_content.add_child(cheat_codes_button)
