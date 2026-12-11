@@ -710,7 +710,28 @@ func _run_smoke_checks() -> void:
 			_check(river_material.shader.code.contains("TIME"), "river shader must animate its water surface")
 		var river_mesh := river_surface.mesh as PlaneMesh
 		_check(river_mesh != null and river_mesh.subdivide_width >= 16 and river_mesh.subdivide_depth >= 16, "river surface must have enough vertices for wave displacement")
-	for connector_name in ["Airport_Expressway_Connector", "Defence_Access_Road", "River_Port_Arterial", "Industrial_North_Arterial", "Airport_Lakeside_Parkway"]:
+	_check(game.get_node_or_null("North_University_District") != null, "expanded northern university district must exist")
+	var university := game.get_node_or_null("North_University_District") as Node3D
+	if university != null:
+		_check(university.position.z == -520.0, "university district must be spatially separated beyond the industrial estate")
+		var university_hall := university.get_node_or_null("University_Main_Hall") as Node3D
+		var university_library := university.get_node_or_null("University_Library") as Node3D
+		var university_pitch := university.get_node_or_null("University_Sports_Ground") as Node3D
+		_check(university_hall != null and university_library != null, "campus must include separate main hall and library buildings")
+		_check(university_pitch != null, "campus must include a sports ground")
+		if university_hall != null:
+			_check(not university_hall.find_children("*", "CollisionShape3D", true, false).is_empty(), "university main hall must have physical collision")
+		if university_pitch != null:
+			_check(not university_pitch.find_children("*", "CollisionShape3D", true, false).is_empty(), "university sports ground must have a walkable collision surface")
+	_check(game.get_node_or_null("University_North_Connector") != null, "new university arterial must connect the northern district to Metro Core")
+	var expanded_ground_found := false
+	for static_node in game.find_children("*", "StaticBody3D", true, false):
+		for collision_node in static_node.find_children("*", "CollisionShape3D", true, false):
+			var ground_shape := (collision_node as CollisionShape3D).shape
+			if ground_shape is BoxShape3D and (ground_shape as BoxShape3D).size.x >= 1399.0 and (ground_shape as BoxShape3D).size.z >= 1399.0:
+				expanded_ground_found = true
+	_check(expanded_ground_found, "world ground plane must expand to cover the new northern district")
+	for connector_name in ["Airport_Expressway_Connector", "Defence_Access_Road", "River_Port_Arterial", "Industrial_North_Arterial", "Airport_Lakeside_Parkway", "University_North_Connector"]:
 		var connector_node := game.get_node_or_null(connector_name)
 		_check(connector_node != null, "%s must connect its outer district" % connector_name)
 		if connector_node != null:
