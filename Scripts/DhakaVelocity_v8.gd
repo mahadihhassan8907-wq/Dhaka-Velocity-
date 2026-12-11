@@ -6368,7 +6368,7 @@ func _build_city_facilities() -> void:
 
 
 func _build_city_buses() -> void:
-	var body_colors: Array[Color] = [Color(0.08,0.34,0.52),Color(0.72,0.18,0.08)]
+	var body_colors: Array[Color] = [Color(0.08,0.34,0.52),Color(0.72,0.18,0.08),Color(0.12,0.42,0.28)]
 	for index in range(public_transport_system.get_bus_count()):
 		var info: Dictionary = public_transport_system.get_bus_info(index)
 		var bus := Node3D.new()

@@ -5,10 +5,13 @@ const BUS_ROUTES: Array[Dictionary] = [
 	]},
 	{"name":"AIRPORT FEEDER","speed":10.0,"points":[
 		{"position":Vector3(300.0,0.0,-89.5),"stop":false},{"position":Vector3(300.0,0.0,0.0),"stop":true},{"position":Vector3(300.0,0.0,89.5),"stop":false},{"position":Vector3(150.0,0.0,89.5),"stop":true},{"position":Vector3(0.0,0.0,89.5),"stop":false},{"position":Vector3(0.0,0.0,0.0),"stop":true},{"position":Vector3(0.0,0.0,-89.5),"stop":false},{"position":Vector3(150.0,0.0,-89.5),"stop":true}
+	]},
+	{"name":"NORTH CAMPUS SHUTTLE","speed":8.0,"points":[
+		{"position":Vector3(0.0,0.0,-340.0),"stop":false},{"position":Vector3(0.0,0.0,-405.0),"stop":true},{"position":Vector3(0.0,0.0,-470.0),"stop":true},{"position":Vector3(0.0,0.0,-520.0),"stop":true},{"position":Vector3(0.0,0.0,-570.0),"stop":true},{"position":Vector3(0.0,0.0,-520.0),"stop":false},{"position":Vector3(0.0,0.0,-470.0),"stop":true},{"position":Vector3(0.0,0.0,-405.0),"stop":true}
 	]}
 ]
-var route_indices: Array[int] = [1,1]
-var dwell_remaining: Array[float] = [0.0,0.0]
+var route_indices: Array[int] = [1,1,1]
+var dwell_remaining: Array[float] = [0.0,0.0,0.0]
 func get_bus_count() -> int:
 	return BUS_ROUTES.size()
 func get_bus_info(index: int) -> Dictionary:
