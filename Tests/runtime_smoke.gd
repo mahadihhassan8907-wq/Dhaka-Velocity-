@@ -135,7 +135,21 @@ func _run_smoke_checks() -> void:
 	_check(bool(game.get("handbrake_pressed")), "handbrake must engage")
 	game.call("_set_handbrake", false)
 	_check(not bool(game.get("handbrake_pressed")), "handbrake must release")
-	_check(game.find_child("HANDBRAKE", true, false) is Button, "driving HUD must expose a handbrake button")
+	_check(game.find_child("HandbrakeButton", true, false) is Button, "driving HUD must expose a handbrake button")
+	_check(game.find_child("SignalLeftButton", true, false) is Button, "garage controls must expose a left indicator button")
+	_check(game.find_child("SignalRightButton", true, false) is Button, "garage controls must expose a right indicator button")
+	_check(game.find_child("HazardLightsButton", true, false) is Button, "garage controls must expose a hazard-light button")
+
+	# Every ambient pedestrian should use a rigged character asset when the build pipeline supplies them.
+	var rigged_pedestrian_count := 0
+	for pedestrian_data in game.get("pedestrians"):
+		var pedestrian_model := pedestrian_data.get("model") as Node3D
+		if pedestrian_model != null:
+			rigged_pedestrian_count += 1
+			_check(bool(pedestrian_model.get_meta("production_character_glb", false)), "ambient pedestrians must use rigged GLB character models")
+			var pedestrian_animator := pedestrian_data.get("animator") as AnimationPlayer
+			_check(pedestrian_animator != null, "rigged pedestrian must include a working animation player")
+	_check(rigged_pedestrian_count == 8, "all eight named city pedestrians must load rigged character models in CI")
 
 	# Pedestrian impact classification: non-graphic states scale with collision speed.
 	var pedestrian_model_script := load("res://Scripts/PedestrianImpactModel.gd") as Script

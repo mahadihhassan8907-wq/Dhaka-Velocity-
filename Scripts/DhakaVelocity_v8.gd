@@ -2333,14 +2333,46 @@ func _build_pedestrians() -> void:
 		collision.position.y = 0.88
 		pedestrian.add_child(collision)
 		add_child(pedestrian)
-		_character_capsule(pedestrian, 0.25, 0.82, Vector3(0.0, 1.18, 0.0), spec["jacket"])
-		_character_sphere(pedestrian, 0.18, Vector3(0.0, 1.76, 0.0), Color(0.72, 0.55, 0.40))
-		var left_leg := _character_capsule(pedestrian, 0.115, 0.72, Vector3(-0.13, 0.48, 0.0), spec["pants"])
-		var right_leg := _character_capsule(pedestrian, 0.115, 0.72, Vector3(0.13, 0.48, 0.0), spec["pants"])
-		_character_capsule(pedestrian, 0.09, 0.62, Vector3(-0.31, 1.18, 0.0), spec["jacket"])
-		_character_capsule(pedestrian, 0.09, 0.62, Vector3(0.31, 1.18, 0.0), spec["jacket"])
+		var pedestrian_model := _load_protagonist_model(pedestrians.size() % 3)
+		var pedestrian_animator: AnimationPlayer
+		var left_leg: MeshInstance3D
+		var right_leg: MeshInstance3D
+		if pedestrian_model != null:
+			pedestrian_model.name = "Pedestrian_Model_" + String(spec["name"])
+			pedestrian_model.position = Vector3.ZERO
+			pedestrian_model.scale = Vector3(0.78, 0.78, 0.78)
+			_apply_character_palette(pedestrian_model, spec["jacket"], spec["pants"])
+			pedestrian.add_child(pedestrian_model)
+			var pedestrian_animators := pedestrian_model.find_children("*", "AnimationPlayer", true, false)
+			if not pedestrian_animators.is_empty():
+				pedestrian_animator = pedestrian_animators[0] as AnimationPlayer
+				var walk_clip := ""
+				for clip_name in pedestrian_animator.get_animation_list():
+					if String(clip_name).to_lower().contains("walk"):
+						walk_clip = String(clip_name)
+						break
+				if not walk_clip.is_empty():
+					pedestrian_animator.play(walk_clip)
+			# Hidden compatibility pivots keep the existing patrol gait code safe on fallback assets.
+			left_leg = MeshInstance3D.new()
+			left_leg.mesh = CapsuleMesh.new()
+			left_leg.visible = false
+			pedestrian.add_child(left_leg)
+			right_leg = MeshInstance3D.new()
+			right_leg.mesh = CapsuleMesh.new()
+			right_leg.visible = false
+			pedestrian.add_child(right_leg)
+		else:
+			_character_capsule(pedestrian, 0.25, 0.82, Vector3(0.0, 1.18, 0.0), spec["jacket"])
+			_character_sphere(pedestrian, 0.18, Vector3(0.0, 1.76, 0.0), Color(0.72, 0.55, 0.40))
+			left_leg = _character_capsule(pedestrian, 0.115, 0.72, Vector3(-0.13, 0.48, 0.0), spec["pants"])
+			right_leg = _character_capsule(pedestrian, 0.115, 0.72, Vector3(0.13, 0.48, 0.0), spec["pants"])
+			_character_capsule(pedestrian, 0.09, 0.62, Vector3(-0.31, 1.18, 0.0), spec["jacket"])
+			_character_capsule(pedestrian, 0.09, 0.62, Vector3(0.31, 1.18, 0.0), spec["jacket"])
 		pedestrians.append({
 			"body": pedestrian,
+			"model": pedestrian_model,
+			"animator": pedestrian_animator,
 			"name": spec["name"],
 			"dialogue": spec["dialogue"],
 			"dialogue_index": pedestrian_dialogue_counts[pedestrians.size()],
@@ -2367,6 +2399,18 @@ func _build_pedestrians() -> void:
 			"left_leg": left_leg,
 			"right_leg": right_leg
 		})
+
+
+func _set_pedestrian_animation(pedestrian: Dictionary, moving: bool) -> void:
+	var animator := pedestrian.get("animator") as AnimationPlayer
+	if animator == null:
+		return
+	var desired_clip := "Walk_Cycle" if moving else "Idle_Breathing"
+	for clip_name in animator.get_animation_list():
+		if String(clip_name) == desired_clip:
+			if animator.current_animation != desired_clip:
+				animator.play(desired_clip)
+			return
 
 
 func _handle_pedestrian_impact(pedestrian_body: CharacterBody3D, relative_velocity: Vector3) -> void:
@@ -2509,6 +2553,7 @@ func _move_pedestrians(delta: float) -> void:
 			if bool(pedestrian["crossing_complete"]):
 				body.velocity = Vector3.ZERO
 			pedestrian["axis"] = axis
+			_set_pedestrian_animation(pedestrian, axis.length_squared() > 0.01)
 			var crossing_phase := sin(walk_time * 15.0) * 0.42 if axis.length_squared() > 0.01 else 0.0
 			(pedestrian["left_leg"] as MeshInstance3D).rotation.x = crossing_phase
 			(pedestrian["right_leg"] as MeshInstance3D).rotation.x = -crossing_phase
@@ -2564,6 +2609,7 @@ func _move_pedestrians(delta: float) -> void:
 			var facing_yaw := atan2(-axis.x, -axis.z)
 			body.rotation.y = lerp_angle(body.rotation.y, facing_yaw, minf(1.0, delta * 7.0))
 		body.move_and_slide()
+		_set_pedestrian_animation(pedestrian, axis.length_squared() > 0.01)
 		var phase := sin(walk_time * walk_speed * 5.0) * 0.42
 		(pedestrian["left_leg"] as MeshInstance3D).rotation.x = phase
 		(pedestrian["right_leg"] as MeshInstance3D).rotation.x = -phase
@@ -4171,8 +4217,9 @@ func _build_ui() -> void:
 	horn.size = Vector2(68, 46)
 	layer.add_child(horn)
 	handbrake_button = _make_button("HANDBRAKE", 78)
+	handbrake_button.name = "HandbrakeButton"
 	handbrake_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	handbrake_button.position = Vector2(-252, -168)
+	handbrake_button.position = Vector2(-276, -168)
 	handbrake_button.custom_minimum_size = Vector2(78, 46)
 	handbrake_button.size = Vector2(78, 46)
 	layer.add_child(handbrake_button)
@@ -4242,6 +4289,12 @@ func _build_ui() -> void:
 	var rims := _make_button("RIMS: SILVER", 128)
 	var spoiler := _make_button("SPOILER: ON", 128)
 	var lights := _make_button("LIGHTS: ON", 128)
+	var left_signal_button := _make_button("SIGNAL: LEFT", 128)
+	left_signal_button.name = "SignalLeftButton"
+	var right_signal_button := _make_button("SIGNAL: RIGHT", 128)
+	right_signal_button.name = "SignalRightButton"
+	var hazard_signal_button := _make_button("HAZARD LIGHTS", 128)
+	hazard_signal_button.name = "HazardLightsButton"
 	engine_upgrade_button = _make_button("ENGINE: STOCK" if engine_upgrade_level == 0 else "ENGINE: STAGE %d" % engine_upgrade_level, 128)
 	fuel_efficiency_button = _make_button("ECO TUNE: STOCK" if fuel_efficiency_level == 0 else "ECO TUNE: STAGE %d" % fuel_efficiency_level, 128)
 	var mix_color := ColorPickerButton.new()
@@ -4258,6 +4311,9 @@ func _build_ui() -> void:
 	garage_panel.add_child(rims)
 	garage_panel.add_child(spoiler)
 	garage_panel.add_child(lights)
+	garage_panel.add_child(left_signal_button)
+	garage_panel.add_child(right_signal_button)
+	garage_panel.add_child(hazard_signal_button)
 	garage_panel.add_child(engine_upgrade_button)
 	garage_panel.add_child(fuel_efficiency_button)
 	paint.pressed.connect(_cycle_car_paint)
@@ -4268,6 +4324,9 @@ func _build_ui() -> void:
 	rims.pressed.connect(_cycle_rim_color)
 	spoiler.pressed.connect(_toggle_spoiler)
 	lights.pressed.connect(_toggle_headlights)
+	left_signal_button.pressed.connect(_toggle_left_signal)
+	right_signal_button.pressed.connect(_toggle_right_signal)
+	hazard_signal_button.pressed.connect(_toggle_hazard_lights)
 	engine_upgrade_button.pressed.connect(_upgrade_engine)
 	fuel_efficiency_button.pressed.connect(_upgrade_fuel_efficiency)
 	steering_wheel = VirtualSteeringWheel.new()
