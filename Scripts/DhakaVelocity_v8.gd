@@ -3231,8 +3231,40 @@ func _build_motorcycle_visual() -> void:
 		fork.material_override = chrome
 		bike_visual.add_child(fork)
 	_box(bike_visual, Vector3(0.86, 0.07, 0.10), Vector3(0.0, 0.73, -0.78), chrome.albedo_color)
-	_box(bike_visual, Vector3(0.24, 0.22, 0.12), Vector3(0.0, 0.52, -1.00), Color(1.0, 0.84, 0.52))
+	var bike_headlamp := _box(bike_visual, Vector3(0.24, 0.22, 0.12), Vector3(0.0, 0.52, -1.00), Color(1.0, 0.84, 0.52))
+	var bike_headlamp_material := _mat(Color(1.0, 0.84, 0.52))
+	bike_headlamp_material.emission_enabled = true
+	bike_headlamp_material.emission = Color(1.0, 0.78, 0.42)
+	bike_headlamp_material.emission_energy_multiplier = 0.7 if headlights_enabled else 0.0
+	bike_headlamp.material_override = bike_headlamp_material
+	headlamp_meshes.append(bike_headlamp)
+	var bike_spot := SpotLight3D.new()
+	bike_spot.name = "Motorcycle_Headlight_Beam"
+	bike_spot.position = Vector3(0.0, 0.53, -1.05)
+	bike_spot.rotation.x = -0.12
+	bike_spot.spot_range = 28.0
+	bike_spot.spot_angle = 34.0
+	bike_spot.light_energy = 1.8
+	bike_spot.visible = headlights_enabled
+	bike_visual.add_child(bike_spot)
+	headlight_nodes.append(bike_spot)
 	_box(bike_visual, Vector3(0.12, 0.12, 0.18), Vector3(0.0, 0.20, 1.02), Color(0.85, 0.06, 0.035))
+	var bike_brake := _box(bike_visual, Vector3(0.22, 0.12, 0.08), Vector3(0.0, 0.38, 0.96), Color(0.75, 0.035, 0.025))
+	var bike_brake_material := _mat(Color(0.75, 0.035, 0.025))
+	bike_brake_material.emission_enabled = true
+	bike_brake_material.emission = Color(1.0, 0.025, 0.01)
+	bike_brake_material.emission_energy_multiplier = 0.35
+	bike_brake.material_override = bike_brake_material
+	brake_lamps.append(bike_brake)
+	for side in [-1.0, 1.0]:
+		for z_pos in [-0.88, 0.92]:
+			var indicator := _box(bike_visual, Vector3(0.10, 0.09, 0.10), Vector3(side * 0.34, 0.43, z_pos), Color(1.0, 0.48, 0.06))
+			var indicator_material := _mat(Color(1.0, 0.48, 0.06))
+			indicator_material.emission_enabled = true
+			indicator_material.emission = Color(1.0, 0.35, 0.025)
+			indicator_material.emission_energy_multiplier = 0.0
+			indicator.material_override = indicator_material
+			turn_signal_lamps.append(indicator)
 	var rider := Node3D.new()
 	rider.name = "Motorcycle_Rider"
 	bike_visual.add_child(rider)
