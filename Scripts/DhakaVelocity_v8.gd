@@ -908,7 +908,7 @@ func _build_city() -> void:
 	# First open-world district: a 260 m x 260 m connected street grid.
 	# Buildings use simple shared gameplay geometry for the mobile prototype;
 	# detailed interiors, NPC routines and streamed districts come in later phases.
-	_city_solid_box(self, Vector3(900.0, 0.3, 900.0), Vector3(0.0, -0.2, 0.0), Color(0.20, 0.42, 0.25))
+	_city_solid_box(self, Vector3(1400.0, 0.3, 1400.0), Vector3(0.0, -0.2, 0.0), Color(0.20, 0.42, 0.25))
 
 	var road_coordinates: Array[float] = [-96.0, -48.0, 0.0, 48.0, 96.0]
 	var crosswalk_wide_road_transforms: Array[Transform3D] = []
@@ -1638,12 +1638,94 @@ func _build_outer_districts() -> void:
 
 	# CONNECTOR NETWORK: playable roads physically bridge Metro Core and the outer regions.
 	_build_metro_core_civic_plaza()
+	_build_university_district()
+	_build_region_connector("University_North_Connector", Vector3(0.0, 0.0, -405.0), 150.0, 12.0, true)
 	_build_region_connector("Airport_Expressway_Connector", Vector3(162.5, 0.0, 0.0), 65.0, 10.0, false)
 	_build_region_connector("Defence_Access_Road", Vector3(-177.5, 0.0, 0.0), 95.0, 10.0, false)
 	_build_region_connector("River_Port_Arterial", Vector3(0.0, 0.0, 175.0), 150.0, 10.0, true)
 	_build_region_connector("Industrial_North_Arterial", Vector3(0.0, 0.0, -175.0), 150.0, 10.0, true)
 	_build_region_connector("Airport_Lakeside_Parkway", Vector3(300.0, 0.0, 140.0), 130.0, 9.0, true)
 
+
+
+func _build_university_district() -> void:
+	# New northern district: a walkable campus beyond the industrial estate.
+	var campus := Node3D.new()
+	campus.name = "North_University_District"
+	campus.position = Vector3(0.0, 0.0, -520.0)
+	add_child(campus)
+	_city_solid_box(campus, Vector3(210.0, 0.12, 150.0), Vector3.ZERO, Color(0.31, 0.39, 0.30))
+	_city_road_surface(campus, Vector3(12.0, 0.08, 132.0), Vector3(0.0, 0.08, 0.0))
+	_city_road_surface(campus, Vector3(190.0, 0.08, 10.0), Vector3(0.0, 0.09, 0.0))
+	_city_road_surface(campus, Vector3(150.0, 0.08, 8.0), Vector3(0.0, 0.09, 42.0))
+	for path_x in [-42.0, 42.0]:
+		_city_solid_box(campus, Vector3(5.0, 0.12, 112.0), Vector3(path_x, 0.14, -3.0), Color(0.54, 0.55, 0.50))
+
+	var main_hall := Node3D.new()
+	main_hall.name = "University_Main_Hall"
+	main_hall.position = Vector3(-48.0, 0.0, -28.0)
+	campus.add_child(main_hall)
+	_city_solid_box(main_hall, Vector3(48.0, 14.0, 30.0), Vector3(0.0, 7.0, 0.0), Color(0.68, 0.70, 0.67))
+	_city_box(main_hall, Vector3(50.0, 0.65, 32.0), Vector3(0.0, 14.3, 0.0), Color(0.15, 0.25, 0.31))
+	_city_box(main_hall, Vector3(18.0, 5.2, 0.18), Vector3(0.0, 6.2, 15.12), Color(0.10, 0.26, 0.34))
+	for window_x in range(-20, 21, 8):
+		_city_box(main_hall, Vector3(3.8, 2.4, 0.12), Vector3(float(window_x), 9.0, 15.2), Color(0.12, 0.34, 0.43))
+	_city_box(main_hall, Vector3(7.0, 0.3, 3.0), Vector3(0.0, 0.2, 18.0), Color(0.30, 0.32, 0.30))
+	_add_district_sign(main_hall, "NORTH DHAKA UNIVERSITY", Vector3(0.0, 17.0, 17.0), Color(0.95, 0.86, 0.55))
+
+	var library := Node3D.new()
+	library.name = "University_Library"
+	library.position = Vector3(52.0, 0.0, -30.0)
+	campus.add_child(library)
+	_city_solid_box(library, Vector3(38.0, 11.0, 28.0), Vector3(0.0, 5.5, 0.0), Color(0.52, 0.61, 0.65))
+	_city_box(library, Vector3(39.0, 0.6, 29.0), Vector3(0.0, 11.3, 0.0), Color(0.12, 0.24, 0.32))
+	_city_box(library, Vector3(30.0, 5.0, 0.14), Vector3(0.0, 5.8, 14.1), Color(0.08, 0.24, 0.31))
+	for window_x in [-12.0, -4.0, 4.0, 12.0]:
+		_city_box(library, Vector3(5.0, 3.2, 0.10), Vector3(window_x, 6.0, 14.2), Color(0.12, 0.38, 0.48))
+	_add_district_sign(library, "CENTRAL LIBRARY", Vector3(0.0, 14.0, 16.0), Color(0.55, 0.88, 1.0))
+
+	for residence_index in range(2):
+		var residence := Node3D.new()
+		residence.name = "University_Residence_%d" % (residence_index + 1)
+		residence.position = Vector3(-48.0 + float(residence_index) * 104.0, 0.0, 34.0)
+		campus.add_child(residence)
+		_city_solid_box(residence, Vector3(36.0, 10.0, 22.0), Vector3(0.0, 5.0, 0.0), Color(0.64, 0.62, 0.54))
+		_city_box(residence, Vector3(37.0, 0.55, 23.0), Vector3(0.0, 10.25, 0.0), Color(0.18, 0.28, 0.32))
+		for floor_index in range(3):
+			for window_x in [-12.0, -4.0, 4.0, 12.0]:
+				_city_box(residence, Vector3(2.8, 1.5, 0.10), Vector3(window_x, 2.4 + float(floor_index) * 2.5, 11.1), Color(0.12, 0.34, 0.40))
+
+	var sports_ground := Node3D.new()
+	sports_ground.name = "University_Sports_Ground"
+	sports_ground.position = Vector3(0.0, 0.0, 82.0)
+	campus.add_child(sports_ground)
+	_city_solid_box(sports_ground, Vector3(96.0, 0.12, 54.0), Vector3.ZERO, Color(0.16, 0.38, 0.20))
+	_city_box(sports_ground, Vector3(88.0, 0.035, 0.045), Vector3(0.0, 0.08, -23.0), Color(0.90, 0.92, 0.84))
+	_city_box(sports_ground, Vector3(88.0, 0.035, 0.045), Vector3(0.0, 0.08, 23.0), Color(0.90, 0.92, 0.84))
+	_city_box(sports_ground, Vector3(0.045, 0.035, 46.0), Vector3(-44.0, 0.08, 0.0), Color(0.90, 0.92, 0.84))
+	_city_box(sports_ground, Vector3(0.045, 0.035, 46.0), Vector3(44.0, 0.08, 0.0), Color(0.90, 0.92, 0.84))
+	_city_box(sports_ground, Vector3(0.045, 0.035, 46.0), Vector3(0.0, 0.08, 0.0), Color(0.90, 0.92, 0.84))
+	for goal_x in [-1.0, 1.0]:
+		var goal := Node3D.new()
+		goal.name = "University_Goal_West" if goal_x < 0.0 else "University_Goal_East"
+		goal.position = Vector3(goal_x * 44.0, 0.0, 0.0)
+		sports_ground.add_child(goal)
+		for post_z in [-3.0, 3.0]:
+			_city_box(goal, Vector3(0.16, 2.8, 0.16), Vector3(0.0, 1.4, post_z), Color(0.90, 0.92, 0.86))
+		_city_box(goal, Vector3(0.16, 0.16, 6.0), Vector3(0.0, 2.8, 0.0), Color(0.90, 0.92, 0.86))
+
+	_city_road_surface(campus, Vector3(120.0, 0.08, 8.0), Vector3(0.0, 0.10, -66.0))
+	var parking := Node3D.new()
+	parking.name = "University_Public_Parking"
+	parking.position = Vector3(78.0, 0.0, 42.0)
+	campus.add_child(parking)
+	_city_solid_box(parking, Vector3(30.0, 0.12, 38.0), Vector3.ZERO, Color(0.19, 0.21, 0.22))
+	for slot_x in range(-12, 13, 4):
+		_city_box(parking, Vector3(0.08, 0.035, 15.0), Vector3(float(slot_x), 0.09, 0.0), Color(0.88, 0.88, 0.80))
+	for tree_x in [-88.0, 88.0]:
+		for tree_z in [-48.0, 0.0, 48.0]:
+			_build_city_tree(campus, Vector3(tree_x, 0.0, tree_z), 1.0)
+	_add_district_sign(campus, "NORTH CAMPUS  •  UNIVERSITY DISTRICT", Vector3(0.0, 13.0, -68.0), Color(0.58, 0.90, 0.76))
 
 func _build_city_major_landmarks() -> void:
 	# First civic landmark pass for the Metro Core. Geometry is deliberately
