@@ -185,6 +185,36 @@ def build_character(index, config):
     ellipsoid("Body_Torso", (0, 0, 1.31), (config["shoulders"] * 0.46, 0.165, 0.36), skin, arm, "spine")
     ellipsoid("Jacket_Torso", (0, -0.006, 1.31), (config["shoulders"] * 0.49, 0.18, 0.36), jacket, arm, "spine")
     ellipsoid("Shirt_Front_Panel", (0, -0.168, 1.31), (0.085, 0.026, 0.21), shirt, arm, "spine")
+    # Reference-specific garment details: Marcus's black button shirt, Felix's
+    # light zip hoodie with dark tee, and Damian's olive overshirt.
+    if index == 0:
+        for button_index in range(5):
+            z_button = 1.48 - button_index * 0.075
+            ellipsoid("Marcus_Button_" + str(button_index), (0.0, -0.207, z_button),
+                      (0.009, 0.008, 0.009), trim, arm, "spine", 12, 8)
+        segment("Marcus_Collar_L", (-0.10, -0.17, 1.53), (0.0, -0.205, 1.43),
+                0.024, jacket, arm, "spine", 0.014)
+        segment("Marcus_Collar_R", (0.10, -0.17, 1.53), (0.0, -0.205, 1.43),
+                0.024, jacket, arm, "spine", 0.014)
+    elif index == 1:
+        segment("Felix_Hoodie_Zip", (0.0, -0.205, 1.50), (0.0, -0.205, 1.10),
+                0.008, trim, arm, "spine", 0.008)
+        ellipsoid("Felix_Hood", (0, 0.105, 1.48), (0.22, 0.10, 0.22), jacket, arm, "spine")
+        for side, sign in (("L", -1), ("R", 1)):
+            segment("Felix_Sleeve_Stripe_" + side,
+                    (sign * 0.34, -0.102, 1.43), (sign * 0.40, -0.108, 1.05),
+                    0.018, trim, arm, "upper_arm." + side, 0.012)
+    else:
+        for button_index in range(5):
+            z_button = 1.48 - button_index * 0.075
+            ellipsoid("Damian_Button_" + str(button_index), (0.0, -0.207, z_button),
+                      (0.009, 0.008, 0.009), trim, arm, "spine", 12, 8)
+        segment("Damian_Overshirt_Panel_L", (-0.11, -0.19, 1.51), (-0.055, -0.20, 1.12),
+                0.025, jacket, arm, "spine", 0.012)
+        segment("Damian_Overshirt_Panel_R", (0.11, -0.19, 1.51), (0.055, -0.20, 1.12),
+                0.025, jacket, arm, "spine", 0.012)
+        ellipsoid("Damian_Necklace_Pendant", (0.0, -0.218, 1.20), (0.025, 0.012, 0.045),
+                  trim, arm, "spine")
     segment("Jacket_Lapel_L", (-0.14, -0.18, 1.53), (0.0, -0.205, 1.31), 0.024, jacket, arm, "spine", 0.018)
     segment("Jacket_Lapel_R", (0.14, -0.18, 1.53), (0.0, -0.205, 1.31), 0.024, jacket, arm, "spine", 0.018)
     segment("Jacket_Centre_Zip", (0.0, -0.205, 1.28), (0.0, -0.205, 1.08), 0.006, trim, arm, "spine", 0.006)
