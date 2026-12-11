@@ -1067,11 +1067,13 @@ func _build_city_bus_stops() -> void:
 		Vector3(-89.5, 0.0, 0.0),
 		Vector3(89.5, 0.0, 0.0),
 		Vector3(0.0, 0.0, -89.5),
-		Vector3(0.0, 0.0, 89.5)
+		Vector3(0.0, 0.0, 89.5),
+		Vector3(0.0, 0.0, -455.0),
+		Vector3(0.0, 0.0, -520.0)
 	]
 	for index in range(stop_positions.size()):
 		var stop := Node3D.new()
-		stop.name = "City_Bus_Stop_%02d" % (index + 1)
+		stop.name = "University_Bus_Stop_%02d" % (index - 3) if index >= 4 else "City_Bus_Stop_%02d" % (index + 1)
 		stop.position = stop_positions[index]
 		if index >= 2:
 			stop.rotation.y = PI * 0.5

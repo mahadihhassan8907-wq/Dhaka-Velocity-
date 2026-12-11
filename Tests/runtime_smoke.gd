@@ -724,6 +724,7 @@ func _run_smoke_checks() -> void:
 		if university_pitch != null:
 			_check(not university_pitch.find_children("*", "CollisionShape3D", true, false).is_empty(), "university sports ground must have a walkable collision surface")
 	_check(game.get_node_or_null("University_North_Connector") != null, "new university arterial must connect the northern district to Metro Core")
+	_check(game.get_node_or_null("University_Bus_Stop_01") != null and game.get_node_or_null("University_Bus_Stop_02") != null, "university shuttle must have two physical passenger shelters")
 	var expanded_ground_found := false
 	for static_node in game.find_children("*", "StaticBody3D", true, false):
 		for collision_node in static_node.find_children("*", "CollisionShape3D", true, false):
