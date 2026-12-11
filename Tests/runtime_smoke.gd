@@ -682,7 +682,8 @@ func _run_smoke_checks() -> void:
 	_check(is_zero_approx(float(game.get("interaction_proximity_refresh"))), "nearby interaction scans must refresh on the 0.15-second interval instead of every rendered frame")
 
 	var traffic: Array = game.get("traffic_cars")
-	_check(traffic.size() >= 4, "at least four ambient traffic vehicles must be created")
+	_check(traffic.size() >= 6, "six ambient traffic vehicles must populate both directions with varied vehicle classes")
+	_check(traffic[4].name == "Traffic_4" and traffic[5].name == "Traffic_5", "delivery van and pickup traffic entries must be present")
 	var pedestrians: Array = game.get("pedestrians")
 	_check(pedestrians.size() >= 8, "six ambient pedestrians and two crossing pedestrians must be created")
 	var ayan_crossing: Dictionary = {}
@@ -805,7 +806,7 @@ func _run_smoke_checks() -> void:
 	_check(pedestrian_wait_lamps.size() == 4 and pedestrian_walk_lamps.size() == 4, "four protected pedestrian crossing signals must be built at the central junction")
 	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible, "pedestrian signals must default to WAIT")
 	var wheel_pivots: Array = game.get("traffic_wheel_pivots")
-	_check(wheel_pivots.size() == 15, "four traffic models must create four sedan, four SUV, four minibus and three CNG wheels")
+	_check(wheel_pivots.size() == 23, "six traffic models must create 23 wheel pivots across four-wheel cars and the three-wheel CNG"), four SUV, four minibus and three CNG wheels")
 
 	# Exercise all four traffic phases, not just the initial signal state.
 	game.call("_update_traffic_lights", 10.1)
