@@ -287,15 +287,20 @@ def build_character(index, config):
     ellipsoid("Hair_Cap", (0, 0.018, 1.925), (head_width * 1.02, 0.145, 0.065 if index != 2 else 0.09),
               hair, arm, "head")
     if index == 0:
-        ellipsoid("Hair_Front_Quiff", (0, -0.07, 1.94), (0.12, 0.085, 0.055), hair, arm, "head")
+        # Marcus: short dark hair brushed backward with a defined raised front.
+        ellipsoid("Hair_Front_Quiff", (0, -0.065, 1.948), (0.13, 0.075, 0.060), hair, arm, "head")
+        ellipsoid("Hair_Swept_Back", (0, 0.085, 1.925), (0.145, 0.10, 0.055), hair, arm, "head")
         for sign in (-1, 1):
-            ellipsoid("Hair_Sideburn", (sign * 0.13, -0.005, 1.77), (0.025, 0.055, 0.09), hair, arm, "head")
+            ellipsoid("Hair_Side_Taper_" + str(sign), (sign * 0.13, -0.005, 1.79),
+                      (0.027, 0.055, 0.105), hair, arm, "head")
     elif index == 1:
-        for sign in (-1, 1):
-            for tuft in range(3):
-                ellipsoid("Hair_Curl_" + str(sign) + "_" + str(tuft),
-                          (sign * (0.06 + tuft * 0.035), -0.005, 1.96 + (tuft % 2) * 0.018),
-                          (0.045, 0.05, 0.045), hair, arm, "head", 16, 10)
+        # Felix: dense wavy curls over the crown and temple line.
+        for tuft in range(9):
+            angle = (2.0 * math.pi * tuft) / 9.0
+            ellipsoid("Hair_Curl_" + str(tuft),
+                      (math.sin(angle) * 0.115, math.cos(angle) * 0.055, 1.955 + (tuft % 3) * 0.012),
+                      (0.048, 0.052, 0.048), hair, arm, "head", 16, 10)
+        ellipsoid("Hair_Felix_Front_Wave", (0, -0.075, 1.95), (0.12, 0.075, 0.055), hair, arm, "head")
     else:
         # Damian's longer swept-back hair frames the sides of his face and nape.
         for sign in (-1, 1):
