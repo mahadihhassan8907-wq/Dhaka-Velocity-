@@ -1229,7 +1229,12 @@ func _run_smoke_checks() -> void:
 	_check(transport_script != null, "public transport system script must load")
 	if transport_script != null:
 		var transport = transport_script.new()
-		_check(transport.get_bus_count() == 2, "metro loop and airport feeder buses must be registered")
+		_check(transport.get_bus_count() == 3, "metro loop, airport feeder and north campus shuttle buses must be registered")
+		var campus_bus_info: Dictionary = transport.get_bus_info(2)
+		_check(String(campus_bus_info.get("route_name", "")) == "NORTH CAMPUS SHUTTLE", "third public bus must serve the university district")
+		var campus_bus_start: Vector3 = campus_bus_info["initial_position"]
+		var campus_bus_stop: Dictionary = transport.advance(2, campus_bus_start, 20.0)
+		_check(bool(campus_bus_stop.get("stopped", false)) and campus_bus_stop.get("position") == Vector3(0.0,0.0,-405.0), "campus shuttle must stop at the north arterial interchange")
 		var bus_info: Dictionary = transport.get_bus_info(0)
 		var bus_start: Vector3 = bus_info["initial_position"]
 		var moving: Dictionary = transport.advance(0,bus_start,20.0)
