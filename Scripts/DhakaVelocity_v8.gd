@@ -210,6 +210,9 @@ var fuel_efficiency_button: Button
 var nitro_pressed := false
 var nitro_energy := 3.0
 var drift_pressed := false
+var handbrake_pressed := false
+var turn_signal_mode := 0 # 0 = automatic, 1 = left, 2 = right, 3 = hazards
+var handbrake_button: Button
 var sport_rims: Array[MeshInstance3D] = []
 var suv_rims: Array[MeshInstance3D] = []
 var rim_index := 0
@@ -3949,17 +3952,34 @@ func _toggle_headlights() -> void:
 	status_label.text = "LIGHTS  •  %s" % ("ON" if headlights_enabled else "OFF")
 	_save_game_settings()
 
+func _set_turn_signal_mode(mode: int) -> void:
+	turn_signal_mode = posmod(mode, 4)
+	var labels := ["AUTO", "LEFT", "RIGHT", "HAZARD"]
+	if is_instance_valid(status_label):
+		status_label.text = "SIGNALS  •  %s" % labels[turn_signal_mode]
+
+func _toggle_left_signal() -> void:
+	_set_turn_signal_mode(0 if turn_signal_mode == 1 else 1)
+
+func _toggle_right_signal() -> void:
+	_set_turn_signal_mode(0 if turn_signal_mode == 2 else 2)
+
+func _toggle_hazard_lights() -> void:
+	_set_turn_signal_mode(0 if turn_signal_mode == 3 else 3)
+
+func _set_handbrake(active: bool) -> void:
+	handbrake_pressed = active
+
 func _update_turn_signals(delta: float) -> void:
 	signal_blink_timer += delta
-	var steering_active := absf(steer_input) > 0.25 and absf(speed) > 1.0
+	var automatic_active := turn_signal_mode == 0 and absf(steer_input) > 0.25 and absf(speed) > 1.0
 	var blink_on := fposmod(signal_blink_timer, 0.8) < 0.4
-	for index in range(turn_signal_lamps.size()):
-		var lamp := turn_signal_lamps[index]
+	for lamp in turn_signal_lamps:
 		var is_left_side := lamp.position.x < 0.0
-		var selected_side := (steer_input < -0.25 and is_left_side) or (steer_input > 0.25 and not is_left_side)
+		var selected_side := turn_signal_mode == 3 or (turn_signal_mode == 1 and is_left_side) or (turn_signal_mode == 2 and not is_left_side) or (automatic_active and ((steer_input < -0.25 and is_left_side) or (steer_input > 0.25 and not is_left_side)))
 		var material := lamp.material_override as StandardMaterial3D
 		if material:
-			material.emission_energy_multiplier = 2.0 if steering_active and selected_side and blink_on else 0.0
+			material.emission_energy_multiplier = 2.0 if selected_side and blink_on else 0.0
 
 func _update_brake_lights(active: bool) -> void:
 	for lamp in brake_lamps:
@@ -4150,6 +4170,12 @@ func _build_ui() -> void:
 	horn.custom_minimum_size = Vector2(68, 46)
 	horn.size = Vector2(68, 46)
 	layer.add_child(horn)
+	handbrake_button = _make_button("HANDBRAKE", 78)
+	handbrake_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	handbrake_button.position = Vector2(-252, -168)
+	handbrake_button.custom_minimum_size = Vector2(78, 46)
+	handbrake_button.size = Vector2(78, 46)
+	layer.add_child(handbrake_button)
 
 	var enter := _make_button("ENTER", 112)
 	enter.custom_minimum_size = Vector2(112, 54)
@@ -4162,7 +4188,7 @@ func _build_ui() -> void:
 	enter_exit_button = enter
 	layer.add_child(enter)
 
-	vehicle_buttons = [left, right, forward, back, brake, drift, nitro, horn]
+	vehicle_buttons = [left, right, forward, back, brake, drift, nitro, horn, handbrake_button]
 	steering_buttons = [left, right]
 	left.button_down.connect(_press_left)
 	left.button_up.connect(_release_left)
@@ -4181,6 +4207,8 @@ func _build_ui() -> void:
 	drift.button_up.connect(func(): drift_pressed = false)
 	horn.button_down.connect(_press_horn)
 	horn.button_up.connect(_release_horn)
+	handbrake_button.button_down.connect(func(): _set_handbrake(true))
+	handbrake_button.button_up.connect(func(): _set_handbrake(false))
 	garage_scroll = ScrollContainer.new()
 	# Keep the vehicle/character customization drawer below the top-left HUD.
 	# This avoids colliding with the top-right clock/zoom controls and lower action buttons.
@@ -7640,13 +7668,13 @@ func _physics_process(delta: float) -> void:
 			nitro_energy = minf(3.0, nitro_energy + delta * 0.22)
 		if engine_audio and not engine_audio.playing:
 			engine_audio.play()
-		_update_brake_lights(brake_pressed or (throttle_input < 0.0 and speed > 0.5))
+		_update_brake_lights(brake_pressed or handbrake_pressed or (throttle_input < 0.0 and speed > 0.5))
 		_update_wheel_visuals(delta)
 		if engine_audio:
 			engine_audio.pitch_scale = 0.82 + clampf(absf(speed) / 22.0, 0.0, 1.0) * 0.95 + (0.18 if using_nitro else 0.0)
 		_update_turn_signals(delta)
 		_update_reverse_lights(throttle_input < 0.0 and absf(speed) < 5.0)
-		var target_speed := 0.0 if brake_pressed else ((24.0 if using_nitro else 16.0) * (1.0 + float(engine_upgrade_level) * 0.08)) if throttle_input > 0.0 else throttle_input * 8.0
+		var target_speed := 0.0 if brake_pressed or handbrake_pressed else ((24.0 if using_nitro else 16.0) * (1.0 + float(engine_upgrade_level) * 0.08)) if throttle_input > 0.0 else throttle_input * 8.0
 		if vehicle_total_wreck:
 			target_speed = 0.0
 		elif vehicle_condition <= 0.0:
@@ -7659,7 +7687,7 @@ func _physics_process(delta: float) -> void:
 		var traction_multiplier := 1.0
 		if is_instance_valid(weather_controller):
 			traction_multiplier = float(weather_controller.call("get_traction_multiplier"))
-		var acceleration := 28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0
+		var acceleration := 32.0 if handbrake_pressed else (28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0)
 		acceleration *= 1.0 + float(driving_skill_level) * 0.035
 		acceleration *= traction_multiplier
 		if throttle_input > 0.0:
@@ -7686,11 +7714,13 @@ func _physics_process(delta: float) -> void:
 		var steering_rate := lerpf(1.45, 0.82, speed_ratio) * lerpf(1.0, 0.86, 1.0 - traction_multiplier) * (1.0 + float(driving_skill_level) * 0.025)
 		if drift_pressed:
 			steering_rate *= 1.28
+		if handbrake_pressed:
+			steering_rate *= 1.18
 		steering_visual = move_toward(steering_visual, steer_input, delta * 5.0)
 		car.rotate_y(-steering_visual * steering_strength * delta * steering_rate * signf(speed))
-		drift_intensity = move_toward(drift_intensity, 1.0 if drift_pressed and absf(speed) > 5.0 and absf(steer_input) > 0.1 else 0.0, delta * 2.8)
+		drift_intensity = move_toward(drift_intensity, 1.0 if (drift_pressed or handbrake_pressed) and absf(speed) > 5.0 and absf(steer_input) > 0.1 else 0.0, delta * 2.8)
 		var forward_velocity := -car.global_basis.z * speed
-		var wet_slide_factor := 0.34 + (1.0 - traction_multiplier) * 0.42
+		var wet_slide_factor := 0.70 if handbrake_pressed else 0.34 + (1.0 - traction_multiplier) * 0.42
 		var drift_slide := car.global_basis.x * steer_input * absf(speed) * wet_slide_factor * drift_intensity
 		car.velocity = forward_velocity + drift_slide
 		var impact_velocity_before_move := car.velocity
@@ -7760,6 +7790,7 @@ func _physics_process(delta: float) -> void:
 			engine_audio.stop()
 		if horn_audio and horn_audio.playing:
 			horn_audio.stop()
+		handbrake_pressed = false
 		_update_turn_signals(delta)
 		_update_brake_lights(false)
 		_update_reverse_lights(false)

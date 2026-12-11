@@ -122,6 +122,21 @@ func _run_smoke_checks() -> void:
 		_check(is_equal_approx(float(damage_model.part_health["driver_mirror"]), 100.0), "paid component repair must restore the selected part")
 		_check(float(damage_model.part_health["passenger_mirror"]) == 100.0, "component repair must leave unselected parts unchanged")
 
+	# Manual indicators, hazards and handbrake controls are functional.
+	game.call("_set_turn_signal_mode", 1)
+	_check(int(game.get("turn_signal_mode")) == 1, "left indicator mode must be selectable")
+	game.call("_toggle_right_signal")
+	_check(int(game.get("turn_signal_mode")) == 2, "right indicator must replace the previous signal")
+	game.call("_toggle_hazard_lights")
+	_check(int(game.get("turn_signal_mode")) == 3, "hazard lights must activate both sides")
+	game.call("_toggle_hazard_lights")
+	_check(int(game.get("turn_signal_mode")) == 0, "hazard lights must switch off cleanly")
+	game.call("_set_handbrake", true)
+	_check(bool(game.get("handbrake_pressed")), "handbrake must engage")
+	game.call("_set_handbrake", false)
+	_check(not bool(game.get("handbrake_pressed")), "handbrake must release")
+	_check(game.find_child("HANDBRAKE", true, false) is Button, "driving HUD must expose a handbrake button")
+
 	# Pedestrian impact classification: non-graphic states scale with collision speed.
 	var pedestrian_model_script := load("res://Scripts/PedestrianImpactModel.gd") as Script
 	_check(pedestrian_model_script != null, "pedestrian impact model script must load")
