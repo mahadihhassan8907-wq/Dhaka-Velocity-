@@ -95,12 +95,32 @@ def segment(name, start, end, radius, mat, arm, bone, depth_radius=None):
     a = Vector(start)
     b = Vector(end)
     direction = b - a
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1.0, location=(a + b) * 0.5)
-    obj = bpy.context.object
-    obj.name = name
-    obj.scale = (radius, depth_radius if depth_radius is not None else radius, direction.length * 0.62)
-    obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
+    midpoint = (a + b) * 0.5
+    if direction.length > max(radius * 2.5, 0.16):
+        # Long body parts use rounded tapered cylinders rather than isolated
+        # sphere-segments. The bevel softens elbows, knees and clothing seams.
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=32, radius=radius, depth=direction.length, location=midpoint
+        )
+        obj = bpy.context.object
+        obj.name = name
+        if depth_radius is not None:
+            obj.scale.y = depth_radius / radius
+        obj.rotation_mode = "QUATERNION"
+        obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
+        bevel = obj.modifiers.new("Soft rounded edges", "BEVEL")
+        bevel.width = min(radius * 0.38, direction.length * 0.16)
+        bevel.segments = 5
+        bevel.profile = 0.5
+        normal = obj.modifiers.new("Weighted surface normals", "WEIGHTED_NORMAL")
+        normal.keep_sharp = True
+    else:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1.0, location=midpoint)
+        obj = bpy.context.object
+        obj.name = name
+        obj.scale = (radius, depth_radius if depth_radius is not None else radius, direction.length * 0.62)
+        obj.rotation_mode = "QUATERNION"
+        obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
     obj.data.materials.append(mat)
     for poly in obj.data.polygons:
         poly.use_smooth = True
