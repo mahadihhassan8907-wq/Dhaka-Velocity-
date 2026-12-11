@@ -783,7 +783,7 @@ func _run_smoke_checks() -> void:
 	_check(pedestrian_wait_lamps.size() == 4 and pedestrian_walk_lamps.size() == 4, "four protected pedestrian crossing signals must be built at the central junction")
 	_check((pedestrian_wait_lamps[0] as MeshInstance3D).visible, "pedestrian signals must default to WAIT")
 	var wheel_pivots: Array = game.get("traffic_wheel_pivots")
-	_check(wheel_pivots.size() >= 16, "ambient traffic wheels must be created")
+	_check(wheel_pivots.size() == 15, "four traffic models must create four sedan, four SUV, four minibus and three CNG wheels")
 
 	# Exercise all four traffic phases, not just the initial signal state.
 	game.call("_update_traffic_lights", 10.1)
