@@ -3254,6 +3254,11 @@ func _apply_selected_vehicle_visual() -> void:
 			continue
 		if child is Node3D:
 			child.visible = not bike_selected
+	if not bike_selected:
+		suv_visual.visible = selected_suv
+		car_paint.visible = not selected_suv
+		if is_instance_valid(sport_model):
+			sport_model.visible = not selected_suv
 	for child in car.get_children():
 		if child is CollisionShape3D and child.shape is BoxShape3D:
 			(child.shape as BoxShape3D).size = Vector3(0.92, 0.92, 2.55) if bike_selected else (Vector3(1.95, 0.8, 4.3) if is_instance_valid(sport_model) else Vector3(1.85, 0.8, 3.55))
@@ -7200,7 +7205,7 @@ func _toggle_vehicle() -> void:
 			_set_vehicle_door_open(false)
 		driving = false
 		if enter_exit_button:
-			enter_exit_button.text = "ENTER"
+			enter_exit_button.text = "RIDE" if bike_selected else "ENTER"
 		status_label.text = "On foot • Walk near your vehicle and tap ENTER"
 	else:
 		var distance_to_car := player.global_position.distance_to(car.global_position)
@@ -7237,7 +7242,7 @@ func _toggle_vehicle() -> void:
 		if engine_audio and not engine_audio.playing:
 			engine_audio.play()
 		if enter_exit_button:
-			enter_exit_button.text = "EXIT"
+			enter_exit_button.text = "DISMOUNT" if bike_selected else "EXIT"
 		status_label.text = "Riding motorcycle • Tap DISMOUNT to get off" if bike_selected else "Driving • Tap EXIT to open the door and get out"
 
 	vehicle_action_busy = false
