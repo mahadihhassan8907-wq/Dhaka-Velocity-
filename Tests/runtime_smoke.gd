@@ -683,6 +683,8 @@ func _run_smoke_checks() -> void:
 	var bike_config := ConfigFile.new()
 	_check(bike_config.load("user://dhaka_velocity.cfg") == OK, "motorcycle garage selection must save to the persistent config")
 	_check(bool(bike_config.get_value("garage", "bike_selected", false)), "selected motorcycle must persist across sessions")
+	game.set("bike_selected", false)
+	game.call("_apply_selected_vehicle_visual")
 	_check(game.get_node_or_null("Velocity/Dhaka_Street_Motorcycle/Motorcycle_Rider") != null, "motorcycle must include a rider silhouette")
 	_check(game.get("bike_wheel_pivots").size() == 2, "motorcycle must have two rolling wheel pivots")
 	game.set("player", game.get("car"))

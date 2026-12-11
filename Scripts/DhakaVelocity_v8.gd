@@ -595,7 +595,6 @@ func _load_saved_settings() -> void:
 	finish_index = clampi(int(config.get_value("garage", "finish_index", finish_index)), 0, finish_names.size() - 1)
 	rim_index = clampi(int(config.get_value("garage", "rim_index", rim_index)), 0, rim_colors.size() - 1)
 	selected_suv = bool(config.get_value("garage", "selected_suv", selected_suv))
-	bike_selected = bool(config.get_value("garage", "bike_selected", bike_selected))
 	spoiler_enabled = bool(config.get_value("garage", "spoiler_enabled", spoiler_enabled))
 	engine_upgrade_level = clampi(int(config.get_value("garage", "engine_upgrade_level", engine_upgrade_level)), 0, 3)
 	fuel_efficiency_level = clampi(int(config.get_value("garage", "fuel_efficiency_level", fuel_efficiency_level)), 0, 3)
@@ -669,7 +668,6 @@ func _save_game_settings() -> void:
 	config.set_value("garage", "finish_index", finish_index)
 	config.set_value("garage", "rim_index", rim_index)
 	config.set_value("garage", "selected_suv", selected_suv)
-	config.set_value("garage", "bike_selected", bike_selected)
 	config.set_value("garage", "spoiler_enabled", spoiler_enabled)
 	config.set_value("garage", "engine_upgrade_level", engine_upgrade_level)
 	config.set_value("garage", "fuel_efficiency_level", fuel_efficiency_level)
@@ -8185,8 +8183,7 @@ func _physics_process(delta: float) -> void:
 		camera.global_rotation = Vector3(first_person_pitch, camera_yaw, 0.0)
 	else:
 		var target := car.global_position if driving else player.global_position
-		var base_camera_distance := 8.8 if bike_selected else (11.0 if driving else 9.0)
-		var camera_distance := base_camera_distance * camera_zoom
+		var camera_distance := (11.0 if driving else 9.0) * camera_zoom
 		var orbit_offset := Vector3(
 			sin(camera_yaw) * cos(camera_pitch) * camera_distance,
 			sin(camera_pitch) * camera_distance + (0.8 if driving else 0.0),
@@ -8197,4 +8194,4 @@ func _physics_process(delta: float) -> void:
 		if driving:
 			orbit_offset = orbit_offset.rotated(Vector3.UP, car.global_rotation.y)
 		camera.global_position = camera.global_position.lerp(target + orbit_offset, 5.0 * delta)
-		camera.look_at(target + Vector3(0, 0.85 if bike_selected else (1.0 if driving else 1.2), 0), Vector3.UP)
+		camera.look_at(target + Vector3(0, 1.0 if driving else 1.2, 0), Vector3.UP)
