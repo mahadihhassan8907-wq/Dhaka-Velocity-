@@ -201,6 +201,10 @@ var suv_visual: Node3D
 var sport_model: Node3D
 var suv_paint: MeshInstance3D
 var selected_suv := false
+var bike_selected := false
+var bike_visual: Node3D
+var bike_wheel_pivots: Array[Node3D] = []
+var bike_lean_angle := 0.0
 var sport_spoiler: Node3D
 var spoiler_enabled := true
 var engine_upgrade_level := 0
@@ -446,6 +450,7 @@ func _ready() -> void:
 	_build_character_homes()
 	_build_player()
 	_build_car()
+	_build_motorcycle_visual()
 	_build_traffic()
 	_build_pedestrians()
 	_build_emergency_response_system()
@@ -3174,6 +3179,85 @@ func _build_car() -> void:
 	if is_instance_valid(sport_model):
 		_apply_imported_sedan_paint()
 	_build_vehicle_damage_visuals()
+	_apply_selected_vehicle_visual()
+
+
+func _build_motorcycle_visual() -> void:
+	bike_visual = Node3D.new()
+	bike_visual.name = "Dhaka_Street_Motorcycle"
+	car.add_child(bike_visual)
+	var chrome := _mat(Color(0.58, 0.64, 0.68))
+	var rubber := _mat(Color(0.018, 0.022, 0.026))
+	var red := Color(0.78, 0.08, 0.055)
+	for wheel_z in [-1.02, 1.02]:
+		var pivot := Node3D.new()
+		pivot.name = "Motorcycle_Front_Wheel" if wheel_z < 0.0 else "Motorcycle_Rear_Wheel"
+		pivot.position = Vector3(0.0, -0.17, wheel_z)
+		bike_visual.add_child(pivot)
+		var tire := MeshInstance3D.new()
+		var tm := CylinderMesh.new()
+		tm.top_radius = 0.34
+		tm.bottom_radius = 0.34
+		tm.height = 0.16
+		tire.mesh = tm
+		tire.rotation.z = PI * 0.5
+		tire.material_override = rubber
+		pivot.add_child(tire)
+		var hub := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = 0.12
+		hm.bottom_radius = 0.12
+		hm.height = 0.19
+		hub.mesh = hm
+		hub.rotation.z = PI * 0.5
+		hub.material_override = chrome
+		pivot.add_child(hub)
+		bike_wheel_pivots.append(pivot)
+	_box(bike_visual, Vector3(0.16, 0.16, 1.30), Vector3(0.0, 0.04, 0.05), Color(0.12, 0.16, 0.20))
+	_box(bike_visual, Vector3(0.58, 0.38, 0.62), Vector3(0.0, 0.48, -0.28), red)
+	_box(bike_visual, Vector3(0.42, 0.14, 0.58), Vector3(0.0, 0.66, 0.34), Color(0.055, 0.06, 0.07))
+	_box(bike_visual, Vector3(0.48, 0.42, 0.42), Vector3(0.0, -0.02, 0.08), Color(0.22, 0.24, 0.26))
+	_box(bike_visual, Vector3(0.12, 0.12, 0.72), Vector3(0.0, -0.10, 0.70), chrome.albedo_color)
+	for side in [-1.0, 1.0]:
+		var fork := MeshInstance3D.new()
+		var fm := CylinderMesh.new()
+		fm.top_radius = 0.045
+		fm.bottom_radius = 0.055
+		fm.height = 0.86
+		fork.mesh = fm
+		fork.position = Vector3(side * 0.10, 0.02, -0.82)
+		fork.rotation.x = -0.18
+		fork.material_override = chrome
+		bike_visual.add_child(fork)
+	_box(bike_visual, Vector3(0.86, 0.07, 0.10), Vector3(0.0, 0.73, -0.78), chrome.albedo_color)
+	_box(bike_visual, Vector3(0.24, 0.22, 0.12), Vector3(0.0, 0.52, -1.00), Color(1.0, 0.84, 0.52))
+	_box(bike_visual, Vector3(0.12, 0.12, 0.18), Vector3(0.0, 0.20, 1.02), Color(0.85, 0.06, 0.035))
+	var rider := Node3D.new()
+	rider.name = "Motorcycle_Rider"
+	bike_visual.add_child(rider)
+	_box(rider, Vector3(0.48, 0.66, 0.30), Vector3(0.0, 0.98, 0.12), Color(0.10, 0.16, 0.24))
+	_box(rider, Vector3(0.34, 0.34, 0.34), Vector3(0.0, 1.48, -0.12), Color(0.045, 0.055, 0.065))
+	_box(rider, Vector3(0.36, 0.10, 0.12), Vector3(0.0, 1.43, -0.30), Color(0.30, 0.72, 0.82))
+	for side in [-1.0, 1.0]:
+		_box(rider, Vector3(0.14, 0.52, 0.14), Vector3(side * 0.29, 0.90, -0.30), Color(0.12, 0.17, 0.23))
+		_box(rider, Vector3(0.14, 0.56, 0.15), Vector3(side * 0.15, 0.34, 0.38), Color(0.055, 0.065, 0.08))
+	bike_visual.visible = false
+
+
+func _apply_selected_vehicle_visual() -> void:
+	if not is_instance_valid(bike_visual):
+		return
+	bike_visual.visible = bike_selected
+	for child in car.get_children():
+		if child == bike_visual or child is CollisionShape3D:
+			continue
+		if child is Node3D:
+			child.visible = not bike_selected
+	for child in car.get_children():
+		if child is CollisionShape3D and child.shape is BoxShape3D:
+			(child.shape as BoxShape3D).size = Vector3(0.92, 0.92, 2.55) if bike_selected else (Vector3(1.95, 0.8, 4.3) if is_instance_valid(sport_model) else Vector3(1.85, 0.8, 3.55))
+	if enter_exit_button:
+		enter_exit_button.text = ("DISMOUNT" if driving else "RIDE") if bike_selected else ("EXIT" if driving else "ENTER")
 
 
 func _build_vehicle_damage_visuals() -> void:
@@ -3915,6 +3999,12 @@ func _release_horn() -> void:
 
 func _update_wheel_visuals(delta: float) -> void:
 	wheel_roll = fposmod(wheel_roll + speed * delta / 0.34, TAU)
+	if bike_selected:
+		for index in range(bike_wheel_pivots.size()):
+			var bp := bike_wheel_pivots[index]
+			bp.rotation.x = wheel_roll
+			bp.rotation.y = steering_visual * 0.18 if index == 0 else 0.0
+		return
 	var pivots := sport_wheel_pivots if not selected_suv else suv_wheel_pivots
 	for index in range(pivots.size()):
 		var pivot := pivots[index]
@@ -6955,17 +7045,21 @@ func _upgrade_fuel_efficiency() -> void:
 
 func _cycle_vehicle_model() -> void:
 	if driving:
-		status_label.text = "Exit the car before switching models"
+		status_label.text = "Exit the vehicle before switching models"
 		return
 	if player.global_position.distance_to(car.global_position) > 6.5:
 		status_label.text = "Move closer to the garage to switch vehicles"
 		return
-	selected_suv = not selected_suv
-	suv_visual.visible = selected_suv
-	car_paint.visible = not selected_suv
-	if is_instance_valid(sport_model):
-		sport_model.visible = not selected_suv
-	status_label.text = "GARAGE  •  Selected %s" % ("CITY SUV" if selected_suv else "VELOCITY SPORT")
+	if not bike_selected and selected_suv:
+		bike_selected = true
+		selected_suv = false
+	elif bike_selected:
+		bike_selected = false
+		selected_suv = false
+	else:
+		selected_suv = true
+	_apply_selected_vehicle_visual()
+	status_label.text = "GARAGE  •  Selected %s" % ("STREET MOTORCYCLE" if bike_selected else ("CITY SUV" if selected_suv else "VELOCITY SPORT"))
 	_save_game_settings()
 
 func _update_control_visibility() -> void:
@@ -7080,7 +7174,7 @@ func _toggle_vehicle() -> void:
 			engine_audio.stop()
 		if horn_audio and horn_audio.playing:
 			horn_audio.stop()
-		var exit_offset := Vector3(-2.15, 0.0, 0.15).rotated(Vector3.UP, car.global_rotation.y)
+		var exit_offset := Vector3(-1.15 if bike_selected else -2.15, 0.0, 0.15).rotated(Vector3.UP, car.global_rotation.y)
 		player.global_position = car.global_position + exit_offset
 		player.global_position.y = car.global_position.y
 		player.rotation.y = car.global_rotation.y
@@ -7088,7 +7182,7 @@ func _toggle_vehicle() -> void:
 		var active_visual := character_visuals[character_index]
 		active_visual.position = Vector3(0.0, -0.42, 0.0)
 		active_visual.scale = Vector3(0.88, 0.88, 0.88)
-		if not vehicle_door_detached and not vehicle_door_open:
+		if not bike_selected and not vehicle_door_detached and not vehicle_door_open:
 			_set_vehicle_door_open(true)
 			var door_tween := create_tween()
 			door_tween.tween_property(vehicle_door_pivot, "rotation:y", -1.08, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -7098,7 +7192,7 @@ func _toggle_vehicle() -> void:
 		stand_tween.tween_property(active_visual, "position", Vector3.ZERO, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		stand_tween.tween_property(active_visual, "scale", Vector3.ONE, 0.42)
 		await stand_tween.finished
-		if not vehicle_door_jammed and not vehicle_door_detached:
+		if not bike_selected and not vehicle_door_jammed and not vehicle_door_detached:
 			var close_tween := create_tween()
 			close_tween.tween_property(vehicle_door_pivot, "rotation:y", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			await close_tween.finished
@@ -7106,21 +7200,21 @@ func _toggle_vehicle() -> void:
 		driving = false
 		if enter_exit_button:
 			enter_exit_button.text = "ENTER"
-		status_label.text = "On foot • Walk near your car and tap ENTER"
+		status_label.text = "On foot • Walk near your vehicle and tap ENTER"
 	else:
 		var distance_to_car := player.global_position.distance_to(car.global_position)
 		if distance_to_car > vehicle_interaction_range:
 			status_label.text = "Walk closer to your vehicle to enter"
 			return
 		vehicle_action_busy = true
-		var side_offset := Vector3(-1.65, 0.0, -0.45).rotated(Vector3.UP, car.global_rotation.y)
+		var side_offset := Vector3(-0.95 if bike_selected else -1.65, 0.0, -0.45).rotated(Vector3.UP, car.global_rotation.y)
 		var door_approach := car.global_position + side_offset
 		door_approach.y = player.global_position.y
 		var approach_tween := create_tween()
 		approach_tween.tween_property(player, "global_position", door_approach, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		await approach_tween.finished
 		player.rotation.y = car.global_rotation.y
-		if not vehicle_door_detached and not vehicle_door_open:
+		if not bike_selected and not vehicle_door_detached and not vehicle_door_open:
 			_set_vehicle_door_open(true)
 			var door_tween := create_tween()
 			door_tween.tween_property(vehicle_door_pivot, "rotation:y", -1.08, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -7132,7 +7226,7 @@ func _toggle_vehicle() -> void:
 		sit_tween.tween_property(active_visual, "scale", Vector3(0.88, 0.88, 0.88), 0.38)
 		await sit_tween.finished
 		player.visible = false
-		if not vehicle_door_jammed and not vehicle_door_detached:
+		if not bike_selected and not vehicle_door_jammed and not vehicle_door_detached:
 			var close_tween := create_tween()
 			close_tween.tween_property(vehicle_door_pivot, "rotation:y", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			await close_tween.finished
@@ -7143,7 +7237,7 @@ func _toggle_vehicle() -> void:
 			engine_audio.play()
 		if enter_exit_button:
 			enter_exit_button.text = "EXIT"
-		status_label.text = "Driving • Tap EXIT to open the door and get out"
+		status_label.text = "Riding motorcycle • Tap DISMOUNT to get off" if bike_selected else "Driving • Tap EXIT to open the door and get out"
 
 	vehicle_action_busy = false
 	_update_control_visibility()
@@ -7887,7 +7981,9 @@ func _physics_process(delta: float) -> void:
 			engine_audio.pitch_scale = 0.82 + clampf(absf(speed) / 22.0, 0.0, 1.0) * 0.95 + (0.18 if using_nitro else 0.0)
 		_update_turn_signals(delta)
 		_update_reverse_lights(throttle_input < 0.0 and absf(speed) < 5.0)
-		var target_speed := 0.0 if brake_pressed or handbrake_pressed else ((24.0 if using_nitro else 16.0) * (1.0 + float(engine_upgrade_level) * 0.08)) if throttle_input > 0.0 else throttle_input * 8.0
+		var bike_top_speed := 21.0 if using_nitro else 14.5
+		var vehicle_top_speed := bike_top_speed if bike_selected else (24.0 if using_nitro else 16.0)
+		var target_speed := 0.0 if brake_pressed or handbrake_pressed else (vehicle_top_speed * (1.0 + float(engine_upgrade_level) * 0.08)) if throttle_input > 0.0 else throttle_input * (7.0 if bike_selected else 8.0)
 		if vehicle_total_wreck:
 			target_speed = 0.0
 		elif vehicle_condition <= 0.0:
@@ -7900,7 +7996,7 @@ func _physics_process(delta: float) -> void:
 		var traction_multiplier := 1.0
 		if is_instance_valid(weather_controller):
 			traction_multiplier = float(weather_controller.call("get_traction_multiplier"))
-		var acceleration := 32.0 if handbrake_pressed else (28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0)
+		var acceleration := (25.0 if handbrake_pressed else (24.0 if brake_pressed else (13.0 if using_nitro else 8.5) if throttle_input != 0.0 else 12.0)) if bike_selected else (32.0 if handbrake_pressed else (28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0))
 		acceleration *= 1.0 + float(driving_skill_level) * 0.035
 		acceleration *= traction_multiplier
 		if throttle_input > 0.0:
@@ -7924,13 +8020,16 @@ func _physics_process(delta: float) -> void:
 			collision_feedback_timer = maxf(0.0, collision_feedback_timer - delta)
 		var steering_strength := clampf(absf(speed) / 4.0, 0.0, 1.0)
 		var speed_ratio := clampf(absf(speed) / 16.0, 0.0, 1.0)
-		var steering_rate := lerpf(1.45, 0.82, speed_ratio) * lerpf(1.0, 0.86, 1.0 - traction_multiplier) * (1.0 + float(driving_skill_level) * 0.025)
+		var steering_rate := (lerpf(1.12, 0.58, speed_ratio) if bike_selected else lerpf(1.45, 0.82, speed_ratio)) * lerpf(1.0, 0.86, 1.0 - traction_multiplier) * (1.0 + float(driving_skill_level) * 0.025)
 		if drift_pressed:
 			steering_rate *= 1.28
 		if handbrake_pressed:
 			steering_rate *= 1.18
 		steering_visual = move_toward(steering_visual, steer_input, delta * 5.0)
 		car.rotate_y(-steering_visual * steering_strength * delta * steering_rate * signf(speed))
+		if bike_selected and is_instance_valid(bike_visual):
+			bike_lean_angle = move_toward(bike_lean_angle, -steering_visual * clampf(absf(speed) / 12.0, 0.0, 1.0) * 0.34, delta * 1.8)
+			bike_visual.rotation.z = bike_lean_angle
 		drift_intensity = move_toward(drift_intensity, 1.0 if (drift_pressed or handbrake_pressed) and absf(speed) > 5.0 and absf(steer_input) > 0.1 else 0.0, delta * 2.8)
 		var forward_velocity := -car.global_basis.z * speed
 		var wet_slide_factor := 0.70 if handbrake_pressed else 0.34 + (1.0 - traction_multiplier) * 0.42
