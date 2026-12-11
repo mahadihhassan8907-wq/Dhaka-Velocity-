@@ -4069,13 +4069,32 @@ func _build_traffic() -> void:
 		traffic.rotation.y = PI if i % 2 == 0 else 0.0
 		add_child(traffic)
 		var paint: Color = [Color(0.12, 0.42, 0.82), Color(0.82, 0.72, 0.18), Color(0.82, 0.82, 0.78), Color(0.16, 0.58, 0.38)][i]
-		_city_box(traffic, Vector3(1.65, 0.62, 3.0), Vector3.ZERO, paint)
+		var body_size := Vector3(1.65, 0.62, 3.0)
+		var cabin_size := Vector3(1.25, 0.48, 1.35)
+		var cabin_position := Vector3(0, 0.5, -0.15)
+		var collision_size := Vector3(1.7, 0.8, 3.1)
+		if i == 1:
+			body_size = Vector3(1.78, 0.76, 3.35)
+			cabin_size = Vector3(1.48, 0.70, 1.95)
+			cabin_position = Vector3(0, 0.66, -0.12)
+			collision_size = Vector3(1.82, 0.98, 3.45)
+		elif i == 2:
+			body_size = Vector3(1.82, 1.02, 4.35)
+			cabin_size = Vector3(1.64, 0.88, 3.70)
+			cabin_position = Vector3(0, 0.90, -0.05)
+			collision_size = Vector3(1.88, 1.28, 4.45)
+		elif i == 3:
+			body_size = Vector3(1.42, 0.56, 1.95)
+			cabin_size = Vector3(1.30, 0.66, 1.52)
+			cabin_position = Vector3(0, 0.61, -0.04)
+			collision_size = Vector3(1.48, 0.96, 2.05)
+		_city_box(traffic, body_size, Vector3.ZERO, paint)
 		var traffic_collision := CollisionShape3D.new()
 		var traffic_shape := BoxShape3D.new()
-		traffic_shape.size = Vector3(1.7, 0.8, 3.1)
+		traffic_shape.size = collision_size
 		traffic_collision.shape = traffic_shape
 		traffic.add_child(traffic_collision)
-		_city_box(traffic, Vector3(1.25, 0.48, 1.35), Vector3(0, 0.5, -0.15), Color(0.12, 0.20, 0.28))
+		_city_box(traffic, cabin_size, cabin_position, Color(0.12, 0.20, 0.28))
 		# Side glazing, windshields and rear glass break up the single-box cabin.
 		for side in [-1.0, 1.0]:
 			_city_box(traffic, Vector3(0.045, 0.30, 0.78), Vector3(side * 0.64, 0.57, -0.16), traffic_glass_material.albedo_color)
@@ -4083,23 +4102,53 @@ func _build_traffic() -> void:
 		_city_box(traffic, Vector3(1.18, 0.28, 0.055), Vector3(0.0, 0.58, -0.84), traffic_glass_material.albedo_color)
 		_city_box(traffic, Vector3(1.12, 0.25, 0.055), Vector3(0.0, 0.57, 0.57), traffic_glass_material.albedo_color)
 		# Four rubber tyres and metallic hubs are shared across all traffic vehicles.
-		for wheel_x in [-0.86, 0.86]:
-			for wheel_z in [-0.96, 0.96]:
-				var wheel_pivot := Node3D.new()
-				wheel_pivot.position = Vector3(wheel_x, -0.22, wheel_z)
-				wheel_pivot.set_meta("spin_direction", 1.0 if i % 2 == 0 else -1.0)
-				traffic.add_child(wheel_pivot)
-				var tyre := MeshInstance3D.new()
-				tyre.mesh = traffic_tire_mesh
-				tyre.rotation.z = PI * 0.5
-				tyre.material_override = traffic_tire_material
-				wheel_pivot.add_child(tyre)
-				var hub := MeshInstance3D.new()
-				hub.mesh = traffic_rim_mesh
-				hub.rotation.z = PI * 0.5
-				hub.material_override = traffic_rim_material
-				wheel_pivot.add_child(hub)
-				traffic_wheel_pivots.append(wheel_pivot)
+		var wheel_positions: Array[Vector2] = [
+			Vector2(-0.86, -0.96), Vector2(0.86, -0.96),
+			Vector2(-0.86, 0.96), Vector2(0.86, 0.96)
+		]
+		if i == 1:
+			wheel_positions = [Vector2(-0.90, -1.08), Vector2(0.90, -1.08), Vector2(-0.90, 1.08), Vector2(0.90, 1.08)]
+		elif i == 2:
+			wheel_positions = [Vector2(-0.91, -1.62), Vector2(0.91, -1.62), Vector2(-0.91, 1.62), Vector2(0.91, 1.62)]
+		elif i == 3:
+			wheel_positions = [Vector2(-0.53, 0.48), Vector2(0.53, 0.48), Vector2(0.0, -0.68)]
+		for wheel_position in wheel_positions:
+			var wheel_x := wheel_position.x
+			var wheel_z := wheel_position.y
+			var wheel_pivot := Node3D.new()
+			wheel_pivot.position = Vector3(wheel_x, -0.22, wheel_z)
+			wheel_pivot.set_meta("spin_direction", 1.0 if i % 2 == 0 else -1.0)
+			traffic.add_child(wheel_pivot)
+			var tyre := MeshInstance3D.new()
+			tyre.mesh = traffic_tire_mesh
+			tyre.rotation.z = PI * 0.5
+			tyre.material_override = traffic_tire_material
+			wheel_pivot.add_child(tyre)
+			var hub := MeshInstance3D.new()
+			hub.mesh = traffic_rim_mesh
+			hub.rotation.z = PI * 0.5
+			hub.material_override = traffic_rim_material
+			wheel_pivot.add_child(hub)
+			traffic_wheel_pivots.append(wheel_pivot)
+		# Distinct local silhouettes: taxi sign, SUV rails, bus windows and CNG cage.
+		if i == 0:
+			_city_box(traffic, Vector3(0.48, 0.16, 0.22), Vector3(0, 0.88, -0.12), Color(0.95, 0.78, 0.12))
+			_city_box(traffic, Vector3(0.36, 0.025, 0.16), Vector3(0, 0.97, -0.12), Color(0.08, 0.08, 0.07))
+		elif i == 1:
+			for rail_x in [-0.58, 0.58]:
+				_city_box(traffic, Vector3(0.055, 0.055, 1.62), Vector3(rail_x, 1.06, -0.10), Color(0.08, 0.09, 0.10))
+		elif i == 2:
+			for side in [-1.0, 1.0]:
+				for window_index in range(4):
+					var window_z := -1.35 + float(window_index) * 0.88
+					_city_box(traffic, Vector3(0.045, 0.46, 0.62), Vector3(side * 0.835, 0.91, window_z), traffic_glass_material.albedo_color)
+			_city_box(traffic, Vector3(0.82, 0.22, 0.08), Vector3(0, 1.40, -2.18), Color(0.92, 0.72, 0.10))
+		else:
+			for side in [-1.0, 1.0]:
+				_city_box(traffic, Vector3(0.055, 0.64, 0.055), Vector3(side * 0.68, 0.62, -0.06), Color(0.90, 0.72, 0.10))
+				_city_box(traffic, Vector3(0.055, 0.64, 0.055), Vector3(side * 0.68, 0.62, 0.66), Color(0.90, 0.72, 0.10))
+			_city_box(traffic, Vector3(1.28, 0.08, 1.52), Vector3(0, 1.02, -0.04), Color(0.08, 0.30, 0.18))
+			_city_box(traffic, Vector3(1.20, 0.05, 1.42), Vector3(0, 0.98, -0.04), Color(0.82, 0.70, 0.12))
 		# Front lamps and individually controlled rear brake lamps.
 		var brake_material := _city_material(Color(0.72, 0.035, 0.025)).duplicate() as StandardMaterial3D
 		brake_material.emission_enabled = true
