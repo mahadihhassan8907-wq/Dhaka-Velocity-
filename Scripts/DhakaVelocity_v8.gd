@@ -451,6 +451,7 @@ func _ready() -> void:
 	_build_player()
 	_build_car()
 	_build_motorcycle_visual()
+	_apply_selected_vehicle_visual()
 	_build_traffic()
 	_build_pedestrians()
 	_build_emergency_response_system()
