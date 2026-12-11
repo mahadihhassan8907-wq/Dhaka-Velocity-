@@ -297,10 +297,14 @@ def build_character(index, config):
                           (sign * (0.06 + tuft * 0.035), -0.005, 1.96 + (tuft % 2) * 0.018),
                           (0.045, 0.05, 0.045), hair, arm, "head", 16, 10)
     else:
+        # Damian's longer swept-back hair frames the sides of his face and nape.
         for sign in (-1, 1):
-            ellipsoid("Hair_Messy_Lock_" + str(sign), (sign * 0.13, -0.015, 1.86),
-                      (0.055, 0.07, 0.12), hair, arm, "head")
-        ellipsoid("Hair_Rear_Length", (0, 0.09, 1.82), (0.14, 0.10, 0.16), hair, arm, "head")
+            ellipsoid("Hair_Long_Side_Lock_" + str(sign), (sign * 0.145, 0.025, 1.79),
+                      (0.040, 0.075, 0.19), hair, arm, "head")
+            ellipsoid("Hair_Front_Swept_Lock_" + str(sign), (sign * 0.095, -0.065, 1.91),
+                      (0.055, 0.075, 0.11), hair, arm, "head")
+        ellipsoid("Hair_Rear_Length", (0, 0.105, 1.79), (0.15, 0.11, 0.20), hair, arm, "head")
+        ellipsoid("Hair_Rear_Lower_Lock", (0, 0.09, 1.67), (0.13, 0.075, 0.10), hair, arm, "head")
 
     # Distinctive small accessories; no real-world logos or copied character assets.
     if index == 0:
