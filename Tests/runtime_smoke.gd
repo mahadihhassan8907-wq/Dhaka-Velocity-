@@ -757,6 +757,20 @@ func _run_smoke_checks() -> void:
 		_check(land_collision_shape != null and land_collision_shape.shape is ConcavePolygonShape3D, "landmass collision must follow the triangulated coastline instead of a rectangular floor")
 		if land_collision_shape != null and land_collision_shape.shape is ConcavePolygonShape3D:
 			_check((land_collision_shape.shape as ConcavePolygonShape3D).get_faces().size() >= 60, "coast collision must contain enough triangles to preserve the irregular boundary")
+	var mainland_heightfield := game.get_node_or_null("Mainland_Hills_And_Valleys") as MeshInstance3D
+	_check(mainland_heightfield != null and mainland_heightfield.mesh is ArrayMesh, "mainland must contain a generated non-flat terrain heightfield")
+	if mainland_heightfield != null:
+		_check(int(mainland_heightfield.get_meta("heightfield_vertex_count", 0)) > 1200, "mainland heightfield must cover substantial non-urban terrain")
+		_check(float(mainland_heightfield.get_meta("terrain_grid_step", 999.0)) <= 24.0, "mainland terrain resolution must be suitable for rolling hills and valleys")
+	var terrain_body := game.get_node_or_null("Mainland_Terrain_Collision") as StaticBody3D
+	_check(terrain_body != null, "mainland heightfield must have matching terrain collision")
+	if terrain_body != null:
+		var terrain_shape := terrain_body.get_node_or_null("Heightfield_Collision") as CollisionShape3D
+		_check(terrain_shape != null and terrain_shape.shape is ConcavePolygonShape3D, "hills and valleys must have collidable terrain geometry")
+	var forest_canopies := game.get_node_or_null("Mainland_Forest_Canopies") as MultiMeshInstance3D
+	_check(forest_canopies != null and forest_canopies.multimesh != null and forest_canopies.multimesh.instance_count >= 100, "mainland must include dense instanced forest belts")
+	_check(game.get_node_or_null("Mainland_Meandering_River") is MeshInstance3D, "mainland must include a winding river feature")
+	_check(game.get_node_or_null("Mainland_Wetland_Pool_00") is MeshInstance3D, "mainland must include wetland pools")
 	var rectangular_ground_found := false
 	for static_node in game.find_children("*", "StaticBody3D", true, false):
 		for collision_node in static_node.find_children("*", "CollisionShape3D", true, false):
