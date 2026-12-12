@@ -782,7 +782,7 @@ func _run_smoke_checks() -> void:
 		if rural_road_collision != null:
 			rural_road_shape = rural_road_collision.get_node_or_null("Road_Collision") as CollisionShape3D
 		_check(rural_road_shape != null and rural_road_shape.shape is ConcavePolygonShape3D, "rural road network must use one combined collidable road mesh")
-	var rural_settlements: Array[Node] = game.get_nodes_in_group("mainland_rural_settlement")
+	var rural_settlements: Array[Node] = game.get_tree().get_nodes_in_group("mainland_rural_settlement")
 	_check(rural_settlements.size() == 4, "four small rural settlements must be distributed around the existing mainland")
 	for settlement_node in rural_settlements:
 		_check(int(settlement_node.get_meta("built_house_count", 0)) >= 5, "each rural settlement must contain several houses")
