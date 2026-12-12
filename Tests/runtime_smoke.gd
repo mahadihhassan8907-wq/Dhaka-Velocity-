@@ -753,7 +753,7 @@ func _run_smoke_checks() -> void:
 	var landmass_collision := game.get_node_or_null("World_Landmass_Collision") as StaticBody3D
 	_check(landmass_collision != null, "world must use a coast-shaped landmass collision boundary")
 	if landmass_collision != null:
-		var land_collision_shape := landmass_collision.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		var land_collision_shape := landmass_collision.get_node_or_null("Landmass_Floor_Collision") as CollisionShape3D
 		_check(land_collision_shape != null and land_collision_shape.shape is ConcavePolygonShape3D, "landmass collision must follow the triangulated coastline instead of a rectangular floor")
 		if land_collision_shape != null and land_collision_shape.shape is ConcavePolygonShape3D:
 			_check((land_collision_shape.shape as ConcavePolygonShape3D).get_faces().size() >= 60, "coast collision must contain enough triangles to preserve the irregular boundary")
