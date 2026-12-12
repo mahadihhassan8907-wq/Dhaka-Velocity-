@@ -1114,6 +1114,99 @@ func _build_mainland_forest_belts(coastline: PackedVector2Array) -> void:
 	crowns.set_meta("tree_count", tree_positions.size())
 
 
+func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) -> void:
+	# Four secondary routes extend the existing city network into the same mainland.
+	# Short collidable segments follow the heightfield instead of using a flat road plane.
+	var rural_routes: Array[Dictionary] = [
+		{"name": "NORTH_RURAL_LINK", "points": PackedVector2Array([Vector2(0.0, -170.0), Vector2(-25.0, -320.0), Vector2(35.0, -480.0), Vector2(0.0, -680.0), Vector2(45.0, -850.0), Vector2(0.0, -1060.0)])},
+		{"name": "EAST_RURAL_LINK", "points": PackedVector2Array([Vector2(170.0, 0.0), Vector2(320.0, -20.0), Vector2(480.0, 35.0), Vector2(650.0, 0.0), Vector2(820.0, 25.0)])},
+		{"name": "SOUTH_RURAL_LINK", "points": PackedVector2Array([Vector2(0.0, 170.0), Vector2(35.0, 320.0), Vector2(-35.0, 480.0), Vector2(20.0, 650.0), Vector2(0.0, 830.0)])},
+		{"name": "WEST_RURAL_LINK", "points": PackedVector2Array([Vector2(-170.0, 0.0), Vector2(-320.0, 35.0), Vector2(-480.0, -25.0), Vector2(-650.0, 20.0), Vector2(-830.0, 0.0)])}
+	]
+	var road_segment_count := 0
+	for route: Dictionary in rural_routes:
+		var route_points: PackedVector2Array = route["points"]
+		for point_index in range(route_points.size() - 1):
+			var route_start: Vector2 = route_points[point_index] * MAINLAND_SCALE
+			var route_end: Vector2 = route_points[point_index + 1] * MAINLAND_SCALE
+			var route_delta := route_end - route_start
+			var segment_count := maxi(1, int(ceil(route_delta.length() / 18.0)))
+			for segment_index in range(segment_count):
+				var t0 := float(segment_index) / float(segment_count)
+				var t1 := float(segment_index + 1) / float(segment_count)
+				var start_point := route_start.lerp(route_end, t0)
+				var end_point := route_start.lerp(route_end, t1)
+				var middle_point := (start_point + end_point) * 0.5
+				if not Geometry2D.is_point_in_polygon(start_point, coastline) or not Geometry2D.is_point_in_polygon(end_point, coastline):
+					continue
+				var direction := end_point - start_point
+				var segment_root := Node3D.new()
+				segment_root.name = "%s_Segment_%03d" % [String(route["name"]), road_segment_count]
+				segment_root.position = Vector3(middle_point.x, _mainland_height(middle_point.x, middle_point.y) + 0.08, middle_point.y)
+				segment_root.rotation.y = atan2(direction.x, direction.y)
+				segment_root.add_to_group("mainland_rural_road_segment")
+				segment_root.set_meta("road_type", "rural_asphalt")
+				add_child(segment_root)
+				_city_road_surface(segment_root, Vector3(7.2, 0.16, direction.length() + 0.35), Vector3.ZERO)
+				road_segment_count += 1
+
+	# Small roadside settlements are part of the existing mainland, not separate regions.
+	var settlement_sites: Array[Dictionary] = [
+		{"name": "NORTH_RIVER_VILLAGE", "position": Vector2(30.0, -700.0)},
+		{"name": "EAST_FIELD_VILLAGE", "position": Vector2(650.0, 20.0)},
+		{"name": "SOUTH_MARKET_VILLAGE", "position": Vector2(0.0, 650.0)},
+		{"name": "WEST_HILL_VILLAGE", "position": Vector2(-650.0, 10.0)}
+	]
+	var house_palette: Array[Color] = [
+		Color(0.72, 0.62, 0.46),
+		Color(0.62, 0.69, 0.57),
+		Color(0.70, 0.67, 0.58),
+		Color(0.58, 0.64, 0.68)
+	]
+	var house_offsets: Array[Vector2] = [
+		Vector2(-20.0, -13.0), Vector2(0.0, -18.0), Vector2(20.0, -10.0),
+		Vector2(-17.0, 12.0), Vector2(5.0, 15.0)
+	]
+	for site_index in range(settlement_sites.size()):
+		var site: Dictionary = settlement_sites[site_index]
+		var site_position: Vector2 = site["position"] * MAINLAND_SCALE
+		if not Geometry2D.is_point_in_polygon(site_position, coastline):
+			continue
+		var settlement := Node3D.new()
+		settlement.name = "Rural_Settlement_%02d" % (site_index + 1)
+		settlement.position = Vector3(site_position.x, 0.0, site_position.y)
+		settlement.add_to_group("mainland_rural_settlement")
+		settlement.set_meta("settlement_name", String(site["name"]))
+		settlement.set_meta("house_count", house_offsets.size())
+		add_child(settlement)
+		var ground_y := _mainland_height(site_position.x, site_position.y)
+		_city_solid_box(settlement, Vector3(62.0, 0.18, 54.0), Vector3(0.0, ground_y - 0.04, 0.0), Color(0.36, 0.34, 0.25))
+		for house_index in range(house_offsets.size()):
+			var offset: Vector2 = house_offsets[house_index]
+			var world_x := site_position.x + offset.x
+			var world_z := site_position.y + offset.y
+			var house_y := _mainland_height(world_x, world_z)
+			var house := StaticBody3D.new()
+			house.name = "Village_House_%02d" % (house_index + 1)
+			house.position = Vector3(offset.x, house_y, offset.y)
+			settlement.add_child(house)
+			var facade := house_palette[(site_index + house_index) % house_palette.size()]
+			_city_solid_box(house, Vector3(9.0, 4.8, 8.0), Vector3(0.0, 2.4, 0.0), facade)
+			_city_box(house, Vector3(9.6, 0.42, 8.6), Vector3(0.0, 4.95, 0.0), Color(0.28, 0.22, 0.18))
+			_city_box(house, Vector3(1.35, 2.2, 0.14), Vector3(0.0, 1.1, -4.08), Color(0.20, 0.15, 0.11))
+			for window_x in [-2.7, 2.7]:
+				_city_box(house, Vector3(1.35, 1.05, 0.12), Vector3(window_x, 2.55, -4.1), Color(0.12, 0.25, 0.31))
+			house.set_meta("rural_house", true)
+		for tree_index in range(7):
+			var tree_angle := float(tree_index) * TAU / 7.0
+			var tree_offset := Vector2(cos(tree_angle), sin(tree_angle)) * 31.0
+			var tree_x := site_position.x + tree_offset.x
+			var tree_z := site_position.y + tree_offset.y
+			if Geometry2D.is_point_in_polygon(Vector2(tree_x, tree_z), coastline):
+				_build_city_tree(settlement, Vector3(tree_offset.x, _mainland_height(tree_x, tree_z), tree_offset.y), 0.9 + float(tree_index % 3) * 0.12)
+		settlement.set_meta("built_house_count", house_offsets.size())
+
+
 func _add_mainland_waterway(points: PackedVector2Array, material: Material) -> MeshInstance3D:
 	var indices := Geometry2D.triangulate_polygon(points)
 	if indices.is_empty():
@@ -1226,6 +1319,7 @@ func _build_natural_world_base() -> void:
 	_add_world_landmass_collision(coastline)
 	_build_mainland_heightfield(coastline)
 	_build_mainland_forest_belts(coastline)
+	_build_mainland_rural_roads_and_settlements(coastline)
 	_build_mainland_river_and_wetlands()
 
 	# Reserved northbound gateway: a stable future-region connection point.
