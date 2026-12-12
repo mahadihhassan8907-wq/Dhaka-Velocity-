@@ -1109,6 +1109,27 @@ func _build_mainland_forest_belts() -> void:
 	crowns.set_meta("tree_count", tree_positions.size())
 
 
+func _add_mainland_waterway(points: PackedVector2Array, material: Material) -> MeshInstance3D:
+	var indices := Geometry2D.triangulate_polygon(points)
+	if indices.is_empty():
+		push_error("Could not triangulate mainland waterway")
+		return null
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in indices:
+		var point: Vector2 = points[index]
+		var water_height := _mainland_height(point.x, point.y) + 0.32
+		surface.set_uv(Vector2(point.x / 18.0, point.y / 18.0))
+		surface.add_vertex(Vector3(point.x, water_height, point.y))
+	surface.generate_normals()
+	var instance := MeshInstance3D.new()
+	instance.name = "Mainland_Meandering_River"
+	instance.mesh = surface.commit()
+	instance.material_override = material
+	add_child(instance)
+	return instance
+
+
 func _build_mainland_river_and_wetlands() -> void:
 	var river_points := PackedVector2Array([
 		Vector2(370.0, -470.0), Vector2(405.0, -420.0), Vector2(382.0, -350.0),
@@ -1126,7 +1147,7 @@ func _build_mainland_river_and_wetlands() -> void:
 	river_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	river_material.roughness = 0.18
 	river_material.metallic = 0.12
-	var river := _add_world_polygon_surface("Mainland_Meandering_River", river_points, 0.12, river_material)
+	var river := _add_mainland_waterway(river_points, river_material)
 	if river != null:
 		river.set_meta("waterway_type", "river")
 	for index in range(5):
@@ -1141,7 +1162,7 @@ func _build_mainland_river_and_wetlands() -> void:
 		wetland.scale = Vector3(18.0 + float(index % 2) * 8.0, 1.0, 12.0 + float(index % 3) * 5.0)
 		var x := -300.0 + float(index) * 42.0
 		var z := 220.0 + float(index % 2) * 34.0
-		wetland.position = Vector3(x, 0.20, z)
+		wetland.position = Vector3(x, _mainland_height(x, z) + 0.28, z)
 		wetland.material_override = river_material
 		add_child(wetland)
 
