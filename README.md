@@ -16,6 +16,7 @@ The active Godot project is on `godot-cloud-build`. The original Unity-oriented 
 - Day/night cycle, saved settings and three graphics presets.
 - Starter Metro Core district and connected airport/defence, river-port/industrial and lakeside/green-belt blockouts.
 - Expanded irregular mainland footprint (1.8x linear scale around the unchanged city core), collidable rolling heightfield, slope-aware procedural grass/soil/rock materials, larger ocean boundary, forest belts, wetlands and a reserved north expansion gateway.
+- Four collidable rural asphalt corridors extend from the existing city into the same mainland, with four compact roadside settlements, simple homes and local tree clusters.
 - Basic personal-story progression and shop/service interactions.
 
 ## Production assets
