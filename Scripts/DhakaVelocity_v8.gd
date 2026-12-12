@@ -989,10 +989,10 @@ func _build_mainland_heightfield(coastline: PackedVector2Array) -> void:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var collision_faces := PackedVector3Array()
 	var valid_vertices := 0
-	var min_x := -510.0 * MAINLAND_SCALE
-	var max_x := 510.0 * MAINLAND_SCALE
-	var min_z := -660.0 * MAINLAND_SCALE
-	var max_z := 480.0 * MAINLAND_SCALE
+	var min_x := -540.0 * MAINLAND_SCALE
+	var max_x := 520.0 * MAINLAND_SCALE
+	var min_z := -700.0 * MAINLAND_SCALE
+	var max_z := 540.0 * MAINLAND_SCALE
 	var step := 24.0
 	var columns := int(ceil((max_x - min_x) / step)) + 1
 	var rows := int(ceil((max_z - min_z) / step)) + 1
@@ -1167,8 +1167,8 @@ func _build_mainland_river_and_wetlands() -> void:
 		pool.rings = 8
 		wetland.mesh = pool
 		wetland.scale = Vector3(18.0 + float(index % 2) * 8.0, 1.0, 12.0 + float(index % 3) * 5.0)
-		var x := (-300.0 + float(index) * 42.0) * MAINLAND_SCALE
-		var z := (220.0 + float(index % 2) * 34.0) * MAINLAND_SCALE
+		var x := (-180.0 + float(index) * 20.0) * MAINLAND_SCALE
+		var z := (230.0 + float(index % 2) * 30.0) * MAINLAND_SCALE
 		wetland.position = Vector3(x, _mainland_height(x, z) + 0.28, z)
 		wetland.material_override = river_material
 		add_child(wetland)
