@@ -1118,10 +1118,10 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 	# Four secondary routes extend the existing city network into the same mainland.
 	# Short collidable segments follow the heightfield instead of using a flat road plane.
 	var rural_routes: Array[Dictionary] = [
-		{"name": "NORTH_RURAL_LINK", "points": PackedVector2Array([Vector2(0.0, -170.0), Vector2(-25.0, -320.0), Vector2(35.0, -480.0), Vector2(0.0, -680.0), Vector2(45.0, -850.0), Vector2(0.0, -1060.0)])},
-		{"name": "EAST_RURAL_LINK", "points": PackedVector2Array([Vector2(170.0, 0.0), Vector2(320.0, -20.0), Vector2(480.0, 35.0), Vector2(650.0, 0.0), Vector2(820.0, 25.0)])},
-		{"name": "SOUTH_RURAL_LINK", "points": PackedVector2Array([Vector2(0.0, 170.0), Vector2(35.0, 320.0), Vector2(-35.0, 480.0), Vector2(20.0, 650.0), Vector2(0.0, 830.0)])},
-		{"name": "WEST_RURAL_LINK", "points": PackedVector2Array([Vector2(-170.0, 0.0), Vector2(-320.0, 35.0), Vector2(-480.0, -25.0), Vector2(-650.0, 20.0), Vector2(-830.0, 0.0)])}
+		{"name": "NORTH_RURAL_LINK", "points": PackedVector2Array([Vector2(0.0, -125.0), Vector2(-25.0, -320.0), Vector2(35.0, -480.0), Vector2(0.0, -680.0), Vector2(45.0, -850.0), Vector2(0.0, -1060.0)])},
+		{"name": "EAST_RURAL_LINK", "points": PackedVector2Array([Vector2(125.0, 0.0), Vector2(320.0, -20.0), Vector2(480.0, 35.0), Vector2(650.0, 0.0), Vector2(820.0, 25.0)])},
+		{"name": "SOUTH_RURAL_LINK", "points": PackedVector2Array([Vector2(0.0, 125.0), Vector2(35.0, 320.0), Vector2(-35.0, 480.0), Vector2(20.0, 650.0), Vector2(0.0, 830.0)])},
+		{"name": "WEST_RURAL_LINK", "points": PackedVector2Array([Vector2(-125.0, 0.0), Vector2(-320.0, 35.0), Vector2(-480.0, -25.0), Vector2(-650.0, 20.0), Vector2(-830.0, 0.0)])}
 	]
 	var road_segment_count := 0
 	for route: Dictionary in rural_routes:
