@@ -41,6 +41,6 @@ A manual ARM64 debug APK workflow is provided at `.github/workflows/android-apk.
 
 ## Scope
 
-This is a prototype foundation, not a completed GTA-scale game. This remains a prototype foundation, not a completed GTA-scale game. Detailed world streaming/LOD, more hand-authored settlements and roads, higher-fidelity environment assets, detailed interiors, richer missions/races, visual polish and real-device performance testing remain. The current 1.8x mainland expansion is a larger playable-world foundation, not a claim of GTA V map parity.
+This is a prototype foundation, not a completed GTA-scale game. Detailed world streaming/LOD, more hand-authored settlements and roads, higher-fidelity environment assets, detailed interiors, richer missions/races, visual polish and real-device performance testing remain. The current 1.8x mainland expansion is a larger playable-world foundation, not a claim of GTA V map parity.
 
 The project prioritizes free tooling and Android performance. No paid asset or service is required by the current pipeline.
