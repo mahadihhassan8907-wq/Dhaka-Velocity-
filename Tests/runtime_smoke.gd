@@ -750,13 +750,20 @@ func _run_smoke_checks() -> void:
 			_check(not university_pitch.find_children("*", "CollisionShape3D", true, false).is_empty(), "university sports ground must have a walkable collision surface")
 	_check(game.get_node_or_null("University_North_Connector") != null, "new university arterial must connect the northern district to Metro Core")
 	_check(game.get_node_or_null("University_Bus_Stop_01") != null and game.get_node_or_null("University_Bus_Stop_02") != null, "university shuttle must have two physical passenger shelters")
-	var expanded_ground_found := false
+	var landmass_collision := game.get_node_or_null("World_Landmass_Collision") as StaticBody3D
+	_check(landmass_collision != null, "world must use a coast-shaped landmass collision boundary")
+	if landmass_collision != null:
+		var land_collision_shape := landmass_collision.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D
+		_check(land_collision_shape != null and land_collision_shape.shape is ConcavePolygonShape3D, "landmass collision must follow the triangulated coastline instead of a rectangular floor")
+		if land_collision_shape != null and land_collision_shape.shape is ConcavePolygonShape3D:
+			_check((land_collision_shape.shape as ConcavePolygonShape3D).get_faces().size() >= 60, "coast collision must contain enough triangles to preserve the irregular boundary")
+	var rectangular_ground_found := false
 	for static_node in game.find_children("*", "StaticBody3D", true, false):
 		for collision_node in static_node.find_children("*", "CollisionShape3D", true, false):
 			var ground_shape := (collision_node as CollisionShape3D).shape
 			if ground_shape is BoxShape3D and (ground_shape as BoxShape3D).size.x >= 1399.0 and (ground_shape as BoxShape3D).size.z >= 1399.0:
-				expanded_ground_found = true
-	_check(expanded_ground_found, "world ground plane must expand to cover the new northern district")
+				rectangular_ground_found = true
+	_check(not rectangular_ground_found, "world must not retain a giant rectangular ground collider beneath the ocean")
 	for connector_name in ["Airport_Expressway_Connector", "Defence_Access_Road", "River_Port_Arterial", "Industrial_North_Arterial", "Airport_Lakeside_Parkway", "University_North_Connector"]:
 		var connector_node := game.get_node_or_null(connector_name)
 		_check(connector_node != null, "%s must connect its outer district" % connector_name)
