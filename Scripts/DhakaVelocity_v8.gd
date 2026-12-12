@@ -962,6 +962,7 @@ func _add_world_landmass_collision(points: PackedVector2Array) -> void:
 	var landmass_shape := ConcavePolygonShape3D.new()
 	landmass_shape.set_faces(faces)
 	var landmass_collision := CollisionShape3D.new()
+	landmass_collision.name = "Landmass_Floor_Collision"
 	landmass_collision.shape = landmass_shape
 	landmass_body.add_child(landmass_collision)
 
