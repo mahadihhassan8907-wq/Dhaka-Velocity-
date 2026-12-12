@@ -1152,10 +1152,10 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 
 	# Small roadside settlements are part of the existing mainland, not separate regions.
 	var settlement_sites: Array[Dictionary] = [
-		{"name": "NORTH_RIVER_VILLAGE", "position": Vector2(30.0, -700.0)},
-		{"name": "EAST_FIELD_VILLAGE", "position": Vector2(650.0, 20.0)},
-		{"name": "SOUTH_MARKET_VILLAGE", "position": Vector2(0.0, 650.0)},
-		{"name": "WEST_HILL_VILLAGE", "position": Vector2(-650.0, 10.0)}
+		{"name": "NORTH_RIVER_VILLAGE", "position": Vector2(20.0, -520.0)},
+		{"name": "EAST_FIELD_VILLAGE", "position": Vector2(400.0, 20.0)},
+		{"name": "SOUTH_MARKET_VILLAGE", "position": Vector2(0.0, 430.0)},
+		{"name": "WEST_HILL_VILLAGE", "position": Vector2(-400.0, 0.0)}
 	]
 	var house_palette: Array[Color] = [
 		Color(0.72, 0.62, 0.46),
