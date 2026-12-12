@@ -15,6 +15,7 @@ The active Godot project is on `godot-cloud-build`. The original Unity-oriented 
 - Vehicle lights, traffic, pedestrian routines, traffic signals and protected pedestrian crossings.
 - Day/night cycle, saved settings and three graphics presets.
 - Starter Metro Core district and connected airport/defence, river-port/industrial and lakeside/green-belt blockouts.
+- Expanded irregular mainland footprint (1.8x linear scale around the unchanged city core), collidable rolling heightfield, slope-aware procedural grass/soil/rock materials, larger ocean boundary, forest belts, wetlands and a reserved north expansion gateway.
 - Basic personal-story progression and shop/service interactions.
 
 ## Production assets
@@ -40,6 +41,6 @@ A manual ARM64 debug APK workflow is provided at `.github/workflows/android-apk.
 
 ## Scope
 
-This is a prototype foundation, not a completed GTA-scale game. Full world expansion, detailed interiors, richer missions/races, asset variety, LOD/streaming, visual polish and real-device performance testing remain.
+This is a prototype foundation, not a completed GTA-scale game. Detailed world streaming/LOD, more hand-authored settlements and roads, higher-fidelity environment assets, detailed interiors, richer missions/races, visual polish and real-device performance testing remain. The current 1.8x mainland expansion is a larger playable-world foundation, not a claim of GTA V map parity.
 
 The project prioritizes free tooling and Android performance. No paid asset or service is required by the current pipeline.

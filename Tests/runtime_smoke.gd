@@ -760,15 +760,26 @@ func _run_smoke_checks() -> void:
 	var mainland_heightfield := game.get_node_or_null("Mainland_Hills_And_Valleys") as MeshInstance3D
 	_check(mainland_heightfield != null and mainland_heightfield.mesh is ArrayMesh, "mainland must contain a generated non-flat terrain heightfield")
 	if mainland_heightfield != null:
-		_check(int(mainland_heightfield.get_meta("heightfield_vertex_count", 0)) > 1200, "mainland heightfield must cover substantial non-urban terrain")
+		_check(int(mainland_heightfield.get_meta("heightfield_vertex_count", 0)) > 2500, "expanded mainland heightfield must cover substantial non-urban terrain")
 		_check(float(mainland_heightfield.get_meta("terrain_grid_step", 999.0)) <= 24.0, "mainland terrain resolution must be suitable for rolling hills and valleys")
+		_check(float(mainland_heightfield.get_meta("mainland_scale", 0.0)) >= 1.8, "mainland landmass must be expanded without moving the city core")
+		var terrain_bounds: AABB = mainland_heightfield.mesh.get_aabb()
+		_check(terrain_bounds.size.x > 1750.0 and terrain_bounds.size.z > 2000.0, "expanded heightfield must cover a substantially larger irregular mainland")
+		var terrain_material := mainland_heightfield.material_override as ShaderMaterial
+		_check(terrain_material != null and terrain_material.shader != null and terrain_material.shader.resource_path == "res://Assets/Materials/world_terrain.gdshader", "expanded terrain must use the procedural multi-biome slope-aware material")
 	var terrain_body := game.get_node_or_null("Mainland_Terrain_Collision") as StaticBody3D
 	_check(terrain_body != null, "mainland heightfield must have matching terrain collision")
 	if terrain_body != null:
 		var terrain_shape := terrain_body.get_node_or_null("Heightfield_Collision") as CollisionShape3D
 		_check(terrain_shape != null and terrain_shape.shape is ConcavePolygonShape3D, "hills and valleys must have collidable terrain geometry")
 	var forest_canopies := game.get_node_or_null("Mainland_Forest_Canopies") as MultiMeshInstance3D
-	_check(forest_canopies != null and forest_canopies.multimesh != null and forest_canopies.multimesh.instance_count >= 100, "mainland must include dense instanced forest belts")
+	_check(forest_canopies != null and forest_canopies.multimesh != null and forest_canopies.multimesh.instance_count >= 180, "expanded mainland must include dense instanced forest belts")
+	var sea_surface := game.get_node_or_null("Open_Water_Sea_Surface") as MeshInstance3D
+	_check(sea_surface != null and float(sea_surface.get_meta("sea_extent", 0.0)) >= 3000.0, "ocean surface must extend beyond the enlarged irregular coastline")
+	var future_gateway := game.get_node_or_null("World_Expansion_Gateway") as Node3D
+	_check(future_gateway != null and str(future_gateway.get_meta("reserved_region_slot", "")) == "NORTH_EXPANSION_01", "future expansion gateway must remain reserved and connected after mainland scaling")
+	if future_gateway != null:
+		_check(future_gateway.position.z < -1000.0, "reserved expansion gateway must move to the new northern coastline")
 	_check(game.get_node_or_null("Mainland_Meandering_River") is MeshInstance3D, "mainland must include a winding river feature")
 	_check(game.get_node_or_null("Mainland_Wetland_Pool_00") is MeshInstance3D, "mainland must include wetland pools")
 	var rectangular_ground_found := false

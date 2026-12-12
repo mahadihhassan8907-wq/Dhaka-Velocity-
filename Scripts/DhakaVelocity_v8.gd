@@ -16,6 +16,9 @@ const BusinessPortfolioModel = preload("res://Scripts/BusinessPortfolio.gd")
 const CityFacilityModel = preload("res://Scripts/CityFacilitySystem.gd")
 const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
 
+# Expand the existing mainland around the unchanged playable city core.
+const MAINLAND_SCALE := 1.8
+
 # Each button independently hit-tests every screen touch in viewport coordinates.
 # This avoids relying on Godot's single-control GUI touch capture for simultaneous buttons.
 class MultiTouchButton extends Button:
@@ -968,11 +971,13 @@ func _add_world_landmass_collision(points: PackedVector2Array) -> void:
 
 
 func _mainland_height(x: float, z: float) -> float:
-	# Rolling lowland, forested ridges and a modest upland spine; keep the urban core level.
-	var broad := sin(x * 0.010 + z * 0.004) * 4.2 + cos(z * 0.013 - x * 0.003) * 3.4
-	var ridge_a := exp(-pow((x + 285.0) / 105.0, 2.0)) * exp(-pow((z - 110.0) / 300.0, 2.0)) * 27.0
-	var ridge_b := exp(-pow((x - 275.0) / 115.0, 2.0)) * exp(-pow((z + 170.0) / 250.0, 2.0)) * 20.0
-	var southern_hills := exp(-pow((z - 390.0) / 130.0, 2.0)) * (7.0 + 5.0 * sin(x * 0.018))
+	# Sample the same terrain profile in local map coordinates after the mainland expansion.
+	var local_x := x / MAINLAND_SCALE
+	var local_z := z / MAINLAND_SCALE
+	var broad := sin(local_x * 0.010 + local_z * 0.004) * 4.2 + cos(local_z * 0.013 - local_x * 0.003) * 3.4
+	var ridge_a := exp(-pow((local_x + 285.0) / 105.0, 2.0)) * exp(-pow((local_z - 110.0) / 300.0, 2.0)) * 27.0
+	var ridge_b := exp(-pow((local_x - 275.0) / 115.0, 2.0)) * exp(-pow((local_z + 170.0) / 250.0, 2.0)) * 20.0
+	var southern_hills := exp(-pow((local_z - 390.0) / 130.0, 2.0)) * (7.0 + 5.0 * sin(local_x * 0.018))
 	var foothills := maxf(ridge_a, ridge_b) + southern_hills
 	var city_blend := smoothstep(145.0, 205.0, Vector2(x, z).length())
 	return maxf(0.22, (broad + foothills) * city_blend + 0.22)
@@ -984,10 +989,10 @@ func _build_mainland_heightfield(coastline: PackedVector2Array) -> void:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var collision_faces := PackedVector3Array()
 	var valid_vertices := 0
-	var min_x := -510.0
-	var max_x := 510.0
-	var min_z := -660.0
-	var max_z := 480.0
+	var min_x := -540.0 * MAINLAND_SCALE
+	var max_x := 520.0 * MAINLAND_SCALE
+	var min_z := -700.0 * MAINLAND_SCALE
+	var max_z := 540.0 * MAINLAND_SCALE
 	var step := 24.0
 	var columns := int(ceil((max_x - min_x) / step)) + 1
 	var rows := int(ceil((max_z - min_z) / step)) + 1
@@ -1037,10 +1042,8 @@ func _build_mainland_heightfield(coastline: PackedVector2Array) -> void:
 				collision_faces.append(p2)
 	surface.generate_normals()
 	terrain_mesh = surface.commit()
-	var terrain_material := StandardMaterial3D.new()
-	terrain_material.vertex_color_use_as_albedo = true
-	terrain_material.roughness = 1.0
-	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var terrain_material := ShaderMaterial.new()
+	terrain_material.shader = load("res://Assets/Materials/world_terrain.gdshader") as Shader
 	var terrain_instance := MeshInstance3D.new()
 	terrain_instance.name = "Mainland_Hills_And_Valleys"
 	terrain_instance.mesh = terrain_mesh
@@ -1057,9 +1060,10 @@ func _build_mainland_heightfield(coastline: PackedVector2Array) -> void:
 	terrain_body.add_child(terrain_collision)
 	terrain_instance.set_meta("heightfield_vertex_count", valid_vertices)
 	terrain_instance.set_meta("terrain_grid_step", step)
+	terrain_instance.set_meta("mainland_scale", MAINLAND_SCALE)
 
 
-func _build_mainland_forest_belts() -> void:
+func _build_mainland_forest_belts(coastline: PackedVector2Array) -> void:
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.22
 	trunk_mesh.bottom_radius = 0.34
@@ -1079,13 +1083,14 @@ func _build_mainland_forest_belts() -> void:
 	crown_multi.transform_format = MultiMesh.TRANSFORM_3D
 	crown_multi.mesh = crown_mesh
 	var tree_positions: Array[Vector3] = []
-	for zone: Vector2 in [Vector2(-330.0, -300.0), Vector2(325.0, -340.0), Vector2(-360.0, 285.0), Vector2(300.0, 310.0), Vector2(20.0, 390.0)]:
-		for index in range(34):
+	for local_zone: Vector2 in [Vector2(-330.0, -300.0), Vector2(325.0, -340.0), Vector2(-360.0, 285.0), Vector2(300.0, 310.0), Vector2(20.0, 390.0), Vector2(-90.0, -510.0), Vector2(-455.0, -70.0), Vector2(450.0, 65.0)]:
+		var zone := local_zone * MAINLAND_SCALE
+		for index in range(44):
 			var angle := float(index) * 2.399963
-			var radius := 20.0 + float((index * 17) % 76)
+			var radius := (20.0 + float((index * 17) % 76)) * MAINLAND_SCALE
 			var x: float = zone.x + cos(angle) * radius
 			var z: float = zone.y + sin(angle) * radius
-			if absf(x) < 180.0 and absf(z) < 180.0:
+			if (absf(x) < 180.0 and absf(z) < 180.0) or not Geometry2D.is_point_in_polygon(Vector2(x, z), coastline):
 				continue
 			tree_positions.append(Vector3(x, _mainland_height(x, z), z))
 	trunk_multi.instance_count = tree_positions.size()
@@ -1147,6 +1152,8 @@ func _build_mainland_river_and_wetlands() -> void:
 	river_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	river_material.roughness = 0.18
 	river_material.metallic = 0.12
+	for point_index in range(river_points.size()):
+		river_points[point_index] *= MAINLAND_SCALE
 	var river := _add_mainland_waterway(river_points, river_material)
 	if river != null:
 		river.set_meta("waterway_type", "river")
@@ -1160,8 +1167,8 @@ func _build_mainland_river_and_wetlands() -> void:
 		pool.rings = 8
 		wetland.mesh = pool
 		wetland.scale = Vector3(18.0 + float(index % 2) * 8.0, 1.0, 12.0 + float(index % 3) * 5.0)
-		var x := -300.0 + float(index) * 42.0
-		var z := 220.0 + float(index % 2) * 34.0
+		var x := (-180.0 + float(index) * 20.0) * MAINLAND_SCALE
+		var z := (230.0 + float(index % 2) * 30.0) * MAINLAND_SCALE
 		wetland.position = Vector3(x, _mainland_height(x, z) + 0.28, z)
 		wetland.material_override = river_material
 		add_child(wetland)
@@ -1172,7 +1179,7 @@ func _build_natural_world_base() -> void:
 	# A sea plane sits below the sand and terrain overlays. A polygon collision floor
 	# follows the irregular coast so vehicles cannot drive across the visible ocean.
 	var sea_plane := PlaneMesh.new()
-	sea_plane.size = Vector2(1600.0, 1600.0)
+	sea_plane.size = Vector2(3000.0, 3000.0)
 	sea_plane.subdivide_width = 64
 	sea_plane.subdivide_depth = 64
 	var sea_shader := load("res://Assets/Materials/open_sea.gdshader") as Shader
@@ -1183,6 +1190,7 @@ func _build_natural_world_base() -> void:
 	sea_surface.mesh = sea_plane
 	sea_surface.material_override = sea_material
 	sea_surface.position = Vector3(0.0, -0.025, 0.0)
+	sea_surface.set_meta("sea_extent", 3000.0)
 	add_child(sea_surface)
 
 	var coastline := PackedVector2Array([
@@ -1196,6 +1204,8 @@ func _build_natural_world_base() -> void:
 		Vector2(-520.0, 300.0), Vector2(-495.0, 155.0), Vector2(-535.0, 20.0),
 		Vector2(-500.0, -120.0), Vector2(-535.0, -270.0), Vector2(-490.0, -430.0)
 	])
+	for point_index in range(coastline.size()):
+		coastline[point_index] *= MAINLAND_SCALE
 	var coastline_centre := Vector2.ZERO
 	for point in coastline:
 		coastline_centre += point
@@ -1215,14 +1225,14 @@ func _build_natural_world_base() -> void:
 	_add_world_polygon_surface("World_Landmass_Surface", inner_land, 0.018, terrain_material)
 	_add_world_landmass_collision(coastline)
 	_build_mainland_heightfield(coastline)
-	_build_mainland_forest_belts()
+	_build_mainland_forest_belts(coastline)
 	_build_mainland_river_and_wetlands()
 
 	# Reserved northbound gateway: a stable future-region connection point.
 	# It ends at the current coastline and does not instantiate another region.
 	var expansion_gateway := Node3D.new()
 	expansion_gateway.name = "World_Expansion_Gateway"
-	expansion_gateway.position = Vector3(0.0, 0.0, -610.0)
+	expansion_gateway.position = Vector3(0.0, 0.0, -610.0 * MAINLAND_SCALE)
 	expansion_gateway.set_meta("reserved_region_slot", "NORTH_EXPANSION_01")
 	add_child(expansion_gateway)
 	_city_road_surface(expansion_gateway, Vector3(12.0, 0.08, 72.0), Vector3(0.0, 0.05, -24.0))
