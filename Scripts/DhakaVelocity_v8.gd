@@ -1672,6 +1672,7 @@ func _build_outer_districts() -> void:
 	river_surface.name = "River_Water_Surface"
 	river_surface.mesh = river_plane
 	river_surface.material_override = river_material
+	river_surface.position.y = 0.035
 	river_water.add_child(river_surface)
 
 	# A moored cargo launch gives the freight terminal a recognizable river silhouette.
