@@ -933,10 +933,43 @@ func _add_world_polygon_surface(node_name: String, points: PackedVector2Array, y
 	return polygon_instance
 
 
+func _add_world_landmass_collision(points: PackedVector2Array) -> void:
+	var polygon_indices := Geometry2D.triangulate_polygon(points)
+	if polygon_indices.is_empty():
+		push_error("Could not triangulate world landmass collision")
+		return
+	var signed_area := 0.0
+	for index in range(points.size()):
+		var current: Vector2 = points[index]
+		var next: Vector2 = points[(index + 1) % points.size()]
+		signed_area += current.x * next.y - next.x * current.y
+	var faces := PackedVector3Array()
+	for triangle_offset in range(0, polygon_indices.size(), 3):
+		var first: Vector2 = points[polygon_indices[triangle_offset]]
+		var second: Vector2 = points[polygon_indices[triangle_offset + 1]]
+		var third: Vector2 = points[polygon_indices[triangle_offset + 2]]
+		# Keep the triangle front faces pointing upward for a stable floor collision.
+		if signed_area > 0.0:
+			var swap_point := second
+			second = third
+			third = swap_point
+		faces.append(Vector3(first.x, 0.01, first.y))
+		faces.append(Vector3(second.x, 0.01, second.y))
+		faces.append(Vector3(third.x, 0.01, third.y))
+	var landmass_body := StaticBody3D.new()
+	landmass_body.name = "World_Landmass_Collision"
+	add_child(landmass_body)
+	var landmass_shape := ConcavePolygonShape3D.new()
+	landmass_shape.set_faces(faces)
+	var landmass_collision := CollisionShape3D.new()
+	landmass_collision.shape = landmass_shape
+	landmass_body.add_child(landmass_collision)
+
+
 func _build_natural_world_base() -> void:
 	# One continuous, irregular landmass replaces the prototype's visible square edge.
-	# A sea plane sits below the sand and terrain overlays; the existing broad ground
-	# collision remains underneath so all current districts keep their walkable physics.
+	# A sea plane sits below the sand and terrain overlays. A polygon collision floor
+	# follows the irregular coast so vehicles cannot drive across the visible ocean.
 	var sea_plane := PlaneMesh.new()
 	sea_plane.size = Vector2(1600.0, 1600.0)
 	sea_plane.subdivide_width = 64
@@ -979,6 +1012,7 @@ func _build_natural_world_base() -> void:
 	var terrain_material := ShaderMaterial.new()
 	terrain_material.shader = terrain_shader
 	_add_world_polygon_surface("World_Landmass_Surface", inner_land, 0.018, terrain_material)
+	_add_world_landmass_collision(coastline)
 
 	# Reserved northbound gateway: a stable future-region connection point.
 	# It ends at the current coastline and does not instantiate another region.
@@ -998,7 +1032,6 @@ func _build_city() -> void:
 	# First open-world district: a 260 m x 260 m connected street grid.
 	# Buildings use simple shared gameplay geometry for the mobile prototype;
 	# detailed interiors, NPC routines and streamed districts come in later phases.
-	_city_solid_box(self, Vector3(1400.0, 0.3, 1400.0), Vector3(0.0, -0.2, 0.0), Color(0.20, 0.42, 0.25))
 	_build_natural_world_base()
 
 	var road_coordinates: Array[float] = [-96.0, -48.0, 0.0, 48.0, 96.0]
