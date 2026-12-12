@@ -774,13 +774,13 @@ func _run_smoke_checks() -> void:
 		_check(terrain_shape != null and terrain_shape.shape is ConcavePolygonShape3D, "hills and valleys must have collidable terrain geometry")
 	var forest_canopies := game.get_node_or_null("Mainland_Forest_Canopies") as MultiMeshInstance3D
 	_check(forest_canopies != null and forest_canopies.multimesh != null and forest_canopies.multimesh.instance_count >= 180, "expanded mainland must include dense instanced forest belts")
-	var rural_roads := game.get_nodes_in_group("mainland_rural_road_segment")
+	var rural_roads: Array[Node] = game.get_nodes_in_group("mainland_rural_road_segment")
 	_check(rural_roads.size() >= 80, "expanded mainland must contain four connected collidable rural road corridors")
-	var rural_settlements := game.get_nodes_in_group("mainland_rural_settlement")
+	var rural_settlements: Array[Node] = game.get_nodes_in_group("mainland_rural_settlement")
 	_check(rural_settlements.size() == 4, "four small rural settlements must be distributed around the existing mainland")
 	for settlement_node in rural_settlements:
 		_check(int(settlement_node.get_meta("built_house_count", 0)) >= 5, "each rural settlement must contain several houses")
-		var settlement_collisions := settlement_node.find_children("*", "CollisionShape3D", true, false)
+		var settlement_collisions: Array[Node] = settlement_node.find_children("*", "CollisionShape3D", true, false)
 		_check(settlement_collisions.size() >= 6, "rural settlements must have collidable house and ground geometry")
 
 	var sea_surface := game.get_node_or_null("Open_Water_Sea_Surface") as MeshInstance3D
