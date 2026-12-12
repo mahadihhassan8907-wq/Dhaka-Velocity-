@@ -1115,14 +1115,20 @@ func _build_mainland_forest_belts(coastline: PackedVector2Array) -> void:
 
 
 func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) -> void:
-	# Four secondary routes extend the existing city network into the same mainland.
-	# Short collidable segments follow the heightfield instead of using a flat road plane.
+	# One combined road mesh and one collision body keep the Android scene lightweight.
 	var rural_routes: Array[Dictionary] = [
 		{"name": "NORTH_RURAL_LINK", "points": PackedVector2Array([Vector2(0.0, -125.0), Vector2(-25.0, -320.0), Vector2(35.0, -480.0), Vector2(0.0, -680.0), Vector2(45.0, -850.0), Vector2(0.0, -1060.0)])},
 		{"name": "EAST_RURAL_LINK", "points": PackedVector2Array([Vector2(125.0, 0.0), Vector2(320.0, -20.0), Vector2(480.0, 35.0), Vector2(650.0, 0.0), Vector2(820.0, 25.0)])},
 		{"name": "SOUTH_RURAL_LINK", "points": PackedVector2Array([Vector2(0.0, 125.0), Vector2(35.0, 320.0), Vector2(-35.0, 480.0), Vector2(20.0, 650.0), Vector2(0.0, 830.0)])},
 		{"name": "WEST_RURAL_LINK", "points": PackedVector2Array([Vector2(-125.0, 0.0), Vector2(-320.0, 35.0), Vector2(-480.0, -25.0), Vector2(-650.0, 20.0), Vector2(-830.0, 0.0)])}
 	]
+	var network := Node3D.new()
+	network.name = "Mainland_Rural_Road_Network"
+	network.add_to_group("mainland_rural_road_network")
+	add_child(network)
+	var road_surface := SurfaceTool.new()
+	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var road_collision_faces := PackedVector3Array()
 	var road_segment_count := 0
 	for route: Dictionary in rural_routes:
 		var route_points: PackedVector2Array = route["points"]
@@ -1136,19 +1142,45 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 				var t1 := float(segment_index + 1) / float(segment_count)
 				var start_point := route_start.lerp(route_end, t0)
 				var end_point := route_start.lerp(route_end, t1)
-				var middle_point := (start_point + end_point) * 0.5
 				if not Geometry2D.is_point_in_polygon(start_point, coastline) or not Geometry2D.is_point_in_polygon(end_point, coastline):
 					continue
 				var direction := end_point - start_point
-				var segment_root := Node3D.new()
-				segment_root.name = "%s_Segment_%03d" % [String(route["name"]), road_segment_count]
-				segment_root.position = Vector3(middle_point.x, _mainland_height(middle_point.x, middle_point.y) + 0.08, middle_point.y)
-				segment_root.rotation.y = atan2(direction.x, direction.y)
-				segment_root.add_to_group("mainland_rural_road_segment")
-				segment_root.set_meta("road_type", "rural_asphalt")
-				add_child(segment_root)
-				_city_road_surface(segment_root, Vector3(7.2, 0.16, direction.length() + 0.35), Vector3.ZERO)
+				var side_offset := Vector2(-direction.y, direction.x).normalized() * 3.6
+				var a2 := start_point + side_offset
+				var b2 := start_point - side_offset
+				var c2 := end_point + side_offset
+				var d2 := end_point - side_offset
+				var a := Vector3(a2.x, _mainland_height(a2.x, a2.y) + 0.14, a2.y)
+				var b := Vector3(b2.x, _mainland_height(b2.x, b2.y) + 0.14, b2.y)
+				var c := Vector3(c2.x, _mainland_height(c2.x, c2.y) + 0.14, c2.y)
+				var d := Vector3(d2.x, _mainland_height(d2.x, d2.y) + 0.14, d2.y)
+				for vertex in [a, c, b, b, c, d]:
+					road_surface.set_uv(Vector2(vertex.x / 20.0, vertex.z / 20.0))
+					road_surface.add_vertex(vertex)
+				road_collision_faces.append_array(PackedVector3Array([a, c, b, b, c, d]))
 				road_segment_count += 1
+	road_surface.generate_normals()
+	var road_mesh_instance := MeshInstance3D.new()
+	road_mesh_instance.name = "Rural_Road_Surface"
+	road_mesh_instance.mesh = road_surface.commit()
+	if city_road_material == null:
+		var road_shader := load("res://Assets/Materials/road_asphalt.gdshader") as Shader
+		if road_shader != null:
+			city_road_material = ShaderMaterial.new()
+			city_road_material.shader = road_shader
+	road_mesh_instance.material_override = city_road_material
+	network.add_child(road_mesh_instance)
+	var road_body := StaticBody3D.new()
+	road_body.name = "Mainland_Rural_Road_Collision"
+	var road_shape := ConcavePolygonShape3D.new()
+	road_shape.set_faces(road_collision_faces)
+	var road_collision := CollisionShape3D.new()
+	road_collision.name = "Road_Collision"
+	road_collision.shape = road_shape
+	road_body.add_child(road_collision)
+	network.add_child(road_body)
+	network.set_meta("road_segment_count", road_segment_count)
+	network.set_meta("road_corridor_count", rural_routes.size())
 
 	# Small roadside settlements are part of the existing mainland, not separate regions.
 	var settlement_sites: Array[Dictionary] = [
