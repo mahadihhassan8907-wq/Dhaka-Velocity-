@@ -912,11 +912,94 @@ func _city_road_surface(parent: Node3D, size: Vector3, pos: Vector3) -> void:
 	body.add_child(collision)
 
 
+func _add_world_polygon_surface(node_name: String, points: PackedVector2Array, y_level: float, material: Material) -> MeshInstance3D:
+	var polygon_indices := Geometry2D.triangulate_polygon(points)
+	if polygon_indices.is_empty():
+		push_error("Could not triangulate world polygon: %s" % node_name)
+		return null
+	var surface_tool := SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for vertex_index in polygon_indices:
+		var point: Vector2 = points[vertex_index]
+		surface_tool.set_uv(Vector2(point.x / 120.0, point.y / 120.0))
+		surface_tool.add_vertex(Vector3(point.x, y_level, point.y))
+	surface_tool.generate_normals()
+	var polygon_mesh := surface_tool.commit()
+	var polygon_instance := MeshInstance3D.new()
+	polygon_instance.name = node_name
+	polygon_instance.mesh = polygon_mesh
+	polygon_instance.material_override = material
+	add_child(polygon_instance)
+	return polygon_instance
+
+
+func _build_natural_world_base() -> void:
+	# One continuous, irregular landmass replaces the prototype's visible square edge.
+	# A sea plane sits below the sand and terrain overlays; the existing broad ground
+	# collision remains underneath so all current districts keep their walkable physics.
+	var sea_plane := PlaneMesh.new()
+	sea_plane.size = Vector2(1600.0, 1600.0)
+	sea_plane.subdivide_width = 64
+	sea_plane.subdivide_depth = 64
+	var sea_shader := load("res://Assets/Materials/open_sea.gdshader") as Shader
+	var sea_material := ShaderMaterial.new()
+	sea_material.shader = sea_shader
+	var sea_surface := MeshInstance3D.new()
+	sea_surface.name = "Open_Water_Sea_Surface"
+	sea_surface.mesh = sea_plane
+	sea_surface.material_override = sea_material
+	sea_surface.position = Vector3(0.0, -0.025, 0.0)
+	add_child(sea_surface)
+
+	var coastline := PackedVector2Array([
+		Vector2(-520.0, -650.0), Vector2(-390.0, -690.0), Vector2(-240.0, -660.0),
+		Vector2(-80.0, -675.0), Vector2(90.0, -650.0), Vector2(245.0, -620.0),
+		Vector2(390.0, -560.0), Vector2(470.0, -455.0), Vector2(450.0, -330.0),
+		Vector2(500.0, -200.0), Vector2(475.0, -65.0), Vector2(510.0, 80.0),
+		Vector2(455.0, 210.0), Vector2(430.0, 350.0), Vector2(360.0, 455.0),
+		Vector2(220.0, 510.0), Vector2(70.0, 485.0), Vector2(-65.0, 520.0),
+		Vector2(-210.0, 485.0), Vector2(-355.0, 510.0), Vector2(-470.0, 425.0),
+		Vector2(-520.0, 300.0), Vector2(-495.0, 155.0), Vector2(-535.0, 20.0),
+		Vector2(-500.0, -120.0), Vector2(-535.0, -270.0), Vector2(-490.0, -430.0)
+	])
+	var coastline_centre := Vector2.ZERO
+	for point in coastline:
+		coastline_centre += point
+	coastline_centre /= float(coastline.size())
+	var inner_land := PackedVector2Array()
+	for point in coastline:
+		inner_land.append(coastline_centre + (point - coastline_centre) * 0.965)
+
+	var sand_shader := load("res://Assets/Materials/coastal_sand.gdshader") as Shader
+	var sand_material := ShaderMaterial.new()
+	sand_material.shader = sand_shader
+	_add_world_polygon_surface("Coastline_Sand_Band", coastline, -0.008, sand_material)
+
+	var terrain_shader := load("res://Assets/Materials/world_terrain.gdshader") as Shader
+	var terrain_material := ShaderMaterial.new()
+	terrain_material.shader = terrain_shader
+	_add_world_polygon_surface("World_Landmass_Surface", inner_land, 0.018, terrain_material)
+
+	# Reserved northbound gateway: a stable future-region connection point.
+	# It ends at the current coastline and does not instantiate another region.
+	var expansion_gateway := Node3D.new()
+	expansion_gateway.name = "World_Expansion_Gateway"
+	expansion_gateway.position = Vector3(0.0, 0.0, -610.0)
+	expansion_gateway.set_meta("reserved_region_slot", "NORTH_EXPANSION_01")
+	add_child(expansion_gateway)
+	_city_road_surface(expansion_gateway, Vector3(12.0, 0.08, 72.0), Vector3(0.0, 0.05, -24.0))
+	_city_box(expansion_gateway, Vector3(0.35, 4.0, 0.35), Vector3(-8.0, 2.0, -4.0), Color(0.22, 0.27, 0.28))
+	_city_box(expansion_gateway, Vector3(0.35, 4.0, 0.35), Vector3(8.0, 2.0, -4.0), Color(0.22, 0.27, 0.28))
+	_city_box(expansion_gateway, Vector3(17.0, 1.4, 0.35), Vector3(0.0, 3.5, -4.0), Color(0.12, 0.28, 0.25))
+	_add_district_sign(expansion_gateway, "FUTURE REGION LINK", Vector3(0.0, 4.0, -4.25), Color(0.94, 0.86, 0.56))
+
+
 func _build_city() -> void:
 	# First open-world district: a 260 m x 260 m connected street grid.
 	# Buildings use simple shared gameplay geometry for the mobile prototype;
 	# detailed interiors, NPC routines and streamed districts come in later phases.
 	_city_solid_box(self, Vector3(1400.0, 0.3, 1400.0), Vector3(0.0, -0.2, 0.0), Color(0.20, 0.42, 0.25))
+	_build_natural_world_base()
 
 	var road_coordinates: Array[float] = [-96.0, -48.0, 0.0, 48.0, 96.0]
 	var crosswalk_wide_road_transforms: Array[Transform3D] = []
