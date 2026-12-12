@@ -265,3 +265,14 @@ The following checks passed on the `godot-cloud-build` branch in GitHub Actions 
 - The Godot validation workflow no longer generates a substitute sedan fixture during CI.
 - The gameplay regression suite explicitly requires the optimized production sedan GLB at its committed project path and fails if the runtime silently falls back to a test fixture.
 - The fixture builder remains available for local development, but a fixture can no longer make the production-asset regression checks pass.
+
+
+## Irregular mainland, coast and reserved expansion gate — 12 December 2026
+
+- The active world remains one connected playable mainland; no additional macro-region is instantiated in this pass.
+- Replaced the visible square/rectangular ground silhouette with a triangulated, irregular landmass outline. A sand-coloured coastal band separates land from the surrounding open sea.
+- Added a large subdivided sea surface with animated water shading and a procedural terrain material that varies grass, soil and sparse vegetation tones across world-space UVs.
+- Preserved the existing broad ground collision underneath the new visual surfaces so current roads, landmarks, district connectors and player movement remain compatible.
+- Reserved a fixed northbound expansion gate named `World_Expansion_Gateway` with slot ID `NORTH_EXPANSION_01`. It is a connection stub only; it does not create either of the deferred regions.
+- Regression checks cover the triangulated land surface, sand shoreline, subdivided sea plane and stable future-region anchor.
+- The landform is a first-pass procedural coastline, not a final GTA V-scale heightmap or a full real-world coastline. Terrain elevation sculpting, river branching, beach detail, biome transitions, navigation-map integration, LOD/streaming and Android device performance remain subsequent milestones.
