@@ -774,8 +774,12 @@ func _run_smoke_checks() -> void:
 		_check(terrain_shape != null and terrain_shape.shape is ConcavePolygonShape3D, "hills and valleys must have collidable terrain geometry")
 	var forest_canopies := game.get_node_or_null("Mainland_Forest_Canopies") as MultiMeshInstance3D
 	_check(forest_canopies != null and forest_canopies.multimesh != null and forest_canopies.multimesh.instance_count >= 180, "expanded mainland must include dense instanced forest belts")
-	var rural_roads: Array[Node] = game.get_nodes_in_group("mainland_rural_road_segment")
-	_check(rural_roads.size() >= 80, "expanded mainland must contain four connected collidable rural road corridors")
+	var rural_road_network := game.get_node_or_null("Mainland_Rural_Road_Network") as Node3D
+	_check(rural_road_network != null and int(rural_road_network.get_meta("road_segment_count", 0)) >= 80, "expanded mainland must contain four connected rural road corridors")
+	if rural_road_network != null:
+		var rural_road_collision := rural_road_network.get_node_or_null("Mainland_Rural_Road_Collision") as StaticBody3D
+		var rural_road_shape := rural_road_collision.get_node_or_null("Road_Collision") as CollisionShape3D if rural_road_collision != null else null
+		_check(rural_road_shape != null and rural_road_shape.shape is ConcavePolygonShape3D, "rural road network must use one combined collidable road mesh")
 	var rural_settlements: Array[Node] = game.get_nodes_in_group("mainland_rural_settlement")
 	_check(rural_settlements.size() == 4, "four small rural settlements must be distributed around the existing mainland")
 	for settlement_node in rural_settlements:
