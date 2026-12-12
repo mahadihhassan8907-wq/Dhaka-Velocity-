@@ -721,6 +721,7 @@ func _run_smoke_checks() -> void:
 		_check(river_material != null and river_material.shader != null, "river water must use the animated water shader")
 		if river_material != null and river_material.shader != null:
 			_check(river_material.shader.code.contains("TIME"), "river shader must animate its water surface")
+		_check(river_surface.position.y > 0.018, "river water must render above the mainland terrain overlay")
 		var river_mesh := river_surface.mesh as PlaneMesh
 		_check(river_mesh != null and river_mesh.subdivide_width >= 16 and river_mesh.subdivide_depth >= 16, "river surface must have enough vertices for wave displacement")
 	var landmass_surface := game.get_node_or_null("World_Landmass_Surface") as MeshInstance3D
