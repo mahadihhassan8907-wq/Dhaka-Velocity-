@@ -967,6 +967,206 @@ func _add_world_landmass_collision(points: PackedVector2Array) -> void:
 	landmass_body.add_child(landmass_collision)
 
 
+func _mainland_height(x: float, z: float) -> float:
+	# Rolling lowland, forested ridges and a modest upland spine; keep the urban core level.
+	var broad := sin(x * 0.010 + z * 0.004) * 4.2 + cos(z * 0.013 - x * 0.003) * 3.4
+	var ridge_a := exp(-pow((x + 285.0) / 105.0, 2.0)) * exp(-pow((z - 110.0) / 300.0, 2.0)) * 27.0
+	var ridge_b := exp(-pow((x - 275.0) / 115.0, 2.0)) * exp(-pow((z + 170.0) / 250.0, 2.0)) * 20.0
+	var southern_hills := exp(-pow((z - 390.0) / 130.0, 2.0)) * (7.0 + 5.0 * sin(x * 0.018))
+	var foothills := maxf(ridge_a, ridge_b) + southern_hills
+	var city_blend := smoothstep(145.0, 205.0, Vector2(x, z).length())
+	return maxf(0.22, (broad + foothills) * city_blend + 0.22)
+
+
+func _build_mainland_heightfield(coastline: PackedVector2Array) -> void:
+	var terrain_mesh := ArrayMesh.new()
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var collision_faces := PackedVector3Array()
+	var valid_vertices := 0
+	var min_x := -510.0
+	var max_x := 510.0
+	var min_z := -660.0
+	var max_z := 480.0
+	var step := 24.0
+	var columns := int(ceil((max_x - min_x) / step)) + 1
+	var rows := int(ceil((max_z - min_z) / step)) + 1
+	var points: Array[Vector3] = []
+	var valid: Array[bool] = []
+	for row in range(rows):
+		for column in range(columns):
+			var x := min_x + float(column) * step
+			var z := min_z + float(row) * step
+			var inside := Geometry2D.is_point_in_polygon(Vector2(x, z), coastline)
+			var in_city_core := absf(x) < 174.0 and absf(z) < 174.0
+			var ok := inside and not in_city_core
+			valid.append(ok)
+			var height := _mainland_height(x, z)
+			points.append(Vector3(x, height, z))
+	for row in range(rows - 1):
+		for column in range(columns - 1):
+			var a := row * columns + column
+			var b := a + 1
+			var c := a + columns
+			var d := c + 1
+			if not (valid[a] and valid[b] and valid[c] and valid[d]):
+				continue
+			for triangle in [[a, c, b], [b, c, d]]:
+				var p0: Vector3 = points[triangle[0]]
+				var p1: Vector3 = points[triangle[1]]
+				var p2: Vector3 = points[triangle[2]]
+				var face_normal := (p1 - p0).cross(p2 - p0).normalized()
+				if face_normal.y < 0.0:
+					var swap := p1
+					p1 = p2
+					p2 = swap
+					face_normal = -face_normal
+				var centre := (p0 + p1 + p2) / 3.0
+				var shade := clampf((centre.y + 2.0) / 35.0, 0.0, 1.0)
+				var terrain_color := Color(0.25, 0.34, 0.20).lerp(Color(0.48, 0.43, 0.30), shade * 0.72)
+				if centre.y > 19.0:
+					terrain_color = terrain_color.lerp(Color(0.37, 0.39, 0.34), 0.28)
+				for vertex in [p0, p1, p2]:
+					surface.set_normal(face_normal)
+					surface.set_color(terrain_color)
+					surface.set_uv(Vector2(vertex.x / 48.0, vertex.z / 48.0))
+					surface.add_vertex(vertex)
+					valid_vertices += 1
+				collision_faces.append(p0)
+				collision_faces.append(p1)
+				collision_faces.append(p2)
+	surface.generate_normals()
+	terrain_mesh = surface.commit()
+	var terrain_material := StandardMaterial3D.new()
+	terrain_material.vertex_color_use_as_albedo = true
+	terrain_material.roughness = 1.0
+	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var terrain_instance := MeshInstance3D.new()
+	terrain_instance.name = "Mainland_Hills_And_Valleys"
+	terrain_instance.mesh = terrain_mesh
+	terrain_instance.material_override = terrain_material
+	add_child(terrain_instance)
+	var terrain_body := StaticBody3D.new()
+	terrain_body.name = "Mainland_Terrain_Collision"
+	add_child(terrain_body)
+	var terrain_shape := ConcavePolygonShape3D.new()
+	terrain_shape.set_faces(collision_faces)
+	var terrain_collision := CollisionShape3D.new()
+	terrain_collision.name = "Heightfield_Collision"
+	terrain_collision.shape = terrain_shape
+	terrain_body.add_child(terrain_collision)
+	terrain_instance.set_meta("heightfield_vertex_count", valid_vertices)
+	terrain_instance.set_meta("terrain_grid_step", step)
+
+
+func _build_mainland_forest_belts() -> void:
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.22
+	trunk_mesh.bottom_radius = 0.34
+	trunk_mesh.height = 4.2
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 2.5
+	crown_mesh.height = 5.4
+	var trunk_material := StandardMaterial3D.new()
+	trunk_material.albedo_color = Color(0.24, 0.15, 0.09)
+	var crown_material := StandardMaterial3D.new()
+	crown_material.albedo_color = Color(0.12, 0.29, 0.16)
+	crown_material.roughness = 1.0
+	var trunk_multi := MultiMesh.new()
+	trunk_multi.transform_format = MultiMesh.TRANSFORM_3D
+	trunk_multi.mesh = trunk_mesh
+	var crown_multi := MultiMesh.new()
+	crown_multi.transform_format = MultiMesh.TRANSFORM_3D
+	crown_multi.mesh = crown_mesh
+	var tree_positions: Array[Vector3] = []
+	for zone: Vector2 in [Vector2(-330.0, -300.0), Vector2(325.0, -340.0), Vector2(-360.0, 285.0), Vector2(300.0, 310.0), Vector2(20.0, 390.0)]:
+		for index in range(34):
+			var angle := float(index) * 2.399963
+			var radius := 20.0 + float((index * 17) % 76)
+			var x: float = zone.x + cos(angle) * radius
+			var z: float = zone.y + sin(angle) * radius
+			if absf(x) < 180.0 and absf(z) < 180.0:
+				continue
+			tree_positions.append(Vector3(x, _mainland_height(x, z), z))
+	trunk_multi.instance_count = tree_positions.size()
+	crown_multi.instance_count = tree_positions.size()
+	for index in range(tree_positions.size()):
+		var p: Vector3 = tree_positions[index]
+		var scale := 0.78 + float((index * 13) % 8) * 0.075
+		trunk_multi.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(Vector3(scale, scale, scale)), p + Vector3(0.0, 2.1 * scale, 0.0)))
+		crown_multi.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(Vector3(scale, scale, scale)), p + Vector3(0.0, 5.0 * scale, 0.0)))
+	var trunks := MultiMeshInstance3D.new()
+	trunks.name = "Mainland_Forest_Tree_Trunks"
+	trunks.multimesh = trunk_multi
+	trunks.material_override = trunk_material
+	add_child(trunks)
+	var crowns := MultiMeshInstance3D.new()
+	crowns.name = "Mainland_Forest_Canopies"
+	crowns.multimesh = crown_multi
+	crowns.material_override = crown_material
+	add_child(crowns)
+	trunks.set_meta("tree_count", tree_positions.size())
+	crowns.set_meta("tree_count", tree_positions.size())
+
+
+func _add_mainland_waterway(points: PackedVector2Array, material: Material) -> MeshInstance3D:
+	var indices := Geometry2D.triangulate_polygon(points)
+	if indices.is_empty():
+		push_error("Could not triangulate mainland waterway")
+		return null
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in indices:
+		var point: Vector2 = points[index]
+		var water_height := _mainland_height(point.x, point.y) + 0.32
+		surface.set_uv(Vector2(point.x / 18.0, point.y / 18.0))
+		surface.add_vertex(Vector3(point.x, water_height, point.y))
+	surface.generate_normals()
+	var instance := MeshInstance3D.new()
+	instance.name = "Mainland_Meandering_River"
+	instance.mesh = surface.commit()
+	instance.material_override = material
+	add_child(instance)
+	return instance
+
+
+func _build_mainland_river_and_wetlands() -> void:
+	var river_points := PackedVector2Array([
+		Vector2(370.0, -470.0), Vector2(405.0, -420.0), Vector2(382.0, -350.0),
+		Vector2(425.0, -280.0), Vector2(388.0, -205.0), Vector2(430.0, -125.0),
+		Vector2(392.0, -45.0), Vector2(420.0, 35.0), Vector2(365.0, 105.0),
+		Vector2(395.0, 175.0), Vector2(340.0, 245.0), Vector2(360.0, 315.0),
+		Vector2(300.0, 375.0), Vector2(330.0, 425.0), Vector2(285.0, 420.0),
+		Vector2(290.0, 365.0), Vector2(310.0, 300.0), Vector2(292.0, 245.0),
+		Vector2(345.0, 175.0), Vector2(310.0, 105.0), Vector2(365.0, 35.0),
+		Vector2(338.0, -45.0), Vector2(375.0, -125.0), Vector2(340.0, -205.0),
+		Vector2(378.0, -280.0), Vector2(340.0, -350.0), Vector2(365.0, -420.0)
+	])
+	var river_material := StandardMaterial3D.new()
+	river_material.albedo_color = Color(0.055, 0.27, 0.34, 0.88)
+	river_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	river_material.roughness = 0.18
+	river_material.metallic = 0.12
+	var river := _add_mainland_waterway(river_points, river_material)
+	if river != null:
+		river.set_meta("waterway_type", "river")
+	for index in range(5):
+		var wetland := MeshInstance3D.new()
+		wetland.name = "Mainland_Wetland_Pool_%02d" % index
+		var pool := SphereMesh.new()
+		pool.radius = 1.0
+		pool.height = 0.16
+		pool.radial_segments = 20
+		pool.rings = 8
+		wetland.mesh = pool
+		wetland.scale = Vector3(18.0 + float(index % 2) * 8.0, 1.0, 12.0 + float(index % 3) * 5.0)
+		var x := -300.0 + float(index) * 42.0
+		var z := 220.0 + float(index % 2) * 34.0
+		wetland.position = Vector3(x, _mainland_height(x, z) + 0.28, z)
+		wetland.material_override = river_material
+		add_child(wetland)
+
+
 func _build_natural_world_base() -> void:
 	# One continuous, irregular landmass replaces the prototype's visible square edge.
 	# A sea plane sits below the sand and terrain overlays. A polygon collision floor
@@ -1014,6 +1214,9 @@ func _build_natural_world_base() -> void:
 	terrain_material.shader = terrain_shader
 	_add_world_polygon_surface("World_Landmass_Surface", inner_land, 0.018, terrain_material)
 	_add_world_landmass_collision(coastline)
+	_build_mainland_heightfield(coastline)
+	_build_mainland_forest_belts()
+	_build_mainland_river_and_wetlands()
 
 	# Reserved northbound gateway: a stable future-region connection point.
 	# It ends at the current coastline and does not instantiate another region.
