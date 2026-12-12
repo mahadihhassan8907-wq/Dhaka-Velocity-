@@ -721,8 +721,20 @@ func _run_smoke_checks() -> void:
 		_check(river_material != null and river_material.shader != null, "river water must use the animated water shader")
 		if river_material != null and river_material.shader != null:
 			_check(river_material.shader.code.contains("TIME"), "river shader must animate its water surface")
+		_check(river_surface.position.y > 0.018, "river water must render above the mainland terrain overlay")
 		var river_mesh := river_surface.mesh as PlaneMesh
 		_check(river_mesh != null and river_mesh.subdivide_width >= 16 and river_mesh.subdivide_depth >= 16, "river surface must have enough vertices for wave displacement")
+	var landmass_surface := game.get_node_or_null("World_Landmass_Surface") as MeshInstance3D
+	_check(landmass_surface != null and landmass_surface.mesh is ArrayMesh, "world must use a triangulated irregular landmass surface")
+	_check(game.get_node_or_null("Coastline_Sand_Band") != null, "landmass must have a distinct natural shoreline band")
+	var open_sea := game.get_node_or_null("Open_Water_Sea_Surface") as MeshInstance3D
+	_check(open_sea != null and open_sea.mesh is PlaneMesh, "irregular landmass must be surrounded by an open sea surface")
+	if open_sea != null and open_sea.mesh is PlaneMesh:
+		_check((open_sea.mesh as PlaneMesh).subdivide_width >= 48 and (open_sea.mesh as PlaneMesh).subdivide_depth >= 48, "sea surface must have sufficient tessellation for animated wave shading")
+	var expansion_gateway := game.get_node_or_null("World_Expansion_Gateway") as Node3D
+	_check(expansion_gateway != null and expansion_gateway.has_meta("reserved_region_slot"), "future region must have a fixed reserved connection point without adding a new region")
+	if expansion_gateway != null:
+		_check(String(expansion_gateway.get_meta("reserved_region_slot")) == "NORTH_EXPANSION_01", "future expansion gateway must keep its stable north-region slot identifier")
 	_check(game.get_node_or_null("North_University_District") != null, "expanded northern university district must exist")
 	var university := game.get_node_or_null("North_University_District") as Node3D
 	if university != null:

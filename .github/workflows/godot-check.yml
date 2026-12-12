@@ -3,6 +3,8 @@ name: Dhaka Velocity - Godot Validation
 on:
   push:
     branches: [godot-cloud-build]
+  pull_request:
+    branches: [godot-cloud-build]
   workflow_dispatch:
 
 permissions:
