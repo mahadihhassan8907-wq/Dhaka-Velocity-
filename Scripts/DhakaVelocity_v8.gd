@@ -1079,12 +1079,12 @@ func _build_mainland_forest_belts() -> void:
 	crown_multi.transform_format = MultiMesh.TRANSFORM_3D
 	crown_multi.mesh = crown_mesh
 	var tree_positions: Array[Vector3] = []
-	for zone in [Vector2(-330.0, -300.0), Vector2(325.0, -340.0), Vector2(-360.0, 285.0), Vector2(300.0, 310.0), Vector2(20.0, 390.0)]:
+	for zone: Vector2 in [Vector2(-330.0, -300.0), Vector2(325.0, -340.0), Vector2(-360.0, 285.0), Vector2(300.0, 310.0), Vector2(20.0, 390.0)]:
 		for index in range(34):
 			var angle := float(index) * 2.399963
 			var radius := 20.0 + float((index * 17) % 76)
-			var x := zone.x + cos(angle) * radius
-			var z := zone.y + sin(angle) * radius
+			var x: float = zone.x + cos(angle) * radius
+			var z: float = zone.y + sin(angle) * radius
 			if absf(x) < 180.0 and absf(z) < 180.0:
 				continue
 			tree_positions.append(Vector3(x, _mainland_height(x, z), z))
