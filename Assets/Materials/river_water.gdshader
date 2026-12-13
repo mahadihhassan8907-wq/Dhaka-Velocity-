@@ -1,23 +1,17 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
-void vertex() {
-	float wave_a = sin(VERTEX.x * 0.055 + TIME * 0.72);
-	float wave_b = cos(VERTEX.z * 0.073 - TIME * 0.58);
-	float wave_c = sin((VERTEX.x + VERTEX.z) * 0.035 + TIME * 0.34);
-	VERTEX.y += wave_a * 0.028 + wave_b * 0.022 + wave_c * 0.012;
-}
+uniform vec4 deep_color : source_color = vec4(0.025, 0.15, 0.22, 0.94);
+uniform vec4 shallow_color : source_color = vec4(0.08, 0.34, 0.38, 0.94);
 
 void fragment() {
-	vec2 flow_uv = UV * vec2(38.0, 31.0);
-	float ripple_a = sin(flow_uv.x * 1.7 + TIME * 0.8);
-	float ripple_b = cos(flow_uv.y * 2.1 - TIME * 0.55);
-	float ripple = (ripple_a + ripple_b) * 0.5;
-	float shimmer = smoothstep(0.52, 0.92, ripple) * 0.12;
-	vec3 deep_water = vec3(0.018, 0.105, 0.145);
-	vec3 shallow_water = vec3(0.035, 0.205, 0.225);
-	ALBEDO = mix(deep_water, shallow_water, 0.34 + ripple * 0.10) + vec3(shimmer * 0.35, shimmer, shimmer);
-	ROUGHNESS = 0.24;
-	METALLIC = 0.12;
+	float long_wave = sin(UV.x * 1.9 + TIME * 0.52 + sin(UV.y * 1.15 - TIME * 0.28) * 0.65);
+	float cross_wave = sin(UV.y * 2.8 - TIME * 0.43 + UV.x * 0.7);
+	float ripple = clamp(0.5 + long_wave * 0.24 + cross_wave * 0.12, 0.0, 1.0);
+	float glint = pow(max(0.0, sin(UV.x * 4.2 + UV.y * 3.1 + TIME * 0.7)), 10.0);
+	ALBEDO = mix(deep_color.rgb, shallow_color.rgb, ripple * 0.72 + glint * 0.12);
+	ROUGHNESS = 0.16;
+	METALLIC = 0.08;
 	SPECULAR = 0.72;
+	ALPHA = mix(deep_color.a, shallow_color.a, ripple);
 }
