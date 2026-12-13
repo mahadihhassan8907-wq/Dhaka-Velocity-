@@ -70,3 +70,11 @@ A row marked “Added” means code exists; it does not mean the full production
 - Adjusted indirect sunlight energy under rain and tuned night emissive glow by graphics preset without enabling glow on the lowest preset.
 - Added runtime regression checks for day/night grade differences and rain indirect-light response.
 - These changes refine existing sky/fog/day-night systems; they do not constitute full real-time global illumination or ray tracing.
+
+
+## Phase 8 — Authored world asset integration
+- Added a Blender-based original asset kit for six traffic vehicle classes, a city bus, tropical tree and street kiosk.
+- Integrated the GLBs into live traffic, public transport, city landscaping and selected transit stops, retaining simple collision proxies and existing animated wheels/brake lights.
+- Added CI checks that generate the kit before Godot import and assert that the GLBs appear in the running scene. Android export now generates the same assets before packaging.
+- A dedicated workflow commits generated GLBs to Assets/WorldKit after the phase is merged.
+- This phase replaces selected generic procedural silhouettes; it does not complete every 3D asset in the open world and does not claim GTA V/VI fidelity.
