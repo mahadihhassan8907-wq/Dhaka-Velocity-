@@ -34,6 +34,29 @@ func _run_smoke_checks() -> void:
 	for frame_index in range(4):
 		await process_frame
 
+	# Authored world GLBs must be instantiated by the live scene, not merely generated as CI artifacts.
+	var live_traffic: Array = game.get("traffic_cars")
+	_check(live_traffic.size() == 6, "six ambient traffic vehicles must spawn")
+	for traffic_index in range(live_traffic.size()):
+		var traffic_node := live_traffic[traffic_index] as Node3D
+		var has_authored_body := false
+		for traffic_child in traffic_node.get_children():
+			if traffic_child.has_meta("production_world_asset"):
+				has_authored_body = true
+				break
+		_check(has_authored_body, "traffic vehicle %d must use its authored GLB body" % traffic_index)
+	var live_buses: Array = game.get("city_bus_nodes")
+	_check(not live_buses.is_empty(), "public transport buses must spawn")
+	for bus_node in live_buses:
+		var has_authored_bus := false
+		for bus_child in bus_node.get_children():
+			if bus_child.has_meta("production_world_asset") and String(bus_child.get_meta("production_world_asset")) == "City_Bus":
+				has_authored_bus = true
+				break
+		_check(has_authored_bus, "city buses must use the authored full-length bus GLB")
+	_check(_count_named_nodes(game, "Dhaka_Tropical_Tree") > 0, "city landscaping must instantiate the authored tropical tree GLB")
+	_check(_count_named_nodes(game, "Dhaka_Street_Kiosk") >= 2, "transit hubs must instantiate the authored street kiosk GLB")
+
 	# Traffic law: speed camera threshold, graduated fine, cooldown and persistence.
 	var traffic_script := load("res://Scripts/TrafficLawSystem.gd") as Script
 	_check(traffic_script != null, "traffic law system script must load")
