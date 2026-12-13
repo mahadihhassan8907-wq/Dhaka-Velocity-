@@ -73,7 +73,7 @@ def vehicle(name, kind, paint_color, dims):
     tail = mat("LED tail lamp", (.55,.018,.012), .12, .22, (.8,.008,.004))
     rubber = mat("Rubber", (.012,.016,.019), 0, .8)
     # Body is a rounded, layered shell with a low bumper and sculpted shoulders.
-    body_y = .48 if kind != "bus" else 1.55
+    body_y = .48 if kind != "bus" else 1.30
     cube(name+"_lower_body", (0,body_y,0), (w,h*.58,length), paint, .16 if kind!="bus" else .12)
     cube(name+"_shoulder_line", (0,body_y+h*.20,0), (w*.985,h*.25,length*.91), paint, .12)
     cube(name+"_front_bumper", (0,body_y-h*.24,-length*.49), (w*.98,.16,.16), trim, .055)
