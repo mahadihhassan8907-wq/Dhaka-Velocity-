@@ -36,7 +36,7 @@ jobs:
           python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
           blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee build/world-assets-build.log
           grep -q "WORLD_ASSET_KIT_COMPLETE" build/world-assets-build.log
-          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 9
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 11
 
       - name: Generate rigged protagonist GLBs
         run: |
