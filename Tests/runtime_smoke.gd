@@ -831,6 +831,10 @@ func _run_smoke_checks() -> void:
 		var settlement_collisions: Array[Node] = settlement_node.find_children("*", "CollisionShape3D", true, false)
 		_check(settlement_collisions.size() >= 6, "rural settlements must have collidable house and ground geometry")
 
+	_check(_count_world_asset_instances(game, "Dhaka_Rural_House") >= 10, "rural villages must use authored one-storey Dhaka house GLBs")
+	_check(_count_world_asset_instances(game, "Dhaka_Market_Stall") >= 1, "south market village must include an authored market stall")
+	_check(_count_world_asset_instances(game, "Dhaka_Utility_Pole") >= 8, "rural road corridors must include authored electrical utility poles")
+
 	var sea_surface := game.get_node_or_null("Open_Water_Sea_Surface") as MeshInstance3D
 	_check(sea_surface != null and float(sea_surface.get_meta("sea_extent", 0.0)) >= 3000.0, "ocean surface must extend beyond the enlarged irregular coastline")
 	var future_gateway := game.get_node_or_null("World_Expansion_Gateway") as Node3D
