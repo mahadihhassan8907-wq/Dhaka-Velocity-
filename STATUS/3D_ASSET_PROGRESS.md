@@ -48,3 +48,9 @@
 - Expanded the Blender kit with authored streetlights, traffic-signal poles/housings, speed-camera hardware and complete bus-stop shelter/bench modules.
 - Replaced the procedural shells in live streetlights, junction signals, speed cameras and six transit shelters while retaining dynamic OmniLights, signal lamp states, camera flashes, route labels and existing collision proxies.
 - All generated geometry is merged by material before GLB export to keep the prop assets to a small number of draw calls.
+
+
+## Rural settlement asset kit — Phase 10
+- Added original GLBs for one-storey Dhaka rural houses, a produce market stall and an electrical distribution pole with transformer and insulators.
+- Replaced the generic rural house visuals in the four mainland settlements while retaining the existing collision proxies; added a market stall to South Market Village and utility poles along the rural road corridors.
+- Extended CI and Android export to generate the eighteen-model world asset kit and added runtime checks for all three new asset classes.

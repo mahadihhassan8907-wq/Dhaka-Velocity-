@@ -1198,6 +1198,14 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 	road_collision.shape = road_shape
 	road_body.add_child(road_collision)
 	network.add_child(road_body)
+	# Place authored distribution poles along the rural road corridors, offset from the road edge.
+	for route: Dictionary in rural_routes:
+		var pole_route_points: PackedVector2Array = route["points"]
+		for pole_index in range(1, pole_route_points.size() - 1):
+			var pole_position_2d := pole_route_points[pole_index] * MAINLAND_SCALE + Vector2(8.0, 0.0)
+			if Geometry2D.is_point_in_polygon(pole_position_2d, coastline):
+				var pole_height := _mainland_height(pole_position_2d.x, pole_position_2d.y)
+				_instantiate_world_asset("Dhaka_Utility_Pole", network, Vector3(pole_position_2d.x, pole_height, pole_position_2d.y))
 	network.set_meta("road_segment_count", road_segment_count)
 	network.set_meta("road_corridor_count", rural_routes.size())
 	network.set_meta("road_segments_skipped_for_bridge", road_segments_skipped_for_bridge)
@@ -1242,12 +1250,25 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 			house.name = "Village_House_%02d" % (house_index + 1)
 			house.position = Vector3(offset.x, house_y, offset.y)
 			settlement.add_child(house)
+			# The authored visual model still uses a lightweight box collision proxy on the house body.
+			var house_collision := CollisionShape3D.new()
+			var house_collision_shape := BoxShape3D.new()
+			house_collision_shape.size = Vector3(9.0, 4.8, 8.0)
+			house_collision.shape = house_collision_shape
+			house_collision.position.y = 2.4
+			house.add_child(house_collision)
 			var facade := house_palette[(site_index + house_index) % house_palette.size()]
-			_city_solid_box(house, Vector3(9.0, 4.8, 8.0), Vector3(0.0, 2.4, 0.0), facade)
-			_city_box(house, Vector3(9.6, 0.42, 8.6), Vector3(0.0, 4.95, 0.0), Color(0.28, 0.22, 0.18))
-			_city_box(house, Vector3(1.35, 2.2, 0.14), Vector3(0.0, 1.1, -4.08), Color(0.20, 0.15, 0.11))
-			for window_x in [-2.7, 2.7]:
-				_city_box(house, Vector3(1.35, 1.05, 0.12), Vector3(window_x, 2.55, -4.1), Color(0.12, 0.25, 0.31))
+			var old_house_meshes: Array = house.find_children("*", "MeshInstance3D", true, false)
+			var authored_house := _instantiate_world_asset("Dhaka_Rural_House", house, Vector3.ZERO, Vector3(0.90, 0.80, 0.89))
+			if authored_house != null:
+				for old_house_mesh in old_house_meshes:
+					(old_house_mesh as MeshInstance3D).visible = false
+			else:
+				_city_box(house, Vector3(9.0, 4.8, 8.0), Vector3(0.0, 2.4, 0.0), facade)
+				_city_box(house, Vector3(9.6, 0.42, 8.6), Vector3(0.0, 4.95, 0.0), Color(0.28, 0.22, 0.18))
+				_city_box(house, Vector3(1.35, 2.2, 0.14), Vector3(0.0, 1.1, -4.08), Color(0.20, 0.15, 0.11))
+				for window_x in [-2.7, 2.7]:
+					_city_box(house, Vector3(1.35, 1.05, 0.12), Vector3(window_x, 2.55, -4.1), Color(0.12, 0.25, 0.31))
 			house.set_meta("rural_house", true)
 		for tree_index in range(7):
 			var tree_angle := float(tree_index) * TAU / 7.0
@@ -1256,6 +1277,11 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 			var tree_z := site_position.y + tree_offset.y
 			if Geometry2D.is_point_in_polygon(Vector2(tree_x, tree_z), coastline):
 				_build_city_tree(settlement, Vector3(tree_offset.x, _mainland_height(tree_x, tree_z), tree_offset.y), 0.9 + float(tree_index % 3) * 0.12)
+		if site_index == 2:
+			var market_world_x := site_position.x + 24.0
+			var market_world_z := site_position.y - 24.0
+			var market_ground_y := _mainland_height(market_world_x, market_world_z)
+			_instantiate_world_asset("Dhaka_Market_Stall", settlement, Vector3(24.0, market_ground_y, -24.0))
 		settlement.set_meta("built_house_count", house_offsets.size())
 
 
