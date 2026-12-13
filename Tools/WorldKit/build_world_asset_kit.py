@@ -73,14 +73,14 @@ def vehicle(name, kind, paint_color, dims):
     tail = mat("LED tail lamp", (.55,.018,.012), .12, .22, (.8,.008,.004))
     rubber = mat("Rubber", (.012,.016,.019), 0, .8)
     # Body is a rounded, layered shell with a low bumper and sculpted shoulders.
-    body_y = .48 if kind != "bus" else 1.30
-    cube(name+"_lower_body", (0,body_y,0), (w,h*.58,length), paint, .16 if kind!="bus" else .12)
-    cube(name+"_shoulder_line", (0,body_y+h*.20,0), (w*.985,h*.25,length*.91), paint, .12)
-    cube(name+"_front_bumper", (0,body_y-h*.24,-length*.49), (w*.98,.16,.16), trim, .055)
-    cube(name+"_rear_bumper", (0,body_y-h*.24,length*.49), (w*.98,.16,.16), trim, .055)
+    body_y = 0.0 if kind != "bus" else 1.85
+    cube(name+"_lower_body", (0,body_y,0), (w,h,length), paint, .16 if kind!="bus" else .12)
+    cube(name+"_shoulder_line", (0,body_y+h*.24,0), (w*.985,h*.22,length*.91), paint, .12)
+    cube(name+"_front_bumper", (0,body_y-h*.34,-length*.49), (w*.98,.16,.16), trim, .055)
+    cube(name+"_rear_bumper", (0,body_y-h*.34,length*.49), (w*.98,.16,.16), trim, .055)
     if kind == "bus":
         cabin_h = h*.50
-        cabin_y = body_y+h*.49
+        cabin_y = body_y+h*.39
         cube(name+"_passenger_cabin",(0,cabin_y,0),(w*.94,cabin_h,length*.92),paint,.12)
         for side in (-1,1):
             for n in range(6):
@@ -103,29 +103,30 @@ def vehicle(name, kind, paint_color, dims):
         wheel_z=[-length*.39,length*.34]
     else:
         cabin_len=length*.53 if kind=="pickup" else length*.57
-        cabin_y=body_y+h*.56
+        cabin_y = {"suv": .66, "microbus": .90, "pickup": .72}.get(kind, .50)
+        cabin_h = {"suv": .70, "microbus": .88, "pickup": .78}.get(kind, .48)
         cabin_z=-length*.03
-        cube(name+"_cabin",(0,cabin_y,cabin_z),(w*.78,h*.68,cabin_len),paint,.16)
-        cube(name+"_roof",(0,cabin_y+h*.34,cabin_z),(w*.70,.07,cabin_len*.83),paint,.07)
+        cube(name+"_cabin",(0,cabin_y,cabin_z),(w*.78,cabin_h,cabin_len),paint,.16)
+        cube(name+"_roof",(0,cabin_y+cabin_h*.52,cabin_z),(w*.70,.07,cabin_len*.83),paint,.07)
         # Front/rear windscreens and side windows are separate glass geometry.
-        cube(name+"_windscreen",(0,cabin_y+.02,cabin_z-cabin_len*.49),(w*.65,h*.42,.045),glass,.04)
-        cube(name+"_rear_glass",(0,cabin_y+.02,cabin_z+cabin_len*.49),(w*.62,h*.38,.04),glass,.035)
+        cube(name+"_windscreen",(0,cabin_y+.02,cabin_z-cabin_len*.49),(w*.65,cabin_h*.62,.045),glass,.04)
+        cube(name+"_rear_glass",(0,cabin_y+.02,cabin_z+cabin_len*.49),(w*.62,cabin_h*.56,.04),glass,.035)
         for side in (-1,1):
-            cube(name+"_front_side_glass",(side*w*.395,cabin_y,cabin_z-cabin_len*.23),(.04,h*.42,cabin_len*.40),glass,.025)
-            cube(name+"_rear_side_glass",(side*w*.395,cabin_y,cabin_z+cabin_len*.27),(.04,h*.40,cabin_len*.34),glass,.025)
+            cube(name+"_front_side_glass",(side*w*.395,cabin_y,cabin_z-cabin_len*.23),(.04,cabin_h*.62,cabin_len*.40),glass,.025)
+            cube(name+"_rear_side_glass",(side*w*.395,cabin_y,cabin_z+cabin_len*.27),(.04,cabin_h*.58,cabin_len*.34),glass,.025)
             cube(name+"_side_mirror",(side*w*.52,cabin_y-.06,-length*.30),(.12,.10,.18),trim,.035)
         if kind=="suv":
             for side in (-1,1):
-                cube(name+"_roof_rail",(side*w*.31,cabin_y+h*.40,cabin_z),(.045,.045,cabin_len*.85),chrome,.018)
+                cube(name+"_roof_rail",(side*w*.31,cabin_y+cabin_h*.60,cabin_z),(.045,.045,cabin_len*.85),chrome,.018)
         if kind=="pickup":
             cube(name+"_cargo_bed",(0,body_y+h*.22,length*.34),(w*.83,.12,length*.27),trim,.04)
             for side in (-1,1):
-                cube(name+"_bed_rail",(side*w*.43,body_y+h*.45,length*.34),(.09,h*.48,length*.30),paint,.035)
+                cube(name+"_bed_rail",(side*w*.43,body_y+h*.30,length*.34),(.09,h*.40,length*.30),paint,.035)
         wheel_z=[-length*.34,length*.34]
     # Front fascia, lighting and side protection.
     cube(name+"_front_grille",(0,body_y-h*.02,-length*.505),(w*.34,h*.20,.035),trim,.035)
     for side in (-1,1):
-        cube(name+"_headlamp",(side*w*.34,body_y+h*.14,-length*.505),(w*.19,h*.13,.045),lamp,.035)
+        cube(name+"_headlamp",(side*w*.34,body_y+h*.12,-length*.505),(w*.19,h*.13,.045),lamp,.035)
         cube(name+"_tail_lamp",(side*w*.36,body_y+h*.10,length*.505),(w*.16,h*.20,.05),tail,.03)
         cube(name+"_lower_side_sill",(side*w*.48,body_y-h*.26,0),(.08,.12,length*.72),trim,.035)
     # Wheel mesh is intentionally omitted: Godot's animated wheel pivots stay authoritative.
