@@ -54,3 +54,9 @@
 - Added original GLBs for one-storey Dhaka rural houses, a produce market stall and an electrical distribution pole with transformer and insulators.
 - Replaced the generic rural house visuals in the four mainland settlements while retaining the existing collision proxies; added a market stall to South Market Village and utility poles along the rural road corridors.
 - Extended CI and Android export to generate the eighteen-model world asset kit and added runtime checks for all three new asset classes.
+
+
+## Rigged NPC variety — Phase 11
+- Expanded the free Blender character pipeline from three playable hero models to eleven original rigged characters: the three protagonists plus eight distinct named city pedestrians.
+- Added varied body proportions, skin/hair palettes, clothing details, short/long hair silhouettes, a traffic-officer uniform/cap and individual accessories; each model retains Idle, Walk and Run animation clips.
+- The pedestrian runtime now loads a dedicated GLB per NPC instead of cycling the same three protagonist models. CI and Android export validate all eleven character files.
