@@ -1,0 +1,71 @@
+name: Dhaka Velocity - Build and Commit World Asset Kit
+
+on:
+  push:
+    branches: [godot-cloud-build]
+    paths:
+      - 'Tools/WorldKit/**'
+      - '.github/workflows/world-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Generate original 3D world assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          ref: godot-cloud-build
+          token: ${{ github.token }}
+
+      - name: Install free Blender toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1
+          blender --version
+
+      - name: Generate world asset kit
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
+          blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee world-assets-build.log
+          grep -q "WORLD_ASSET_KIT_COMPLETE" world-assets-build.log
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 11
+
+      - name: Validate generated GLB headers and size
+        run: |
+          python3 - <<'PY'
+          import glob, os, struct
+          paths = glob.glob("Assets/WorldKit/*.glb")
+          assert len(paths) >= 11, f"Expected at least 11 GLBs, got {len(paths)}"
+          for path in paths:
+              data = open(path, "rb").read()
+              magic, version, length = struct.unpack_from("<4sII", data, 0)
+              assert magic == b"glTF" and version == 2 and length == len(data), path
+              assert len(data) < 8_000_000, f"Mobile asset too large: {path}"
+              print(f"VALID_GLB {os.path.basename(path)} {len(data)} bytes")
+          PY
+
+      - name: Commit generated runtime assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/WorldKit/*.glb
+          if git diff --cached --quiet; then
+            echo "Generated world assets are already current."
+          else
+            git commit -m "Add generated Dhaka world asset kit"
+            git push origin HEAD:godot-cloud-build
+          fi
+
+      - name: Upload world asset build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DhakaVelocity-WorldAssetKit
+          path: world-assets-build.log

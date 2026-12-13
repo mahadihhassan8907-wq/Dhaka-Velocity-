@@ -1,0 +1,269 @@
+import bpy, math, os
+from mathutils import Vector
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "Assets", "WorldKit")
+os.makedirs(OUT, exist_ok=True)
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def mat(name, color, metallic=0.0, rough=.42, emission=None):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    p = m.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value = (*color, 1)
+    p.inputs["Metallic"].default_value = metallic
+    p.inputs["Roughness"].default_value = rough
+    if emission:
+        p.inputs["Emission Color"].default_value = (*emission, 1)
+        p.inputs["Emission Strength"].default_value = 1.4
+    return m
+
+def cube(name, loc, size, material, bevel=.06):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.dimensions = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel:
+        b = o.modifiers.new("Soft manufactured edges", "BEVEL")
+        b.width = min(bevel, min(size) * .42)
+        b.segments = 3
+        o.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+    o.data.materials.append(material)
+    return o
+
+def sphere(name, loc, scale, material, segments=24, rings=16):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    o.data.materials.append(material)
+    for p in o.data.polygons: p.use_smooth = True
+    return o
+
+def cylinder(name, loc, radius, depth, material, rotation=(0,0,0), vertices=24):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc, rotation=rotation)
+    o = bpy.context.object
+    o.name = name
+    o.data.materials.append(material)
+    b = o.modifiers.new("Edge chamfer", "BEVEL")
+    b.width = min(.025, radius*.12)
+    b.segments = 2
+    o.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
+    return o
+
+def export(name):
+    # Apply bevel/normal modifiers, then merge geometry by material to keep each
+    # mobile asset to a handful of draw calls instead of hundreds of tiny objects.
+    bpy.ops.object.select_all(action="DESELECT")
+    mesh_objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    for obj in mesh_objects:
+        obj.select_set(True)
+    if mesh_objects:
+        bpy.context.view_layer.objects.active = mesh_objects[0]
+        bpy.ops.object.convert(target="MESH")
+    for material in list(bpy.data.materials):
+        group = [o for o in bpy.context.scene.objects
+                 if o.type == "MESH" and material in list(o.data.materials)]
+        if len(group) > 1:
+            bpy.ops.object.select_all(action="DESELECT")
+            for obj in group:
+                obj.select_set(True)
+            bpy.context.view_layer.objects.active = group[0]
+            bpy.ops.object.join()
+            bpy.context.object.name = name + "_" + material.name.replace(" ", "_")
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"),
+        export_format="GLB", use_selection=True, export_apply=True)
+    print("GENERATED_WORLD_ASSET", name)
+
+def vehicle(name, kind, paint_color, dims):
+    reset()
+    w, h, length = dims
+    paint = mat("Automotive enamel", paint_color, .62, .24)
+    glass = mat("Smoked laminated glass", (.025,.075,.095), .18, .2)
+    trim = mat("Graphite polymer", (.025,.032,.04), .28, .32)
+    chrome = mat("Brushed alloy", (.55,.62,.68), .82, .22)
+    lamp = mat("LED headlight", (.55,.72,.92), .15, .2, (.28,.48,.8))
+    tail = mat("LED tail lamp", (.55,.018,.012), .12, .22, (.8,.008,.004))
+    rubber = mat("Rubber", (.012,.016,.019), 0, .8)
+    # Body is a rounded, layered shell with a low bumper and sculpted shoulders.
+    body_y = 0.0 if kind != "bus" else 1.85
+    cube(name+"_lower_body", (0,body_y,0), (w,h,length), paint, .16 if kind!="bus" else .12)
+    cube(name+"_shoulder_line", (0,body_y+h*.24,0), (w*.985,h*.22,length*.91), paint, .12)
+    cube(name+"_front_bumper", (0,body_y-h*.34,-length*.49), (w*.98,.16,.16), trim, .055)
+    cube(name+"_rear_bumper", (0,body_y-h*.34,length*.49), (w*.98,.16,.16), trim, .055)
+    if kind == "bus":
+        cabin_h = h*.50
+        cabin_y = body_y+h*.39
+        cube(name+"_passenger_cabin",(0,cabin_y,0),(w*.94,cabin_h,length*.92),paint,.12)
+        for side in (-1,1):
+            for n in range(6):
+                z=-length*.39+n*length*.155
+                cube(name+"_passenger_window",(side*w*.475,cabin_y+.02,z),(.045,cabin_h*.58,length*.12),glass,.025)
+                cube(name+"_window_mullion",(side*w*.50,cabin_y+.02,z+length*.065),(.045,cabin_h*.64,.035),chrome,.01)
+        cube(name+"_windscreen",(0,cabin_y,-length*.466),(w*.70,cabin_h*.62,.05),glass,.03)
+        cube(name+"_destination_display",(0,cabin_y+cabin_h*.42,-length*.49),(w*.42,.20,.06),trim,.025)
+        cube(name+"_roof_panel",(0,cabin_y+cabin_h*.52,0),(w*.86,.08,length*.82),trim,.05)
+        wheel_z=[-length*.34,0,length*.34]
+    elif kind == "rickshaw":
+        # Open-sided three-wheeler with a driver canopy and passenger bench.
+        cube(name+"_front_cowl",(0,body_y+h*.36,-length*.34),(w*.62,h*.34,length*.30),paint,.13)
+        cube(name+"_passenger_floor",(0,body_y+h*.08,length*.17),(w*.92,.12,length*.55),trim,.035)
+        for side in (-1,1):
+            cylinder(name+"_canopy_support",(side*w*.42,body_y+h*.88,length*.14),.035,h*.85,chrome)
+        cube(name+"_fabric_canopy",(0,body_y+h*1.28,length*.12),(w*1.02,.12,length*.62),paint,.09)
+        cube(name+"_front_windscreen",(0,body_y+h*.70,-length*.35),(w*.58,h*.40,.035),glass,.02)
+        cube(name+"_passenger_back",(0,body_y+h*.40,length*.35),(w*.82,h*.38,.10),trim,.04)
+        wheel_z=[-length*.39,length*.34]
+    else:
+        cabin_len=length*.53 if kind=="pickup" else length*.57
+        cabin_y = {"suv": .66, "microbus": .90, "mpv": .68, "pickup": .72}.get(kind, .50)
+        cabin_h = {"suv": .70, "microbus": .88, "mpv": .76, "pickup": .78}.get(kind, .48)
+        cabin_z=-length*.03
+        cube(name+"_cabin",(0,cabin_y,cabin_z),(w*.78,cabin_h,cabin_len),paint,.16)
+        cube(name+"_roof",(0,cabin_y+cabin_h*.52,cabin_z),(w*.70,.07,cabin_len*.83),paint,.07)
+        # Front/rear windscreens and side windows are separate glass geometry.
+        cube(name+"_windscreen",(0,cabin_y+.02,cabin_z-cabin_len*.49),(w*.65,cabin_h*.62,.045),glass,.04)
+        cube(name+"_rear_glass",(0,cabin_y+.02,cabin_z+cabin_len*.49),(w*.62,cabin_h*.56,.04),glass,.035)
+        for side in (-1,1):
+            cube(name+"_front_side_glass",(side*w*.395,cabin_y,cabin_z-cabin_len*.23),(.04,cabin_h*.62,cabin_len*.40),glass,.025)
+            cube(name+"_rear_side_glass",(side*w*.395,cabin_y,cabin_z+cabin_len*.27),(.04,cabin_h*.58,cabin_len*.34),glass,.025)
+            cube(name+"_side_mirror",(side*w*.52,cabin_y-.06,-length*.30),(.12,.10,.18),trim,.035)
+        if kind=="suv":
+            for side in (-1,1):
+                cube(name+"_roof_rail",(side*w*.31,cabin_y+cabin_h*.60,cabin_z),(.045,.045,cabin_len*.85),chrome,.018)
+        if kind=="pickup":
+            cube(name+"_cargo_bed",(0,body_y+h*.22,length*.34),(w*.83,.12,length*.27),trim,.04)
+            for side in (-1,1):
+                cube(name+"_bed_rail",(side*w*.43,body_y+h*.30,length*.34),(.09,h*.40,length*.30),paint,.035)
+        wheel_z=[-length*.34,length*.34]
+    # Front fascia, lighting and side protection.
+    cube(name+"_front_grille",(0,body_y-h*.02,-length*.505),(w*.34,h*.20,.035),trim,.035)
+    for side in (-1,1):
+        cube(name+"_headlamp",(side*w*.34,body_y+h*.12,-length*.505),(w*.19,h*.13,.045),lamp,.035)
+        cube(name+"_tail_lamp",(side*w*.36,body_y+h*.10,length*.505),(w*.16,h*.20,.05),tail,.03)
+        cube(name+"_lower_side_sill",(side*w*.48,body_y-h*.26,0),(.08,.12,length*.72),trim,.035)
+    # Wheel mesh is intentionally omitted: Godot's animated wheel pivots stay authoritative.
+    if kind=="rickshaw":
+        cube(name+"_front_fender",(0,body_y-h*.14,-length*.35),(w*.55,.10,.35),paint,.06)
+    export(name)
+
+def tree():
+    reset()
+    bark=mat("Warm textured bark",(.19,.105,.055),0,.9)
+    leaf1=mat("Deep tropical foliage",(.035,.20,.075),0,.88)
+    leaf2=mat("Sunlit foliage",(.10,.31,.11),0,.82)
+    cylinder("Tree_trunk",(0,2.0,0),.22,4.0,bark,vertices=16)
+    for x,y,z,s in [(0,4.0,0,1.25),(-.65,4.1,.12,.9),(.68,4.15,-.08,.95),(0,4.85,.2,.86),(.12,3.85,.68,.75)]:
+        sphere("Dense_leaf_cluster",(x,y,z),(s,s*.82,s),leaf1,20,12)
+    for x,y,z,s in [(-.36,4.65,-.32,.46),(.42,4.52,.32,.50),(0,5.15,-.12,.42)]:
+        sphere("Sunlit_leaf_cluster",(x,y,z),(s,s*.78,s),leaf2,18,10)
+    export("Dhaka_Tropical_Tree")
+
+def street_kiosk():
+    reset()
+    frame=mat("Painted steel",(.07,.16,.19),.65,.32)
+    body=mat("Kiosk enamel",(.06,.34,.32),.22,.42)
+    glass=mat("Shop glass",(.08,.22,.24),.12,.2)
+    roof=mat("Corrugated roof",(.16,.20,.21),.5,.5)
+    sign=mat("Warm sign panel",(.92,.52,.12),.12,.38)
+    cube("Kiosk_base",(0,.65,0),(2.6,1.3,1.8),body,.12)
+    cube("Kiosk_counter",(0,1.20,-.94),(2.55,.12,.10),frame,.03)
+    cube("Kiosk_front_opening",(0,1.48,-.915),(2.12,.62,.035),glass,.025)
+    cube("Kiosk_roof",(0,1.48,0),(2.9,.14,2.05),roof,.07)
+    cube("Kiosk_sign",(0,2.0,-.98),(2.25,.38,.10),sign,.04)
+    for x in (-1.22,1.22):
+        cube("Kiosk_corner_post",(x,1.0,-.92),(.09,1.75,.09),frame,.025)
+    export("Dhaka_Street_Kiosk")
+
+def apartment_block():
+    reset()
+    concrete=mat("Warm weathered concrete",(.43,.40,.34),0,.86)
+    accent=mat("Terracotta facade accents",(.55,.22,.12),.05,.62)
+    glass=mat("Blue grey apartment glazing",(.025,.095,.14),.24,.18)
+    frame=mat("Aluminium window frames",(.48,.53,.55),.72,.28)
+    balcony=mat("Balcony concrete",(.34,.36,.35),.08,.7)
+    dark=mat("AC vent graphite",(.055,.07,.075),.38,.42)
+    # Six-storey Dhaka apartment module, origin at the sidewalk/base plane.
+    cube("Apartment_main_mass",(0,9,0),(12,18,10),concrete,.12)
+    cube("Apartment_ground_floor",(0,1.55,-.04),(12.08,3.1,10.08),accent,.08)
+    for floor in range(6):
+        y=3.65+floor*2.55
+        for col,x in enumerate((-4.0,0.0,4.0)):
+            cube("Apartment_window_glass",(x,y,-5.07),(2.15,1.55,.055),glass,.035)
+            for dx in (-1.12,1.12):
+                cube("Apartment_window_jamb",(x+dx,y,-5.13),(.09,1.72,.08),frame,.018)
+            cube("Apartment_window_sill",(x,y-.84,-5.15),(2.30,.10,.12),frame,.02)
+            cube("Apartment_window_lintel",(x,y+.84,-5.14),(2.30,.09,.10),frame,.02)
+            cube("Apartment_balcony_slab",(x,y-.95,-5.55),(2.72,.13,.95),balcony,.035)
+            for dx in (-1.28,1.28):
+                cube("Apartment_balcony_post",(x+dx,y-.50,-6.00),(.065,.85,.065),frame,.015)
+            cube("Apartment_balcony_rail",(x,y-.14,-6.00),(2.62,.07,.07),frame,.02)
+            if (floor+col)%2==0:
+                cube("Apartment_AC_unit",(x+1.38,y-.20,-5.36),(.48,.38,.34),dark,.045)
+                for vent in range(4):
+                    cube("Apartment_AC_vent",(x+1.38,y-.31+vent*.07,-5.55),(.34,.025,.018),frame,.006)
+        cube("Apartment_floor_band",(0,y-1.30,-5.08),(12.1,.12,.16),accent,.025)
+    # Side elevations carry their own windows and floor bands.
+    for side in (-1,1):
+        for floor in range(6):
+            y=3.7+floor*2.55
+            for z in (-2.6,1.0,3.9):
+                cube("Apartment_side_window",(side*6.07,y,z),(.055,1.55,1.65),glass,.025)
+                cube("Apartment_side_sill",(side*6.12,y-.84,z),(0.08,.09,1.8),frame,.018)
+    cube("Apartment_roof_parapet",(0,18.25,0),(12.15,.5,10.15),concrete,.08)
+    # Rooftop water tank, four supports and service ladder.
+    for x in (-3.7,-2.0):
+        for z in (1.0,2.7):
+            cube("Roof_tank_support",(x,19.05,z),(.13,1.25,.13),frame,.025)
+    cylinder("Rooftop_water_tank",(-2.85,19.95,1.85),.88,1.45,mat("Dark teal water tank",(.055,.20,.22),.08,.48),vertices=32)
+    cylinder("Rooftop_tank_lid",(-2.85,20.70,1.85),.90,.10,frame,vertices=32)
+    cube("Rooftop_service_hatch",(3.6,18.55,2.8),(1.4,.45,1.3),accent,.06)
+    export("Dhaka_Apartment_Block")
+
+def office_tower():
+    reset()
+    concrete=mat("Office podium stone",(.36,.40,.42),.12,.55)
+    glass=mat("Reflective blue curtain wall",(.018,.085,.13),.48,.16)
+    frame=mat("Brushed aluminium mullions",(.58,.64,.68),.82,.2)
+    dark=mat("Podium graphite",(.055,.075,.085),.35,.32)
+    crown=mat("Crown architectural metal",(.12,.22,.28),.68,.24)
+    # Twelve-storey office tower with a glazed curtain-wall rhythm.
+    cube("Office_tower_core",(0,15,0),(14,30,12),concrete,.10)
+    cube("Office_podium",(0,2.2,-.05),(14.15,4.4,12.15),dark,.08)
+    for floor in range(10):
+        y=5.0+floor*2.45
+        for col in range(7):
+            x=-5.65+col*1.88
+            cube("Office_curtain_wall_panel",(x,y,-6.07),(1.72,2.12,.06),glass,.018)
+            cube("Office_vertical_mullion",(x+.90,y,-6.12),(.055,2.28,.07),frame,.012)
+        cube("Office_floor_transom",(0,y-1.15,-6.12),(13.5,.07,.08),frame,.015)
+        for side in (-1,1):
+            for col in range(5):
+                z=-4.6+col*2.25
+                cube("Office_side_glazing",(side*7.07,y,z),(.06,2.12,1.95),glass,.018)
+                cube("Office_side_mullion",(side*7.12,y,z+1.05),(.07,2.25,.05),frame,.012)
+    cube("Office_crown",(0,30.6,0),(14.3,1.1,12.3),crown,.10)
+    cube("Office_roof_sign_panel",(0,31.25,-4.0),(8.0,.75,.16),dark,.04)
+    cube("Office_roof_mechanical_screen",(0,32.0,1.0),(7.0,.55,5.0),concrete,.06)
+    for side in (-1,1):
+        cube("Office_vertical_corner_trim",(side*6.92,15,-6.16),(.16,29.5,.12),frame,.025)
+    export("Dhaka_Office_Tower")
+
+vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
+vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))
+vehicle("Traffic_Microbus","microbus",(.76,.76,.69),(1.82,1.02,4.35))
+vehicle("Traffic_CNG","rickshaw",(.05,.40,.24),(1.42,.56,1.95))
+vehicle("Traffic_Pickup","pickup",(.68,.56,.35),(1.72,.82,3.85))
+vehicle("Traffic_MPV","mpv",(.15,.31,.48),(1.82,.62,3.85))
+apartment_block()
+office_tower()
+vehicle("City_Bus","bus",(.08,.34,.52),(3.0,2.7,9.6))
+tree()
+street_kiosk()
+print("WORLD_ASSET_KIT_COMPLETE", len([f for f in os.listdir(OUT) if f.endswith(".glb")]))
