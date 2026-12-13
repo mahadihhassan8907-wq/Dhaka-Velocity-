@@ -51,3 +51,4 @@ The project prioritizes free tooling and Android performance. No paid asset or s
 
 ### Original 3D world asset kit
 The Blender pipeline in Tools/WorldKit/build_world_asset_kit.py creates distinct traffic vehicle bodies, a full city bus, tropical tree and street kiosk GLBs. Godot integrates these into live traffic, buses, landscaping and selected transit stops. CI validates the generated assets and the Android export workflow includes them before packaging. This is an incremental mobile-oriented asset pass, not a claim of GTA V/VI-level photorealism.
+The same pipeline also creates modular apartment and office-tower architecture GLBs; non-interactive city buildings use these authored models with lightweight collision proxies.
