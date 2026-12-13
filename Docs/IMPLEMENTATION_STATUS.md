@@ -85,3 +85,9 @@ A row marked “Added” means code exists; it does not mean the full production
 - Added original GLB models for streetlights, traffic signals, speed cameras and bus-stop shelters/benches.
 - Integrated the GLBs into live city infrastructure while retaining dynamic signal lamps, street lighting, speed-camera flash effects, transit labels and collision proxies.
 - Extended runtime regression tests to verify each authored street prop is instantiated in the live world.
+
+
+## Phase 10 — Rural settlement assets
+- Added a detailed single-storey rural home, open produce market stall and utility distribution pole GLBs.
+- Integrated authored homes across the four existing rural settlements, a market stall in South Market Village and utility poles along rural road links.
+- Preserved existing house collision proxies and extended live-scene regression tests.
