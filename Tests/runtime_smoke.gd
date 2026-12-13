@@ -349,14 +349,19 @@ func _run_smoke_checks() -> void:
 	var sample_city_building := game.find_child("City_Apartment_Building", true, false) as StaticBody3D
 	_check(sample_city_building != null, "Metro Core must include a procedural apartment building")
 	if sample_city_building != null:
-		var rear_windows := sample_city_building.find_child("RearFacadeWindows", true, false) as MultiMeshInstance3D
-		var rear_verticals := sample_city_building.find_child("RearFacadeVerticalFrames", true, false) as MultiMeshInstance3D
-		var rear_horizontals := sample_city_building.find_child("RearFacadeHorizontalFrames", true, false) as MultiMeshInstance3D
-		var side_verticals := sample_city_building.find_child("SideFacadeVerticalFrames", true, false) as MultiMeshInstance3D
-		var side_horizontals := sample_city_building.find_child("SideFacadeHorizontalFrames", true, false) as MultiMeshInstance3D
-		_check(rear_windows != null and rear_windows.multimesh != null and rear_windows.multimesh.instance_count >= 3, "apartment rear facade must include batched glass windows")
-		_check(rear_verticals != null and rear_horizontals != null, "apartment rear facade must include window framing")
-		_check(side_verticals != null and side_horizontals != null, "apartment side facades must include window framing")
+		var authored_apartment := sample_city_building.find_child("Dhaka_Apartment_Block", true, false) as Node3D
+		if authored_apartment != null:
+			var apartment_meshes: Array = authored_apartment.find_children("*", "MeshInstance3D", true, false)
+			_check(apartment_meshes.size() >= 60, "authored apartment block must include detailed windows, balconies, AC units and rooftop equipment")
+		else:
+			var rear_windows := sample_city_building.find_child("RearFacadeWindows", true, false) as MultiMeshInstance3D
+			var rear_verticals := sample_city_building.find_child("RearFacadeVerticalFrames", true, false) as MultiMeshInstance3D
+			var rear_horizontals := sample_city_building.find_child("RearFacadeHorizontalFrames", true, false) as MultiMeshInstance3D
+			var side_verticals := sample_city_building.find_child("SideFacadeVerticalFrames", true, false) as MultiMeshInstance3D
+			var side_horizontals := sample_city_building.find_child("SideFacadeHorizontalFrames", true, false) as MultiMeshInstance3D
+			_check(rear_windows != null and rear_windows.multimesh != null and rear_windows.multimesh.instance_count >= 3, "apartment rear facade must include batched glass windows")
+			_check(rear_verticals != null and rear_horizontals != null, "apartment rear facade must include window framing")
+			_check(side_verticals != null and side_horizontals != null, "apartment side facades must include window framing")
 	var enterable_shop := game.find_child("Shop_Building", true, false) as StaticBody3D
 	_check(enterable_shop != null, "starter block must include its enterable shop")
 	if enterable_shop != null:
@@ -1489,11 +1494,17 @@ func _run_smoke_checks() -> void:
 	var city_buildings := game.find_children("City_Apartment_Building", "StaticBody3D", true, false)
 	_check(not city_buildings.is_empty(), "city apartment buildings must exist for the visual material pass")
 	if not city_buildings.is_empty():
-		var facade := (city_buildings[0] as Node3D).find_child("Architecture_Facade_Main", true, false) as MeshInstance3D
-		_check(is_instance_valid(facade), "city building facade must use the detailed architecture surface")
+		var sample_visual_building := city_buildings[0] as Node3D
+		var facade := sample_visual_building.find_child("Architecture_Facade_Main", true, false) as MeshInstance3D
+		var authored_apartment := sample_visual_building.find_child("Dhaka_Apartment_Block", true, false) as Node3D
+		var authored_office := sample_visual_building.find_child("Dhaka_Office_Tower", true, false) as Node3D
+		_check(is_instance_valid(facade) or is_instance_valid(authored_apartment) or is_instance_valid(authored_office), "city building must use either a detailed procedural facade or an authored modular architecture GLB")
 		if is_instance_valid(facade):
 			var facade_material := facade.material_override as ShaderMaterial
 			_check(facade_material != null and facade_material.shader != null, "building facade must use the procedural concrete shader")
+		else:
+			var authored_meshes: Array = sample_visual_building.find_children("*", "MeshInstance3D", true, false)
+			_check(authored_meshes.size() >= 60, "authored city architecture must contain detailed facade geometry")
 	var canopy := game.find_child("Mainland_Forest_Canopies", true, false) as MultiMeshInstance3D
 	_check(is_instance_valid(canopy), "mainland forest canopy multimesh must exist")
 	if is_instance_valid(canopy):
