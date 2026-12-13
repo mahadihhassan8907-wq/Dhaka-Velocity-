@@ -162,12 +162,88 @@ def street_kiosk():
         cube("Kiosk_corner_post",(x,1.0,-.92),(.09,1.75,.09),frame,.025)
     export("Dhaka_Street_Kiosk")
 
+def apartment_block():
+    reset()
+    concrete=mat("Warm weathered concrete",(.43,.40,.34),0,.86)
+    accent=mat("Terracotta facade accents",(.55,.22,.12),.05,.62)
+    glass=mat("Blue grey apartment glazing",(.025,.095,.14),.24,.18)
+    frame=mat("Aluminium window frames",(.48,.53,.55),.72,.28)
+    balcony=mat("Balcony concrete",(.34,.36,.35),.08,.7)
+    dark=mat("AC vent graphite",(.055,.07,.075),.38,.42)
+    # Six-storey Dhaka apartment module, origin at the sidewalk/base plane.
+    cube("Apartment_main_mass",(0,9,0),(12,18,10),concrete,.12)
+    cube("Apartment_ground_floor",(0,1.55,-.04),(12.08,3.1,10.08),accent,.08)
+    for floor in range(6):
+        y=3.65+floor*2.55
+        for col,x in enumerate((-4.0,0.0,4.0)):
+            cube("Apartment_window_glass",(x,y,-5.07),(2.15,1.55,.055),glass,.035)
+            for dx in (-1.12,1.12):
+                cube("Apartment_window_jamb",(x+dx,y,-5.13),(.09,1.72,.08),frame,.018)
+            cube("Apartment_window_sill",(x,y-.84,-5.15),(2.30,.10,.12),frame,.02)
+            cube("Apartment_window_lintel",(x,y+.84,-5.14),(2.30,.09,.10),frame,.02)
+            cube("Apartment_balcony_slab",(x,y-.95,-5.55),(2.72,.13,.95),balcony,.035)
+            for dx in (-1.28,1.28):
+                cube("Apartment_balcony_post",(x+dx,y-.50,-6.00),(.065,.85,.065),frame,.015)
+            cube("Apartment_balcony_rail",(x,y-.14,-6.00),(2.62,.07,.07),frame,.02)
+            if (floor+col)%2==0:
+                cube("Apartment_AC_unit",(x+1.38,y-.20,-5.36),(.48,.38,.34),dark,.045)
+                for vent in range(4):
+                    cube("Apartment_AC_vent",(x+1.38,y-.31+vent*.07,-5.55),(.34,.025,.018),frame,.006)
+        cube("Apartment_floor_band",(0,y-1.30,-5.08),(12.1,.12,.16),accent,.025)
+    # Side elevations carry their own windows and floor bands.
+    for side in (-1,1):
+        for floor in range(6):
+            y=3.7+floor*2.55
+            for z in (-2.6,1.0,3.9):
+                cube("Apartment_side_window",(side*6.07,y,z),(.055,1.55,1.65),glass,.025)
+                cube("Apartment_side_sill",(side*6.12,y-.84,z),(0.08,.09,1.8),frame,.018)
+    cube("Apartment_roof_parapet",(0,18.25,0),(12.15,.5,10.15),concrete,.08)
+    # Rooftop water tank, four supports and service ladder.
+    for x in (-3.7,-2.0):
+        for z in (1.0,2.7):
+            cube("Roof_tank_support",(x,19.05,z),(.13,1.25,.13),frame,.025)
+    cylinder("Rooftop_water_tank",(-2.85,19.95,1.85),.88,1.45,mat("Dark teal water tank",(.055,.20,.22),.08,.48),vertices=32)
+    cylinder("Rooftop_tank_lid",(-2.85,20.70,1.85),.90,.10,frame,vertices=32)
+    cube("Rooftop_service_hatch",(3.6,18.55,2.8),(1.4,.45,1.3),accent,.06)
+    export("Dhaka_Apartment_Block")
+
+def office_tower():
+    reset()
+    concrete=mat("Office podium stone",(.36,.40,.42),.12,.55)
+    glass=mat("Reflective blue curtain wall",(.018,.085,.13),.48,.16)
+    frame=mat("Brushed aluminium mullions",(.58,.64,.68),.82,.2)
+    dark=mat("Podium graphite",(.055,.075,.085),.35,.32)
+    crown=mat("Crown architectural metal",(.12,.22,.28),.68,.24)
+    # Twelve-storey office tower with a glazed curtain-wall rhythm.
+    cube("Office_tower_core",(0,15,0),(14,30,12),concrete,.10)
+    cube("Office_podium",(0,2.2,-.05),(14.15,4.4,12.15),dark,.08)
+    for floor in range(10):
+        y=5.0+floor*2.45
+        for col in range(7):
+            x=-5.65+col*1.88
+            cube("Office_curtain_wall_panel",(x,y,-6.07),(1.72,2.12,.06),glass,.018)
+            cube("Office_vertical_mullion",(x+.90,y,-6.12),(.055,2.28,.07),frame,.012)
+        cube("Office_floor_transom",(0,y-1.15,-6.12),(13.5,.07,.08),frame,.015)
+        for side in (-1,1):
+            for col in range(5):
+                z=-4.6+col*2.25
+                cube("Office_side_glazing",(side*7.07,y,z),(.06,2.12,1.95),glass,.018)
+                cube("Office_side_mullion",(side*7.12,y,z+1.05),(.07,2.25,.05),frame,.012)
+    cube("Office_crown",(0,30.6,0),(14.3,1.1,12.3),crown,.10)
+    cube("Office_roof_sign_panel",(0,31.25,-4.0),(8.0,.75,.16),dark,.04)
+    cube("Office_roof_mechanical_screen",(0,32.0,1.0),(7.0,.55,5.0),concrete,.06)
+    for side in (-1,1):
+        cube("Office_vertical_corner_trim",(side*6.92,15,-6.16),(.16,29.5,.12),frame,.025)
+    export("Dhaka_Office_Tower")
+
 vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
 vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))
 vehicle("Traffic_Microbus","microbus",(.76,.76,.69),(1.82,1.02,4.35))
 vehicle("Traffic_CNG","rickshaw",(.05,.40,.24),(1.42,.56,1.95))
 vehicle("Traffic_Pickup","pickup",(.68,.56,.35),(1.72,.82,3.85))
 vehicle("Traffic_MPV","mpv",(.15,.31,.48),(1.82,.62,3.85))
+apartment_block()
+office_tower()
 vehicle("City_Bus","bus",(.08,.34,.52),(3.0,2.7,9.6))
 tree()
 street_kiosk()
