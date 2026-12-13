@@ -797,6 +797,24 @@ func _run_smoke_checks() -> void:
 		_check(future_gateway.position.z < -1000.0, "reserved expansion gateway must move to the new northern coastline")
 	_check(game.get_node_or_null("Mainland_Meandering_River") is MeshInstance3D, "mainland must include a winding river feature")
 	_check(game.get_node_or_null("Mainland_Wetland_Pool_00") is MeshInstance3D, "mainland must include wetland pools")
+	var mainland_river := game.get_node_or_null("Mainland_Meandering_River") as MeshInstance3D
+	if mainland_river != null:
+		var mainland_river_material := mainland_river.material_override as ShaderMaterial
+		_check(mainland_river_material != null and mainland_river_material.shader != null and mainland_river_material.shader.code.contains("TIME"), "mainland river must use animated reflective water shading")
+	_check(game.get_node_or_null("Mainland_River_Banks") is MeshInstance3D, "mainland river must include raised natural riverbank edges")
+	var river_bridge := game.get_node_or_null("Mainland_River_Bridge") as Node3D
+	_check(river_bridge != null, "expanded mainland must include a driveable elevated river bridge")
+	if river_bridge != null:
+		_check(river_bridge.get_node_or_null("Bridge_Road_Deck") is StaticBody3D, "river bridge deck must be a collidable driveable surface")
+		_check(river_bridge.get_node_or_null("Bridge_West_Approach") is StaticBody3D and river_bridge.get_node_or_null("Bridge_East_Approach") is StaticBody3D, "river bridge must include two sloped road approaches")
+		_check(int(river_bridge.get_meta("pier_count", 0)) == 2 and float(river_bridge.get_meta("deck_height", 0.0)) > float(river_bridge.get_meta("river_level", 0.0)) + 4.0, "river bridge must be elevated and supported by two piers")
+		var bridge_rails := 0
+		for child in river_bridge.get_children():
+			if String(child.name).begins_with("Bridge_Parapet_"):
+				bridge_rails += 1
+		_check(bridge_rails == 2, "river bridge must have two collidable safety parapets")
+	if rural_road_network != null:
+		_check(int(rural_road_network.get_meta("road_segments_skipped_for_bridge", 0)) >= 3, "low rural road geometry must be removed from the elevated bridge crossing")
 	var rectangular_ground_found := false
 	for static_node in game.find_children("*", "StaticBody3D", true, false):
 		for collision_node in static_node.find_children("*", "CollisionShape3D", true, false):
