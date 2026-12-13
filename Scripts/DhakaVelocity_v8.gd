@@ -3205,7 +3205,7 @@ func _build_pedestrians() -> void:
 		collision.position.y = 0.88
 		pedestrian.add_child(collision)
 		add_child(pedestrian)
-		var pedestrian_model := _load_protagonist_model(pedestrians.size() % 3)
+		var pedestrian_model := _load_pedestrian_model(pedestrians.size())
 		var pedestrian_animator: AnimationPlayer
 		var left_leg: MeshInstance3D
 		var right_leg: MeshInstance3D
@@ -3624,6 +3624,43 @@ func _load_protagonist_model(index: int) -> Node3D:
 				idle_clip = clip_name
 		if not idle_clip.is_empty():
 			animation_player.play(idle_clip)
+		elif not clips.is_empty():
+			animation_player.play(clips[0])
+	return imported_model
+
+
+func _load_pedestrian_model(index: int) -> Node3D:
+	var names := ["Rafi", "Nila", "Imran", "Sadia", "Kamal", "Tania", "Ayan", "Mira"]
+	if index < 0 or index >= names.size():
+		return null
+	var model_path := "res://Assets/Characters/%s_Original.glb" % names[index]
+	if not ResourceLoader.exists(model_path):
+		return null
+	var packed_model := load(model_path) as PackedScene
+	if packed_model == null:
+		push_warning("Could not load pedestrian GLB: " + model_path)
+		return null
+	var imported_model := packed_model.instantiate() as Node3D
+	if imported_model == null:
+		push_warning("Pedestrian GLB root is not a Node3D: " + model_path)
+		return null
+	imported_model.name = names[index] + "_NPC_Original_Model"
+	imported_model.position = Vector3.ZERO
+	imported_model.set_meta("production_character_glb", true)
+	imported_model.set_meta("production_pedestrian_glb", true)
+	var animation_players := imported_model.find_children("*", "AnimationPlayer", true, false)
+	for animation_player_node in animation_players:
+		var animation_player := animation_player_node as AnimationPlayer
+		var clips := animation_player.get_animation_list()
+		var walk_clip := ""
+		for clip_name in clips:
+			var clip := animation_player.get_animation(clip_name)
+			if clip != null:
+				clip.loop_mode = Animation.LOOP_LINEAR
+			if String(clip_name).to_lower().contains("walk"):
+				walk_clip = clip_name
+		if not walk_clip.is_empty():
+			animation_player.play(walk_clip)
 		elif not clips.is_empty():
 			animation_player.play(clips[0])
 	return imported_model
