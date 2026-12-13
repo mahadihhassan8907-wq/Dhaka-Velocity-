@@ -57,6 +57,25 @@ def cylinder(name, loc, radius, depth, material, rotation=(0,0,0), vertices=24):
     return o
 
 def export(name):
+    # Apply bevel/normal modifiers, then merge geometry by material to keep each
+    # mobile asset to a handful of draw calls instead of hundreds of tiny objects.
+    bpy.ops.object.select_all(action="DESELECT")
+    mesh_objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    for obj in mesh_objects:
+        obj.select_set(True)
+    if mesh_objects:
+        bpy.context.view_layer.objects.active = mesh_objects[0]
+        bpy.ops.object.convert(target="MESH")
+    for material in list(bpy.data.materials):
+        group = [o for o in bpy.context.scene.objects
+                 if o.type == "MESH" and material in list(o.data.materials)]
+        if len(group) > 1:
+            bpy.ops.object.select_all(action="DESELECT")
+            for obj in group:
+                obj.select_set(True)
+            bpy.context.view_layer.objects.active = group[0]
+            bpy.ops.object.join()
+            bpy.context.object.name = name + "_" + material.name.replace(" ", "_")
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"),
         export_format="GLB", use_selection=True, export_apply=True)
