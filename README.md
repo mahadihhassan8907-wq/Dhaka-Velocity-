@@ -32,7 +32,7 @@ GitHub Actions workflow `.github/workflows/godot-check.yml`:
 2. Requires and imports the committed production sedan GLB.
 3. Imports assets and validates Godot scripts with Godot 4.4.1.
 4. Launches the main scene.
-5. Runs gameplay regression checks for controls, vehicles, traffic, pedestrians, graphics presets, missions, mainland bridge collision and animated river materials.
+5. Runs gameplay regression checks for controls, vehicles, traffic, pedestrians, graphics presets, missions, mainland bridge collision, bridge structural details/markings/reflectors/lighting and animated river materials.
 
 Latest production-only validation: **2026-12-12**, run `49006121668`. It imports the committed sedan without generating a substitute fixture, then passes scene startup and gameplay regression checks, including the expanded mainland rural-road and settlement checks.
 

@@ -1323,6 +1323,122 @@ func _build_mainland_river_bridge() -> void:
 		var pier_ground := _mainland_height(pier_position.x, pier_position.z)
 		var pier_height := maxf(1.0, deck_top - pier_ground - 0.76)
 		_city_solid_box(bridge, Vector3(3.2, pier_height, 9.0), Vector3(pier_position.x, pier_ground + pier_height * 0.5, pier_position.z), Color(0.43, 0.45, 0.44))
+
+	# Lightweight bridge engineering details: longitudinal girders and cross diaphragms.
+	var superstructure := Node3D.new()
+	superstructure.name = "Bridge_Superstructure"
+	bridge.add_child(superstructure)
+	var girder_material := StandardMaterial3D.new()
+	girder_material.albedo_color = Color(0.31, 0.34, 0.35)
+	girder_material.metallic = 0.42
+	girder_material.roughness = 0.72
+	for side in [-1.0, 1.0]:
+		var girder_mesh := BoxMesh.new()
+		girder_mesh.size = Vector3(deck_delta.length(), 1.05, 0.58)
+		var girder := MeshInstance3D.new()
+		girder.name = "Longitudinal_Steel_Girder"
+		girder.mesh = girder_mesh
+		girder.material_override = girder_material
+		girder.position = deck_centre + deck_basis * Vector3(0.0, -1.12, side * 5.85)
+		girder.basis = deck_basis
+		superstructure.add_child(girder)
+	for cross_index in range(9):
+		var cross_x := lerpf(-deck_delta.length() * 0.43, deck_delta.length() * 0.43, float(cross_index) / 8.0)
+		var cross_mesh := BoxMesh.new()
+		cross_mesh.size = Vector3(0.48, 0.62, 11.6)
+		var cross_beam := MeshInstance3D.new()
+		cross_beam.name = "Cross_Diaphragm_%02d" % cross_index
+		cross_beam.mesh = cross_mesh
+		cross_beam.material_override = girder_material
+		cross_beam.position = deck_centre + deck_basis * Vector3(cross_x, -0.78, 0.0)
+		cross_beam.basis = deck_basis
+		superstructure.add_child(cross_beam)
+
+	# Dashed centreline and edge guidance are separated visual meshes, not extra collision.
+	var markings := Node3D.new()
+	markings.name = "Bridge_Lane_Markings"
+	markings.position = deck_centre
+	markings.basis = deck_basis
+	bridge.add_child(markings)
+	var marking_material := StandardMaterial3D.new()
+	marking_material.albedo_color = Color(0.92, 0.88, 0.68)
+	marking_material.roughness = 0.82
+	var dash_count := int(floor(deck_delta.length() / 12.0))
+	for dash_index in range(dash_count):
+		var dash_mesh := BoxMesh.new()
+		dash_mesh.size = Vector3(5.4, 0.035, 0.20)
+		var dash := MeshInstance3D.new()
+		dash.name = "Centreline_Dash_%02d" % dash_index
+		dash.mesh = dash_mesh
+		dash.material_override = marking_material
+		dash.position = Vector3(-deck_delta.length() * 0.46 + float(dash_index) * 12.0, 0.405, 0.0)
+		markings.add_child(dash)
+	for side in [-1.0, 1.0]:
+		var edge_mesh := BoxMesh.new()
+		edge_mesh.size = Vector3(deck_delta.length() - 2.0, 0.035, 0.14)
+		var edge_line := MeshInstance3D.new()
+		edge_line.name = "Edge_Line"
+		edge_line.mesh = edge_mesh
+		edge_line.material_override = marking_material
+		edge_line.position = Vector3(0.0, 0.405, side * 5.35)
+		markings.add_child(edge_line)
+
+	# Small retroreflective studs improve bridge edge readability without costly realtime lights.
+	var reflector_material := StandardMaterial3D.new()
+	reflector_material.albedo_color = Color(0.95, 0.72, 0.24)
+	reflector_material.metallic = 0.18
+	reflector_material.emission_enabled = true
+	reflector_material.emission = Color(0.95, 0.48, 0.08)
+	reflector_material.emission_energy_multiplier = 0.45
+	var reflectors := Node3D.new()
+	reflectors.name = "Bridge_Reflectors"
+	bridge.add_child(reflectors)
+	for side in [-1.0, 1.0]:
+		for reflector_index in range(14):
+			var reflector := MeshInstance3D.new()
+			reflector.name = "Parapet_Reflector_%s_%02d" % ["L" if side < 0.0 else "R", reflector_index]
+			var reflector_mesh := BoxMesh.new()
+			reflector_mesh.size = Vector3(0.42, 0.16, 0.10)
+			reflector.mesh = reflector_mesh
+			reflector.material_override = reflector_material
+			var local_x := lerpf(-deck_delta.length() * 0.46, deck_delta.length() * 0.46, float(reflector_index) / 13.0)
+			reflector.position = deck_centre + deck_basis * Vector3(local_x, 0.66, side * 6.82)
+			reflectors.add_child(reflector)
+
+	# Four restrained mast lights use emissive fixtures; no extra dynamic light sources.
+	var mast_material := StandardMaterial3D.new()
+	mast_material.albedo_color = Color(0.16, 0.19, 0.21)
+	mast_material.metallic = 0.58
+	var lamp_material := StandardMaterial3D.new()
+	lamp_material.albedo_color = Color(0.78, 0.88, 0.96)
+	lamp_material.emission_enabled = true
+	lamp_material.emission = Color(0.62, 0.78, 1.0)
+	lamp_material.emission_energy_multiplier = 1.35
+	var bridge_lighting := Node3D.new()
+	bridge_lighting.name = "Bridge_Lighting_Masts"
+	bridge.add_child(bridge_lighting)
+	for mast_index in range(4):
+		var local_x := lerpf(-deck_delta.length() * 0.36, deck_delta.length() * 0.36, float(mast_index) / 3.0)
+		for side in [-1.0, 1.0]:
+			var mast := MeshInstance3D.new()
+			mast.name = "Light_Mast_%02d_%s" % [mast_index, "L" if side < 0.0 else "R"]
+			var mast_mesh := CylinderMesh.new()
+			mast_mesh.top_radius = 0.075
+			mast_mesh.bottom_radius = 0.11
+			mast_mesh.height = 3.8
+			mast.mesh = mast_mesh
+			mast.material_override = mast_material
+			mast.position = deck_centre + deck_basis * Vector3(local_x, 2.28, side * 6.55)
+			bridge_lighting.add_child(mast)
+			var lamp := MeshInstance3D.new()
+			lamp.name = "Emissive_Lamp"
+			var lamp_mesh := BoxMesh.new()
+			lamp_mesh.size = Vector3(0.9, 0.18, 0.42)
+			lamp.mesh = lamp_mesh
+			lamp.material_override = lamp_material
+			lamp.position = mast.position + Vector3(0.0, 1.95, 0.0)
+			bridge_lighting.add_child(lamp)
+
 	bridge.set_meta("deck_height", deck_top)
 	bridge.set_meta("river_level", river_level)
 	bridge.set_meta("pier_count", 2)
