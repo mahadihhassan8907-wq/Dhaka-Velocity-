@@ -47,3 +47,7 @@ A manual ARM64 debug APK workflow is provided at `.github/workflows/android-apk.
 This is a prototype foundation, not a completed GTA-scale game. Detailed world streaming/LOD, more hand-authored settlements and roads, higher-fidelity environment assets, detailed interiors, richer missions/races, visual polish and real-device performance testing remain. The current 1.8x mainland expansion is a larger playable-world foundation, not a claim of GTA V map parity.
 
 The project prioritizes free tooling and Android performance. No paid asset or service is required by the current pipeline.
+
+
+### Original 3D world asset kit
+The Blender pipeline in Tools/WorldKit/build_world_asset_kit.py creates distinct traffic vehicle bodies, a full city bus, tropical tree and street kiosk GLBs. Godot integrates these into live traffic, buses, landscaping and selected transit stops. CI validates the generated assets and the Android export workflow includes them before packaging. This is an incremental mobile-oriented asset pass, not a claim of GTA V/VI-level photorealism.
