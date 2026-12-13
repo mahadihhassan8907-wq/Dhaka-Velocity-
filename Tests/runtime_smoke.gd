@@ -56,6 +56,7 @@ func _run_smoke_checks() -> void:
 		_check(has_authored_bus, "city buses must use the authored full-length bus GLB")
 	_check(_count_named_nodes(game, "Dhaka_Tropical_Tree") > 0, "city landscaping must instantiate the authored tropical tree GLB")
 	_check(_count_named_nodes(game, "Dhaka_Street_Kiosk") >= 2, "transit hubs must instantiate the authored street kiosk GLB")
+	_check(_count_named_nodes(game, "Dhaka_Apartment_Block") + _count_named_nodes(game, "Dhaka_Office_Tower") > 0, "city buildings must instantiate authored modular architecture GLBs")
 
 	# Traffic law: speed camera threshold, graduated fine, cooldown and persistence.
 	var traffic_script := load("res://Scripts/TrafficLawSystem.gd") as Script
