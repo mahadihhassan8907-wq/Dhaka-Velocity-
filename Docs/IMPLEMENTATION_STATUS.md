@@ -63,3 +63,10 @@ A row marked “Added” means code exists; it does not mean the full production
 - Refined shared city material roughness/specular response and added clear-coat response to the player sedan/SUV paint across the three graphics presets.
 - Added regression checks for architecture shader assignment and wind-driven forest material setup.
 - This is a broad material/lighting pass, not a completed replacement of all prototype geometry with high-poly authored assets; interiors, unique building meshes, full character/vehicle animation and real-device profiling remain future work.
+
+
+## World lighting and atmosphere — Phase 7
+- Added time-aware filmic grading that gently warms twilight, cools/darkens night, and lowers saturation/brightness in rain.
+- Adjusted indirect sunlight energy under rain and tuned night emissive glow by graphics preset without enabling glow on the lowest preset.
+- Added runtime regression checks for day/night grade differences and rain indirect-light response.
+- These changes refine existing sky/fog/day-night systems; they do not constitute full real-time global illumination or ray tracing.
