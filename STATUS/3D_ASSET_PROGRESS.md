@@ -41,3 +41,4 @@
 - CI and Android APK export workflows generate the same asset kit before Godot import. A separate GitHub Actions workflow commits generated GLBs into Assets/WorldKit on the main development branch.
 - Runtime smoke tests verify that the authored assets are actually present in the live scene.
 - These are original, optimized game-ready mid-poly assets—not photorealistic GTA V/VI-equivalent assets. Detailed character variety, building-kit replacement, interiors, animations, LOD and device profiling remain outstanding.
+- Expanded the asset kit with a six-storey Dhaka apartment block and a glazed office tower. Non-interactive city buildings now select and scale the appropriate authored architecture GLB while retaining simple box collision proxies.
