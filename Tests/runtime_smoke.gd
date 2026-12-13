@@ -1460,6 +1460,22 @@ func _run_smoke_checks() -> void:
 	game.call("_toggle_pause_menu")
 	_check(not game.get("pause_menu_panel").visible and not paused, "resume must close the pause menu and unpause the world")
 
+
+	# Whole-world visual quality regression: architecture PBR facade and wind-animated forest canopy.
+	var city_buildings := game.find_children("City_Apartment_Building", "StaticBody3D", true, false)
+	_check(not city_buildings.is_empty(), "city apartment buildings must exist for the visual material pass")
+	if not city_buildings.is_empty():
+		var facade := (city_buildings[0] as Node3D).find_child("Architecture_Facade_Main", true, false) as MeshInstance3D
+		_check(is_instance_valid(facade), "city building facade must use the detailed architecture surface")
+		if is_instance_valid(facade):
+			var facade_material := facade.material_override as ShaderMaterial
+			_check(facade_material != null and facade_material.shader != null, "building facade must use the procedural concrete shader")
+	var canopy := game.find_child("Mainland_Forest_Canopies", true, false) as MultiMeshInstance3D
+	_check(is_instance_valid(canopy), "mainland forest canopy multimesh must exist")
+	if is_instance_valid(canopy):
+		var foliage_material := canopy.material_override as ShaderMaterial
+		_check(foliage_material != null and foliage_material.shader != null, "forest canopy must use wind-animated foliage shader")
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
