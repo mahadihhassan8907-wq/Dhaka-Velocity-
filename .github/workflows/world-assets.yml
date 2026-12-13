@@ -5,6 +5,7 @@ on:
     branches: [godot-cloud-build]
     paths:
       - 'Tools/WorldKit/**'
+      - 'Tools/Characters/**'
       - '.github/workflows/world-assets.yml'
   workflow_dispatch:
 
@@ -37,6 +38,13 @@ jobs:
           grep -q "WORLD_ASSET_KIT_COMPLETE" world-assets-build.log
           test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 18
 
+      - name: Generate original rigged character GLBs
+        run: |
+          set -o pipefail
+          blender --background --factory-startup --python Tools/Characters/build_protagonists.py 2>&1 | tee character-assets-build.log
+          grep -q "ALL_CHARACTER_GLB_EXPORTS_COMPLETED" character-assets-build.log
+          test "$(find Assets/Characters -maxdepth 1 -name '*_Original.glb' | wc -l)" -ge 11
+
       - name: Validate generated GLB headers and size
         run: |
           python3 - <<'PY'
@@ -55,7 +63,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/WorldKit/*.glb
+          git add Assets/WorldKit/*.glb Assets/Characters/*_Original.glb
           if git diff --cached --quiet; then
             echo "Generated world assets are already current."
           else
@@ -68,4 +76,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DhakaVelocity-WorldAssetKit
-          path: world-assets-build.log
+          path: |
+            world-assets-build.log
+            character-assets-build.log
