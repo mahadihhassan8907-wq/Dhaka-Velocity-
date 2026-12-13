@@ -103,8 +103,8 @@ def vehicle(name, kind, paint_color, dims):
         wheel_z=[-length*.39,length*.34]
     else:
         cabin_len=length*.53 if kind=="pickup" else length*.57
-        cabin_y = {"suv": .66, "microbus": .90, "pickup": .72}.get(kind, .50)
-        cabin_h = {"suv": .70, "microbus": .88, "pickup": .78}.get(kind, .48)
+        cabin_y = {"suv": .66, "microbus": .90, "mpv": .68, "pickup": .72}.get(kind, .50)
+        cabin_h = {"suv": .70, "microbus": .88, "mpv": .76, "pickup": .78}.get(kind, .48)
         cabin_z=-length*.03
         cube(name+"_cabin",(0,cabin_y,cabin_z),(w*.78,cabin_h,cabin_len),paint,.16)
         cube(name+"_roof",(0,cabin_y+cabin_h*.52,cabin_z),(w*.70,.07,cabin_len*.83),paint,.07)
@@ -167,7 +167,7 @@ vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))
 vehicle("Traffic_Microbus","microbus",(.76,.76,.69),(1.82,1.02,4.35))
 vehicle("Traffic_CNG","rickshaw",(.05,.40,.24),(1.42,.56,1.95))
 vehicle("Traffic_Pickup","pickup",(.68,.56,.35),(1.72,.82,3.85))
-vehicle("Traffic_MPV","microbus",(.15,.31,.48),(1.82,.62,3.85))
+vehicle("Traffic_MPV","mpv",(.15,.31,.48),(1.82,.62,3.85))
 vehicle("City_Bus","bus",(.08,.34,.52),(3.0,2.7,9.6))
 tree()
 street_kiosk()
