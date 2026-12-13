@@ -1250,6 +1250,13 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 			house.name = "Village_House_%02d" % (house_index + 1)
 			house.position = Vector3(offset.x, house_y, offset.y)
 			settlement.add_child(house)
+			# The authored visual model still uses a lightweight box collision proxy on the house body.
+			var house_collision := CollisionShape3D.new()
+			var house_collision_shape := BoxShape3D.new()
+			house_collision_shape.size = Vector3(9.0, 4.8, 8.0)
+			house_collision.shape = house_collision_shape
+			house_collision.position.y = 2.4
+			house.add_child(house_collision)
 			var facade := house_palette[(site_index + house_index) % house_palette.size()]
 			var old_house_meshes: Array = house.find_children("*", "MeshInstance3D", true, false)
 			var authored_house := _instantiate_world_asset("Dhaka_Rural_House", house, Vector3.ZERO, Vector3(0.90, 0.80, 0.89))
@@ -1257,7 +1264,7 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 				for old_house_mesh in old_house_meshes:
 					(old_house_mesh as MeshInstance3D).visible = false
 			else:
-				_city_solid_box(house, Vector3(9.0, 4.8, 8.0), Vector3(0.0, 2.4, 0.0), facade)
+				_city_box(house, Vector3(9.0, 4.8, 8.0), Vector3(0.0, 2.4, 0.0), facade)
 				_city_box(house, Vector3(9.6, 0.42, 8.6), Vector3(0.0, 4.95, 0.0), Color(0.28, 0.22, 0.18))
 				_city_box(house, Vector3(1.35, 2.2, 0.14), Vector3(0.0, 1.1, -4.08), Color(0.20, 0.15, 0.11))
 				for window_x in [-2.7, 2.7]:
