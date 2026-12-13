@@ -316,6 +316,81 @@ def bus_stop():
     cube("Bus_stop_roof_edge",(0,2.48,-.91),(3.72,.10,.08),steel,.025)
     export("Dhaka_Bus_Stop")
 
+def rural_house():
+    reset()
+    plaster=mat("Rural lime plaster",(.72,.65,.48),0,.9)
+    brick=mat("Exposed red brick",(.38,.15,.09),0,.92)
+    tin=mat("Weathered corrugated tin",(.20,.27,.30),.62,.56)
+    wood=mat("Painted timber",(.20,.12,.075),0,.82)
+    glass=mat("Village window glass",(.08,.20,.23),.12,.2)
+    concrete=mat("Veranda concrete",(.42,.40,.35),0,.86)
+    cube("Rural_house_main_walls",(0,2.15,0),(10,4.3,8),plaster,.08)
+    cube("Rural_house_front_brick_base",(0,.72,-4.04),(9.8,1.42,.10),brick,.025)
+    cube("Rural_house_door",(0,1.45,-4.11),(1.35,2.65,.10),wood,.035)
+    cube("Rural_house_door_panel",(0,1.52,-4.17),(.88,1.75,.035),plaster,.02)
+    for x in (-2.7,2.7):
+        cube("Rural_house_window_glass",(x,2.55,-4.09),(1.55,1.15,.05),glass,.025)
+        cube("Rural_house_window_frame",(x,2.55,-4.14),(1.72,1.32,.055),wood,.035)
+        cube("Rural_house_window_shutter",(x,2.55,-4.18),(.08,1.25,.04),brick,.012)
+        cube("Rural_house_window_sill",(x,1.88,-4.22),(1.82,.10,.12),concrete,.02)
+    cube("Rural_house_veranda_floor",(0,.22,-4.9),(10.6,.24,1.8),concrete,.06)
+    for x in (-4.3,-1.8,1.8,4.3):
+        cube("Rural_house_veranda_post",(x,1.65,-5.55),(.14,3.0,.14),wood,.035)
+    cube("Rural_house_veranda_beam",(0,3.12,-5.55),(10.8,.16,.18),wood,.04)
+    # Two sloped metal roof planes form a recognisable rural gable.
+    left=cube("Rural_house_left_roof",( -2.55,4.72,0),(5.8,.16,9.5),tin,.035)
+    left.rotation_euler[2]=0.32
+    right=cube("Rural_house_right_roof",(2.55,4.72,0),(5.8,.16,9.5),tin,.035)
+    right.rotation_euler[2]=-0.32
+    cube("Rural_house_roof_ridge",(0,5.62,0),(.24,.18,9.7),tin,.045)
+    cube("Rural_house_roof_veranda",(0,3.52,-5.0),(10.9,.14,2.1),tin,.045)
+    for z in (-2.2,1.5):
+        cube("Rural_house_side_window",(5.04,2.55,z),(0.05,1.0,1.35),glass,.025)
+    export("Dhaka_Rural_House")
+
+def market_stall():
+    reset()
+    frame=mat("Market stall painted steel",(.12,.22,.20),.54,.4)
+    roof=mat("Market stall green awning",(.035,.28,.20),.08,.72)
+    wood=mat("Market counter timber",(.30,.17,.08),0,.84)
+    produce_red=mat("Fresh red produce",(.72,.10,.045),0,.52)
+    produce_green=mat("Fresh green produce",(.18,.42,.09),0,.56)
+    produce_yellow=mat("Fresh yellow produce",(.90,.56,.06),0,.5)
+    sign=mat("Market signboard",(.92,.76,.36),.05,.56)
+    for x in (-1.85,1.85):
+        for z in (-1.3,1.3):
+            cube("Market_stall_support",(x,1.55,z),(.10,3.1,.10),frame,.025)
+    cube("Market_stall_roof",(0,3.05,0),(4.25,.16,3.2),roof,.06)
+    cube("Market_stall_front_valance",(0,2.75,-1.55),(4.2,.48,.10),sign,.035)
+    cube("Market_stall_counter",(0,1.10,-1.12),(4.0,.22,.72),wood,.055)
+    cube("Market_stall_back_shelf",(0,1.72,.95),(3.8,.12,.48),wood,.035)
+    for x in (-1.35,0,1.35):
+        cube("Market_stall_shelf_divider",(x,1.48,.95),(.07,.55,.55),frame,.02)
+    for row,z in enumerate((-1.1,.55)):
+        for col,x in enumerate((-1.35,-.45,.45,1.35)):
+            color=[produce_red,produce_green,produce_yellow,produce_red][(row+col)%4]
+            sphere("Market_fresh_produce",(x,1.36 if row==0 else 1.98,z),(.22,.22,.22),color,16,10)
+    cube("Market_stall_side_tarps",(-2.05,2.0,0),(.06,1.55,2.3),roof,.025)
+    export("Dhaka_Market_Stall")
+
+def utility_pole():
+    reset()
+    wood=mat("Utility pole weathered timber",(.24,.16,.10),0,.9)
+    metal=mat("Transformer galvanized steel",(.32,.37,.39),.78,.3)
+    ceramic=mat("Power insulator porcelain",(.76,.80,.77),.18,.28)
+    cable=mat("Overhead power cable",(.018,.025,.028),.32,.5)
+    cylinder("Utility_pole_main",(0,4.0,0),.17,8.0,wood,vertices=20)
+    cube("Utility_pole_crossarm",(0,7.45,0),(2.7,.16,.20),wood,.045)
+    for x in (-1.0,0,1.0):
+        cylinder("Utility_pole_insulator",(x,7.72,0),.11,.38,ceramic,vertices=16)
+        cylinder("Utility_pole_cap",(x,7.96,0),.13,.08,metal,vertices=16)
+    cube("Utility_pole_transformer",(0.48,6.35,-.28),(.88,1.05,.78),metal,.10)
+    for x in (-.12,.28,.68):
+        cylinder("Utility_pole_transformer_bushing",(x,7.02,-.28),.10,.22,ceramic,vertices=16)
+    cylinder("Utility_pole_cable_stub",(0,7.78,-1.0),.035,2.0,cable,rotation=(math.pi/2,0,0),vertices=12)
+    cube("Utility_pole_warning_plate",(0,3.0,-.18),(.32,.42,.025),sign if False else metal,.02)
+    export("Dhaka_Utility_Pole")
+
 vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
 vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))
 vehicle("Traffic_Microbus","microbus",(.76,.76,.69),(1.82,1.02,4.35))
@@ -328,6 +403,9 @@ streetlight()
 traffic_signal()
 speed_camera()
 bus_stop()
+rural_house()
+market_stall()
+utility_pole()
 vehicle("City_Bus","bus",(.08,.34,.52),(3.0,2.7,9.6))
 tree()
 street_kiosk()
