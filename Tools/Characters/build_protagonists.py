@@ -224,7 +224,7 @@ def build_character(index, config):
             segment("Felix_Sleeve_Stripe_" + side,
                     (sign * 0.34, -0.102, 1.43), (sign * 0.40, -0.108, 1.05),
                     0.018, trim, arm, "upper_arm." + side, 0.012)
-    else:
+    elif index == 2:
         for button_index in range(5):
             z_button = 1.48 - button_index * 0.075
             ellipsoid("Damian_Button_" + str(button_index), (0.0, -0.207, z_button),
@@ -235,6 +235,20 @@ def build_character(index, config):
                 0.025, jacket, arm, "spine", 0.012)
         ellipsoid("Damian_Necklace_Pendant", (0.0, -0.218, 1.20), (0.025, 0.012, 0.045),
                   trim, arm, "spine")
+    else:
+        for button_index in range(4):
+            z_button = 1.46 - button_index * 0.082
+            ellipsoid(name + "_Shirt_Button_" + str(button_index), (0.0, -0.207, z_button),
+                      (0.009, 0.008, 0.009), trim, arm, "spine", 12, 8)
+        ellipsoid(name + "_Chest_Pocket", (0.14, -0.19, 1.39), (0.075, 0.022, 0.08),
+                  jacket, arm, "spine")
+        if name == "Ayan":
+            segment("Ayan_Reflective_Band_L", (-0.22, -0.19, 1.36), (-0.08, -0.20, 1.36),
+                    0.025, trim, arm, "spine", 0.018)
+            segment("Ayan_Reflective_Band_R", (0.08, -0.20, 1.36), (0.22, -0.19, 1.36),
+                    0.025, trim, arm, "spine", 0.018)
+            ellipsoid("Ayan_Uniform_Badge", (0.14, -0.22, 1.48), (0.045, 0.012, 0.05),
+                      trim, arm, "spine")
     segment("Jacket_Lapel_L", (-0.14, -0.18, 1.53), (0.0, -0.205, 1.31), 0.024, jacket, arm, "spine", 0.018)
     segment("Jacket_Lapel_R", (0.14, -0.18, 1.53), (0.0, -0.205, 1.31), 0.024, jacket, arm, "spine", 0.018)
     segment("Jacket_Centre_Zip", (0.0, -0.205, 1.28), (0.0, -0.205, 1.08), 0.006, trim, arm, "spine", 0.006)
@@ -321,7 +335,7 @@ def build_character(index, config):
                       (math.sin(angle) * 0.115, math.cos(angle) * 0.055, 1.955 + (tuft % 3) * 0.012),
                       (0.048, 0.052, 0.048), hair, arm, "head", 16, 10)
         ellipsoid("Hair_Felix_Front_Wave", (0, -0.075, 1.95), (0.12, 0.075, 0.055), hair, arm, "head")
-    else:
+    elif index == 2:
         # Damian's longer swept-back hair frames the sides of his face and nape.
         for sign in (-1, 1):
             ellipsoid("Hair_Long_Side_Lock_" + str(sign), (sign * 0.145, 0.025, 1.79),
@@ -330,14 +344,35 @@ def build_character(index, config):
                       (0.055, 0.075, 0.11), hair, arm, "head")
         ellipsoid("Hair_Rear_Length", (0, 0.105, 1.79), (0.15, 0.11, 0.20), hair, arm, "head")
         ellipsoid("Hair_Rear_Lower_Lock", (0, 0.09, 1.67), (0.13, 0.075, 0.10), hair, arm, "head")
+    elif index in (3, 5, 7, 9):
+        # Male NPCs: distinct cropped, side-parted or capped silhouettes.
+        ellipsoid("NPC_Short_Hair_Cap", (0, 0.018, 1.94), (head_width * 1.02, 0.145, 0.055), hair, arm, "head")
+        ellipsoid("NPC_Hair_Front_Line", (0, -0.085, 1.91), (head_width * 0.90, 0.06, 0.04), hair, arm, "head")
+        for sign in (-1, 1):
+            ellipsoid("NPC_Hair_Taper_" + str(sign), (sign * 0.13, -0.005, 1.79),
+                      (0.025, 0.052, 0.095), hair, arm, "head")
+        if index == 9:
+            ellipsoid("Ayan_Uniform_Cap", (0, 0.01, 1.985), (0.16, 0.16, 0.045), jacket, arm, "head")
+            cube_obj = None
+    else:
+        # Female NPCs: longer tied-back or shoulder-length hair silhouettes.
+        ellipsoid("NPC_Long_Hair_Crown", (0, 0.045, 1.93), (head_width * 1.05, 0.15, 0.075), hair, arm, "head")
+        for sign in (-1, 1):
+            ellipsoid("NPC_Long_Hair_Lock_" + str(sign), (sign * 0.14, 0.035, 1.77),
+                      (0.045, 0.075, 0.22), hair, arm, "head")
+        ellipsoid("NPC_Long_Hair_Back", (0, 0.11, 1.77), (0.15, 0.11, 0.22), hair, arm, "head")
+        if index in (6, 8, 10):
+            ellipsoid("NPC_Hair_Bun", (0, 0.17, 1.88), (0.095, 0.10, 0.10), hair, arm, "head")
 
     # Distinctive small accessories; no real-world logos or copied character assets.
     if index == 0:
         ellipsoid("Marcus_Watch", (-0.30, -0.02, 0.96), (0.045, 0.05, 0.035), trim, arm, "root")
     elif index == 1:
         ellipsoid("Felix_Wrist_Band", (0.30, -0.025, 0.94), (0.045, 0.045, 0.035), dark, arm, "root")
-    else:
+    elif index == 2:
         ellipsoid("Damian_Cuff_Patch", (-0.34, -0.02, 1.03), (0.05, 0.045, 0.045), trim, arm, "spine")
+    else:
+        ellipsoid(name + "_Wrist_Accessory", (0.30, -0.025, 0.94), (0.045, 0.045, 0.035), trim, arm, "root")
 
     add_character_animations(arm, name)
     arm["character_name"] = name
@@ -388,9 +423,73 @@ CHARACTERS = [
         "iris": (0.28, 0.19, 0.10), "beard": (0.12, 0.08, 0.05),
         "trim": (0.32, 0.30, 0.22), "shoulders": 0.65, "head_width": 0.14,
     },
+    {
+        "name": "Rafi",
+        "skin": (0.53, 0.34, 0.24), "hair": (0.018, 0.012, 0.009),
+        "jacket": (0.16, 0.38, 0.68), "shirt": (0.16, 0.25, 0.32),
+        "pants": (0.12, 0.14, 0.18), "shoes": (0.035, 0.035, 0.04),
+        "iris": (0.18, 0.10, 0.055), "beard": (0.07, 0.045, 0.03),
+        "trim": (0.62, 0.52, 0.28), "shoulders": 0.66, "head_width": 0.14,
+    },
+    {
+        "name": "Nila",
+        "skin": (0.70, 0.52, 0.40), "hair": (0.025, 0.016, 0.012),
+        "jacket": (0.62, 0.25, 0.16), "shirt": (0.28, 0.12, 0.12),
+        "pants": (0.18, 0.19, 0.22), "shoes": (0.10, 0.08, 0.07),
+        "iris": (0.12, 0.08, 0.045), "beard": (0.06, 0.04, 0.03),
+        "trim": (0.76, 0.56, 0.35), "shoulders": 0.60, "head_width": 0.13,
+    },
+    {
+        "name": "Imran",
+        "skin": (0.58, 0.39, 0.28), "hair": (0.022, 0.015, 0.010),
+        "jacket": (0.18, 0.48, 0.32), "shirt": (0.12, 0.25, 0.18),
+        "pants": (0.14, 0.16, 0.19), "shoes": (0.045, 0.04, 0.035),
+        "iris": (0.20, 0.11, 0.06), "beard": (0.09, 0.06, 0.04),
+        "trim": (0.55, 0.52, 0.32), "shoulders": 0.68, "head_width": 0.145,
+    },
+    {
+        "name": "Sadia",
+        "skin": (0.72, 0.55, 0.42), "hair": (0.035, 0.022, 0.014),
+        "jacket": (0.58, 0.48, 0.20), "shirt": (0.32, 0.24, 0.10),
+        "pants": (0.15, 0.17, 0.20), "shoes": (0.08, 0.065, 0.05),
+        "iris": (0.15, 0.09, 0.05), "beard": (0.07, 0.04, 0.03),
+        "trim": (0.82, 0.70, 0.38), "shoulders": 0.59, "head_width": 0.132,
+    },
+    {
+        "name": "Kamal",
+        "skin": (0.48, 0.30, 0.22), "hair": (0.015, 0.012, 0.01),
+        "jacket": (0.48, 0.24, 0.50), "shirt": (0.25, 0.12, 0.26),
+        "pants": (0.13, 0.15, 0.18), "shoes": (0.035, 0.035, 0.04),
+        "iris": (0.18, 0.10, 0.05), "beard": (0.08, 0.05, 0.03),
+        "trim": (0.65, 0.48, 0.68), "shoulders": 0.69, "head_width": 0.15,
+    },
+    {
+        "name": "Tania",
+        "skin": (0.68, 0.48, 0.36), "hair": (0.025, 0.016, 0.012),
+        "jacket": (0.20, 0.46, 0.54), "shirt": (0.10, 0.24, 0.28),
+        "pants": (0.16, 0.16, 0.17), "shoes": (0.06, 0.055, 0.05),
+        "iris": (0.18, 0.10, 0.06), "beard": (0.06, 0.04, 0.03),
+        "trim": (0.58, 0.74, 0.76), "shoulders": 0.60, "head_width": 0.13,
+    },
+    {
+        "name": "Ayan",
+        "skin": (0.59, 0.40, 0.29), "hair": (0.018, 0.013, 0.01),
+        "jacket": (0.12, 0.42, 0.72), "shirt": (0.12, 0.25, 0.42),
+        "pants": (0.12, 0.14, 0.18), "shoes": (0.035, 0.035, 0.04),
+        "iris": (0.18, 0.10, 0.055), "beard": (0.07, 0.045, 0.03),
+        "trim": (0.92, 0.78, 0.20), "shoulders": 0.67, "head_width": 0.14,
+    },
+    {
+        "name": "Mira",
+        "skin": (0.73, 0.56, 0.45), "hair": (0.035, 0.022, 0.016),
+        "jacket": (0.72, 0.30, 0.42), "shirt": (0.32, 0.12, 0.20),
+        "pants": (0.16, 0.16, 0.20), "shoes": (0.07, 0.055, 0.06),
+        "iris": (0.14, 0.08, 0.045), "beard": (0.06, 0.04, 0.03),
+        "trim": (0.86, 0.62, 0.70), "shoulders": 0.58, "head_width": 0.13,
+    },
 ]
 
 for character_index, character in enumerate(CHARACTERS):
     build_character(character_index, character)
 
-print("ALL_PROTAGONIST_GLB_EXPORTS_COMPLETED")
+print("ALL_CHARACTER_GLB_EXPORTS_COMPLETED")
