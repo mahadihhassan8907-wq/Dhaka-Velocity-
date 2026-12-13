@@ -79,3 +79,9 @@ A row marked “Added” means code exists; it does not mean the full production
 - A dedicated workflow commits generated GLBs to Assets/WorldKit after the phase is merged.
 - This phase replaces selected generic procedural silhouettes; it does not complete every 3D asset in the open world and does not claim GTA V/VI fidelity.
 - Added modular apartment and office-tower GLBs with repeated glazing, balcony/AC details, rooftop water tanks and curtain-wall elements; the city-building runtime uses these instead of generic procedural shells where available.
+
+
+## Phase 9 — Street furniture and traffic infrastructure
+- Added original GLB models for streetlights, traffic signals, speed cameras and bus-stop shelters/benches.
+- Integrated the GLBs into live city infrastructure while retaining dynamic signal lamps, street lighting, speed-camera flash effects, transit labels and collision proxies.
+- Extended runtime regression tests to verify each authored street prop is instantiated in the live world.

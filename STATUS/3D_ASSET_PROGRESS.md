@@ -42,3 +42,9 @@
 - Runtime smoke tests verify that the authored assets are actually present in the live scene.
 - These are original, optimized game-ready mid-poly assets—not photorealistic GTA V/VI-equivalent assets. Detailed character variety, building-kit replacement, interiors, animations, LOD and device profiling remain outstanding.
 - Expanded the asset kit with a six-storey Dhaka apartment block and a glazed office tower. Non-interactive city buildings now select and scale the appropriate authored architecture GLB while retaining simple box collision proxies.
+
+
+## Street prop asset kit — Phase 9
+- Expanded the Blender kit with authored streetlights, traffic-signal poles/housings, speed-camera hardware and complete bus-stop shelter/bench modules.
+- Replaced the procedural shells in live streetlights, junction signals, speed cameras and six transit shelters while retaining dynamic OmniLights, signal lamp states, camera flashes, route labels and existing collision proxies.
+- All generated geometry is merged by material before GLB export to keep the prop assets to a small number of draw calls.

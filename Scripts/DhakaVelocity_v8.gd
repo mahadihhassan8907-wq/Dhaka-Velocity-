@@ -1798,6 +1798,12 @@ func _build_city_bus_stops() -> void:
 		stop_label.position = Vector3(-1.0, 2.08, -0.92)
 		stop_label.modulate = Color(0.72, 0.94, 0.94)
 		stop.add_child(stop_label)
+		# Replace the procedural shelter shell with a batched authored transit-stop GLB; retain collision proxies and route text.
+		var authored_stop := _instantiate_world_asset("Dhaka_Bus_Stop", stop)
+		if authored_stop != null:
+			for old_stop_visual in stop.get_children():
+				if old_stop_visual is MeshInstance3D:
+					old_stop_visual.visible = false
 		# A small Dhaka-style street kiosk gives selected transit stops a real landmark.
 		if index == 0 or index == 4:
 			_instantiate_world_asset("Dhaka_Street_Kiosk", stop, Vector3(2.75, 0.0, -0.25), Vector3.ONE * 0.62)
@@ -1829,8 +1835,10 @@ func _build_city_traffic_lights() -> void:
 		traffic_signal.position = signal_positions[signal_index]
 		traffic_signal.rotation.y = PI if signal_index == 1 else 0.0
 		add_child(traffic_signal)
-		_city_box(traffic_signal, Vector3(0.16, 4.6, 0.16), Vector3(0.0, 2.3, 0.0), pole_color)
-		_city_box(traffic_signal, Vector3(0.62, 1.62, 0.38), Vector3(0.0, 4.65, -0.02), housing_color)
+		var authored_signal := _instantiate_world_asset("Dhaka_Traffic_Signal", traffic_signal)
+		if authored_signal == null:
+			_city_box(traffic_signal, Vector3(0.16, 4.6, 0.16), Vector3(0.0, 2.3, 0.0), pole_color)
+			_city_box(traffic_signal, Vector3(0.62, 1.62, 0.38), Vector3(0.0, 4.65, -0.02), housing_color)
 		var red_lamp := MeshInstance3D.new()
 		red_lamp.mesh = lamp_mesh
 		red_lamp.position = Vector3(0.0, 5.15, -0.235)
@@ -1870,9 +1878,11 @@ func _build_city_speed_cameras() -> void:
 		camera_root.name = "Speed_Camera_%02d" % (index + 1)
 		camera_root.position = speed_camera_positions[index]
 		add_child(camera_root)
-		_city_box(camera_root, Vector3(0.14, 3.8, 0.14), Vector3(0.0, 1.9, 0.0), pole_material.albedo_color)
-		_city_box(camera_root, Vector3(0.82, 0.46, 0.58), Vector3(0.0, 3.92, -0.08), camera_material.albedo_color).material_override = camera_material
-		_city_box(camera_root, Vector3(0.22, 0.16, 0.06), Vector3(0.0, 3.92, -0.39), lens_material.albedo_color).material_override = lens_material
+		var authored_camera := _instantiate_world_asset("Dhaka_Speed_Camera", camera_root)
+		if authored_camera == null:
+			_city_box(camera_root, Vector3(0.14, 3.8, 0.14), Vector3(0.0, 1.9, 0.0), pole_material.albedo_color)
+			_city_box(camera_root, Vector3(0.82, 0.46, 0.58), Vector3(0.0, 3.92, -0.08), camera_material.albedo_color).material_override = camera_material
+			_city_box(camera_root, Vector3(0.22, 0.16, 0.06), Vector3(0.0, 3.92, -0.39), lens_material.albedo_color).material_override = lens_material
 		var sign_label := Label3D.new()
 		sign_label.text = "SPEED 50"
 		sign_label.font_size = 28
@@ -3093,17 +3103,19 @@ func _build_city_streetlight(world_position: Vector3) -> void:
 	var lamp := Node3D.new()
 	lamp.position = world_position
 	add_child(lamp)
-	if city_streetlight_pole_mesh == null:
-		city_streetlight_pole_mesh = CylinderMesh.new()
-		city_streetlight_pole_mesh.top_radius = 0.07
-		city_streetlight_pole_mesh.bottom_radius = 0.11
-		city_streetlight_pole_mesh.height = 5.2
-	var pole := MeshInstance3D.new()
-	pole.mesh = city_streetlight_pole_mesh
-	pole.position.y = 2.6
-	pole.material_override = _city_material(Color(0.16, 0.18, 0.20))
-	lamp.add_child(pole)
-	_city_box(lamp, Vector3(0.95, 0.16, 0.42), Vector3(0.34, 5.12, 0.0), Color(0.90, 0.82, 0.56))
+	var authored_streetlight := _instantiate_world_asset("Dhaka_Streetlight", lamp)
+	if authored_streetlight == null:
+		if city_streetlight_pole_mesh == null:
+			city_streetlight_pole_mesh = CylinderMesh.new()
+			city_streetlight_pole_mesh.top_radius = 0.07
+			city_streetlight_pole_mesh.bottom_radius = 0.11
+			city_streetlight_pole_mesh.height = 5.2
+		var pole := MeshInstance3D.new()
+		pole.mesh = city_streetlight_pole_mesh
+		pole.position.y = 2.6
+		pole.material_override = _city_material(Color(0.16, 0.18, 0.20))
+		lamp.add_child(pole)
+		_city_box(lamp, Vector3(0.95, 0.16, 0.42), Vector3(0.34, 5.12, 0.0), Color(0.90, 0.82, 0.56))
 	var street_light := OmniLight3D.new()
 	street_light.name = "NightStreetLamp"
 	street_light.position = Vector3(0.34, 4.95, 0.0)
