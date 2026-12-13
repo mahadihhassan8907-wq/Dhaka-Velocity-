@@ -54,3 +54,12 @@ A row marked “Added” means code exists; it does not mean the full production
 - Ambulance siren now stops on arrival at an incident and remains silent during the return leg; the siren node is checked safely before playback changes.
 - Runtime smoke coverage now exercises dispatch acceptance, duplicate-incident rejection, arrival transition, siren cutoff, return transition, cleanup and response-count integrity.
 - These changes are source-committed; GitHub Actions validation is required before marking them verified on the target engine/device.
+
+
+## Whole-game visual upgrade — Phase 6
+- Added a procedural concrete facade shader with layered surface noise, subtle weathering, lower-wall dirt variation and physically based roughness; applied to generated city apartment/commercial building shells.
+- Added a lightweight wind-animation and canopy colour-variation shader to the mainland forest MultiMesh, with wind amplitude scaled by the selected graphics preset.
+- Reworked the shared asphalt shader with multi-scale aggregate, stains, fine grain and restrained animated wet-sheen glints. The effect is deliberately subtle for mobile compatibility.
+- Refined shared city material roughness/specular response and added clear-coat response to the player sedan/SUV paint across the three graphics presets.
+- Added regression checks for architecture shader assignment and wind-driven forest material setup.
+- This is a broad material/lighting pass, not a completed replacement of all prototype geometry with high-poly authored assets; interiors, unique building meshes, full character/vehicle animation and real-device profiling remain future work.
