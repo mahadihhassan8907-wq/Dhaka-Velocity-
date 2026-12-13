@@ -1798,6 +1798,9 @@ func _build_city_bus_stops() -> void:
 		stop_label.position = Vector3(-1.0, 2.08, -0.92)
 		stop_label.modulate = Color(0.72, 0.94, 0.94)
 		stop.add_child(stop_label)
+		# A small Dhaka-style street kiosk gives selected transit stops a real landmark.
+		if index == 0 or index == 4:
+			_instantiate_world_asset("Dhaka_Street_Kiosk", stop, Vector3(2.75, 0.0, -0.25), Vector3.ONE * 0.62)
 
 
 
@@ -1961,7 +1964,31 @@ func _update_traffic_lights(delta: float) -> void:
 		_refresh_traffic_light_visuals()
 
 
+func _instantiate_world_asset(asset_name: String, parent: Node3D, local_position: Vector3 = Vector3.ZERO, asset_scale: Vector3 = Vector3.ONE) -> Node3D:
+	var asset_path := "res://Assets/WorldKit/%s.glb" % asset_name
+	if not ResourceLoader.exists(asset_path):
+		return null
+	var packed_asset := load(asset_path) as PackedScene
+	if packed_asset == null:
+		push_warning("World asset could not be loaded: " + asset_path)
+		return null
+	var instance := packed_asset.instantiate() as Node3D
+	if instance == null:
+		push_warning("World asset root is not Node3D: " + asset_path)
+		return null
+	instance.name = asset_name
+	instance.position = local_position
+	instance.scale = asset_scale
+	instance.set_meta("production_world_asset", asset_name)
+	parent.add_child(instance)
+	return instance
+
+
 func _build_city_tree(parent: Node3D, world_position: Vector3, tree_scale: float = 1.0) -> void:
+	# Prefer the authored tropical tree GLB; retain the procedural fallback for editor previews.
+	var authored_tree := _instantiate_world_asset("Dhaka_Tropical_Tree", parent, world_position, Vector3.ONE * tree_scale)
+	if authored_tree != null:
+		return
 	# Shared low-poly meshes: two draw calls per tree, no per-tree physics bodies.
 	if city_tree_trunk_mesh == null:
 		city_tree_trunk_mesh = CylinderMesh.new()
@@ -5095,6 +5122,13 @@ func _build_traffic() -> void:
 		traffic_brake_lamps.append(car_brake_lamps)
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, -1.48), Color(0.08, 0.09, 0.10))
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, 1.48), Color(0.08, 0.09, 0.10))
+		# Replace the generic traffic shell with a purpose-built GLB class when available.
+		var traffic_asset_names := ["Traffic_Sedan", "Traffic_SUV", "Traffic_Microbus", "Traffic_CNG", "Traffic_Pickup", "Traffic_MPV"]
+		var authored_traffic := _instantiate_world_asset(traffic_asset_names[i], traffic)
+		if authored_traffic != null:
+			for old_visual in traffic.get_children():
+				if old_visual is MeshInstance3D and not car_brake_lamps.has(old_visual):
+					old_visual.visible = false
 		traffic_cars.append(traffic)
 
 
@@ -7272,6 +7306,7 @@ func _build_city_buses() -> void:
 				wheel_mesh.top_radius = 0.55
 				wheel_mesh.bottom_radius = 0.55
 				wheel_mesh.height = 0.34
+				wheel.name = "Bus_Wheel"
 				wheel.mesh = wheel_mesh
 				wheel.rotation.z = PI*0.5
 				wheel.position = Vector3(side*1.56,0.62,wheel_z)
@@ -7294,6 +7329,12 @@ func _build_city_buses() -> void:
 			headlight.omni_range = 5.0
 			bus.add_child(headlight)
 		_city_box(bus,Vector3(1.5,0.35,2.0),Vector3(0.0,3.42,1.0),Color(0.48,0.52,0.55))
+		# Use the authored full-length city bus body; preserve animated wheels, route sign and lights.
+		var authored_bus := _instantiate_world_asset("City_Bus", bus)
+		if authored_bus != null:
+			for old_bus_visual in bus.get_children():
+				if old_bus_visual is MeshInstance3D and String(old_bus_visual.name) != "Bus_Wheel":
+					old_bus_visual.visible = false
 
 
 func _update_city_buses(delta: float) -> void:
