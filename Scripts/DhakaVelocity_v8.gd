@@ -6576,6 +6576,7 @@ func _update_day_night_visuals() -> void:
 	city_sun.light_color = Color(1.0, 0.72, 0.48).lerp(Color(1.0, 0.96, 0.86), daylight)
 	city_environment.ambient_light_color = Color(0.12, 0.17, 0.30).lerp(Color(0.62, 0.68, 0.76), daylight)
 	city_environment.ambient_light_energy = lerpf(0.28, 0.88, daylight) * (0.84 if rain_enabled else 1.0)
+	city_sun.light_indirect_energy = 0.72 if rain_enabled else 1.0
 	city_environment.ambient_light_sky_contribution = lerpf(0.12, 0.38, daylight)
 	# Blend the procedural sky and distance haze through dawn, daylight and night.
 	if city_sky_material != null:
@@ -6585,6 +6586,20 @@ func _update_day_night_visuals() -> void:
 		city_sky_material.ground_horizon_color = Color(0.09, 0.12, 0.19).lerp(Color(0.48, 0.50, 0.48), daylight)
 		var daylight_fog := Color(0.12, 0.16, 0.25).lerp(Color(0.62, 0.69, 0.74), daylight)
 		city_environment.fog_light_color = daylight_fog.lerp(Color(0.43, 0.51, 0.59), 0.42) if rain_enabled else daylight_fog
+	# Time-aware filmic grading: warm dawn/dusk, neutral daylight and restrained cool nights.
+	if city_environment.adjustment_enabled:
+		var twilight := clampf(1.0 - absf(daylight - 0.42) / 0.42, 0.0, 1.0)
+		var night_grade := night_factor * 0.72
+		city_environment.adjustment_contrast = [1.025, 1.045, 1.075][graphics_quality] + twilight * 0.018 + night_grade * 0.012
+		city_environment.adjustment_saturation = [1.035, 1.07, 1.12][graphics_quality] - night_grade * 0.13 - (0.08 if rain_enabled else 0.0)
+		city_environment.adjustment_brightness = 1.0 - night_grade * 0.035 - (0.025 if rain_enabled else 0.0)
+	# Keep glow subtle by day and let emissive signs/lights read at night.
+	if graphics_quality >= 1:
+		city_environment.glow_intensity = lerpf([0.0, 0.24, 0.34][graphics_quality], 0.42, night_factor)
+		city_environment.glow_bloom = 0.018 + night_factor * 0.025
+	else:
+		city_environment.glow_intensity = 0.0
+		city_environment.glow_bloom = 0.0
 	var desired_night_lighting := 1 if night_factor > 0.62 else 0
 	if desired_night_lighting != night_lighting_state:
 		night_lighting_state = desired_night_lighting
