@@ -387,8 +387,8 @@ def utility_pole():
     cube("Utility_pole_transformer",(0.48,6.35,-.28),(.88,1.05,.78),metal,.10)
     for x in (-.12,.28,.68):
         cylinder("Utility_pole_transformer_bushing",(x,7.02,-.28),.10,.22,ceramic,vertices=16)
-    cylinder("Utility_pole_cable_stub",(0,7.78,-1.0),.035,2.0,cable,rotation=(math.pi/2,0,0),vertices=12)
-    cube("Utility_pole_warning_plate",(0,3.0,-.18),(.32,.42,.025),sign if False else metal,.02)
+    cylinder("Utility_pole_cable_stub",(0,7.78,-1.0),.035,2.0,cable,rotation=(0,math.pi/2,0),vertices=12)
+    cube("Utility_pole_warning_plate",(0,3.0,-.18),(.32,.42,.025),metal,.02)
     export("Dhaka_Utility_Pole")
 
 vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
