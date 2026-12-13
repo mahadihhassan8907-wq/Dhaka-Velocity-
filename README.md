@@ -55,3 +55,6 @@ The same pipeline also creates modular apartment and office-tower architecture G
 
 
 The world asset kit also includes dedicated streetlights, traffic-signal hardware, speed cameras and bus-stop shelter/bench modules, integrated into the active city scene with their gameplay lighting and signal effects preserved.
+
+
+Rural mainland settlements now use authored village-house GLBs, with a produce market stall in South Market Village and utility poles along rural road corridors; existing collision proxies are retained.
