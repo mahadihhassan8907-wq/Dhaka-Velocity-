@@ -571,7 +571,10 @@ func _apply_graphics_upgrade() -> void:
 			var paint_material := paint_mesh.material_override as StandardMaterial3D
 			if paint_material:
 				paint_material.metallic = [0.22, 0.42, 0.58][graphics_quality]
-				paint_material.roughness = [0.48, 0.34, 0.26][graphics_quality]
+				paint_material.roughness = [0.48, 0.34, 0.24][graphics_quality]
+				paint_material.clearcoat_enabled = true
+				paint_material.clearcoat = [0.08, 0.22, 0.38][graphics_quality]
+				paint_material.clearcoat_roughness = [0.42, 0.28, 0.18][graphics_quality]
 	# Improve material response on the two player vehicles without changing their saved paint.
 	for vehicle_root in [car, suv_visual]:
 		if not is_instance_valid(vehicle_root):
@@ -840,6 +843,9 @@ func _city_material(color: Color) -> StandardMaterial3D:
 	if city_material_cache.has(key):
 		return city_material_cache[key] as StandardMaterial3D
 	var material := _mat(color)
+	material.roughness = 0.82
+	material.metallic = 0.04
+	material.metallic_specular = 0.32
 	city_material_cache[key] = material
 	return material
 
@@ -1108,7 +1114,15 @@ func _build_mainland_forest_belts(coastline: PackedVector2Array) -> void:
 	var crowns := MultiMeshInstance3D.new()
 	crowns.name = "Mainland_Forest_Canopies"
 	crowns.multimesh = crown_multi
-	crowns.material_override = crown_material
+	var foliage_shader := load("res://Assets/Materials/foliage_canopy.gdshader") as Shader
+	if foliage_shader != null:
+		var foliage_material := ShaderMaterial.new()
+		foliage_material.shader = foliage_shader
+		foliage_material.set_shader_parameter("wind_strength", [0.018, 0.032, 0.045][graphics_quality])
+		foliage_material.set_shader_parameter("foliage_tint", Color(0.12, 0.29, 0.16))
+		crowns.material_override = foliage_material
+	else:
+		crowns.material_override = crown_material
 	add_child(crowns)
 	trunks.set_meta("tree_count", tree_positions.size())
 	crowns.set_meta("tree_count", tree_positions.size())
@@ -2776,7 +2790,15 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 	collision.shape = collision_shape
 	building.add_child(collision)
 
-	_city_box(building, Vector3(width, height, depth), Vector3(0.0, height * 0.5, 0.0), facade_color)
+	var facade_mesh := _city_box(building, Vector3(width, height, depth), Vector3(0.0, height * 0.5, 0.0), facade_color)
+	facade_mesh.name = "Architecture_Facade_Main"
+	var facade_shader := load("res://Assets/Materials/architecture_facade.gdshader") as Shader
+	if facade_shader != null:
+		var facade_material := ShaderMaterial.new()
+		facade_material.shader = facade_shader
+		facade_material.set_shader_parameter("base_color", facade_color)
+		facade_material.set_shader_parameter("detail_scale", 0.82)
+		facade_mesh.material_override = facade_material
 	_city_box(building, Vector3(width + 0.35, 0.42, depth + 0.35), Vector3(0.0, height + 0.21, 0.0), Color(0.22, 0.25, 0.29))
 	_build_rooftop_water_tank(building, width, depth, height)
 
