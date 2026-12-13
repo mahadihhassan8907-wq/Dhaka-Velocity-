@@ -17,6 +17,7 @@ The active Godot project is on `godot-cloud-build`. The original Unity-oriented 
 - Starter Metro Core district and connected airport/defence, river-port/industrial and lakeside/green-belt blockouts.
 - Expanded irregular mainland footprint (1.8x linear scale around the unchanged city core), collidable rolling heightfield, slope-aware procedural grass/soil/rock materials, larger ocean boundary, forest belts, wetlands and a reserved north expansion gateway.
 - Four collidable rural asphalt corridors extend from the existing city into the same mainland, with four compact roadside settlements, simple homes and local tree clusters. An elevated, collidable river bridge connects the eastern corridor across the water with sloped approaches, concrete piers and safety parapets; the river uses animated shader water and raised natural banks.
+- Whole-world visual pass: procedural weathered concrete facades on city buildings, wind-animated forest canopies, richer micro-aggregate/wet-sheen asphalt, more physically based shared city materials and clear-coated player vehicle paint at higher graphics presets.
 - Basic personal-story progression and shop/service interactions.
 
 ## Production assets
