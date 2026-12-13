@@ -1476,6 +1476,24 @@ func _run_smoke_checks() -> void:
 		var foliage_material := canopy.material_override as ShaderMaterial
 		_check(foliage_material != null and foliage_material.shader != null, "forest canopy must use wind-animated foliage shader")
 
+
+	# Dynamic atmosphere grading must respond to day/night and rain without breaking world clock.
+	var saved_time_of_day: float = game.get("time_of_day")
+	var saved_rain_enabled: bool = game.get("rain_enabled")
+	game.set("time_of_day", 0.02)
+	game.call("_update_day_night_visuals")
+	var night_brightness: float = game.get("city_environment").adjustment_brightness
+	game.set("time_of_day", 0.50)
+	game.call("_update_day_night_visuals")
+	var day_brightness: float = game.get("city_environment").adjustment_brightness
+	_check(night_brightness < day_brightness, "night colour grade must be subtly darker than daytime")
+	game.set("rain_enabled", true)
+	game.call("_update_day_night_visuals")
+	_check(is_equal_approx(game.get("city_sun").light_indirect_energy, 0.72), "rain must reduce indirect sunlight energy")
+	game.set("rain_enabled", saved_rain_enabled)
+	game.set("time_of_day", saved_time_of_day)
+	game.call("_update_day_night_visuals")
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
