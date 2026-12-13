@@ -32,3 +32,12 @@
 - Add LOD/distance visibility and profile-specific visual settings.
 - Expand vehicle classes and pedestrian variety only after the central district is visually coherent and performance-tested.
 - Inspect on a real Android device before claiming final visual quality or performance.
+
+
+## Original world asset kit — Phase 8
+
+- Added a free Blender production script that generates six distinct traffic vehicle body GLBs (sedan, SUV, microbus, CNG, pickup and MPV), a full-length city bus, a Dhaka tropical tree and a street kiosk.
+- The runtime now instantiates those authored GLBs for ambient traffic, public buses, city trees and selected transit stops. Existing physics bodies, animated wheel pivots, brake lamps, bus route labels and lightweight fallback geometry remain in place.
+- CI and Android APK export workflows generate the same asset kit before Godot import. A separate GitHub Actions workflow commits generated GLBs into Assets/WorldKit on the main development branch.
+- Runtime smoke tests verify that the authored assets are actually present in the live scene.
+- These are original, optimized game-ready mid-poly assets—not photorealistic GTA V/VI-equivalent assets. Detailed character variety, building-kit replacement, interiors, animations, LOD and device profiling remain outstanding.
