@@ -813,6 +813,17 @@ func _run_smoke_checks() -> void:
 			if String(child.name).begins_with("Bridge_Parapet_"):
 				bridge_rails += 1
 		_check(bridge_rails == 2, "river bridge must have two collidable safety parapets")
+
+		_check(river_bridge.get_node_or_null("Bridge_Superstructure") is Node3D, "river bridge must include visible steel longitudinal girders and cross diaphragms")
+		var bridge_superstructure := river_bridge.get_node("Bridge_Superstructure")
+		_check(bridge_superstructure.get_child_count() >= 11, "bridge superstructure must include two girders and repeated cross diaphragms")
+		var bridge_markings := river_bridge.get_node_or_null("Bridge_Lane_Markings") as Node3D
+		_check(bridge_markings != null and bridge_markings.get_child_count() >= 4, "bridge deck must include dashed centreline and edge guidance")
+		var bridge_reflectors := river_bridge.get_node_or_null("Bridge_Reflectors") as Node3D
+		_check(bridge_reflectors != null and bridge_reflectors.get_child_count() == 28, "bridge parapets must include repeated retroreflective studs")
+		var bridge_lighting := river_bridge.get_node_or_null("Bridge_Lighting_Masts") as Node3D
+		_check(bridge_lighting != null and bridge_lighting.get_child_count() == 16, "bridge must include four paired low-cost emissive lighting masts")
+
 	if rural_road_network != null:
 		_check(int(rural_road_network.get_meta("road_segments_skipped_for_bridge", 0)) >= 3, "low rural road geometry must be removed from the elevated bridge crossing")
 	var rectangular_ground_found := false
