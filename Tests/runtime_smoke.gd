@@ -22,6 +22,15 @@ func _count_named_nodes(parent: Node, target_name: String) -> int:
 	return total
 
 
+func _count_world_asset_instances(parent: Node, asset_name: String) -> int:
+	var total := 0
+	for child in parent.get_children():
+		if child.has_meta("production_world_asset") and String(child.get_meta("production_world_asset")) == asset_name:
+			total += 1
+		total += _count_world_asset_instances(child, asset_name)
+	return total
+
+
 func _run_smoke_checks() -> void:
 	var packed_scene := load("res://Main.tscn") as PackedScene
 	_check(packed_scene != null, "Main.tscn must load")
@@ -57,10 +66,10 @@ func _run_smoke_checks() -> void:
 	_check(_count_named_nodes(game, "Dhaka_Tropical_Tree") > 0, "city landscaping must instantiate the authored tropical tree GLB")
 	_check(_count_named_nodes(game, "Dhaka_Street_Kiosk") >= 2, "transit hubs must instantiate the authored street kiosk GLB")
 	_check(_count_named_nodes(game, "Dhaka_Apartment_Block") + _count_named_nodes(game, "Dhaka_Office_Tower") > 0, "city buildings must instantiate authored modular architecture GLBs")
-	_check(_count_named_nodes(game, "Dhaka_Streetlight") > 0, "city roads must instantiate authored streetlight GLBs")
-	_check(_count_named_nodes(game, "Dhaka_Traffic_Signal") == 2, "both junction traffic signals must use authored signal hardware")
-	_check(_count_named_nodes(game, "Dhaka_Speed_Camera") > 0, "speed enforcement cameras must use authored camera hardware")
-	_check(_count_named_nodes(game, "Dhaka_Bus_Stop") >= 6, "all transit stops must use authored shelter and bench geometry")
+	_check(_count_world_asset_instances(game, "Dhaka_Streetlight") > 0, "city roads must instantiate authored streetlight GLBs")
+	_check(_count_world_asset_instances(game, "Dhaka_Traffic_Signal") == 2, "both junction traffic signals must use authored signal hardware")
+	_check(_count_world_asset_instances(game, "Dhaka_Speed_Camera") > 0, "speed enforcement cameras must use authored camera hardware")
+	_check(_count_world_asset_instances(game, "Dhaka_Bus_Stop") >= 6, "all transit stops must use authored shelter and bench geometry")
 
 	# Traffic law: speed camera threshold, graduated fine, cooldown and persistence.
 	var traffic_script := load("res://Scripts/TrafficLawSystem.gd") as Script
