@@ -2817,6 +2817,13 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 	collision.shape = collision_shape
 	building.add_child(collision)
 
+	# Use authored modular architecture for non-interactive buildings; keep a simple collision proxy.
+	var architecture_asset := "Dhaka_Office_Tower" if height >= 24.0 else "Dhaka_Apartment_Block"
+	var architecture_scale := Vector3(width / 14.0, height / 30.0, depth / 12.0) if architecture_asset == "Dhaka_Office_Tower" else Vector3(width / 12.0, height / 18.0, depth / 10.0)
+	var authored_building := _instantiate_world_asset(architecture_asset, building, Vector3.ZERO, architecture_scale)
+	if authored_building != null:
+		return
+
 	var facade_mesh := _city_box(building, Vector3(width, height, depth), Vector3(0.0, height * 0.5, 0.0), facade_color)
 	facade_mesh.name = "Architecture_Facade_Main"
 	var facade_shader := load("res://Assets/Materials/architecture_facade.gdshader") as Shader
