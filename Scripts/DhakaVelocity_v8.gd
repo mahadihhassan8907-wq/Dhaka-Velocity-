@@ -2817,6 +2817,17 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 	collision.shape = collision_shape
 	building.add_child(collision)
 
+	# Initialize the shared emissive glazing material before authored building modules bypass the procedural facade path.
+	if city_window_material == null:
+		city_window_material = StandardMaterial3D.new()
+		city_window_material.albedo_color = Color(0.10, 0.22, 0.31)
+		city_window_material.metallic = 0.25
+		city_window_material.roughness = 0.2
+		city_window_material.emission_enabled = true
+		city_window_material.emission = Color(1.0, 0.68, 0.32)
+		city_window_material.emission_energy_multiplier = 0.0
+		city_window_materials.append(city_window_material)
+
 	# Use authored modular architecture for non-interactive buildings; keep a simple collision proxy.
 	var architecture_asset := "Dhaka_Office_Tower" if height >= 24.0 else "Dhaka_Apartment_Block"
 	var architecture_scale := Vector3(width / 14.0, height / 30.0, depth / 12.0) if architecture_asset == "Dhaka_Office_Tower" else Vector3(width / 12.0, height / 18.0, depth / 10.0)
