@@ -49,8 +49,10 @@ jobs:
         run: |
           python3 - <<'PY'
           import glob, os, struct
-          paths = glob.glob("Assets/WorldKit/*.glb")
-          assert len(paths) >= 18, f"Expected at least 18 GLBs, got {len(paths)}"
+          paths = glob.glob("Assets/WorldKit/*.glb") + glob.glob("Assets/Characters/*_Original.glb")
+          character_paths = glob.glob("Assets/Characters/*_Original.glb")
+          assert len(glob.glob("Assets/WorldKit/*.glb")) >= 18, "Expected at least 18 world GLBs"
+          assert len(character_paths) >= 11, f"Expected at least 11 character GLBs, got {len(character_paths)}"
           for path in paths:
               data = open(path, "rb").read()
               magic, version, length = struct.unpack_from("<4sII", data, 0)
