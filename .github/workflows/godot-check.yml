@@ -38,6 +38,14 @@ jobs:
           grep -q "GENERATED_HIGH_DETAIL_VELOCITY_SEDAN" build/sedan-build.log
           test -s Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
 
+      - name: Generate original Dhaka world asset kit
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
+          blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee build/world-assets-build.log
+          grep -q "WORLD_ASSET_KIT_COMPLETE" build/world-assets-build.log
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 9
+
       - name: Generate rigged protagonist GLBs
         run: |
           set -o pipefail
@@ -107,3 +115,5 @@ jobs:
             build/*.log
             build/vehicle-previews/*.png
             Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
+            Assets/WorldKit/*.glb
+            build/world-assets-build.log
