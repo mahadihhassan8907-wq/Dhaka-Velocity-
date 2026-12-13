@@ -16,7 +16,7 @@ The active Godot project is on `godot-cloud-build`. The original Unity-oriented 
 - Day/night cycle, saved settings and three graphics presets.
 - Starter Metro Core district and connected airport/defence, river-port/industrial and lakeside/green-belt blockouts.
 - Expanded irregular mainland footprint (1.8x linear scale around the unchanged city core), collidable rolling heightfield, slope-aware procedural grass/soil/rock materials, larger ocean boundary, forest belts, wetlands and a reserved north expansion gateway.
-- Four collidable rural asphalt corridors extend from the existing city into the same mainland, with four compact roadside settlements, simple homes and local tree clusters.
+- Four collidable rural asphalt corridors extend from the existing city into the same mainland, with four compact roadside settlements, simple homes and local tree clusters. An elevated, collidable river bridge connects the eastern corridor across the water with sloped approaches, concrete piers and safety parapets; the river uses animated shader water and raised natural banks.
 - Basic personal-story progression and shop/service interactions.
 
 ## Production assets
@@ -32,7 +32,7 @@ GitHub Actions workflow `.github/workflows/godot-check.yml`:
 2. Requires and imports the committed production sedan GLB.
 3. Imports assets and validates Godot scripts with Godot 4.4.1.
 4. Launches the main scene.
-5. Runs gameplay regression checks for controls, vehicles, traffic, pedestrians, graphics presets, missions and other core systems.
+5. Runs gameplay regression checks for controls, vehicles, traffic, pedestrians, graphics presets, missions, mainland bridge collision and animated river materials.
 
 Latest production-only validation: **2026-12-12**, run `49006121668`. It imports the committed sedan without generating a substitute fixture, then passes scene startup and gameplay regression checks, including the expanded mainland rural-road and settlement checks.
 
