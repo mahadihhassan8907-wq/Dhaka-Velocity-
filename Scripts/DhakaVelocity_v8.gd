@@ -1130,6 +1130,7 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var road_collision_faces := PackedVector3Array()
 	var road_segment_count := 0
+	var road_segments_skipped_for_bridge := 0
 	for route: Dictionary in rural_routes:
 		var route_points: PackedVector2Array = route["points"]
 		for point_index in range(route_points.size() - 1):
@@ -1143,6 +1144,10 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 				var start_point := route_start.lerp(route_end, t0)
 				var end_point := route_start.lerp(route_end, t1)
 				if not Geometry2D.is_point_in_polygon(start_point, coastline) or not Geometry2D.is_point_in_polygon(end_point, coastline):
+					continue
+				var segment_midpoint := (start_point + end_point) * 0.5
+				if segment_midpoint.x >= 500.0 and segment_midpoint.x <= 920.0 and segment_midpoint.y >= -70.0 and segment_midpoint.y <= 75.0:
+					road_segments_skipped_for_bridge += 1
 					continue
 				var direction := end_point - start_point
 				var side_offset := Vector2(-direction.y, direction.x).normalized() * 3.6
@@ -1181,6 +1186,7 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 	network.add_child(road_body)
 	network.set_meta("road_segment_count", road_segment_count)
 	network.set_meta("road_corridor_count", rural_routes.size())
+	network.set_meta("road_segments_skipped_for_bridge", road_segments_skipped_for_bridge)
 
 	# Small roadside settlements are part of the existing mainland, not separate regions.
 	var settlement_sites: Array[Dictionary] = [
@@ -1239,7 +1245,92 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 		settlement.set_meta("built_house_count", house_offsets.size())
 
 
-func _add_mainland_waterway(points: PackedVector2Array, material: Material) -> MeshInstance3D:
+func _add_mainland_bridge_segment(parent: Node3D, segment_name: String, start_point: Vector3, end_point: Vector3, width: float, asphalt_material: Material) -> StaticBody3D:
+	var delta := end_point - start_point
+	var horizontal_length := Vector2(delta.x, delta.z).length()
+	var segment_length := delta.length()
+	var yaw := -atan2(delta.z, delta.x)
+	var slope := atan2(delta.y, maxf(horizontal_length, 0.001))
+	var bridge_body := StaticBody3D.new()
+	bridge_body.name = segment_name
+	bridge_body.position = (start_point + end_point) * 0.5 - Vector3(0.0, 0.38, 0.0)
+	bridge_body.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, slope)
+	bridge_body.add_to_group("mainland_river_bridge_collision")
+	parent.add_child(bridge_body)
+	var deck_mesh := BoxMesh.new()
+	deck_mesh.size = Vector3(segment_length, 0.76, width)
+	var deck_instance := MeshInstance3D.new()
+	deck_instance.name = "Asphalt_Deck"
+	deck_instance.mesh = deck_mesh
+	deck_instance.material_override = asphalt_material
+	bridge_body.add_child(deck_instance)
+	var deck_collision := CollisionShape3D.new()
+	deck_collision.name = "Deck_Collision"
+	var deck_shape := BoxShape3D.new()
+	deck_shape.size = deck_mesh.size
+	deck_collision.shape = deck_shape
+	bridge_body.add_child(deck_collision)
+	bridge_body.set_meta("deck_length", segment_length)
+	bridge_body.set_meta("driveable", true)
+	return bridge_body
+
+
+func _build_mainland_river_bridge() -> void:
+	var bridge := Node3D.new()
+	bridge.name = "Mainland_River_Bridge"
+	bridge.add_to_group("mainland_river_bridge")
+	add_child(bridge)
+	if city_road_material == null:
+		var road_shader := load("res://Assets/Materials/road_asphalt.gdshader") as Shader
+		if road_shader != null:
+			city_road_material = ShaderMaterial.new()
+			city_road_material.shader = road_shader
+	var river_level := _mainland_height(700.0, 10.0) + 0.32
+	var deck_top := river_level + 5.6
+	var west_ground := _mainland_height(520.0, -30.0) + 0.16
+	var east_ground := _mainland_height(900.0, 58.0) + 0.16
+	var west_start := Vector3(520.0, west_ground, -30.0)
+	var west_bank := Vector3(640.0, deck_top, -8.0)
+	var east_bank := Vector3(780.0, deck_top, 38.0)
+	var east_end := Vector3(900.0, east_ground, 58.0)
+	_add_mainland_bridge_segment(bridge, "Bridge_West_Approach", west_start, west_bank, 13.5, city_road_material)
+	var deck := _add_mainland_bridge_segment(bridge, "Bridge_Road_Deck", west_bank, east_bank, 13.5, city_road_material)
+	_add_mainland_bridge_segment(bridge, "Bridge_East_Approach", east_bank, east_end, 13.5, city_road_material)
+	var deck_delta := east_bank - west_bank
+	var deck_yaw := -atan2(deck_delta.z, deck_delta.x)
+	var deck_basis := Basis(Vector3.UP, deck_yaw)
+	var deck_centre := (west_bank + east_bank) * 0.5
+	for side in [-1.0, 1.0]:
+		var rail := StaticBody3D.new()
+		rail.name = "Bridge_Parapet_%s" % ("Left" if side < 0.0 else "Right")
+		var side_offset := deck_basis * Vector3(0.0, 0.0, side * 7.05)
+		rail.position = deck_centre + side_offset + Vector3(0.0, 0.58, 0.0)
+		rail.basis = deck_basis
+		bridge.add_child(rail)
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(deck_delta.length(), 1.16, 0.48)
+		var rail_instance := MeshInstance3D.new()
+		rail_instance.mesh = rail_mesh
+		rail_instance.material_override = _city_material(Color(0.42, 0.44, 0.43))
+		rail.add_child(rail_instance)
+		var rail_collision := CollisionShape3D.new()
+		var rail_shape := BoxShape3D.new()
+		rail_shape.size = rail_mesh.size
+		rail_collision.shape = rail_shape
+		rail.add_child(rail_collision)
+	for pier_t in [0.32, 0.68]:
+		var pier_position := west_bank.lerp(east_bank, pier_t)
+		var pier_ground := _mainland_height(pier_position.x, pier_position.z)
+		var pier_height := maxf(1.0, deck_top - pier_ground - 0.76)
+		_city_solid_box(bridge, Vector3(3.2, pier_height, 9.0), Vector3(pier_position.x, pier_ground + pier_height * 0.5, pier_position.z), Color(0.43, 0.45, 0.44))
+	bridge.set_meta("deck_height", deck_top)
+	bridge.set_meta("river_level", river_level)
+	bridge.set_meta("pier_count", 2)
+	bridge.set_meta("bridge_span_length", deck_delta.length())
+	bridge.set_meta("replaces_low_road_segments", true)
+
+
+func _add_mainland_waterway(points: PackedVector2Array, material: Material, instance_name: String = "Mainland_Meandering_River", surface_height_offset: float = 0.32) -> MeshInstance3D:
 	var indices := Geometry2D.triangulate_polygon(points)
 	if indices.is_empty():
 		push_error("Could not triangulate mainland waterway")
@@ -1248,12 +1339,12 @@ func _add_mainland_waterway(points: PackedVector2Array, material: Material) -> M
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for index in indices:
 		var point: Vector2 = points[index]
-		var water_height := _mainland_height(point.x, point.y) + 0.32
+		var water_height := _mainland_height(point.x, point.y) + surface_height_offset
 		surface.set_uv(Vector2(point.x / 18.0, point.y / 18.0))
 		surface.add_vertex(Vector3(point.x, water_height, point.y))
 	surface.generate_normals()
 	var instance := MeshInstance3D.new()
-	instance.name = "Mainland_Meandering_River"
+	instance.name = instance_name
 	instance.mesh = surface.commit()
 	instance.material_override = material
 	add_child(instance)
@@ -1272,13 +1363,23 @@ func _build_mainland_river_and_wetlands() -> void:
 		Vector2(338.0, -45.0), Vector2(375.0, -125.0), Vector2(340.0, -205.0),
 		Vector2(378.0, -280.0), Vector2(340.0, -350.0), Vector2(365.0, -420.0)
 	])
-	var river_material := StandardMaterial3D.new()
-	river_material.albedo_color = Color(0.055, 0.27, 0.34, 0.88)
-	river_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	river_material.roughness = 0.18
-	river_material.metallic = 0.12
+	var river_material := ShaderMaterial.new()
+	river_material.shader = load("res://Assets/Materials/river_water.gdshader") as Shader
+	river_material.set_shader_parameter("deep_color", Color(0.025, 0.15, 0.22, 0.94))
+	river_material.set_shader_parameter("shallow_color", Color(0.08, 0.34, 0.38, 0.94))
 	for point_index in range(river_points.size()):
 		river_points[point_index] *= MAINLAND_SCALE
+	var river_centre := Vector2.ZERO
+	for river_point in river_points:
+		river_centre += river_point
+	river_centre /= float(river_points.size())
+	var river_banks := PackedVector2Array()
+	for river_point in river_points:
+		river_banks.append(river_centre + (river_point - river_centre) * 1.075)
+	var bank_material := StandardMaterial3D.new()
+	bank_material.albedo_color = Color(0.25, 0.27, 0.17)
+	bank_material.roughness = 0.96
+	_add_mainland_waterway(river_banks, bank_material, "Mainland_River_Banks", 0.10)
 	var river := _add_mainland_waterway(river_points, river_material)
 	if river != null:
 		river.set_meta("waterway_type", "river")
@@ -1352,6 +1453,7 @@ func _build_natural_world_base() -> void:
 	_build_mainland_heightfield(coastline)
 	_build_mainland_forest_belts(coastline)
 	_build_mainland_rural_roads_and_settlements(coastline)
+	_build_mainland_river_bridge()
 	_build_mainland_river_and_wetlands()
 
 	# Reserved northbound gateway: a stable future-region connection point.
