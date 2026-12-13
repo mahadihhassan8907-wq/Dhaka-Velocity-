@@ -78,3 +78,4 @@ A row marked “Added” means code exists; it does not mean the full production
 - Added CI checks that generate the kit before Godot import and assert that the GLBs appear in the running scene. Android export now generates the same assets before packaging.
 - A dedicated workflow commits generated GLBs to Assets/WorldKit after the phase is merged.
 - This phase replaces selected generic procedural silhouettes; it does not complete every 3D asset in the open world and does not claim GTA V/VI fidelity.
+- Added modular apartment and office-tower GLBs with repeated glazing, balcony/AC details, rooftop water tanks and curtain-wall elements; the city-building runtime uses these instead of generic procedural shells where available.
