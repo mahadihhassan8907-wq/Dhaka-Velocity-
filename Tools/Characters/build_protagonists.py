@@ -353,7 +353,6 @@ def build_character(index, config):
                       (0.025, 0.052, 0.095), hair, arm, "head")
         if index == 9:
             ellipsoid("Ayan_Uniform_Cap", (0, 0.01, 1.985), (0.16, 0.16, 0.045), jacket, arm, "head")
-            cube_obj = None
     else:
         # Female NPCs: longer tied-back or shoulder-length hair silhouettes.
         ellipsoid("NPC_Long_Hair_Crown", (0, 0.045, 1.93), (head_width * 1.05, 0.15, 0.075), hair, arm, "head")
