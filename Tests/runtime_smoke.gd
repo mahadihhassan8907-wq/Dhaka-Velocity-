@@ -82,6 +82,20 @@ func _run_smoke_checks() -> void:
 	_check(_count_world_asset_instances(game, "Dhaka_Traffic_Signal") == 2, "both junction traffic signals must use authored signal hardware")
 	_check(_count_world_asset_instances(game, "Dhaka_Speed_Camera") > 0, "speed enforcement cameras must use authored camera hardware")
 	_check(_count_world_asset_instances(game, "Dhaka_Bus_Stop") >= 6, "all transit stops must use authored shelter and bench geometry")
+	_check(game.get_tree().get_nodes_in_group("mainland_rural_settlement").size() == 4, "the expanded mainland must retain four separate rural settlements")
+	_check(_count_world_asset_instances(game, "Dhaka_Rural_Community_Hall") == 1, "north river village must use its dedicated community hall asset")
+	_check(_count_world_asset_instances(game, "Dhaka_Community_Clinic") == 1, "east field village must use its dedicated community clinic asset")
+	_check(_count_world_asset_instances(game, "Dhaka_Rural_School") == 1, "south market village must use its dedicated school asset")
+	_check(_count_world_asset_instances(game, "Dhaka_Rural_Police_Post") == 1, "west hill village must use its dedicated police post asset")
+	for settlement in game.get_tree().get_nodes_in_group("mainland_rural_settlement"):
+		_check(int(settlement.get_meta("built_house_count", 0)) == 5, "each rural settlement must retain five spaced homes")
+		var civic_landmarks := settlement.find_children("*", "Node3D", true, false)
+		var has_civic_collision := false
+		for civic_node in civic_landmarks:
+			if civic_node.has_meta("settlement_civic_landmark"):
+				has_civic_collision = _count_named_nodes(civic_node, "Civic_Building_Collision") == 1
+				break
+		_check(has_civic_collision, "each rural civic landmark must have a collision proxy")
 
 	# Traffic law: speed camera threshold, graduated fine, cooldown and persistence.
 	var traffic_script := load("res://Scripts/TrafficLawSystem.gd") as Script
