@@ -54,6 +54,18 @@ func _run_smoke_checks() -> void:
 				has_authored_body = true
 				break
 		_check(has_authored_body, "traffic vehicle %d must use its authored GLB body" % traffic_index)
+	var player_suv := game.get("suv_model") as Node3D
+	_check(is_instance_valid(player_suv), "the selectable player SUV must use its authored GLB model")
+	if is_instance_valid(player_suv):
+		_check(String(player_suv.get_meta("production_world_asset", "")) == "Traffic_SUV", "the player SUV must load the production Traffic_SUV asset")
+		_check(player_suv.name == "Player_Authored_SUV", "the authored SUV must be registered as the player garage model")
+		var suv_paint_found := false
+		for suv_part in player_suv.find_children("*", "MeshInstance3D", true, false):
+			var suv_mesh := suv_part as MeshInstance3D
+			if String(suv_mesh.name).contains("Automotive_enamel") and suv_mesh.mesh != null and suv_mesh.mesh.get_surface_count() > 0:
+				var suv_override := suv_mesh.get_surface_override_material(0) as StandardMaterial3D
+				suv_paint_found = suv_override != null and suv_override.albedo_color.is_equal_approx(game.get("current_paint_color"))
+		_check(suv_paint_found, "player SUV body paint must retain the garage paint customization")
 	var live_buses: Array = game.get("city_bus_nodes")
 	_check(not live_buses.is_empty(), "public transport buses must spawn")
 	for bus_node in live_buses:

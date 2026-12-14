@@ -10,7 +10,7 @@ The active Godot project is on `godot-cloud-build`. The original Unity-oriented 
 
 - Walk/run/jump on-foot controller and touch camera orbit/zoom.
 - Three selectable protagonists: Marcus, Felix and Damian.
-- Sport sedan and alternate SUV, enter/exit flow, garage paint/finish/rim options.
+- Production sport sedan and authored SUV GLB, enter/exit flow, garage paint/finish/rim options.
 - Mobile driving controls: independent left/right touch steering, accelerator, brake, reverse, nitro, drift and horn.
 - Vehicle lights, traffic, pedestrian routines, traffic signals and protected pedestrian crossings.
 - Day/night cycle, saved settings and three graphics presets.
@@ -34,7 +34,7 @@ GitHub Actions workflow `.github/workflows/godot-check.yml`:
 2. Requires and imports the committed production sedan GLB.
 3. Imports assets and validates Godot scripts with Godot 4.4.1.
 4. Launches the main scene.
-5. Runs gameplay regression checks for controls, vehicles, traffic, pedestrians, graphics presets, missions, mainland bridge collision, bridge structural details/markings/reflectors/lighting and animated river materials.
+5. Runs gameplay regression checks for controls, player sedan/SUV asset integration and garage paint, traffic, pedestrians, graphics presets, missions, mainland bridge collision, bridge structural details/markings/reflectors/lighting and animated river materials.
 
 Latest production-only validation: **2026-12-12**, run `49006121668`. It imports the committed sedan without generating a substitute fixture, then passes scene startup and gameplay regression checks, including the expanded mainland rural-road and settlement checks.
 
@@ -54,7 +54,7 @@ The Blender pipeline in Tools/WorldKit/build_world_asset_kit.py creates distinct
 The same pipeline also creates modular apartment and office-tower architecture GLBs; non-interactive city buildings use these authored models with lightweight collision proxies.
 
 
-The world asset kit also includes dedicated streetlights, traffic-signal hardware, speed cameras and bus-stop shelter/bench modules, integrated into the active city scene with their gameplay lighting and signal effects preserved.
+The world asset kit also includes dedicated streetlights, traffic-signal hardware, speed cameras and bus-stop shelter/bench modules, integrated into the active city scene with their gameplay lighting and signal effects preserved. The authored Traffic_SUV GLB is also used as the selectable player garage SUV, with the existing animated wheels and paint customization retained.
 
 
 Rural mainland settlements now use authored village-house GLBs, with a produce market stall in South Market Village and utility poles along rural road corridors; existing collision proxies are retained.
