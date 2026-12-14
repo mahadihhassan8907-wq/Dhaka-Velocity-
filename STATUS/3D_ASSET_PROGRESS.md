@@ -60,3 +60,10 @@
 - Expanded the free Blender character pipeline from three playable hero models to eleven original rigged characters: the three protagonists plus eight distinct named city pedestrians.
 - Added varied body proportions, skin/hair palettes, clothing details, short/long hair silhouettes, a traffic-officer uniform/cap and individual accessories; each model retains Idle, Walk and Run animation clips.
 - The pedestrian runtime now loads a dedicated GLB per NPC instead of cycling the same three protagonist models. CI and Android export validate all eleven character files.
+
+
+## Phase 12 — Authored player SUV integration
+- Replaced the selectable garage SUV's procedural body with the authored `Traffic_SUV.glb` from the free Blender world-asset pipeline.
+- Retained the existing wheel pivots, brake/rim detail package, vehicle physics collider, and selectable sedan/SUV/motorcycle flow.
+- Added material-aware garage paint/finish updates for the authored SUV body without replacing its authored glass, trim or lighting materials.
+- Added runtime regression checks for the production SUV asset and garage paint application. CI validates this through Godot 4.4.1 import, scene startup and gameplay smoke tests.
