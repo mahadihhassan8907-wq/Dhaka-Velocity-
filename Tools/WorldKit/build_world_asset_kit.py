@@ -466,7 +466,7 @@ def rural_police_post():
         cube("Police_post_upper_window",(x,5.55,-4.08),(1.65,1.2,.06),glass,.025)
     cube("Police_post_sign_panel",(0,6.95,-5.0),(6.5,.48,.12),dark,.035)
     cylinder("Police_post_flag_pole",(5.1,8.5,2.4),.045,3.0,metal,vertices=16)
-    cube("Police_post_flag",(5.55,9.55,2.4),(.9,.55,.035),(.0) if False else white,.01)
+    cube("Police_post_flag",(5.55,9.55,2.4),(.9,.55,.035),white,.01)
     export("Dhaka_Rural_Police_Post")
 
 def rural_community_hall():
