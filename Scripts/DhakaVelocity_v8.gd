@@ -1199,7 +1199,7 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 						road_marking_surface.set_uv(Vector2(line_vertex.x / 12.0, line_vertex.z / 12.0))
 						road_marking_surface.add_vertex(line_vertex)
 					road_edge_segment_count += 1
-				if segment_index % 2 == 0:
+				if direction.length() > 0.1:
 					var dash_start := start_point.lerp(end_point, 0.18)
 					var dash_end := start_point.lerp(end_point, 0.82)
 					var dash_half_width := road_normal * 0.075
