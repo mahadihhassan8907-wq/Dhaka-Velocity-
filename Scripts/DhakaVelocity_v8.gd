@@ -1182,35 +1182,35 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 					road_surface.set_uv(Vector2(vertex.x / 20.0, vertex.z / 20.0))
 					road_surface.add_vertex(vertex)
 				road_collision_faces.append_array(PackedVector3Array([a, c, b, b, c, d]))
-				var road_normal := Vector2(-direction.y, direction.x).normalized()
+				var road_normal: Vector2 = Vector2(-direction.y, direction.x).normalized()
 				for edge_side in [-1.0, 1.0]:
-					var edge_start := start_point + road_normal * 3.22 * edge_side
-					var edge_end := end_point + road_normal * 3.22 * edge_side
-					var edge_half_width := road_normal * 0.055
-					var edge_a2 := edge_start - edge_half_width
-					var edge_b2 := edge_start + edge_half_width
-					var edge_c2 := edge_end - edge_half_width
-					var edge_d2 := edge_end + edge_half_width
-					var edge_a := Vector3(edge_a2.x, _mainland_height(edge_a2.x, edge_a2.y) + 0.19, edge_a2.y)
-					var edge_b := Vector3(edge_b2.x, _mainland_height(edge_b2.x, edge_b2.y) + 0.19, edge_b2.y)
-					var edge_c := Vector3(edge_c2.x, _mainland_height(edge_c2.x, edge_c2.y) + 0.19, edge_c2.y)
-					var edge_d := Vector3(edge_d2.x, _mainland_height(edge_d2.x, edge_d2.y) + 0.19, edge_d2.y)
+					var edge_start: Vector2 = start_point + road_normal * 3.22 * edge_side
+					var edge_end: Vector2 = end_point + road_normal * 3.22 * edge_side
+					var edge_half_width: Vector2 = road_normal * 0.055
+					var edge_a2: Vector2 = edge_start - edge_half_width
+					var edge_b2: Vector2 = edge_start + edge_half_width
+					var edge_c2: Vector2 = edge_end - edge_half_width
+					var edge_d2: Vector2 = edge_end + edge_half_width
+					var edge_a: Vector3 = Vector3(edge_a2.x, _mainland_height(edge_a2.x, edge_a2.y) + 0.19, edge_a2.y)
+					var edge_b: Vector3 = Vector3(edge_b2.x, _mainland_height(edge_b2.x, edge_b2.y) + 0.19, edge_b2.y)
+					var edge_c: Vector3 = Vector3(edge_c2.x, _mainland_height(edge_c2.x, edge_c2.y) + 0.19, edge_c2.y)
+					var edge_d: Vector3 = Vector3(edge_d2.x, _mainland_height(edge_d2.x, edge_d2.y) + 0.19, edge_d2.y)
 					for line_vertex in [edge_a, edge_c, edge_b, edge_b, edge_c, edge_d]:
 						road_marking_surface.set_uv(Vector2(line_vertex.x / 12.0, line_vertex.z / 12.0))
 						road_marking_surface.add_vertex(line_vertex)
 					road_edge_segment_count += 1
 				if direction.length() > 0.1:
-					var dash_start := start_point.lerp(end_point, 0.18)
-					var dash_end := start_point.lerp(end_point, 0.82)
-					var dash_half_width := road_normal * 0.075
-					var dash_a2 := dash_start - dash_half_width
-					var dash_b2 := dash_start + dash_half_width
-					var dash_c2 := dash_end - dash_half_width
-					var dash_d2 := dash_end + dash_half_width
-					var dash_a := Vector3(dash_a2.x, _mainland_height(dash_a2.x, dash_a2.y) + 0.19, dash_a2.y)
-					var dash_b := Vector3(dash_b2.x, _mainland_height(dash_b2.x, dash_b2.y) + 0.19, dash_b2.y)
-					var dash_c := Vector3(dash_c2.x, _mainland_height(dash_c2.x, dash_c2.y) + 0.19, dash_c2.y)
-					var dash_d := Vector3(dash_d2.x, _mainland_height(dash_d2.x, dash_d2.y) + 0.19, dash_d2.y)
+					var dash_start: Vector2 = start_point.lerp(end_point, 0.18)
+					var dash_end: Vector2 = start_point.lerp(end_point, 0.82)
+					var dash_half_width: Vector2 = road_normal * 0.075
+					var dash_a2: Vector2 = dash_start - dash_half_width
+					var dash_b2: Vector2 = dash_start + dash_half_width
+					var dash_c2: Vector2 = dash_end - dash_half_width
+					var dash_d2: Vector2 = dash_end + dash_half_width
+					var dash_a: Vector3 = Vector3(dash_a2.x, _mainland_height(dash_a2.x, dash_a2.y) + 0.19, dash_a2.y)
+					var dash_b: Vector3 = Vector3(dash_b2.x, _mainland_height(dash_b2.x, dash_b2.y) + 0.19, dash_b2.y)
+					var dash_c: Vector3 = Vector3(dash_c2.x, _mainland_height(dash_c2.x, dash_c2.y) + 0.19, dash_c2.y)
+					var dash_d: Vector3 = Vector3(dash_d2.x, _mainland_height(dash_d2.x, dash_d2.y) + 0.19, dash_d2.y)
 					for line_vertex in [dash_a, dash_c, dash_b, dash_b, dash_c, dash_d]:
 						road_marking_surface.set_uv(Vector2(line_vertex.x / 8.0, line_vertex.z / 8.0))
 						road_marking_surface.add_vertex(line_vertex)
