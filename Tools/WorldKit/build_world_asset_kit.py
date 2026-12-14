@@ -491,10 +491,32 @@ def rural_community_hall():
         cube("Hall_side_window",(side*7.55,2.9,0),(.06,1.55,2.0),glass,.025)
     export("Dhaka_Rural_Community_Hall")
 
+def rural_road_sign():
+    reset()
+    steel=mat("Road sign galvanized steel",(.28,.33,.35),.78,.28)
+    red=mat("Road sign reflective red",(.72,.035,.025),.12,.32,(.22,.008,.004))
+    yellow=mat("Road sign reflective amber",(.94,.68,.12),.08,.34,(.18,.10,.015))
+    white=mat("Road sign reflective ivory",(.88,.88,.78),.08,.34)
+    black=mat("Road sign dark lettering",(.025,.032,.035),.12,.42)
+    cylinder("Rural_sign_post",(0,1.62,0),.065,3.24,steel,vertices=20)
+    cube("Rural_sign_post_base",(0,.18,0),(.34,.28,.34),steel,.035)
+    outer=cube("Rural_warning_diamond_outer",(0,2.78,-.10),(1.12,1.12,.12),red,.045)
+    outer.rotation_euler[2]=math.pi/4
+    inner=cube("Rural_warning_diamond_inner",(0,2.78,-.18),(.88,.88,.12),yellow,.035)
+    inner.rotation_euler[2]=math.pi/4
+    cube("Rural_warning_symbol",(0,2.78,-.27),(.12,.54,.055),black,.018)
+    cube("Rural_warning_symbol_base",(0,2.60,-.27),(.34,.10,.055),black,.018)
+    cube("Rural_speed_panel_outer",(0,1.52,-.12),(.86,.58,.12),red,.045)
+    cube("Rural_speed_panel_inner",(0,1.52,-.20),(.68,.40,.08),white,.03)
+    cube("Rural_speed_panel_mark",(0,1.52,-.26),(.34,.06,.04),black,.015)
+    export("Dhaka_Rural_Road_Sign")
+
 rural_community_hall()
 community_clinic()
 rural_school()
 rural_police_post()
+
+rural_road_sign()
 
 vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
 vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))
