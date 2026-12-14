@@ -1257,7 +1257,7 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 				var pole_height := _mainland_height(pole_position_2d.x, pole_position_2d.y)
 				_instantiate_world_asset("Dhaka_Utility_Pole", network, Vector3(pole_position_2d.x, pole_height, pole_position_2d.y))
 	# Reflective warning signs mark the approaches to each rural settlement.
-	var road_sign_sites: Array[Vector2] = [Vector2(20.0, -475.0), Vector2(365.0, 20.0), Vector2(20.0, 405.0), Vector2(-365.0, 20.0)]
+	var road_sign_sites: Array[Vector2] = [Vector2(40.0, -478.0), Vector2(478.0, 40.0), Vector2(-40.0, 428.0), Vector2(-398.0, -5.0)]
 	for sign_index in range(road_sign_sites.size()):
 		var sign_position_2d := road_sign_sites[sign_index] * MAINLAND_SCALE
 		if not Geometry2D.is_point_in_polygon(sign_position_2d, coastline):
