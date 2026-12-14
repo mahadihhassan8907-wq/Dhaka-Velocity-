@@ -1576,6 +1576,43 @@ func _build_mainland_river_and_wetlands() -> void:
 		add_child(wetland)
 
 
+
+func _build_coastal_rock_outcrops(coastline: PackedVector2Array, coastline_centre: Vector2) -> void:
+	# A single MultiMesh keeps shoreline rock detail to one draw call on mobile.
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 1.0
+	rock_mesh.height = 1.45
+	rock_mesh.radial_segments = 8
+	rock_mesh.rings = 4
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color(0.31, 0.32, 0.29)
+	rock_material.roughness = 0.94
+	rock_material.metallic = 0.02
+	var rock_multimesh := MultiMesh.new()
+	rock_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	rock_multimesh.mesh = rock_mesh
+	var rock_count := maxi(24, int(coastline.size() / 3))
+	rock_multimesh.instance_count = rock_count
+	for rock_index in range(rock_count):
+		var sample_index := int(float(rock_index) * float(coastline.size()) / float(rock_count))
+		var coast_point: Vector2 = coastline[sample_index]
+		var inward := (coastline_centre - coast_point).normalized()
+		var tangent := Vector2(-inward.y, inward.x)
+		var side_jitter := float((rock_index * 17) % 11) - 5.0
+		var rock_position_2d := coast_point + inward * (8.0 + float(rock_index % 4) * 2.0) + tangent * side_jitter
+		var rock_height := _mainland_height(rock_position_2d.x, rock_position_2d.y)
+		var rock_width := 0.72 + float((rock_index * 7) % 5) * 0.20
+		var rock_scale := Vector3(rock_width, 0.52 + float(rock_index % 3) * 0.16, rock_width * (0.82 + float(rock_index % 2) * 0.18))
+		var rock_basis := Basis(Vector3.UP, float(rock_index) * 1.37).scaled(rock_scale)
+		rock_multimesh.set_instance_transform(rock_index, Transform3D(rock_basis, Vector3(rock_position_2d.x, rock_height + 0.22, rock_position_2d.y)))
+	var rock_instance := MultiMeshInstance3D.new()
+	rock_instance.name = "Coastal_Rock_Outcrops"
+	rock_instance.multimesh = rock_multimesh
+	rock_instance.material_override = rock_material
+	rock_instance.set_meta("shoreline_rock_count", rock_count)
+	add_child(rock_instance)
+
+
 func _build_natural_world_base() -> void:
 	# One continuous, irregular landmass replaces the prototype's visible square edge.
 	# A sea plane sits below the sand and terrain overlays. A polygon collision floor
@@ -1608,10 +1645,29 @@ func _build_natural_world_base() -> void:
 	])
 	for point_index in range(coastline.size()):
 		coastline[point_index] *= MAINLAND_SCALE
+	var anchor_centre := Vector2.ZERO
+	for point in coastline:
+		anchor_centre += point
+	anchor_centre /= float(coastline.size())
+	# Insert deterministic, low-amplitude headlands and coves between the major coast anchors.
+	var refined_coastline := PackedVector2Array()
+	for point_index in range(coastline.size()):
+		var edge_start: Vector2 = coastline[point_index]
+		var edge_end: Vector2 = coastline[(point_index + 1) % coastline.size()]
+		refined_coastline.append(edge_start)
+		for sample_index in range(3):
+			var edge_t := float(sample_index + 1) / 4.0
+			var sample_point := edge_start.lerp(edge_end, edge_t)
+			var radial_direction := (sample_point - anchor_centre).normalized()
+			var shoreline_wave := sin(float(point_index) * 1.71 + edge_t * TAU * 1.25) * 12.0 + cos(float(point_index) * 0.57 + edge_t * TAU * 2.1) * 5.0
+			refined_coastline.append(sample_point + radial_direction * shoreline_wave)
+	coastline = refined_coastline
 	var coastline_centre := Vector2.ZERO
 	for point in coastline:
 		coastline_centre += point
 	coastline_centre /= float(coastline.size())
+	sea_surface.set_meta("coastline_sample_count", coastline.size())
+	_build_coastal_rock_outcrops(coastline, coastline_centre)
 	var inner_land := PackedVector2Array()
 	for point in coastline:
 		inner_land.append(coastline_centre + (point - coastline_centre) * 0.965)
