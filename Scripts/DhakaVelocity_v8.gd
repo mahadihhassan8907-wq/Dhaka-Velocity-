@@ -201,6 +201,7 @@ var vehicle_door_detached := false
 var car_paint: MeshInstance3D
 var paint_index := 0
 var suv_visual: Node3D
+var suv_model: Node3D
 var sport_model: Node3D
 var suv_paint: MeshInstance3D
 var selected_suv := false
@@ -3948,8 +3949,18 @@ func _build_car() -> void:
 	_add_vehicle_interior_details(suv_visual, true)
 	_add_performance_wheel_details(suv_wheel_pivots)
 	_add_performance_wheel_details(sport_wheel_pivots)
+	# Use the authored, optimized SUV body while retaining the existing animated wheel pivots.
+	suv_model = _instantiate_world_asset("Traffic_SUV", car, Vector3(0.0, -0.23, 0.0))
+	if is_instance_valid(suv_model):
+		suv_model.name = "Player_Authored_SUV"
+		for suv_child in suv_visual.get_children():
+			if suv_child not in suv_wheel_pivots:
+				suv_child.visible = false
+			_apply_imported_suv_paint()
 	_build_player_vehicle_door()
 	suv_visual.visible = selected_suv
+	if is_instance_valid(suv_model):
+		suv_model.visible = selected_suv
 	car_paint.visible = not selected_suv
 	_refresh_car_paint()
 	for rim in sport_rims + suv_rims:
@@ -4107,6 +4118,8 @@ func _apply_selected_vehicle_visual() -> void:
 			child.visible = not bike_selected
 	if not bike_selected:
 		suv_visual.visible = selected_suv
+		if is_instance_valid(suv_model):
+			suv_model.visible = selected_suv
 		car_paint.visible = not selected_suv
 		if is_instance_valid(sport_model):
 			sport_model.visible = not selected_suv
@@ -7821,6 +7834,26 @@ func _refresh_car_paint() -> void:
 		material.roughness = roughness_values[finish_index]
 		body_mesh.material_override = material
 	_apply_imported_sedan_paint()
+	_apply_imported_suv_paint()
+
+
+func _apply_imported_suv_paint() -> void:
+	if not is_instance_valid(suv_model):
+		return
+	var metallic_values: Array[float] = [0.0, 0.25, 0.92]
+	var roughness_values: Array[float] = [0.88, 0.22, 0.16]
+	for imported_part in suv_model.find_children("*", "MeshInstance3D", true, false):
+		var imported_mesh := imported_part as MeshInstance3D
+		if not String(imported_mesh.name).contains("Automotive_enamel") or imported_mesh.mesh == null:
+			continue
+		for surface_index in range(imported_mesh.mesh.get_surface_count()):
+			var source_material := imported_mesh.mesh.surface_get_material(surface_index)
+			if source_material is StandardMaterial3D:
+				var body_material := source_material.duplicate() as StandardMaterial3D
+				body_material.albedo_color = current_paint_color
+				body_material.metallic = metallic_values[finish_index]
+				body_material.roughness = roughness_values[finish_index]
+				imported_mesh.set_surface_override_material(surface_index, body_material)
 
 
 func _apply_imported_sedan_paint() -> void:
