@@ -52,6 +52,7 @@ jobs:
           mkdir -p build
           blender --background --factory-startup --python Tools/Characters/build_protagonists.py \
             2>&1 | tee build/character-build.log
+          test "$(find Assets/Characters -maxdepth 1 -name '*_Original.glb' | wc -l)" -ge 11
 
       - name: Render current in-game sedan from its real GLB
         run: |

@@ -58,3 +58,6 @@ The world asset kit also includes dedicated streetlights, traffic-signal hardwar
 
 
 Rural mainland settlements now use authored village-house GLBs, with a produce market stall in South Market Village and utility poles along rural road corridors; existing collision proxies are retained.
+
+
+The character pipeline now generates three playable protagonists plus eight distinct rigged city pedestrians, each with original clothing/hair variations and idle/walk/run animation clips. NPCs no longer reuse the three protagonist models.

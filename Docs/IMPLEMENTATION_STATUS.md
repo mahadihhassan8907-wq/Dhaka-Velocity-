@@ -91,3 +91,9 @@ A row marked “Added” means code exists; it does not mean the full production
 - Added a detailed single-storey rural home, open produce market stall and utility distribution pole GLBs.
 - Integrated authored homes across the four existing rural settlements, a market stall in South Market Village and utility poles along rural road links.
 - Preserved existing house collision proxies and extended live-scene regression tests.
+
+
+## Phase 11 — Dedicated rigged pedestrian models
+- Expanded the character generator to eleven unique original rigged GLBs (three protagonists and eight named NPCs).
+- Pedestrian runtime now loads Rafi, Nila, Imran, Sadia, Kamal, Tania, Ayan and Mira as distinct models with their own visual silhouettes and the shared rigged walk animation system.
+- Added regression checks that require eight distinct NPC model roots and working animation players.
