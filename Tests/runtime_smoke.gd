@@ -800,6 +800,14 @@ func _run_smoke_checks() -> void:
 	var landmass_surface := game.get_node_or_null("World_Landmass_Surface") as MeshInstance3D
 	_check(landmass_surface != null and landmass_surface.mesh is ArrayMesh, "world must use a triangulated irregular landmass surface")
 	_check(game.get_node_or_null("Coastline_Sand_Band") != null, "landmass must have a distinct natural shoreline band")
+	var shoreline_sea_surface := game.get_node_or_null("Open_Water_Sea_Surface") as MeshInstance3D
+	_check(shoreline_sea_surface != null and int(shoreline_sea_surface.get_meta("coastline_sample_count", 0)) >= 100, "mainland coast must use a refined multi-sample irregular shoreline")
+	var shoreline_rocks := game.get_node_or_null("Coastal_Rock_Outcrops") as MultiMeshInstance3D
+	_check(shoreline_rocks != null and shoreline_rocks.multimesh != null and shoreline_rocks.multimesh.instance_count >= 24, "coastline must include a mobile-friendly instanced rock belt")
+	var coastline_band := game.get_node_or_null("Coastline_Sand_Band") as MeshInstance3D
+	if coastline_band != null:
+		var shoreline_material := coastline_band.material_override as ShaderMaterial
+		_check(shoreline_material != null and shoreline_material.shader != null and shoreline_material.shader.code.contains("moisture") and shoreline_material.shader.code.contains("tidal_ripple"), "shoreline sand must render wet-dry tidal variation and fine ripple detail")
 	var open_sea := game.get_node_or_null("Open_Water_Sea_Surface") as MeshInstance3D
 	_check(open_sea != null and open_sea.mesh is PlaneMesh, "irregular landmass must be surrounded by an open sea surface")
 	if open_sea != null and open_sea.mesh is PlaneMesh:
