@@ -62,9 +62,9 @@ func _run_smoke_checks() -> void:
 		var suv_paint_found := false
 		for suv_part in player_suv.find_children("*", "MeshInstance3D", true, false):
 			var suv_mesh := suv_part as MeshInstance3D
-			if String(suv_mesh.name).contains("Automotive_enamel"):
-				suv_paint_found = suv_mesh.material_override is StandardMaterial3D
-					and (suv_mesh.material_override as StandardMaterial3D).albedo_color.is_equal_approx(game.get("current_paint_color"))
+			if String(suv_mesh.name).contains("Automotive_enamel") and suv_mesh.mesh != null and suv_mesh.mesh.get_surface_count() > 0:
+				var suv_override := suv_mesh.get_surface_override_material(0) as StandardMaterial3D
+				suv_paint_found = suv_override != null and suv_override.albedo_color.is_equal_approx(game.get("current_paint_color"))
 		_check(suv_paint_found, "player SUV body paint must retain the garage paint customization")
 	var live_buses: Array = game.get("city_bus_nodes")
 	_check(not live_buses.is_empty(), "public transport buses must spawn")
