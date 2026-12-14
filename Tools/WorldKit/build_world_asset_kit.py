@@ -491,6 +491,11 @@ def rural_community_hall():
         cube("Hall_side_window",(side*7.55,2.9,0),(.06,1.55,2.0),glass,.025)
     export("Dhaka_Rural_Community_Hall")
 
+rural_community_hall()
+community_clinic()
+rural_school()
+rural_police_post()
+
 vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
 vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))
 vehicle("Traffic_Microbus","microbus",(.76,.76,.69),(1.82,1.02,4.35))
