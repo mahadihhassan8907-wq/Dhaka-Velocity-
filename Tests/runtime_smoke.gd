@@ -54,6 +54,11 @@ func _run_smoke_checks() -> void:
 				has_authored_body = true
 				break
 		_check(has_authored_body, "traffic vehicle %d must use its authored GLB body" % traffic_index)
+	var player_suv := game.get("suv_model") as Node3D
+	_check(is_instance_valid(player_suv), "the selectable player SUV must use its authored GLB model")
+	if is_instance_valid(player_suv):
+		_check(String(player_suv.get_meta("production_world_asset", "")) == "Traffic_SUV", "the player SUV must load the production Traffic_SUV asset")
+		_check(player_suv.name == "Player_Authored_SUV", "the authored SUV must be registered as the player garage model")
 	var live_buses: Array = game.get("city_bus_nodes")
 	_check(not live_buses.is_empty(), "public transport buses must spawn")
 	for bus_node in live_buses:
