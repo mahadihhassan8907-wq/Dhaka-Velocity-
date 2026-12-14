@@ -391,6 +391,111 @@ def utility_pole():
     cube("Utility_pole_warning_plate",(0,3.0,-.18),(.32,.42,.025),metal,.02)
     export("Dhaka_Utility_Pole")
 
+def rural_school():
+    reset()
+    plaster=mat("School warm ivory plaster",(.76,.70,.55),0,.88)
+    brick=mat("School terracotta accent",(.48,.17,.10),0,.86)
+    teal=mat("School deep teal metal",(.035,.22,.23),.42,.46)
+    glass=mat("School blue tinted glazing",(.045,.16,.20),.18,.2)
+    frame=mat("School aluminium frames",(.56,.60,.59),.7,.28)
+    concrete=mat("School concrete plinth",(.38,.39,.36),0,.88)
+    cube("School_plinth",(0,.18,0),(16,.36,12),concrete,.08)
+    cube("School_main_wing",(0,3.65,0),(15,6.9,10.8),plaster,.12)
+    cube("School_front_pediment",(0,6.6,-5.48),(7.2,1.4,.18),brick,.06)
+    cube("School_entry_portal",(0,2.4,-5.58),(4.8,4.7,.24),teal,.06)
+    cube("School_entry_glass",(0,2.25,-5.73),(3.8,3.5,.06),glass,.035)
+    for side in (-1,1):
+        for floor_y in (2.35,5.0):
+            for x in (-5.1,-2.6,2.6,5.1):
+                cube("School_classroom_window",(x,floor_y,-5.49),(1.65,1.45,.06),glass,.035)
+                for dx in (-.86,.86):
+                    cube("School_window_frame",(x+dx,floor_y,-5.54),(.075,1.58,.07),frame,.015)
+                cube("School_window_sill",(x,floor_y-.79,-5.56),(1.82,.10,.10),frame,.02)
+    cube("School_roof_parapet",(0,7.2,0),(15.3,.42,11.0),plaster,.06)
+    cube("School_roof_canopy",(0,7.0,-6.1),(6.0,.16,1.4),teal,.05)
+    for x in (-2.55,2.55):
+        cube("School_canopy_column",(x,1.85,-6.0),(.16,3.7,.16),brick,.025)
+    cube("School_signboard",(0,6.3,-5.72),(6.6,.62,.12),teal,.04)
+    for x in (-6.7,6.7):
+        cube("School_side_vent",(x,3.8,0),(.08,1.0,2.8),frame,.025)
+    export("Dhaka_Rural_School")
+
+def community_clinic():
+    reset()
+    white=mat("Clinic clean warm plaster",(.82,.82,.74),0,.84)
+    teal=mat("Clinic medical teal",(.025,.30,.31),.18,.42)
+    glass=mat("Clinic blue safety glass",(.055,.19,.22),.16,.2)
+    red=mat("Clinic emergency red",(.72,.045,.035),.08,.38)
+    frame=mat("Clinic window aluminium",(.56,.62,.61),.72,.26)
+    concrete=mat("Clinic concrete base",(.39,.41,.39),0,.9)
+    cube("Clinic_plinth",(0,.16,0),(15,.32,11),concrete,.07)
+    cube("Clinic_main_block",(0,2.55,0),(14,4.8,10),white,.12)
+    cube("Clinic_roof_band",(0,5.02,0),(14.3,.32,10.3),teal,.07)
+    cube("Clinic_front_canopy",(0,3.75,-5.55),(8.0,.22,1.6),teal,.06)
+    for x in (-5.0,-2.5,2.5,5.0):
+        cube("Clinic_front_window",(x,2.75,-5.08),(1.7,1.65,.06),glass,.035)
+        for dx in (-.88,.88):
+            cube("Clinic_window_frame",(x+dx,2.75,-5.13),(.07,1.8,.07),frame,.015)
+    cube("Clinic_entrance_door",(0,1.55,-5.12),(1.65,2.8,.08),glass,.035)
+    cube("Clinic_emergency_cross_vertical",(0,4.55,-5.25),(.34,1.25,.08),red,.035)
+    cube("Clinic_emergency_cross_horizontal",(0,4.55,-5.25),(1.25,.34,.08),red,.035)
+    cube("Clinic_roof_service_room",(0,5.95,1.6),(4.0,1.5,3.0),white,.08)
+    for x in (-6.2,6.2):
+        cube("Clinic_side_window",(x,2.75,0),(.06,1.4,2.2),glass,.025)
+    export("Dhaka_Community_Clinic")
+
+def rural_police_post():
+    reset()
+    blue=mat("Police post blue grey plaster",(.35,.47,.55),.04,.72)
+    dark=mat("Police post navy trim",(.035,.095,.16),.38,.4)
+    glass=mat("Police post reflective glass",(.035,.12,.17),.22,.18)
+    white=mat("Police post ivory trim",(.78,.80,.76),.12,.62)
+    metal=mat("Police post brushed steel",(.48,.55,.59),.78,.28)
+    concrete=mat("Police post concrete",(.34,.37,.37),0,.9)
+    cube("Police_post_plinth",(0,.16,0),(14,.32,11),concrete,.07)
+    cube("Police_post_ground_floor",(0,2.1,0),(13,3.8,10),blue,.10)
+    cube("Police_post_upper_floor",(0,5.45,.35),(11.5,3.0,8.7),white,.08)
+    cube("Police_post_roof_slab",(0,7.05,.35),(12,.28,9.2),dark,.06)
+    cube("Police_post_front_canopy",(0,3.65,-5.35),(8.0,.20,1.3),dark,.05)
+    for x in (-4.6,-2.3,2.3,4.6):
+        cube("Police_post_front_window",(x,2.45,-5.08),(1.45,1.35,.06),glass,.025)
+        for dx in (-.55,0,.55):
+            cube("Police_post_window_bar",(x+dx,2.45,-5.15),(.045,1.42,.05),metal,.012)
+    cube("Police_post_entry",(0,1.45,-5.12),(1.5,2.5,.08),dark,.035)
+    for x in (-3.6,0,3.6):
+        cube("Police_post_upper_window",(x,5.55,-4.08),(1.65,1.2,.06),glass,.025)
+    cube("Police_post_sign_panel",(0,6.95,-5.0),(6.5,.48,.12),dark,.035)
+    cylinder("Police_post_flag_pole",(5.1,8.5,2.4),.045,3.0,metal,vertices=16)
+    cube("Police_post_flag",(5.55,9.55,2.4),(.9,.55,.035),white,.01)
+    export("Dhaka_Rural_Police_Post")
+
+def rural_community_hall():
+    reset()
+    plaster=mat("Community hall sand plaster",(.72,.62,.46),0,.88)
+    green=mat("Community hall green metal roof",(.045,.24,.17),.22,.58)
+    wood=mat("Community hall timber",(.25,.15,.075),0,.82)
+    glass=mat("Community hall window glass",(.055,.17,.19),.12,.22)
+    stone=mat("Community hall stone plinth",(.39,.38,.33),0,.9)
+    cube("Hall_plinth",(0,.18,0),(16,.36,12),stone,.07)
+    cube("Hall_main_mass",(0,2.9,0),(15,5.4,10.8),plaster,.10)
+    cube("Hall_front_veranda_roof",(0,5.75,-6.0),(16,.18,2.0),green,.07)
+    for x in (-6.8,-3.4,0,3.4,6.8):
+        cube("Hall_veranda_column",(x,2.8,-6.45),(.18,5.2,.18),wood,.035)
+    cube("Hall_entry_door",(0,1.55,-5.52),(1.8,2.9,.08),wood,.04)
+    for x in (-5.0,-2.5,2.5,5.0):
+        cube("Hall_window",(x,2.9,-5.52),(1.65,1.65,.06),glass,.03)
+        cube("Hall_window_shade",(x,3.85,-5.65),(1.9,.12,.36),green,.03)
+    cube("Hall_roof_parapet",(0,5.72,0),(15.3,.34,11.0),plaster,.06)
+    cube("Hall_roof_ridge",(0,6.15,0),(.22,.20,11.2),green,.04)
+    for side in (-1,1):
+        cube("Hall_side_window",(side*7.55,2.9,0),(.06,1.55,2.0),glass,.025)
+    export("Dhaka_Rural_Community_Hall")
+
+rural_community_hall()
+community_clinic()
+rural_school()
+rural_police_post()
+
 vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
 vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))
 vehicle("Traffic_Microbus","microbus",(.76,.76,.69),(1.82,1.02,4.35))

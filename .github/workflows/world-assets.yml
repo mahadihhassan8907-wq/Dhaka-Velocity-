@@ -36,7 +36,7 @@ jobs:
           python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
           blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee world-assets-build.log
           grep -q "WORLD_ASSET_KIT_COMPLETE" world-assets-build.log
-          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 18
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 22
 
       - name: Generate original rigged character GLBs
         run: |
@@ -51,7 +51,7 @@ jobs:
           import glob, os, struct
           paths = glob.glob("Assets/WorldKit/*.glb") + glob.glob("Assets/Characters/*_Original.glb")
           character_paths = glob.glob("Assets/Characters/*_Original.glb")
-          assert len(glob.glob("Assets/WorldKit/*.glb")) >= 18, "Expected at least 18 world GLBs"
+          assert len(glob.glob("Assets/WorldKit/*.glb"))  >= 22, "Expected at least 22 world GLBs"
           assert len(character_paths) >= 11, f"Expected at least 11 character GLBs, got {len(character_paths)}"
           for path in paths:
               data = open(path, "rb").read()

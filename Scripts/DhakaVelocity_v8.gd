@@ -1218,6 +1218,10 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 		{"name": "SOUTH_MARKET_VILLAGE", "position": Vector2(0.0, 430.0)},
 		{"name": "WEST_HILL_VILLAGE", "position": Vector2(-400.0, 0.0)}
 	]
+	var civic_asset_names: Array[String] = [
+		"Dhaka_Rural_Community_Hall", "Dhaka_Community_Clinic",
+		"Dhaka_Rural_School", "Dhaka_Rural_Police_Post"
+	]
 	var house_palette: Array[Color] = [
 		Color(0.72, 0.62, 0.46),
 		Color(0.62, 0.69, 0.57),
@@ -1241,7 +1245,7 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 		settlement.set_meta("house_count", house_offsets.size())
 		add_child(settlement)
 		var ground_y := _mainland_height(site_position.x, site_position.y)
-		_city_solid_box(settlement, Vector3(62.0, 0.18, 54.0), Vector3(0.0, ground_y - 0.04, 0.0), Color(0.36, 0.34, 0.25))
+		_city_solid_box(settlement, Vector3(86.0, 0.18, 86.0), Vector3(0.0, ground_y - 0.04, 0.0), Color(0.36, 0.34, 0.25))
 		for house_index in range(house_offsets.size()):
 			var offset: Vector2 = house_offsets[house_index]
 			var world_x := site_position.x + offset.x
@@ -1273,7 +1277,7 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 			house.set_meta("rural_house", true)
 		for tree_index in range(7):
 			var tree_angle := float(tree_index) * TAU / 7.0
-			var tree_offset := Vector2(cos(tree_angle), sin(tree_angle)) * 31.0
+			var tree_offset := Vector2(cos(tree_angle), sin(tree_angle)) * 44.0
 			var tree_x := site_position.x + tree_offset.x
 			var tree_z := site_position.y + tree_offset.y
 			if Geometry2D.is_point_in_polygon(Vector2(tree_x, tree_z), coastline):
@@ -1283,6 +1287,21 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 			var market_world_z := site_position.y - 24.0
 			var market_ground_y := _mainland_height(market_world_x, market_world_z)
 			_instantiate_world_asset("Dhaka_Market_Stall", settlement, Vector3(24.0, market_ground_y, -24.0))
+		# Each existing rural settlement now receives a distinct civic landmark, spaced beyond the homes.
+		var civic_world_z := site_position.y + 30.0
+		var civic_ground_y := _mainland_height(site_position.x, civic_world_z)
+		var civic_asset := _instantiate_world_asset(civic_asset_names[site_index], settlement, Vector3(0.0, civic_ground_y, 30.0))
+		if is_instance_valid(civic_asset):
+			civic_asset.set_meta("settlement_civic_landmark", true)
+			var civic_body := StaticBody3D.new()
+			civic_body.name = "Civic_Building_Collision"
+			var civic_collision := CollisionShape3D.new()
+			var civic_shape := BoxShape3D.new()
+			civic_shape.size = Vector3(16.0, 9.0, 12.0)
+			civic_collision.shape = civic_shape
+			civic_collision.position.y = 4.5
+			civic_body.add_child(civic_collision)
+			civic_asset.add_child(civic_body)
 		settlement.set_meta("built_house_count", house_offsets.size())
 
 
