@@ -67,3 +67,11 @@
 - Retained the existing wheel pivots, brake/rim detail package, vehicle physics collider, and selectable sedan/SUV/motorcycle flow.
 - Added material-aware garage paint/finish updates for the authored SUV body without replacing its authored glass, trim or lighting materials.
 - Added runtime regression checks for the production SUV asset and garage paint application. CI validates this through Godot 4.4.1 import, scene startup and gameplay smoke tests.
+
+
+## Phase 13 — Mainland rural civic districts
+- Added four original Blender-generated civic GLBs: a rural community hall, community clinic, school and police post.
+- Distributed one distinct civic landmark into each of the four existing mainland settlements, beyond the five-home cluster; widened settlement ground pads and moved tree belts outward to give the public buildings their own space.
+- Added lightweight collision proxies to all four civic landmarks and runtime regression checks for their presence, spacing context, and collision.
+- Updated Godot validation, Android APK export and world-asset generation workflows to require the expanded 22-model world asset kit.
+- The existing city-core hospital, police HQ and fire/rescue station remain in place; this phase adds rural services rather than relocating core gameplay landmarks.
