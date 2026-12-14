@@ -82,3 +82,10 @@
 - Added a single-draw-call MultiMesh belt of low-poly coastal rock outcrops along the shore.
 - Upgraded the coastal sand shader with wet/dry moisture variation, tidal ripples and roughness/specular response for a more natural shoreline transition.
 - Added runtime regression checks for refined coastline sample density, shoreline rock instances and the tidal sand shader.
+
+
+## Phase 15 — Rural road markings and safety signage
+- Added continuous shoulder guidance lines and repeated dashed centre markings to the four collidable mainland rural road corridors; markings are a separate low-cost mesh above the asphalt surface.
+- Added an original reflective warning/speed-panel road sign GLB and placed four signs at rural settlement approaches with lightweight pole collision proxies.
+- Added runtime checks for centreline dashes, edge markings, authored sign instances and sign collision proxies.
+- Updated world asset generation, Godot validation and Android APK export workflows to require 23 world GLBs.

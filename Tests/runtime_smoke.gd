@@ -863,6 +863,14 @@ func _run_smoke_checks() -> void:
 		if rural_road_collision != null:
 			rural_road_shape = rural_road_collision.get_node_or_null("Road_Collision") as CollisionShape3D
 		_check(rural_road_shape != null and rural_road_shape.shape is ConcavePolygonShape3D, "rural road network must use one combined collidable road mesh")
+		var rural_markings := rural_road_network.get_node_or_null("Rural_Road_Markings") as MeshInstance3D
+		_check(rural_markings != null and rural_markings.mesh is ArrayMesh, "rural roads must include a dedicated lane-marking mesh")
+		if rural_markings != null:
+			_check(int(rural_markings.get_meta("centre_dash_count", 0)) >= 40, "rural roads must include repeated dashed centreline markings")
+			_check(int(rural_markings.get_meta("edge_line_segment_count", 0)) >= 80, "rural roads must include continuous shoulder guidance lines")
+		_check(int(rural_road_network.get_meta("road_dash_count", 0)) >= 40, "rural road network must report its generated centreline dashes")
+	_check(_count_world_asset_instances(game, "Dhaka_Rural_Road_Sign") == 4, "each rural settlement approach must use an authored reflective road sign")
+	_check(_count_named_nodes(game, "Road_Sign_Collision") == 4, "all rural road signs must have lightweight collision proxies")
 	var rural_settlements: Array[Node] = game.get_tree().get_nodes_in_group("mainland_rural_settlement")
 	_check(rural_settlements.size() == 4, "four small rural settlements must be distributed around the existing mainland")
 	for settlement_node in rural_settlements:

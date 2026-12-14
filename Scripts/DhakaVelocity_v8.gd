@@ -1143,8 +1143,12 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 	add_child(network)
 	var road_surface := SurfaceTool.new()
 	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var road_marking_surface := SurfaceTool.new()
+	road_marking_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var road_collision_faces := PackedVector3Array()
 	var road_segment_count := 0
+	var road_dash_count := 0
+	var road_edge_segment_count := 0
 	var road_segments_skipped_for_bridge := 0
 	for route: Dictionary in rural_routes:
 		var route_points: PackedVector2Array = route["points"]
@@ -1178,6 +1182,39 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 					road_surface.set_uv(Vector2(vertex.x / 20.0, vertex.z / 20.0))
 					road_surface.add_vertex(vertex)
 				road_collision_faces.append_array(PackedVector3Array([a, c, b, b, c, d]))
+				var road_normal: Vector2 = Vector2(-direction.y, direction.x).normalized()
+				for edge_side in [-1.0, 1.0]:
+					var edge_start: Vector2 = start_point + road_normal * 3.22 * edge_side
+					var edge_end: Vector2 = end_point + road_normal * 3.22 * edge_side
+					var edge_half_width: Vector2 = road_normal * 0.055
+					var edge_a2: Vector2 = edge_start - edge_half_width
+					var edge_b2: Vector2 = edge_start + edge_half_width
+					var edge_c2: Vector2 = edge_end - edge_half_width
+					var edge_d2: Vector2 = edge_end + edge_half_width
+					var edge_a: Vector3 = Vector3(edge_a2.x, _mainland_height(edge_a2.x, edge_a2.y) + 0.19, edge_a2.y)
+					var edge_b: Vector3 = Vector3(edge_b2.x, _mainland_height(edge_b2.x, edge_b2.y) + 0.19, edge_b2.y)
+					var edge_c: Vector3 = Vector3(edge_c2.x, _mainland_height(edge_c2.x, edge_c2.y) + 0.19, edge_c2.y)
+					var edge_d: Vector3 = Vector3(edge_d2.x, _mainland_height(edge_d2.x, edge_d2.y) + 0.19, edge_d2.y)
+					for line_vertex in [edge_a, edge_c, edge_b, edge_b, edge_c, edge_d]:
+						road_marking_surface.set_uv(Vector2(line_vertex.x / 12.0, line_vertex.z / 12.0))
+						road_marking_surface.add_vertex(line_vertex)
+					road_edge_segment_count += 1
+				if direction.length() > 0.1:
+					var dash_start: Vector2 = start_point.lerp(end_point, 0.18)
+					var dash_end: Vector2 = start_point.lerp(end_point, 0.82)
+					var dash_half_width: Vector2 = road_normal * 0.075
+					var dash_a2: Vector2 = dash_start - dash_half_width
+					var dash_b2: Vector2 = dash_start + dash_half_width
+					var dash_c2: Vector2 = dash_end - dash_half_width
+					var dash_d2: Vector2 = dash_end + dash_half_width
+					var dash_a: Vector3 = Vector3(dash_a2.x, _mainland_height(dash_a2.x, dash_a2.y) + 0.19, dash_a2.y)
+					var dash_b: Vector3 = Vector3(dash_b2.x, _mainland_height(dash_b2.x, dash_b2.y) + 0.19, dash_b2.y)
+					var dash_c: Vector3 = Vector3(dash_c2.x, _mainland_height(dash_c2.x, dash_c2.y) + 0.19, dash_c2.y)
+					var dash_d: Vector3 = Vector3(dash_d2.x, _mainland_height(dash_d2.x, dash_d2.y) + 0.19, dash_d2.y)
+					for line_vertex in [dash_a, dash_c, dash_b, dash_b, dash_c, dash_d]:
+						road_marking_surface.set_uv(Vector2(line_vertex.x / 8.0, line_vertex.z / 8.0))
+						road_marking_surface.add_vertex(line_vertex)
+					road_dash_count += 1
 				road_segment_count += 1
 	road_surface.generate_normals()
 	var road_mesh_instance := MeshInstance3D.new()
@@ -1190,6 +1227,18 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 			city_road_material.shader = road_shader
 	road_mesh_instance.material_override = city_road_material
 	network.add_child(road_mesh_instance)
+	road_marking_surface.generate_normals()
+	var road_markings := MeshInstance3D.new()
+	road_markings.name = "Rural_Road_Markings"
+	road_markings.mesh = road_marking_surface.commit()
+	var marking_material := StandardMaterial3D.new()
+	marking_material.albedo_color = Color(0.88, 0.84, 0.68)
+	marking_material.roughness = 0.78
+	marking_material.metallic = 0.0
+	road_markings.material_override = marking_material
+	road_markings.set_meta("centre_dash_count", road_dash_count)
+	road_markings.set_meta("edge_line_segment_count", road_edge_segment_count)
+	network.add_child(road_markings)
 	var road_body := StaticBody3D.new()
 	road_body.name = "Mainland_Rural_Road_Collision"
 	var road_shape := ConcavePolygonShape3D.new()
@@ -1207,9 +1256,31 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 			if Geometry2D.is_point_in_polygon(pole_position_2d, coastline):
 				var pole_height := _mainland_height(pole_position_2d.x, pole_position_2d.y)
 				_instantiate_world_asset("Dhaka_Utility_Pole", network, Vector3(pole_position_2d.x, pole_height, pole_position_2d.y))
+	# Reflective warning signs mark the approaches to each rural settlement.
+	var road_sign_sites: Array[Vector2] = [Vector2(40.0, -478.0), Vector2(478.0, 40.0), Vector2(-40.0, 428.0), Vector2(-398.0, -5.0)]
+	for sign_index in range(road_sign_sites.size()):
+		var sign_position_2d := road_sign_sites[sign_index] * MAINLAND_SCALE
+		if not Geometry2D.is_point_in_polygon(sign_position_2d, coastline):
+			continue
+		var sign_ground_y := _mainland_height(sign_position_2d.x, sign_position_2d.y)
+		var road_sign := _instantiate_world_asset("Dhaka_Rural_Road_Sign", network, Vector3(sign_position_2d.x, sign_ground_y, sign_position_2d.y))
+		if is_instance_valid(road_sign):
+			road_sign.rotation.y = float(sign_index) * PI * 0.5
+			var sign_body := StaticBody3D.new()
+			sign_body.name = "Road_Sign_Collision"
+			var sign_collision := CollisionShape3D.new()
+			var sign_shape := CylinderShape3D.new()
+			sign_shape.radius = 0.10
+			sign_shape.height = 3.2
+			sign_collision.shape = sign_shape
+			sign_collision.position.y = 1.6
+			sign_body.add_child(sign_collision)
+			road_sign.add_child(sign_body)
 	network.set_meta("road_segment_count", road_segment_count)
 	network.set_meta("road_corridor_count", rural_routes.size())
 	network.set_meta("road_segments_skipped_for_bridge", road_segments_skipped_for_bridge)
+	network.set_meta("road_dash_count", road_dash_count)
+	network.set_meta("road_edge_segment_count", road_edge_segment_count)
 
 	# Small roadside settlements are part of the existing mainland, not separate regions.
 	var settlement_sites: Array[Dictionary] = [
