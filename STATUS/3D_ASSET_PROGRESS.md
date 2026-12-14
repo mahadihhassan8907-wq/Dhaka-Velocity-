@@ -75,3 +75,10 @@
 - Added lightweight collision proxies to all four civic landmarks and runtime regression checks for their presence, spacing context, and collision.
 - Updated Godot validation, Android APK export and world-asset generation workflows to require the expanded 22-model world asset kit.
 - The existing city-core hospital, police HQ and fire/rescue station remain in place; this phase adds rural services rather than relocating core gameplay landmarks.
+
+
+## Phase 14 — Natural shoreline and tidal transition
+- Refined the existing irregular mainland coastline with deterministic intermediate headland/cove samples while preserving the current map anchors, scale and reserved future-region boundary.
+- Added a single-draw-call MultiMesh belt of low-poly coastal rock outcrops along the shore.
+- Upgraded the coastal sand shader with wet/dry moisture variation, tidal ripples and roughness/specular response for a more natural shoreline transition.
+- Added runtime regression checks for refined coastline sample density, shoreline rock instances and the tidal sand shader.
