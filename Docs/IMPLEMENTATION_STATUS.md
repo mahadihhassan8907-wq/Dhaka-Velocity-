@@ -143,3 +143,11 @@ A row marked “Added” means code exists; it does not mean the full production
 - Enhanced the river and open-sea shaders with fine wave variation and view-angle highlights.
 - Connected the shared asphalt shader's wetness parameter to the rain toggle, so the roads visibly become glossier during rain and return to the dry material state when weather clears.
 - Added runtime checks for the new transport and warehouse assets and rain-driven asphalt wetness. Full validation of this accumulated pass is pending the latest CI run; Android-device profiling is still outstanding.
+
+
+### Phase 19 continued — suburban residential belt
+
+- Added an authored two-storey townhouse GLB with balcony, glazing, roof equipment, solar panel, garage frontage and garden details.
+- Added four separate suburban neighbourhood pockets between Metro Core and the outer destinations. Each contains three townhouse GLBs, a short local road/sidewalk layout, tree planting and simple house collision proxies.
+- Added scene regression checks for all four neighbourhoods and their twelve authored homes; the WorldKit asset gate is now 31 GLBs.
+- The neighbourhood belt is intended to make the transition between dense city, outer districts and countryside feel less abruptly empty.
