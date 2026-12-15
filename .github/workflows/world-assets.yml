@@ -66,15 +66,20 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/WorldKit/*.glb Assets/Characters/*_Original.glb
+          git fetch origin godot-cloud-build
+          # Only publish asset files that do not yet exist on the remote branch.
+          # Blender may produce byte-level differences when regenerating an
+          # already-published GLB; those should not create binary merge conflicts.
+          for asset in Assets/WorldKit/*.glb Assets/Characters/*_Original.glb; do
+            if ! git cat-file -e "origin/godot-cloud-build:$asset" 2>/dev/null; then
+              git add "$asset"
+            fi
+          done
           if git diff --cached --quiet; then
-            echo "Generated world assets are already current."
+            echo "All generated runtime assets are already published."
             exit 0
           fi
-          git commit -m "Add generated Dhaka world asset kit"
-          # Other validation or documentation commits may land while Blender is
-          # generating the models. Rebase the generated binary-asset commit onto
-          # the latest branch before retrying the push.
+          git commit -m "Add missing generated Dhaka runtime assets"
           for attempt in 1 2 3; do
             git fetch origin godot-cloud-build
             git rebase origin/godot-cloud-build
@@ -84,7 +89,7 @@ jobs:
             echo "Push race on attempt $attempt; retrying after refreshing branch."
             sleep 2
           done
-          echo "Could not publish generated GLB assets after three attempts."
+          echo "Could not publish new GLB assets after three attempts."
           exit 1
 
       - name: Upload world asset build log
