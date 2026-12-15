@@ -60,6 +60,10 @@ func _run_smoke_checks() -> void:
 	_check(story_mission_total == 9, "personal story mode must contain nine authored chapters")
 	var shared_finale: Array[Dictionary] = StoryDirector.get_shared_finale(Vector3.ZERO)
 	_check(shared_finale.size() == 1, "all three completed arcs must unlock one shared finale chapter")
+	var incomplete_arcs: Array[int] = [3, 3, 2]
+	var completed_arcs: Array[int] = [3, 3, 3]
+	_check(not StoryDirector.can_unlock_shared_finale(incomplete_arcs), "shared finale must stay locked until every personal arc is complete")
+	_check(StoryDirector.can_unlock_shared_finale(completed_arcs), "shared finale must unlock after all three personal arcs are complete")
 	_check(int(shared_finale[0]["chapter"]) == 4 and String(shared_finale[0]["title"]).length() > 5, "shared finale must have a distinct chapter identity")
 	_check(bool(shared_finale[0]["requires_vehicle"]), "shared finale must use a vehicle objective")
 	var driving_objectives := 0
