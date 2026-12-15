@@ -398,6 +398,9 @@ var character_button: Button
 var wardrobe_button: Button
 var character_outfit_index: Array[int] = [0, 0, 0]
 var pause_menu_panel: PanelContainer
+var pause_menu_backdrop: ColorRect
+var mission_select_panel: PanelContainer
+var mission_select_return_to_pause := false
 var cheat_codes_button: Button
 var cheat_code_input: LineEdit
 var cheat_codes_enabled := false
@@ -5885,74 +5888,440 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 	main_menu_backdrop = ColorRect.new()
 	main_menu_backdrop.name = "MainMenuBackdrop"
 	main_menu_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	main_menu_backdrop.color = Color(0.015, 0.025, 0.045, 0.84)
+	main_menu_backdrop.color = Color(0.008, 0.016, 0.03, 0.96)
 	main_menu_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	main_menu_backdrop.z_index = 80
 	layer.add_child(main_menu_backdrop)
 
 	main_menu_panel = PanelContainer.new()
 	main_menu_panel.name = "MainMenuPanel"
-	main_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-	main_menu_panel.position = Vector2(-210, -300)
-	main_menu_panel.size = Vector2(420, 600)
-	main_menu_panel.custom_minimum_size = Vector2(420, 600)
+	main_menu_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	main_menu_panel.offset_left = 26.0
+	main_menu_panel.offset_top = 22.0
+	main_menu_panel.offset_right = -26.0
+	main_menu_panel.offset_bottom = -22.0
 	main_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	main_menu_panel.z_index = 81
+	var shell := StyleBoxFlat.new()
+	shell.bg_color = Color(0.018, 0.035, 0.055, 0.97)
+	shell.border_color = Color(0.20, 0.66, 0.78, 0.75)
+	shell.set_border_width_all(1)
+	shell.corner_radius_top_left = 12
+	shell.corner_radius_top_right = 12
+	shell.corner_radius_bottom_left = 12
+	shell.corner_radius_bottom_right = 12
+	main_menu_panel.add_theme_stylebox_override("panel", shell)
 	layer.add_child(main_menu_panel)
 
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
-	main_menu_panel.add_child(content)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 14)
+	main_menu_panel.add_child(layout)
+	var topbar := HBoxContainer.new()
+	topbar.custom_minimum_size.y = 72
+	layout.add_child(topbar)
+	var brand := VBoxContainer.new()
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topbar.add_child(brand)
 	var title := Label.new()
 	title.text = "DHAKA VELOCITY"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
-	content.add_child(title)
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+	brand.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "OPEN CITY  •  DRIVE YOUR STORY"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.text = "AN OPEN-CITY STORY  •  DHAKA, YOUR WAY"
 	subtitle.add_theme_font_size_override("font_size", 12)
-	content.add_child(subtitle)
+	subtitle.add_theme_color_override("font_color", Color(0.38, 0.76, 0.86))
+	brand.add_child(subtitle)
+	var version_label := Label.new()
+	version_label.text = "ANDROID EDITION  /  STORY BUILD"
+	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	version_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	version_label.add_theme_font_size_override("font_size", 12)
+	version_label.add_theme_color_override("font_color", Color(0.60, 0.70, 0.78))
+	topbar.add_child(version_label)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size.y = 1
+	rule.color = Color(0.18, 0.43, 0.52, 0.75)
+	layout.add_child(rule)
 
-	var start_button := _make_button("CONTINUE / FREE ROAM", 360)
-	start_button.custom_minimum_size.y = 48
-	content.add_child(start_button)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 18)
+	layout.add_child(body)
+	var navigation := PanelContainer.new()
+	navigation.custom_minimum_size.x = 258
+	var nav_style := StyleBoxFlat.new()
+	nav_style.bg_color = Color(0.025, 0.055, 0.078, 0.96)
+	nav_style.border_color = Color(0.13, 0.31, 0.39, 0.8)
+	nav_style.set_border_width_all(1)
+	nav_style.corner_radius_top_left = 8
+	nav_style.corner_radius_top_right = 8
+	nav_style.corner_radius_bottom_left = 8
+	nav_style.corner_radius_bottom_right = 8
+	navigation.add_theme_stylebox_override("panel", nav_style)
+	body.add_child(navigation)
+	var nav_content := VBoxContainer.new()
+	nav_content.add_theme_constant_override("separation", 10)
+	navigation.add_child(nav_content)
+	var nav_heading := Label.new()
+	nav_heading.text = "MAIN MENU"
+	nav_heading.add_theme_font_size_override("font_size", 13)
+	nav_heading.add_theme_color_override("font_color", Color(0.42, 0.78, 0.86))
+	nav_content.add_child(nav_heading)
+	var start_button := _make_button("CONTINUE / FREE ROAM", 230)
+	start_button.custom_minimum_size.y = 52
+	nav_content.add_child(start_button)
 	start_button.pressed.connect(_start_game_from_main_menu)
-
-	var mission_button := _make_button("STORY & MISSIONS", 320)
-	mission_button.custom_minimum_size.y = 46
-	content.add_child(mission_button)
+	var mission_button := _make_button("MISSION MODE", 230)
+	mission_button.custom_minimum_size.y = 56
+	nav_content.add_child(mission_button)
 	mission_button.pressed.connect(_open_main_menu_missions)
-
-	var map_button := _make_button("CITY MAP & PHONE", 360)
-	map_button.custom_minimum_size.y = 42
-	content.add_child(map_button)
-	map_button.pressed.connect(_open_main_menu_city_map)
-
-	var stats_button := _make_button("WORLD & PLAYER STATS", 360)
-	stats_button.custom_minimum_size.y = 42
-	content.add_child(stats_button)
-	stats_button.pressed.connect(_open_main_menu_stats)
-
-	var garage_button := _make_button("GARAGE & VEHICLES", 320)
+	var garage_button := _make_button("GARAGE & VEHICLES", 230)
 	garage_button.custom_minimum_size.y = 46
-	content.add_child(garage_button)
+	nav_content.add_child(garage_button)
 	garage_button.pressed.connect(_open_main_menu_garage)
-
-	var settings_button := _make_button("SETTINGS", 320)
+	var map_button := _make_button("CITY MAP & PHONE", 230)
+	map_button.custom_minimum_size.y = 46
+	nav_content.add_child(map_button)
+	map_button.pressed.connect(_open_main_menu_city_map)
+	var stats_button := _make_button("WORLD & PLAYER STATS", 230)
+	stats_button.custom_minimum_size.y = 46
+	nav_content.add_child(stats_button)
+	stats_button.pressed.connect(_open_main_menu_stats)
+	var settings_button := _make_button("SETTINGS", 230)
 	settings_button.custom_minimum_size.y = 46
-	content.add_child(settings_button)
+	nav_content.add_child(settings_button)
 	settings_button.pressed.connect(_open_main_menu_settings)
-
-	var credits_button := _make_button("CREDITS", 360)
-	credits_button.custom_minimum_size.y = 38
-	content.add_child(credits_button)
+	var credits_button := _make_button("CREDITS", 230)
+	credits_button.custom_minimum_size.y = 42
+	nav_content.add_child(credits_button)
 	credits_button.pressed.connect(_show_game_credits)
-
-	var exit_button := _make_button("EXIT GAME", 320)
-	exit_button.custom_minimum_size.y = 38
-	content.add_child(exit_button)
+	var exit_button := _make_button("EXIT GAME", 230)
+	exit_button.custom_minimum_size.y = 42
+	nav_content.add_child(exit_button)
 	exit_button.pressed.connect(func() -> void: get_tree().quit())
+	var nav_spacer := Control.new()
+	nav_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	nav_content.add_child(nav_spacer)
+	var footer := Label.new()
+	footer.text = "DHAKA VELOCITY  •  STORY BUILD"
+	footer.add_theme_font_size_override("font_size", 10)
+	footer.add_theme_color_override("font_color", Color(0.43, 0.56, 0.64))
+	nav_content.add_child(footer)
 
+	var hero := PanelContainer.new()
+	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hero_style := StyleBoxFlat.new()
+	hero_style.bg_color = Color(0.035, 0.085, 0.12, 0.92)
+	hero_style.border_color = Color(0.19, 0.48, 0.58, 0.72)
+	hero_style.set_border_width_all(1)
+	hero_style.corner_radius_top_left = 10
+	hero_style.corner_radius_top_right = 10
+	hero_style.corner_radius_bottom_left = 10
+	hero_style.corner_radius_bottom_right = 10
+	hero.add_theme_stylebox_override("panel", hero_style)
+	body.add_child(hero)
+	var hero_content := VBoxContainer.new()
+	hero_content.add_theme_constant_override("separation", 16)
+	hero.add_child(hero_content)
+	var hero_tag := Label.new()
+	hero_tag.text = "WELCOME BACK TO THE CITY"
+	hero_tag.add_theme_font_size_override("font_size", 14)
+	hero_tag.add_theme_color_override("font_color", Color(0.42, 0.82, 0.91))
+	hero_content.add_child(hero_tag)
+	var hero_title := Label.new()
+	hero_title.text = "YOUR CITY.\nYOUR STORY."
+	hero_title.add_theme_font_size_override("font_size", 42)
+	hero_title.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	hero_content.add_child(hero_title)
+	var hero_copy := Label.new()
+	hero_copy.text = "Explore the streets of Dhaka, build your name and follow three connected personal stories."
+	hero_copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hero_copy.custom_minimum_size.y = 48
+	hero_copy.add_theme_font_size_override("font_size", 16)
+	hero_copy.add_theme_color_override("font_color", Color(0.69, 0.79, 0.85))
+	hero_content.add_child(hero_copy)
+	var feature_row := HBoxContainer.new()
+	feature_row.add_theme_constant_override("separation", 12)
+	feature_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_content.add_child(feature_row)
+	var feature_specs := [["03", "PROTAGONISTS"], ["09", "STORY CHAPTERS"], ["01", "CONNECTED CITY"]]
+	for spec in feature_specs:
+		var feature := PanelContainer.new()
+		feature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var feature_style := StyleBoxFlat.new()
+		feature_style.bg_color = Color(0.08, 0.25, 0.32, 0.78)
+		feature_style.border_color = Color(0.18, 0.52, 0.62, 0.8)
+		feature_style.set_border_width_all(1)
+		feature_style.corner_radius_top_left = 8
+		feature_style.corner_radius_top_right = 8
+		feature_style.corner_radius_bottom_left = 8
+		feature_style.corner_radius_bottom_right = 8
+		feature.add_theme_stylebox_override("panel", feature_style)
+		feature_row.add_child(feature)
+		var feature_content := VBoxContainer.new()
+		feature_content.alignment = BoxContainer.ALIGNMENT_CENTER
+		feature.add_child(feature_content)
+		var number := Label.new()
+		number.text = String(spec[0])
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		number.add_theme_font_size_override("font_size", 34)
+		number.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+		feature_content.add_child(number)
+		var caption := Label.new()
+		caption.text = String(spec[1])
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.add_theme_font_size_override("font_size", 11)
+		caption.add_theme_color_override("font_color", Color(0.72, 0.84, 0.90))
+		feature_content.add_child(caption)
+	var selected_story := Label.new()
+	selected_story.text = "CURRENT STORY  •  %s  •  %d / 3 CHAPTERS" % [character_names[character_index], character_mission_completed[character_index]]
+	selected_story.add_theme_font_size_override("font_size", 15)
+	selected_story.add_theme_color_override("font_color", Color(0.91, 0.78, 0.42))
+	hero_content.add_child(selected_story)
+	var mission_cta := _make_button("OPEN MISSION MODE  →", 280)
+	mission_cta.custom_minimum_size = Vector2(280, 54)
+	mission_cta.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	hero_content.add_child(mission_cta)
+	mission_cta.pressed.connect(_open_main_menu_missions)
+	var hint := Label.new()
+	hint.text = "Each protagonist keeps separate story progress."
+	hint.add_theme_font_size_override("font_size", 12)
+	hint.add_theme_color_override("font_color", Color(0.50, 0.65, 0.72))
+	hero_content.add_child(hint)
+	_build_mission_select_panel(layer)
 	get_tree().paused = true
+
+
+func _build_mission_select_panel(layer: CanvasLayer) -> void:
+	mission_select_panel = PanelContainer.new()
+	mission_select_panel.name = "MissionModePanel"
+	mission_select_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mission_select_panel.offset_left = 26.0
+	mission_select_panel.offset_top = 22.0
+	mission_select_panel.offset_right = -26.0
+	mission_select_panel.offset_bottom = -22.0
+	mission_select_panel.visible = false
+	mission_select_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	mission_select_panel.z_index = 90
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.012, 0.026, 0.043, 0.99)
+	panel_style.border_color = Color(0.20, 0.66, 0.78, 0.85)
+	panel_style.set_border_width_all(1)
+	panel_style.corner_radius_top_left = 12
+	panel_style.corner_radius_top_right = 12
+	panel_style.corner_radius_bottom_left = 12
+	panel_style.corner_radius_bottom_right = 12
+	mission_select_panel.add_theme_stylebox_override("panel", panel_style)
+	layer.add_child(mission_select_panel)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 12)
+	mission_select_panel.add_child(page)
+	var header := HBoxContainer.new()
+	page.add_child(header)
+	var heading_box := VBoxContainer.new()
+	heading_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(heading_box)
+	var heading := Label.new()
+	heading.text = "MISSION MODE"
+	heading.add_theme_font_size_override("font_size", 30)
+	heading.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	heading_box.add_child(heading)
+	var subheading := Label.new()
+	subheading.text = "CHOOSE A PROTAGONIST  •  SELECT AN AVAILABLE STORY CHAPTER"
+	subheading.add_theme_font_size_override("font_size", 11)
+	subheading.add_theme_color_override("font_color", Color(0.43, 0.78, 0.87))
+	heading_box.add_child(subheading)
+	var back_button := _make_button("BACK", 110)
+	back_button.custom_minimum_size = Vector2(110, 44)
+	header.add_child(back_button)
+	back_button.pressed.connect(_close_mission_select_panel)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size.y = 1
+	rule.color = Color(0.16, 0.43, 0.52, 0.8)
+	page.add_child(rule)
+	var cards_scroll := ScrollContainer.new()
+	cards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cards_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	page.add_child(cards_scroll)
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 14)
+	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards_scroll.add_child(cards)
+	var portrait_colors := [Color(0.18, 0.40, 0.54), Color(0.47, 0.28, 0.20), Color(0.30, 0.34, 0.48)]
+	var portrait_accents := [Color(0.35, 0.82, 0.91), Color(0.96, 0.63, 0.32), Color(0.72, 0.72, 0.96)]
+	for character_id in range(3):
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(300, 0)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card_style := StyleBoxFlat.new()
+		card_style.bg_color = Color(0.035, 0.065, 0.086, 0.98)
+		card_style.border_color = portrait_accents[character_id]
+		card_style.set_border_width_all(1)
+		card_style.corner_radius_top_left = 9
+		card_style.corner_radius_top_right = 9
+		card_style.corner_radius_bottom_left = 9
+		card_style.corner_radius_bottom_right = 9
+		card.add_theme_stylebox_override("panel", card_style)
+		cards.add_child(card)
+		var card_content := VBoxContainer.new()
+		card_content.add_theme_constant_override("separation", 8)
+		card.add_child(card_content)
+		var portrait := PanelContainer.new()
+		portrait.custom_minimum_size.y = 145
+		var portrait_style := StyleBoxFlat.new()
+		portrait_style.bg_color = portrait_colors[character_id]
+		portrait_style.border_color = portrait_accents[character_id]
+		portrait_style.set_border_width_all(1)
+		portrait_style.corner_radius_top_left = 7
+		portrait_style.corner_radius_top_right = 7
+		portrait_style.corner_radius_bottom_left = 7
+		portrait_style.corner_radius_bottom_right = 7
+		portrait.add_theme_stylebox_override("panel", portrait_style)
+		card_content.add_child(portrait)
+		var portrait_content := VBoxContainer.new()
+		portrait_content.alignment = BoxContainer.ALIGNMENT_CENTER
+		portrait.add_child(portrait_content)
+		var monogram := Label.new()
+		monogram.text = ["M", "F", "D"][character_id]
+		monogram.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		monogram.add_theme_font_size_override("font_size", 76)
+		monogram.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0, 0.92))
+		portrait_content.add_child(monogram)
+		var portrait_caption := Label.new()
+		portrait_caption.text = "CHARACTER PROFILE  /  0%d" % (character_id + 1)
+		portrait_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		portrait_caption.add_theme_font_size_override("font_size", 10)
+		portrait_caption.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
+		portrait_content.add_child(portrait_caption)
+		var character_title := Label.new()
+		character_title.text = character_names[character_id]
+		character_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		character_title.add_theme_font_size_override("font_size", 21)
+		character_title.add_theme_color_override("font_color", portrait_accents[character_id])
+		card_content.add_child(character_title)
+		var arc_title := Label.new()
+		arc_title.text = StoryDirector.get_arc_name(character_id)
+		arc_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		arc_title.add_theme_font_size_override("font_size", 12)
+		arc_title.add_theme_color_override("font_color", Color(0.68, 0.79, 0.85))
+		card_content.add_child(arc_title)
+		var progress := Label.new()
+		progress.text = "STORY PROGRESS  •  %d / 3" % character_mission_completed[character_id]
+		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		progress.add_theme_font_size_override("font_size", 11)
+		progress.add_theme_color_override("font_color", Color(0.88, 0.78, 0.48))
+		card_content.add_child(progress)
+		var missions: Array[Dictionary] = StoryDirector.get_missions(character_id, character_home_positions[character_id])
+		for mission_id in range(missions.size()):
+			var mission: Dictionary = missions[mission_id]
+			var state_text := "AVAILABLE"
+			if mission_id < character_mission_completed[character_id]:
+				state_text = "COMPLETED"
+			elif mission_id > character_mission_steps[character_id]:
+				state_text = "LOCKED"
+			elif character_mission_active[character_id]:
+				state_text = "IN PROGRESS"
+			var chapter_button := _make_button("CHAPTER %d  •  %s\n%s" % [mission_id + 1, String(mission["title"]), state_text], 270)
+			chapter_button.custom_minimum_size = Vector2(270, 62)
+			chapter_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card_content.add_child(chapter_button)
+			chapter_button.disabled = mission_id != character_mission_steps[character_id]
+			chapter_button.pressed.connect(_launch_story_mission.bind(character_id, mission_id))
+		var card_spacer := Control.new()
+		card_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		card_content.add_child(card_spacer)
+	var footer := Label.new()
+	footer.text = "9 PERSONAL STORY CHAPTERS  •  3 PROTAGONISTS  •  COMPLETE EACH ARC TO UNLOCK THE SHARED FINALE"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 11)
+	footer.add_theme_color_override("font_color", Color(0.54, 0.70, 0.77))
+	page.add_child(footer)
+
+
+func _close_mission_select_panel() -> void:
+	if is_instance_valid(mission_select_panel):
+		mission_select_panel.visible = false
+	if mission_select_return_to_pause:
+		mission_select_return_to_pause = false
+		if is_instance_valid(pause_menu_panel):
+			pause_menu_panel.visible = true
+		if is_instance_valid(pause_menu_backdrop):
+			pause_menu_backdrop.visible = true
+		get_tree().paused = true
+	else:
+		if is_instance_valid(main_menu_panel):
+			main_menu_panel.visible = true
+		if is_instance_valid(main_menu_backdrop):
+			main_menu_backdrop.visible = true
+		get_tree().paused = true
+
+
+func _open_mission_mode_from_pause() -> void:
+	mission_select_return_to_pause = true
+	if is_instance_valid(pause_menu_panel):
+		pause_menu_panel.visible = false
+	if is_instance_valid(pause_menu_backdrop):
+		pause_menu_backdrop.visible = false
+	if is_instance_valid(mission_select_panel):
+		mission_select_panel.visible = true
+
+
+func _select_story_character(index: int) -> bool:
+	if index < 0 or index >= character_names.size() or driving:
+		if driving and is_instance_valid(status_label):
+			status_label.text = "EXIT YOUR VEHICLE BEFORE SWITCHING STORY CHARACTERS"
+		return false
+	if index == character_index:
+		return true
+	if is_instance_valid(player):
+		character_world_positions[character_index] = player.global_position
+	character_cash[character_index] = cash_balance
+	character_index = index
+	cash_balance = character_cash[character_index]
+	if is_instance_valid(player):
+		player.global_position = character_world_positions[character_index]
+		player.velocity = Vector3.ZERO
+	for visual_index in range(character_visuals.size()):
+		if is_instance_valid(character_visuals[visual_index]):
+			character_visuals[visual_index].visible = visual_index == character_index and not first_person_mode
+	if is_instance_valid(character_button):
+		character_button.text = "CHAR: " + character_names[character_index]
+	_refresh_wallet()
+	_update_life_menu()
+	return true
+
+
+func _launch_story_mission(character_id: int, mission_id: int) -> void:
+	if mission_id != character_mission_steps[character_id]:
+		return
+	if not _select_story_character(character_id):
+		return
+	if side_job_active:
+		status_label.text = "FINISH OR CANCEL YOUR SIDE JOB BEFORE STARTING A STORY CHAPTER"
+		return
+	if is_instance_valid(mission_select_panel):
+		mission_select_panel.visible = false
+	if is_instance_valid(main_menu_panel):
+		main_menu_panel.visible = false
+	if is_instance_valid(main_menu_backdrop):
+		main_menu_backdrop.visible = false
+	if is_instance_valid(pause_menu_panel):
+		pause_menu_panel.visible = false
+	if is_instance_valid(pause_menu_backdrop):
+		pause_menu_backdrop.visible = false
+	get_tree().paused = false
+	_update_control_visibility()
+	if not character_mission_active[character_id]:
+		_toggle_personal_mission()
+	else:
+		var mission: Dictionary = _get_personal_missions(character_id)[mission_id]
+		var target: Vector3 = mission["target"]
+		personal_mission_marker.global_position = Vector3(target.x, 0.18, target.z)
+		personal_mission_marker.visible = true
+		_show_story_dialogue("CHAPTER %d  •  %s" % [mission_id + 1, mission["title"]], String(mission["briefing"]))
+		status_label.text = "CHAPTER %d  •  %s" % [mission_id + 1, mission["title"]]
+	_save_game_settings()
 
 
 func _start_game_from_main_menu() -> void:
@@ -5960,6 +6329,12 @@ func _start_game_from_main_menu() -> void:
 		main_menu_panel.visible = false
 	if is_instance_valid(main_menu_backdrop):
 		main_menu_backdrop.visible = false
+	if is_instance_valid(mission_select_panel):
+		mission_select_panel.visible = false
+	if is_instance_valid(pause_menu_panel):
+		pause_menu_panel.visible = false
+	if is_instance_valid(pause_menu_backdrop):
+		pause_menu_backdrop.visible = false
 	get_tree().paused = false
 	_update_control_visibility()
 	if is_instance_valid(status_label):
@@ -5967,10 +6342,12 @@ func _start_game_from_main_menu() -> void:
 
 
 func _open_main_menu_missions() -> void:
-	_start_game_from_main_menu()
-	if is_instance_valid(life_menu_panel):
-		life_menu_panel.visible = true
-		_update_life_menu()
+	if is_instance_valid(main_menu_panel):
+		main_menu_panel.visible = false
+	if is_instance_valid(mission_select_panel):
+		mission_select_panel.visible = true
+	mission_select_return_to_pause = false
+	get_tree().paused = true
 
 
 func _open_main_menu_garage() -> void:
@@ -6179,94 +6556,181 @@ func _close_credits_panel() -> void:
 
 
 func _build_pause_menu(layer: CanvasLayer) -> void:
-	var pause_button := _make_button("PAUSE", 104)
+	var pause_button := _make_button("Ⅱ  PAUSE", 112)
 	pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pause_button.position = Vector2(-116, 8)
-	pause_button.size = Vector2(108, 40)
-	pause_button.custom_minimum_size = Vector2(108, 40)
+	pause_button.position = Vector2(-126, 8)
+	pause_button.size = Vector2(118, 42)
+	pause_button.custom_minimum_size = Vector2(118, 42)
 	layer.add_child(pause_button)
 	pause_button.pressed.connect(_toggle_pause_menu)
 
+	pause_menu_backdrop = ColorRect.new()
+	pause_menu_backdrop.name = "PauseMenuBackdrop"
+	pause_menu_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_menu_backdrop.color = Color(0.004, 0.012, 0.024, 0.84)
+	pause_menu_backdrop.visible = false
+	pause_menu_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_menu_backdrop.z_index = 50
+	layer.add_child(pause_menu_backdrop)
 	pause_menu_panel = PanelContainer.new()
-	pause_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_menu_panel.position = Vector2(-190, -300)
-	pause_menu_panel.size = Vector2(380, 600)
-	pause_menu_panel.custom_minimum_size = Vector2(380, 600)
+	pause_menu_panel.name = "PauseMenuPanel"
+	pause_menu_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_menu_panel.offset_left = 28.0
+	pause_menu_panel.offset_top = 24.0
+	pause_menu_panel.offset_right = -28.0
+	pause_menu_panel.offset_bottom = -24.0
 	pause_menu_panel.visible = false
 	pause_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_menu_panel.z_index = 51
+	var pause_style := StyleBoxFlat.new()
+	pause_style.bg_color = Color(0.018, 0.035, 0.055, 0.98)
+	pause_style.border_color = Color(0.22, 0.62, 0.74, 0.78)
+	pause_style.set_border_width_all(1)
+	pause_style.corner_radius_top_left = 10
+	pause_style.corner_radius_top_right = 10
+	pause_style.corner_radius_bottom_left = 10
+	pause_style.corner_radius_bottom_right = 10
+	pause_menu_panel.add_theme_stylebox_override("panel", pause_style)
 	layer.add_child(pause_menu_panel)
-
-	var pause_scroll := ScrollContainer.new()
-	pause_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	pause_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pause_menu_panel.add_child(pause_scroll)
-	var menu_content := VBoxContainer.new()
-	menu_content.add_theme_constant_override("separation", 8)
-	menu_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pause_scroll.add_child(menu_content)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	pause_menu_panel.add_child(layout)
+	var header := HBoxContainer.new()
+	layout.add_child(header)
+	var heading_box := VBoxContainer.new()
+	heading_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(heading_box)
 	var title := Label.new()
 	title.text = "GAME PAUSED"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
-	menu_content.add_child(title)
-
-	var resume_button := _make_button("RESUME GAME", 280)
-	menu_content.add_child(resume_button)
+	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	heading_box.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "DHAKA VELOCITY  /  GAME MENU"
+	subtitle.add_theme_font_size_override("font_size", 11)
+	subtitle.add_theme_color_override("font_color", Color(0.42, 0.76, 0.85))
+	heading_box.add_child(subtitle)
+	var resume_button := _make_button("RESUME", 150)
+	resume_button.custom_minimum_size = Vector2(150, 46)
+	header.add_child(resume_button)
 	resume_button.pressed.connect(_toggle_pause_menu)
-
-	var save_button := _make_button("SAVE PROGRESS", 300)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size.y = 1
+	rule.color = Color(0.16, 0.42, 0.52, 0.8)
+	layout.add_child(rule)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 16)
+	layout.add_child(body)
+	var navigation := PanelContainer.new()
+	navigation.custom_minimum_size.x = 260
+	var nav_style := StyleBoxFlat.new()
+	nav_style.bg_color = Color(0.025, 0.055, 0.078, 0.98)
+	nav_style.border_color = Color(0.14, 0.34, 0.42, 0.8)
+	nav_style.set_border_width_all(1)
+	nav_style.corner_radius_top_left = 8
+	nav_style.corner_radius_top_right = 8
+	nav_style.corner_radius_bottom_left = 8
+	nav_style.corner_radius_bottom_right = 8
+	navigation.add_theme_stylebox_override("panel", nav_style)
+	body.add_child(navigation)
+	var menu_content := VBoxContainer.new()
+	menu_content.add_theme_constant_override("separation", 9)
+	navigation.add_child(menu_content)
+	var menu_label := Label.new()
+	menu_label.text = "QUICK ACCESS"
+	menu_label.add_theme_font_size_override("font_size", 12)
+	menu_label.add_theme_color_override("font_color", Color(0.45, 0.78, 0.86))
+	menu_content.add_child(menu_label)
+	var mission_button := _make_button("MISSION MODE", 230)
+	mission_button.custom_minimum_size.y = 48
+	menu_content.add_child(mission_button)
+	mission_button.pressed.connect(_open_mission_mode_from_pause)
+	var save_button := _make_button("SAVE PROGRESS", 230)
+	save_button.custom_minimum_size.y = 44
 	menu_content.add_child(save_button)
 	save_button.pressed.connect(_manual_save_game)
-	var settings_button := _make_button("SETTINGS", 300)
+	var settings_button := _make_button("SETTINGS", 230)
+	settings_button.custom_minimum_size.y = 44
 	menu_content.add_child(settings_button)
 	settings_button.pressed.connect(func() -> void: _show_settings_panel(true))
-
-	var stats_button := _make_button("WORLD & PLAYER STATS", 300)
+	var stats_button := _make_button("WORLD & PLAYER STATS", 230)
+	stats_button.custom_minimum_size.y = 44
 	menu_content.add_child(stats_button)
 	stats_button.pressed.connect(func() -> void:
 		if is_instance_valid(life_menu_panel):
 			life_menu_panel.visible = true
 			_update_life_menu()
 	)
-
-	var phone_button := _make_button("CITY PHONE & SERVICES", 300)
+	var phone_button := _make_button("CITY PHONE & SERVICES", 230)
+	phone_button.custom_minimum_size.y = 44
 	menu_content.add_child(phone_button)
 	phone_button.pressed.connect(_toggle_phone_menu)
-
-	cheat_codes_button = _make_button("CHEAT CODES: OFF", 280)
-	menu_content.add_child(cheat_codes_button)
-	cheat_codes_button.pressed.connect(_toggle_cheat_codes)
-
-	var cheat_info := Label.new()
-	cheat_info.text = "Allow or block cheat-code use in Story Mode."
-	cheat_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cheat_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	menu_content.add_child(cheat_info)
-
-	cheat_code_input = LineEdit.new()
-	cheat_code_input.placeholder_text = "Enter code: MONEY / REFILL / NITRO / DAY / NIGHT"
-	cheat_code_input.max_length = 24
-	cheat_code_input.custom_minimum_size = Vector2(280, 42)
-	cheat_code_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	menu_content.add_child(cheat_code_input)
-	var apply_cheat_button := _make_button("APPLY CHEAT CODE", 280)
-	menu_content.add_child(apply_cheat_button)
-	apply_cheat_button.pressed.connect(_apply_cheat_code)
-	cheat_code_input.text_submitted.connect(func(_value: String) -> void: _apply_cheat_code())
-
-	day_night_button = _make_button("SKIP TO NIGHT", 280)
-	menu_content.add_child(day_night_button)
-	day_night_button.pressed.connect(_toggle_day_night)
-
-	graphics_quality_button = _make_button("GRAPHICS: BALANCED", 280)
-	menu_content.add_child(graphics_quality_button)
-	graphics_quality_button.pressed.connect(_cycle_graphics_quality)
-
-	var close_button := _make_button("CLOSE MENU", 280)
+	var main_menu_button := _make_button("RETURN TO MAIN MENU", 230)
+	main_menu_button.custom_minimum_size.y = 44
+	menu_content.add_child(main_menu_button)
+	main_menu_button.pressed.connect(_return_to_main_menu_from_pause)
+	var nav_spacer := Control.new()
+	nav_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	menu_content.add_child(nav_spacer)
+	var close_button := _make_button("CLOSE MENU", 230)
+	close_button.custom_minimum_size.y = 42
 	menu_content.add_child(close_button)
 	close_button.pressed.connect(_toggle_pause_menu)
+	var options_scroll := ScrollContainer.new()
+	options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	options_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	options_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(options_scroll)
+	var options := VBoxContainer.new()
+	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	options.add_theme_constant_override("separation", 9)
+	options_scroll.add_child(options)
+	var options_heading := Label.new()
+	options_heading.text = "WORLD & GAME OPTIONS"
+	options_heading.add_theme_font_size_override("font_size", 17)
+	options_heading.add_theme_color_override("font_color", Color(0.90, 0.95, 0.98))
+	options.add_child(options_heading)
+	cheat_codes_button = _make_button("CHEAT CODES: OFF", 300)
+	options.add_child(cheat_codes_button)
+	cheat_codes_button.pressed.connect(_toggle_cheat_codes)
+	var cheat_info := Label.new()
+	cheat_info.text = "Allow or block cheat-code use in Story Mode."
+	cheat_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cheat_info.add_theme_color_override("font_color", Color(0.63, 0.74, 0.80))
+	options.add_child(cheat_info)
+	cheat_code_input = LineEdit.new()
+	cheat_code_input.placeholder_text = "MONEY / REFILL / NITRO / DAY / NIGHT"
+	cheat_code_input.max_length = 24
+	cheat_code_input.custom_minimum_size.y = 42
+	options.add_child(cheat_code_input)
+	var apply_cheat_button := _make_button("APPLY CHEAT CODE", 280)
+	options.add_child(apply_cheat_button)
+	apply_cheat_button.pressed.connect(_apply_cheat_code)
+	cheat_code_input.text_submitted.connect(func(_value: String) -> void: _apply_cheat_code())
+	day_night_button = _make_button("SKIP TO NIGHT", 280)
+	options.add_child(day_night_button)
+	day_night_button.pressed.connect(_toggle_day_night)
+	graphics_quality_button = _make_button("GRAPHICS: BALANCED", 280)
+	options.add_child(graphics_quality_button)
+	graphics_quality_button.pressed.connect(_cycle_graphics_quality)
 	_update_cheat_codes_button()
 	_update_graphics_quality_button()
+
+
+func _return_to_main_menu_from_pause() -> void:
+	_save_game_settings()
+	if is_instance_valid(pause_menu_panel):
+		pause_menu_panel.visible = false
+	if is_instance_valid(pause_menu_backdrop):
+		pause_menu_backdrop.visible = false
+	if is_instance_valid(mission_select_panel):
+		mission_select_panel.visible = false
+	if is_instance_valid(main_menu_backdrop):
+		main_menu_backdrop.visible = true
+	if is_instance_valid(main_menu_panel):
+		main_menu_panel.visible = true
+	get_tree().paused = true
 
 
 func _build_phone_menu(layer: CanvasLayer) -> void:
@@ -6945,6 +7409,8 @@ func _complete_current_personal_mission() -> void:
 func _toggle_pause_menu() -> void:
 	var opening := not pause_menu_panel.visible
 	pause_menu_panel.visible = opening
+	if is_instance_valid(pause_menu_backdrop):
+		pause_menu_backdrop.visible = opening
 	get_tree().paused = opening
 	if opening:
 		steer_input = 0.0
