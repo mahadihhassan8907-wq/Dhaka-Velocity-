@@ -2613,21 +2613,19 @@ func _build_outer_districts() -> void:
 	_add_district_sign(terminal_glazing, "TERMINAL  •  DEPARTURES", Vector3(22.0, 7.3, 24.2), Color(0.96, 0.86, 0.55))
 	for gate_x in [-2.0, 12.0, 26.0, 40.0]:
 		_city_box(airport, Vector3(1.0, 3.0, 8.0), Vector3(gate_x, 1.5, 21.0), Color(0.72, 0.75, 0.76))
-	# Stylized parked jet: fuselage, wings, tail and twin engines.
-	_city_box(airport, Vector3(4.2, 3.0, 39.0), Vector3(-55.0, 3.0, 34.0), Color(0.82, 0.84, 0.85))
-	_city_box(airport, Vector3(34.0, 0.7, 8.0), Vector3(-55.0, 2.7, 34.0), Color(0.78, 0.81, 0.84))
-	_city_box(airport, Vector3(13.0, 0.6, 4.0), Vector3(-55.0, 4.0, 15.0), Color(0.82, 0.84, 0.85))
-	for engine_z in [25.0, 43.0]:
-		var engine := MeshInstance3D.new()
-		var engine_mesh := CylinderMesh.new()
-		engine_mesh.top_radius = 1.05
-		engine_mesh.bottom_radius = 1.05
-		engine_mesh.height = 3.2
-		engine.mesh = engine_mesh
-		engine.position = Vector3(-55.0, 1.9, engine_z)
-		engine.rotation_degrees.x = 90.0
-		engine.material_override = _city_material(Color(0.18, 0.20, 0.22))
-		airport.add_child(engine)
+	# Authored high-detail airliner replaces the earlier block-built placeholder.
+	var airliner := _instantiate_world_asset("Dhaka_Commercial_Airliner", airport, Vector3(-55.0, 3.0, 34.0))
+	if is_instance_valid(airliner):
+		airliner.name = "Airport_Authored_Commercial_Airliner"
+		airliner.set_meta("aircraft_asset", "Dhaka_Commercial_Airliner")
+		var aircraft_collision := StaticBody3D.new()
+		var aircraft_shape := CollisionShape3D.new()
+		var aircraft_box := BoxShape3D.new()
+		aircraft_box.size = Vector3(42.0, 8.0, 38.0)
+		aircraft_shape.shape = aircraft_box
+		aircraft_shape.position.y = 0.0
+		aircraft_collision.add_child(aircraft_shape)
+		airliner.add_child(aircraft_collision)
 
 	# Air traffic control tower gives the airport a distinct vertical landmark.
 	var control_tower := StaticBody3D.new()
@@ -2720,19 +2718,15 @@ func _build_outer_districts() -> void:
 	river_surface.position.y = 0.035
 	river_water.add_child(river_surface)
 
-	# A moored cargo launch gives the freight terminal a recognizable river silhouette.
+	# Authored river cargo launch replaces the earlier low-detail box assembly.
 	var cargo_launch := Node3D.new()
 	cargo_launch.name = "Buriganga_Cargo_Launch"
 	cargo_launch.position = Vector3(-38.0, 0.0, 112.0)
 	port.add_child(cargo_launch)
-	_city_box(cargo_launch, Vector3(28.0, 2.0, 6.2), Vector3(0.0, 1.15, 0.0), Color(0.075, 0.12, 0.16))
-	_city_box(cargo_launch, Vector3(24.0, 0.28, 6.5), Vector3(0.0, 2.18, 0.0), Color(0.62, 0.30, 0.12))
-	_city_box(cargo_launch, Vector3(7.0, 3.4, 4.8), Vector3(7.0, 3.95, 0.0), Color(0.78, 0.80, 0.76))
-	_city_box(cargo_launch, Vector3(5.6, 1.0, 4.2), Vector3(7.0, 6.1, 0.0), Color(0.16, 0.31, 0.38))
-	for cargo_index in range(3):
-		var cargo_color: Color = [Color(0.72, 0.22, 0.13), Color(0.12, 0.35, 0.58), Color(0.72, 0.58, 0.18)][cargo_index]
-		_city_box(cargo_launch, Vector3(4.2, 2.1, 4.8), Vector3(-8.0 + float(cargo_index) * 4.6, 3.35, 0.0), cargo_color)
-	_add_district_sign(cargo_launch, "RIVER CARGO LAUNCH", Vector3(0.0, 8.0, 0.0), Color(0.58, 0.90, 0.94))
+	var cargo_launch_asset := _instantiate_world_asset("Dhaka_River_Cargo_Launch", cargo_launch)
+	if is_instance_valid(cargo_launch_asset):
+		cargo_launch_asset.set_meta("vessel_asset", "Dhaka_River_Cargo_Launch")
+		_add_district_sign(cargo_launch, "RIVER CARGO LAUNCH", Vector3(0.0, 10.0, 0.0), Color(0.58, 0.90, 0.94))
 
 	# A compact gantry crane frames the container yard and gives the quay a clear landmark.
 	var port_crane := Node3D.new()
