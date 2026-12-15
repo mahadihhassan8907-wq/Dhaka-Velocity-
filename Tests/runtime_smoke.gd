@@ -898,6 +898,12 @@ func _run_smoke_checks() -> void:
 			_check(not university_pitch.find_children("*", "CollisionShape3D", true, false).is_empty(), "university sports ground must have a walkable collision surface")
 	_check(game.get_node_or_null("University_North_Connector") != null, "new university arterial must connect the northern district to Metro Core")
 	_check(game.get_node_or_null("University_Bus_Stop_01") != null and game.get_node_or_null("University_Bus_Stop_02") != null, "university shuttle must have two physical passenger shelters")
+	var suburban_neighbourhoods: Array[Node] = game.get_tree().get_nodes_in_group("metro_suburban_neighbourhood")
+	_check(suburban_neighbourhoods.size() == 4, "primary world must include four distinct suburban neighbourhood pockets")
+	_check(_count_world_asset_instances(game, "Dhaka_Suburban_Townhouse") >= 12, "suburban belt must use twelve authored townhouse GLBs")
+	for suburban_area in suburban_neighbourhoods:
+		_check(int(suburban_area.get_meta("built_home_count", 0)) == 3, "each suburban pocket must contain three spaced townhouse homes")
+		_check(not suburban_area.find_children("*", "CollisionShape3D", true, false).is_empty(), "suburban streets and homes must include collision geometry")
 	var landmass_collision := game.get_node_or_null("World_Landmass_Collision") as StaticBody3D
 	_check(landmass_collision != null, "world must use a coast-shaped landmass collision boundary")
 	if landmass_collision != null:
