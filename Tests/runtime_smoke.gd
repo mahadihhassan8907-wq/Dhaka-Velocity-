@@ -1,5 +1,7 @@
 extends SceneTree
 
+const StoryDirector = preload("res://Scripts/StoryDirector.gd")
+
 var failed := false
 
 
@@ -40,6 +42,17 @@ func _run_smoke_checks() -> void:
 
 	var game := packed_scene.instantiate()
 	root.add_child(game)
+
+	# Personal story mode must provide three authored chapters for each protagonist.
+	_check(StoryDirector.validate_story_data(), "all three personal story arcs must contain complete cinematic dialogue and mission data")
+	var story_mission_total := 0
+	for story_character_index in range(3):
+		var story_missions: Array[Dictionary] = StoryDirector.get_missions(story_character_index, Vector3.ZERO)
+		story_mission_total += story_missions.size()
+		_check(story_missions.size() == 3, "each protagonist must have three connected story chapters")
+		_check(String(StoryDirector.get_arc_name(story_character_index)).length() > 3, "each protagonist must have a named story arc")
+	_check(story_mission_total == 9, "personal story mode must contain nine authored chapters")
+
 	for frame_index in range(4):
 		await process_frame
 
