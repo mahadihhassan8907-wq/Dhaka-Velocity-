@@ -58,6 +58,13 @@ func _run_smoke_checks() -> void:
 		_check(story_missions.size() == 3, "each protagonist must have three connected story chapters")
 		_check(String(StoryDirector.get_arc_name(story_character_index)).length() > 3, "each protagonist must have a named story arc")
 	_check(story_mission_total == 9, "personal story mode must contain nine authored chapters")
+	var driving_objectives := 0
+	var on_foot_objectives := 0
+	for story_character_index in range(3):
+		for story_mission in StoryDirector.get_missions(story_character_index, Vector3.ZERO):
+			driving_objectives += 1 if bool(story_mission["requires_vehicle"]) else 0
+			on_foot_objectives += 1 if bool(story_mission["requires_on_foot"]) else 0
+	_check(driving_objectives == 3 and on_foot_objectives == 6, "story chapters must mix vehicle and on-foot objectives")
 
 	for frame_index in range(4):
 		await process_frame
