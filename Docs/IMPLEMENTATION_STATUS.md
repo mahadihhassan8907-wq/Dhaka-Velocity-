@@ -117,3 +117,11 @@ A row marked “Added” means code exists; it does not mean the full production
 - Added a deterministic 850-clump target grassland MultiMesh layer across open fields. It avoids the Metro Core, rural settlement footprints, the main radial road corridors and the eastern river corridor; it has no per-clump physics bodies and disables cast shadows to control mobile cost.
 - Added runtime regression checks for the denser terrain grid and instanced field detail.
 - This is the first visual-detail pass, not a completed GTA VI-scale world. Further district density, authored landmark assets, road-side props, biome transitions, LOD tuning, Android frame-time and memory profiling remain in progress.
+
+
+### Phase 19 continued — layered natural vegetation
+
+- Expanded deterministic forest-belt placement from 44 to 56 candidate trees per belt cluster, retaining MultiMesh instancing and the existing city-core exclusion.
+- Added a 420-clump target low-shrub layer across open mainland fields, excluding the Metro Core, village compounds, radial road corridors and the river corridor.
+- Added up to 300 instanced reed clumps along both banks of the eastern river to create a more legible wetland transition.
+- Added smoke-test assertions for shrub and riverbank vegetation layers. These visual layers are intentionally collision-free and use distance visibility limits to reduce mobile rendering cost.
