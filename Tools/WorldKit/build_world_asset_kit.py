@@ -517,6 +517,44 @@ def story_evidence_case():
     cube("Evidence_case_serial_mark",(0,.52,-.604),(.22,.025,.012),dark,.006)
     export("Dhaka_Story_Evidence_Case")
 
+def industrial_warehouse():
+    reset()
+    concrete=mat("Warehouse reinforced concrete",(.42,.45,.44),.04,.88)
+    cladding=mat("Warehouse corrugated zinc cladding",(.48,.55,.56),.42,.52)
+    roof=mat("Warehouse roof coated steel",(.22,.28,.30),.48,.38)
+    dark=mat("Warehouse loading door graphite",(.045,.065,.075),.22,.42)
+    safety=mat("Warehouse safety yellow",(.92,.57,.08),.18,.42)
+    glass=mat("Warehouse clerestory glazing",(.035,.16,.20),.38,.2)
+    brick=mat("Warehouse lower brick band",(.40,.26,.19),0,.92)
+    cube("Warehouse foundation",(0,.35,0),(36,.7,30),concrete,.12)
+    cube("Warehouse main shell",(0,5.4,0),(34,10.0,27.5),cladding,.12)
+    cube("Warehouse brick plinth",(0,1.05,-13.82),(34,.9,.18),brick,.035)
+    cube("Warehouse roof",(0,10.65,0),(36,.55,29.5),roof,.12)
+    for x in range(-16,17,4):
+        cube("Warehouse roof standing seam",(float(x),10.96,0),(.11,.12,28.7),cladding,.025)
+    for x in (-12.0,0.0,12.0):
+        cube("Warehouse loading bay frame",(x,4.0,-13.95),(5.6,6.4,.32),safety,.06)
+        cube("Warehouse roller shutter",(x,3.9,-14.14),(4.8,5.6,.10),dark,.04)
+        for rib in range(1,8):
+            cube("Warehouse shutter ribs",(x,1.35+rib*.68,-14.22),(4.6,.045,.035),cladding,.012)
+        cube("Warehouse dock canopy",(x,7.55,-15.4),(7.0,.30,3.0),roof,.08)
+        for support_x in (x-3.0,x+3.0):
+            cube("Warehouse dock canopy support",(support_x,3.8,-15.0),(.20,7.2,.20),safety,.035)
+    for x in range(-14,15,4):
+        cube("Warehouse clerestory window",(float(x),8.7,-13.9),(2.4,1.15,.10),glass,.06)
+    for side in (-1,1):
+        for x in (-14.0,14.0):
+            cube("Warehouse side rainwater pipe",(x,5.0,side*13.95),(.16,9.0,.16),safety,.035)
+    for x in (-13.0,13.0):
+        cube("Warehouse roof ventilation curb",(x,11.15,4.0),(2.2,.42,3.4),concrete,.08)
+        cube("Warehouse roof ventilator",(x,12.1,4.0),(1.5,1.6,2.2),roof,.10)
+        cylinder("Warehouse ventilator cap",(x,12.95,4.0),.95,.18,safety,vertices=20)
+    cube("Warehouse side office",(0,2.1,14.05),(12,3.5,.22),concrete,.05)
+    cube("Warehouse side office glazing",(0,2.4,14.20),(8,1.7,.08),glass,.035)
+    cube("Warehouse corner safety stripe",(-17.1,2.0,-13.95),(.12,3.0,.08),safety,.02)
+    export("Dhaka_Industrial_Warehouse")
+
+
 def commercial_airliner():
     reset()
     fuselage=mat("Airliner pearl white composite",(.82,.85,.86),.18,.30)
