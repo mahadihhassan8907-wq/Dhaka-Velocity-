@@ -407,6 +407,7 @@ var character_home_nodes: Array[Node3D] = []
 var character_world_positions: Array[Vector3] = [Vector3(-5, 1, 5), Vector3(112, 1.2, -119.5), Vector3(-112, 1.2, 104.5)]
 var character_cash: Array[int] = [250, 180, 320]
 var personal_mission_marker: MeshInstance3D
+var personal_mission_prop: Node3D
 var side_job_marker: MeshInstance3D
 var side_job_passenger: Node3D
 var passenger_trip = PassengerTripModel.new()
@@ -6485,7 +6486,6 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	beacon_mesh.height = 0.12
 	personal_mission_marker.mesh = beacon_mesh
 	personal_mission_marker.material_override = _mat(Color(1.0, 0.72, 0.12))
-	_instantiate_world_asset("Dhaka_Story_Evidence_Case", personal_mission_marker, Vector3(0.0, 0.0, 0.0), Vector3(0.82, 0.82, 0.82))
 	personal_mission_marker.visible = false
 	add_child(personal_mission_marker)
 	side_job_marker = MeshInstance3D.new()
@@ -6722,6 +6722,18 @@ func _go_to_character_home() -> void:
 	_save_game_settings()
 
 
+func _set_personal_mission_prop(mission: Dictionary) -> void:
+	var asset_name := String(mission.get("prop_asset", "Dhaka_Story_Evidence_Case"))
+	if is_instance_valid(personal_mission_prop) and personal_mission_prop.name == asset_name:
+		return
+	if is_instance_valid(personal_mission_prop):
+		personal_mission_prop.queue_free()
+		personal_mission_prop = null
+	personal_mission_prop = _instantiate_world_asset(asset_name, personal_mission_marker, Vector3.ZERO, Vector3.ONE * 0.82)
+	if personal_mission_prop == null:
+		push_warning("Story mission prop is missing: " + asset_name)
+
+
 func _toggle_personal_mission() -> void:
 	if side_job_active:
 		status_label.text = "Finish or cancel the active side job first"
@@ -6739,6 +6751,7 @@ func _toggle_personal_mission() -> void:
 		_show_story_dialogue("CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]], String(mission["briefing"]))
 		personal_mission_marker.global_position = Vector3(beacon_target.x, 0.18, beacon_target.z)
 		personal_mission_marker.visible = true
+		_set_personal_mission_prop(mission)
 	else:
 		personal_mission_marker.visible = false
 		status_label.text = "Personal mission tracking paused"
@@ -6888,6 +6901,7 @@ func _update_personal_life() -> void:
 	if is_instance_valid(personal_mission_marker):
 		personal_mission_marker.global_position = Vector3(target.x, 0.18, target.z)
 		personal_mission_marker.visible = true
+		_set_personal_mission_prop(mission)
 	# Personal story destinations can now be reached on foot or while driving.
 	var mission_actor_position: Vector3 = car.global_position if driving and is_instance_valid(car) else player.global_position
 	var mission_distance := mission_actor_position.distance_to(target)

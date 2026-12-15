@@ -492,6 +492,68 @@ def rural_community_hall():
     export("Dhaka_Rural_Community_Hall")
 
 
+
+def story_parcel():
+    reset()
+    carton=mat("Parcel kraft cardboard",(.48,.29,.13),0,.88)
+    tape=mat("Parcel reinforced packing tape",(.82,.68,.42),.02,.66)
+    label=mat("Parcel shipping label",(.88,.86,.78),0,.92)
+    ink=mat("Parcel label ink",(.055,.06,.06),.05,.7)
+    seal=mat("Parcel tamper seal red",(.62,.035,.025),.08,.48)
+    cube("Parcel_box",(0,.55,0),(1.22,.86,1.02),carton,.055)
+    cube("Parcel_top_flap",(0,1.00,0),(1.24,.08,1.04),carton,.035)
+    cube("Parcel_cross_tape_long",(0,1.055,0),(.22,.025,1.05),tape,.012)
+    cube("Parcel_cross_tape_wide",(0,1.058,0),(1.24,.025,.18),tape,.012)
+    cube("Parcel_front_shipping_label",(0,.67,-.525),(.58,.34,.025),label,.018)
+    for x in (-.18,.18):
+        cube("Parcel_label_barcode",(x,.62,-.545),(.045,.12,.012),ink,.004)
+    cube("Parcel_tamper_seal",(0,.91,-.545),(.22,.14,.025),seal,.012)
+    for x in (-.48,.48):
+        cube("Parcel_edge_protector",(x,.55,-.52),(.10,.72,.035),tape,.018)
+    export("Dhaka_Story_Parcel")
+
+
+def story_racing_trophy():
+    reset()
+    gold=mat("Racing trophy brushed gold",(.78,.49,.095),.82,.22)
+    bright=mat("Racing trophy polished edges",(.96,.76,.30),.9,.14)
+    dark=mat("Racing trophy dark plinth",(.035,.045,.055),.38,.28)
+    enamel=mat("Racing trophy enamel",(.08,.20,.28),.35,.24)
+    cube("Trophy_base_lower",(0,.16,0),(1.12,.28,.72),dark,.07)
+    cube("Trophy_base_upper",(0,.34,0),(.92,.12,.58),gold,.045)
+    cylinder("Trophy_stem",(0,.78,0),.105,.82,gold,vertices=24)
+    sphere("Trophy_cup_bowl",(0,1.34,0),(.58,.52,.42),gold,32,20)
+    sphere("Trophy_cup_inner",(0,1.39,-.035),(.43,.37,.33),bright,28,16)
+    for side in (-1,1):
+        handle=cube("Trophy_handle",(side*.64,1.37,0),(.38,.10,.16),gold,.05)
+        handle.rotation_euler[1]=side*.35
+        cylinder("Trophy_handle_join",(side*.47,1.37,0),.075,.20,bright,rotation=(0,0,math.pi/2),vertices=16)
+    cube("Trophy_front_enamel",(0,.33,-.31),(.56,.20,.035),enamel,.025)
+    cube("Trophy_front_mark",(0,.33,-.335),(.24,.035,.015),bright,.01)
+    export("Dhaka_Story_Racing_Trophy")
+
+
+def story_ledger():
+    reset()
+    leather=mat("Ledger oxblood leather cover",(.16,.035,.025),.04,.62)
+    spine=mat("Ledger dark leather spine",(.065,.018,.014),.06,.72)
+    pages=mat("Ledger aged paper block",(.78,.70,.52),0,.95)
+    brass=mat("Ledger brass corner and clasp",(.64,.43,.15),.76,.26)
+    ink=mat("Ledger embossed ink",(.025,.028,.03),.16,.52)
+    cube("Ledger_page_block",(0,.49,0),(1.12,.16,.82),pages,.025)
+    cube("Ledger_front_cover",(0,.61,-.45),(1.22,.16,.92),leather,.055)
+    cube("Ledger_back_cover",(0,.36,.45),(1.22,.14,.92),leather,.055)
+    cube("Ledger_spine",(-.61,.49,0),(.16,.48,.94),spine,.055)
+    cube("Ledger_front_embossed_panel",(0,.70,-.545),(.70,.035,.48),spine,.035)
+    cube("Ledger_front_emblem",(0,.71,-.57),(.26,.035,.18),brass,.025)
+    cube("Ledger_clasp",(0,.52,-.60),(.16,.32,.08),brass,.025)
+    for x in (-.52,.52):
+        for z in (-.38,.38):
+            cube("Ledger_brass_corner",(x,.70,z-.08),(.16,.08,.16),brass,.025)
+    for z in (-.27,-.18,-.09,0,.09,.18,.27):
+        cube("Ledger_page_edge",(0,.47,z),(.96,.018,.012),pages,.004)
+    export("Dhaka_Story_Ledger")
+
 def story_evidence_case():
     reset()
     shell=mat("Story evidence case charcoal polymer",(.055,.075,.085),.42,.28)
@@ -544,6 +606,9 @@ rural_police_post()
 
 rural_road_sign()
 story_evidence_case()
+story_parcel()
+story_racing_trophy()
+story_ledger()
 
 vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
 vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))

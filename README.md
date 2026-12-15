@@ -55,7 +55,7 @@ The Blender pipeline in Tools/WorldKit/build_world_asset_kit.py creates distinct
 The same pipeline also creates modular apartment and office-tower architecture GLBs; non-interactive city buildings use these authored models with lightweight collision proxies.
 
 
-The world asset kit also includes an original story evidence case GLB, used as the visual prop at personal mission waypoints, alongside dedicated streetlights, traffic-signal hardware, speed cameras and bus-stop shelter/bench modules, integrated into the active city scene with their gameplay lighting and signal effects preserved. The authored Traffic_SUV GLB is also used as the selectable player garage SUV, with the existing animated wheels and paint customization retained.
+The world asset kit also includes four original story prop GLBs: a parcel, racing trophy, ledger and evidence case, used as the visual prop at personal mission waypoints, alongside dedicated streetlights, traffic-signal hardware, speed cameras and bus-stop shelter/bench modules, integrated into the active city scene with their gameplay lighting and signal effects preserved. The authored Traffic_SUV GLB is also used as the selectable player garage SUV, with the existing animated wheels and paint customization retained.
 
 
 Rural mainland settlements now use authored village-house GLBs, with a produce market stall in South Market Village and utility poles along rural road corridors; existing collision proxies are retained. Each settlement now also has a distinct authored civic building with a collision proxy, and the village ground pads/tree belts have been widened to create clearer public-space separation.
