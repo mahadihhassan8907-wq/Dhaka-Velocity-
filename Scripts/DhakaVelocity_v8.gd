@@ -6394,6 +6394,7 @@ func _build_settings_panel(layer: CanvasLayer) -> void:
 	settings_panel.position = Vector2(-180, -260)
 	settings_panel.size = Vector2(360, 520)
 	settings_panel.custom_minimum_size = Vector2(360, 520)
+	settings_panel.z_index = 60
 	settings_panel.visible = false
 	settings_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(settings_panel)
@@ -6460,6 +6461,8 @@ func _show_settings_panel(return_to_pause: bool) -> void:
 	settings_return_to_pause = return_to_pause
 	if return_to_pause and is_instance_valid(pause_menu_panel):
 		pause_menu_panel.visible = false
+		if is_instance_valid(pause_menu_backdrop):
+			pause_menu_backdrop.visible = false
 	settings_panel.visible = true
 	get_tree().paused = true
 	_update_settings_panel_labels()
@@ -6472,6 +6475,8 @@ func _close_settings_panel() -> void:
 	_save_game_settings()
 	if settings_return_to_pause and is_instance_valid(pause_menu_panel):
 		pause_menu_panel.visible = true
+		if is_instance_valid(pause_menu_backdrop):
+			pause_menu_backdrop.visible = true
 		get_tree().paused = true
 	else:
 		get_tree().paused = false
@@ -6509,6 +6514,7 @@ func _build_credits_panel(layer: CanvasLayer) -> void:
 	credits_panel.position = Vector2(-180, -245)
 	credits_panel.size = Vector2(360, 490)
 	credits_panel.custom_minimum_size = Vector2(360, 490)
+	credits_panel.z_index = 85
 	credits_panel.visible = false
 	credits_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(credits_panel)
@@ -6748,6 +6754,7 @@ func _build_phone_menu(layer: CanvasLayer) -> void:
 	phone_menu_panel.position = Vector2(-165, -240)
 	phone_menu_panel.size = Vector2(330, 480)
 	phone_menu_panel.custom_minimum_size = Vector2(330, 480)
+	phone_menu_panel.z_index = 60
 	phone_menu_panel.visible = false
 	phone_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(phone_menu_panel)
@@ -6882,6 +6889,7 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	life_menu_panel.position = Vector2(-180, -210)
 	life_menu_panel.size = Vector2(360, 420)
 	life_menu_panel.custom_minimum_size = Vector2(360, 420)
+	life_menu_panel.z_index = 60
 	life_menu_panel.visible = false
 	life_menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(life_menu_panel)
