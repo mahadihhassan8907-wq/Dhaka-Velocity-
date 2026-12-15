@@ -16,6 +16,7 @@ const BusinessPortfolioModel = preload("res://Scripts/BusinessPortfolio.gd")
 const CityFacilityModel = preload("res://Scripts/CityFacilitySystem.gd")
 const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
+const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -613,6 +614,9 @@ func _apply_graphics_upgrade() -> void:
 			if material.albedo_color.r > 0.25 and material.albedo_color.b < 0.35:
 				material.metallic = maxf(material.metallic, 0.32)
 				material.roughness = minf(material.roughness, 0.34)
+	var visual_report: Dictionary = WorldVisualFidelity.apply_world(self, city_environment, city_sun, graphics_quality)
+	if OS.is_debug_build():
+		print("WORLD_VISUAL_FIDELITY ", visual_report)
 	_update_day_night_visuals()
 	_update_graphics_quality_button()
 
