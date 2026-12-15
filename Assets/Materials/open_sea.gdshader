@@ -15,10 +15,15 @@ void fragment() {
 	float wave_b = sin(world_position.z * 0.052 - world_position.x * 0.014 - TIME * 0.48);
 	float ripple = (wave_a + wave_b) * 0.5;
 	float crest = smoothstep(0.68, 0.96, ripple);
+	float micro_wave = sin(world_position.x * 0.19 + TIME * 1.1) * sin(world_position.z * 0.16 - TIME * 0.88);
+	float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.2);
 	vec3 water = mix(deep_water, shallow_water, 0.38 + ripple * 0.16);
 	water = mix(water, vec3(0.28, 0.48, 0.46), crest * 0.18);
+	water += vec3(0.012, 0.022, 0.025) * micro_wave;
+	water = mix(water, vec3(0.34, 0.54, 0.52), fresnel * 0.24);
 	ALBEDO = water;
-	ROUGHNESS = 0.24;
-	METALLIC = 0.08;
-	EMISSION = water * 0.025;
+	ROUGHNESS = mix(0.26, 0.09, fresnel);
+	METALLIC = 0.10;
+	SPECULAR = 0.82;
+	EMISSION = water * 0.018;
 }
