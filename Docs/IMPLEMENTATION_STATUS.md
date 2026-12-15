@@ -133,3 +133,13 @@ A row marked “Added” means code exists; it does not mean the full production
 - Integrated the mosque into the north river village, the tea stall into the south market village, and the fuel station beside the western mainland arterial. Each uses an authored GLB visual with a lightweight collision proxy where needed.
 - Raised the automated WorldKit asset-count gate from 24 to 27 and added scene regression checks for all three destinations.
 - The new vegetation and destination pass is still subject to the latest full Godot import and runtime regression result; Android-device frame time and memory remain unmeasured.
+
+
+### Phase 19 continued — authored transport, industrial and wet-weather visuals
+
+- Replaced the airport's block-built placeholder aircraft with an authored commercial airliner GLB including fuselage, wing surfaces, turbofan nacelles, cabin glazing, tail surfaces and landing gear; a lightweight collision proxy is used.
+- Replaced the river port's block-built cargo launch with an authored vessel GLB with hull, deckhouse, containers, bridge glazing, safety rails and mooring fittings.
+- Replaced the four simple industrial-estate factory blocks with four authored warehouse GLB instances featuring corrugated cladding, loading bays, roof vents, clerestory glazing and safety details.
+- Enhanced the river and open-sea shaders with fine wave variation and view-angle highlights.
+- Connected the shared asphalt shader's wetness parameter to the rain toggle, so the roads visibly become glossier during rain and return to the dry material state when weather clears.
+- Added runtime checks for the new transport and warehouse assets and rain-driven asphalt wetness. Full validation of this accumulated pass is pending the latest CI run; Android-device profiling is still outstanding.
