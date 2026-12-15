@@ -158,3 +158,7 @@ A row marked “Added” means code exists; it does not mean the full production
 - Imported WorldKit GLB mesh nodes now receive quality-tiered distance visibility. Major landmarks remain visible farther than small roadside props; the three presets use progressively longer visibility distances.
 - The Performance preset disables imported GLB mesh shadows to reduce mobile GPU work; Balanced and Quality retain their higher visual settings.
 - Added a runtime assertion that imported industrial landmark meshes retain the expected visibility distance at Balanced quality.
+
+
+- Added warm authored streetlights to each suburban pocket; these are included in the existing day/night lighting cycle and use shadow-free OmniLight3D sources for mobile cost control.
+- Adjusted the short neighbourhood access lane so it terminates before the townhouse frontage rather than crossing a house footprint.
