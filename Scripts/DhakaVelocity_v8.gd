@@ -2401,6 +2401,21 @@ func _instantiate_world_asset(asset_name: String, parent: Node3D, local_position
 	instance.position = local_position
 	instance.scale = asset_scale
 	instance.set_meta("production_world_asset", asset_name)
+	# Apply distance visibility to imported GLB meshes so detailed props do not consume
+	# full mobile rendering cost across the entire open-world view.
+	var landmark_assets: Array[String] = [
+		"Dhaka_Office_Tower", "Dhaka_Apartment_Block", "Dhaka_Suburban_Townhouse",
+		"Dhaka_Industrial_Warehouse", "Dhaka_Commercial_Airliner", "Dhaka_River_Cargo_Launch",
+		"Dhaka_Fuel_Station", "Dhaka_Neighbourhood_Mosque", "Dhaka_Rural_School",
+		"Dhaka_Community_Clinic", "Dhaka_Rural_Community_Hall", "Dhaka_Rural_Police_Post"
+	]
+	var visibility_end: float = [420.0, 650.0, 900.0][graphics_quality] if landmark_assets.has(asset_name) else [105.0, 155.0, 225.0][graphics_quality]
+	for mesh_node in instance.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		mesh_instance.visibility_range_end = visibility_end
+		mesh_instance.visibility_range_end_margin = minf(24.0, visibility_end * 0.08)
+		if graphics_quality == 0:
+			mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 	return instance
 
