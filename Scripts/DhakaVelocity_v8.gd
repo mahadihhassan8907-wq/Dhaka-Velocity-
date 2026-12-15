@@ -15,6 +15,7 @@ const CollectibleModel = preload("res://Scripts/CollectibleSystem.gd")
 const BusinessPortfolioModel = preload("res://Scripts/BusinessPortfolio.gd")
 const CityFacilityModel = preload("res://Scripts/CityFacilitySystem.gd")
 const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
+const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -6515,25 +6516,7 @@ func _get_character_profile(index: int) -> String:
 
 
 func _get_personal_missions(index: int) -> Array[Dictionary]:
-	match index:
-		0:
-			return [
-				{"title": "A FAMILY FAVOUR", "detail": "Visit the local shop and collect a family parcel.", "target": Vector3(-15, 0, 15), "reward": 120},
-				{"title": "NORTH SIDE DELIVERY", "detail": "Take the parcel to the north avenue meeting point.", "target": Vector3(0, 0, -96), "reward": 180},
-				{"title": "BACK HOME", "detail": "Return home and check that your family is safe.", "target": character_home_positions[0] + Vector3(0, 0, -7.5), "reward": 250}
-			]
-		1:
-			return [
-				{"title": "RACER'S CALL", "detail": "Meet your racing contact at the central junction.", "target": Vector3(0, 0, 0), "reward": 140},
-				{"title": "TEST RUN", "detail": "Drive or travel to the east avenue checkpoint.", "target": Vector3(96, 0, 0), "reward": 220},
-				{"title": "COOL DOWN", "detail": "Head back to your city apartment.", "target": character_home_positions[1] + Vector3(0, 0, -7.5), "reward": 280}
-			]
-		_:
-			return [
-				{"title": "OLD DEBT", "detail": "Find the contact on the west side of the district.", "target": Vector3(-96, 0, 0), "reward": 160},
-				{"title": "QUIET PICKUP", "detail": "Reach the south avenue and collect the hidden package.", "target": Vector3(0, 0, 96), "reward": 240},
-				{"title": "SAFE HOUSE", "detail": "Return to your own house to finish the job.", "target": character_home_positions[2] + Vector3(0, 0, -7.5), "reward": 320}
-			]
+	return StoryDirector.get_missions(index, character_home_positions[index])
 
 
 func _get_personal_mission_catalog_text(index: int) -> String:
@@ -6631,8 +6614,8 @@ func _toggle_personal_mission() -> void:
 	if character_mission_active[index]:
 		var mission: Dictionary = _get_personal_missions(index)[character_mission_steps[index]]
 		var beacon_target: Vector3 = mission["target"]
-		status_label.text = "PERSONAL MISSION  •  %s" % mission["title"]
-		mission_label.text = "%s  •  %s" % [character_names[index], mission["detail"]]
+		status_label.text = "CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]]
+		mission_label.text = "%s  •  %s" % [character_names[index], mission["briefing"]]
 		personal_mission_marker.global_position = Vector3(beacon_target.x, 0.18, beacon_target.z)
 		personal_mission_marker.visible = true
 	else:
@@ -6797,8 +6780,8 @@ func _update_personal_life() -> void:
 			personal_mission_marker.visible = false
 		cash_balance += reward
 		_refresh_wallet()
-		status_label.text = "MISSION COMPLETE  •  %s  •  +$%d" % [mission["title"], reward]
-		mission_label.text = "%s  •  PERSONAL STORY %d/3" % [character_names[index], character_mission_completed[index]]
+		status_label.text = "CHAPTER %d COMPLETE  •  +$%d" % [int(mission["chapter"]), reward]
+		mission_label.text = "%s  •  %s" % [character_names[index], mission["completion"]]
 		_update_life_menu()
 		_save_game_settings()
 
