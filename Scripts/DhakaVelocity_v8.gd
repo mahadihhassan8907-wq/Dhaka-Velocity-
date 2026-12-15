@@ -6820,6 +6820,14 @@ func _update_personal_life() -> void:
 	var mission_actor_position: Vector3 = car.global_position if driving and is_instance_valid(car) else player.global_position
 	var mission_distance := mission_actor_position.distance_to(target)
 	var travel_mode := "DRIVING" if driving else "ON FOOT"
+	var requires_vehicle := bool(mission.get("requires_vehicle", false))
+	var requires_on_foot := bool(mission.get("requires_on_foot", false))
+	if requires_vehicle and not driving:
+		mission_label.text = "%s  •  %s  •  GET IN YOUR VEHICLE  •  %dm" % [character_names[index], String(mission["title"]), int(mission_distance)]
+		return
+	if requires_on_foot and driving:
+		mission_label.text = "%s  •  %s  •  PARK AND EXIT VEHICLE  •  %dm" % [character_names[index], String(mission["title"]), int(mission_distance)]
+		return
 	mission_label.text = "%s  •  %s  •  %dm %s" % [character_names[index], String(mission["title"]), int(mission_distance), travel_mode]
 	if mission_distance <= 5.5:
 		var reward := int(mission["reward"])
