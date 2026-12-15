@@ -62,5 +62,5 @@ static func can_unlock_shared_finale(completed_arcs: Array[int]) -> bool:
 
 static func get_shared_finale(home_position: Vector3) -> Array[Dictionary]:
 	return [
-		{"chapter": 4, "title": "THE RIVER CONVERGENCE", "detail": "Drive the recovered evidence to the river-port exchange and bring the three leads together.", "briefing": "MARCUS: The ledger connects every threat. FELIX: Then we end this together. DAMIAN: Keep the evidence safe. Tonight, the city gets its answer.", "completion": "MARCUS: The families are safe. FELIX: The crew can no longer control the streets. DAMIAN: We have exposed the network, but rebuilding trust will take time. DHaka is ours again.", "target": Vector3(96, 0, 96), "reward": 600, "requires_vehicle": true, "requires_on_foot": false}
+		{"chapter": 4, "title": "THE RIVER CONVERGENCE", "detail": "Drive the recovered evidence to the river-port exchange and bring the three leads together.", "briefing": "MARCUS: The ledger connects every threat. FELIX: Then we end this together. DAMIAN: Keep the evidence safe. Tonight, the city gets its answer.", "completion": "MARCUS: The families are safe. FELIX: The crew can no longer control the streets. DAMIAN: We have exposed the network, but rebuilding trust will take time. Dhaka is ours again.", "target": Vector3(96, 0, 96), "reward": 600, "requires_vehicle": true, "requires_on_foot": false}
 	]
