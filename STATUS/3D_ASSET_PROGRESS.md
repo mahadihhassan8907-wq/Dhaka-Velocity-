@@ -89,3 +89,11 @@
 - Added an original reflective warning/speed-panel road sign GLB and placed four signs at rural settlement approaches with lightweight pole collision proxies.
 - Added runtime checks for centreline dashes, edge markings, authored sign instances and sign collision proxies.
 - Updated world asset generation, Godot validation and Android APK export workflows to require 23 world GLBs.
+
+
+## Phase 16 — Embedded PBR surface detail
+- Upgraded the free Blender world-asset generator to embed deterministic, low-amplitude 64×64 albedo microtextures in generated materials.
+- Added subtle seamless tangent-space normal detail to rough, non-emissive surfaces; smooth glass and emissive lamp materials retain their cleaner response.
+- Texture images are packed into each GLB so runtime assets remain self-contained and do not depend on remote downloads or paid texture services.
+- Added CI checks that inspect each generated GLB JSON chunk and require embedded images, texture bindings and PBR albedo maps.
+- This improves surface response across the asset kit; it does not turn mid-poly geometry into photorealistic AAA assets. High-detail hero assets, building interiors, unique road surface decals, and Android GPU profiling remain future work.
