@@ -43,6 +43,18 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Vehicle body damage must render localized recessed dent geometry as saved deformation grows.
+	var dent_nodes: Dictionary = game.get("vehicle_damage_dent_nodes")
+	_check(dent_nodes.size() == 10, "all ten vehicle impact zones must have dedicated dent presentation meshes")
+	var front_left_dent := dent_nodes.get("front_left") as MeshInstance3D
+	_check(is_instance_valid(front_left_dent) and front_left_dent.mesh != null and not front_left_dent.visible, "undamaged vehicle panels must keep dent meshes hidden")
+	var live_damage_model = game.get("vehicle_damage_model")
+	live_damage_model.panel_deformation["front_left"] = 0.72
+	game.call("_update_vehicle_damage_visuals")
+	_check(front_left_dent.visible and front_left_dent.scale.x > 0.45, "front-left collision deformation must reveal and scale its recessed dent mesh")
+	live_damage_model.panel_deformation["front_left"] = 0.0
+	game.call("_update_vehicle_damage_visuals")
+
 	# Main menu, mission-mode chapter selector and in-game pause menu must exist in the live scene.
 	_check(is_instance_valid(game.get("main_menu_panel")), "cinematic full-screen main menu must be created")
 	_check(is_instance_valid(game.get("pause_menu_panel")), "in-game pause menu must be created")

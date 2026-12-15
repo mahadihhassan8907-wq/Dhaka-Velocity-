@@ -36,6 +36,14 @@
 - Component repair pricing and model-level repair/reset are implemented; the in-game garage still lacks a component selection and itemized repair UI.
 - Physical Android device validation and performance profiling.
 
+## Phase 20 — localized vehicle body damage presentation
+
+- Added ten dedicated low-poly recessed dent patches for the vehicle impact zones (front, rear, both sides, four corners, roof and underbody).
+- Each patch uses a subdivided surface with an inward-bowed center and paired fold creases; its visibility and footprint are driven by the persistent panel-deformation value from VehicleDamageModel.
+- The dent meshes are presentation overlays, not destructive edits to the authored GLB source mesh. They are intentionally lightweight and reset with the existing paid repair/recovery flow.
+- Added regression checks for all ten zones, hidden pristine panels, and a deformation-driven front-corner dent.
+- This improves visible crash feedback but does not yet provide full soft-body deformation, physically detached doors or persistent individual glass shards.
+
 ## Current validation gate
 The GitHub Actions Godot validation workflow must pass script import, scene startup and gameplay regression smoke tests after each integrated change. A headless pass is not a substitute for a real Android device test.
 

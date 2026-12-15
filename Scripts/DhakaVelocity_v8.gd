@@ -335,6 +335,7 @@ var vehicle_damage_model = DamageModel.new()
 var vehicle_total_wreck := false
 var vehicle_damage_visual_root: Node3D
 var vehicle_damage_marks: Dictionary = {}
+var vehicle_damage_dent_nodes: Dictionary = {}
 var vehicle_damage_part_nodes: Dictionary = {}
 var wreck_effect_root: Node3D
 var wreck_fire_particles: GPUParticles3D
@@ -4660,6 +4661,50 @@ func _build_vehicle_damage_visuals() -> void:
 			mark.material_override = scratch_material if mark_index != 1 else bright_scratch_material
 			mark.visible = false
 		vehicle_damage_marks[zone] = mark_group
+
+	# Recessed, localized dent panels sit just above the body surface. The center
+	# of each patch is pushed inward; its scale follows the saved deformation value.
+	vehicle_damage_dent_nodes.clear()
+	var dent_material := _mat(Color(0.12, 0.14, 0.16))
+	dent_material.metallic = 0.42
+	dent_material.roughness = 0.72
+	var dent_crease_material := _mat(Color(0.28, 0.30, 0.32))
+	dent_crease_material.metallic = 0.58
+	dent_crease_material.roughness = 0.56
+	var dent_layout := {
+		"front": [Vector3(0.0, 0.08, -2.015), Vector3(0.0, PI, 0.0), Vector3(0.0, 0.0, -1.0), Vector2(0.62, 0.30)],
+		"rear": [Vector3(0.0, 0.08, 2.015), Vector3.ZERO, Vector3(0.0, 0.0, 1.0), Vector2(0.62, 0.30)],
+		"left_side": [Vector3(-1.015, 0.12, 0.0), Vector3(0.0, -PI * 0.5, 0.0), Vector3(-1.0, 0.0, 0.0), Vector2(0.54, 0.28)],
+		"right_side": [Vector3(1.015, 0.12, 0.0), Vector3(0.0, PI * 0.5, 0.0), Vector3(1.0, 0.0, 0.0), Vector2(0.54, 0.28)],
+		"front_left": [Vector3(-0.92, 0.12, -1.48), Vector3(0.0, -PI * 0.5, 0.0), Vector3(-1.0, 0.0, 0.0), Vector2(0.40, 0.24)],
+		"front_right": [Vector3(0.92, 0.12, -1.48), Vector3(0.0, PI * 0.5, 0.0), Vector3(1.0, 0.0, 0.0), Vector2(0.40, 0.24)],
+		"rear_left": [Vector3(-0.92, 0.12, 1.48), Vector3(0.0, -PI * 0.5, 0.0), Vector3(-1.0, 0.0, 0.0), Vector2(0.40, 0.24)],
+		"rear_right": [Vector3(0.92, 0.12, 1.48), Vector3(0.0, PI * 0.5, 0.0), Vector3(1.0, 0.0, 0.0), Vector2(0.40, 0.24)],
+		"roof": [Vector3(0.0, 1.08, 0.0), Vector3(-PI * 0.5, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector2(0.58, 0.34)],
+		"underbody": [Vector3(0.0, -0.335, 0.0), Vector3(PI * 0.5, 0.0, 0.0), Vector3(0.0, -1.0, 0.0), Vector2(0.48, 0.26)]
+	}
+	for zone_variant in dent_layout.keys():
+		var zone := String(zone_variant)
+		var dent_data: Array = dent_layout[zone]
+		var dent := MeshInstance3D.new()
+		dent.name = "Damage_Dent_" + zone
+		dent.mesh = _build_vehicle_dent_patch_mesh()
+		dent.material_override = dent_material
+		dent.position = dent_data[0] + dent_data[2] * 0.018
+		dent.rotation = dent_data[1]
+		dent.scale = Vector3(float(dent_data[3].x), float(dent_data[3].y), 1.0)
+		dent.visible = false
+		vehicle_damage_visual_root.add_child(dent)
+		var crease_mesh := BoxMesh.new()
+		crease_mesh.size = Vector3(0.72, 0.018, 0.012)
+		for crease_side in [-1.0, 1.0]:
+			var crease := MeshInstance3D.new()
+			crease.name = "Fold_Crease"
+			crease.mesh = crease_mesh
+			crease.material_override = dent_crease_material
+			crease.position = Vector3(0.0, crease_side * 0.16, 0.006)
+			dent.add_child(crease)
+		vehicle_damage_dent_nodes[zone] = dent
 	_build_vehicle_wreck_effects()
 	_update_vehicle_damage_visuals()
 
@@ -4823,6 +4868,7 @@ func _update_vehicle_damage_visuals() -> void:
 			var mark := group.get_child(mark_index) as MeshInstance3D
 			if mark != null:
 				mark.visible = health <= [88.0, 65.0, 38.0][mark_index]
+	_refresh_vehicle_dent_visuals()
 	if is_instance_valid(sport_model):
 		var front_health := minf(
 			float(vehicle_damage_model.component_health.get("front", 100.0)),
@@ -4830,6 +4876,51 @@ func _update_vehicle_damage_visuals() -> void:
 		)
 		for lamp_node in sport_model.find_children("LED headlamp*", "MeshInstance3D", true, false):
 			(lamp_node as MeshInstance3D).visible = front_health > 18.0
+
+
+func _build_vehicle_dent_patch_mesh() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grid_size := 7
+	var vertices := PackedVector3Array()
+	for y_index in range(grid_size):
+		for x_index in range(grid_size):
+			var u := float(x_index) / float(grid_size - 1)
+			var v := float(y_index) / float(grid_size - 1)
+			var depression := -0.075 * sin(PI * u) * sin(PI * v)
+			vertices.append(Vector3(u - 0.5, v - 0.5, depression))
+	for y_index in range(grid_size - 1):
+		for x_index in range(grid_size - 1):
+			var index := y_index * grid_size + x_index
+			surface.add_vertex(vertices[index])
+			surface.add_vertex(vertices[index + 1])
+			surface.add_vertex(vertices[index + grid_size + 1])
+			surface.add_vertex(vertices[index])
+			surface.add_vertex(vertices[index + grid_size + 1])
+			surface.add_vertex(vertices[index + grid_size])
+	surface.generate_normals()
+	return surface.commit()
+
+
+func _refresh_vehicle_dent_visuals() -> void:
+	for zone_variant in vehicle_damage_dent_nodes.keys():
+		var zone := String(zone_variant)
+		var dent := vehicle_damage_dent_nodes[zone] as MeshInstance3D
+		if not is_instance_valid(dent):
+			continue
+		var deformation := clampf(float(vehicle_damage_model.panel_deformation.get(zone, 0.0)), 0.0, 1.0)
+		dent.visible = deformation >= 0.08
+		var base_size := Vector2(0.40, 0.22)
+		if zone == "front" or zone == "rear":
+			base_size = Vector2(0.62, 0.30)
+		elif zone == "left_side" or zone == "right_side":
+			base_size = Vector2(0.54, 0.28)
+		elif zone == "roof":
+			base_size = Vector2(0.58, 0.34)
+		elif zone == "underbody":
+			base_size = Vector2(0.48, 0.26)
+		var strength := 0.55 + deformation * 0.65
+		dent.scale = Vector3(base_size.x * strength, base_size.y * strength, 1.0)
 
 
 func _trigger_vehicle_wreck_presentation(blast_eligible: bool) -> void:
