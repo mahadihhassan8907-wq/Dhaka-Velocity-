@@ -46,6 +46,26 @@ jobs:
           grep -q "WORLD_ASSET_KIT_COMPLETE" build/world-assets-build.log
           test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 32
 
+      - name: Verify embedded PBR textures across the generated world
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, struct
+          paths = glob.glob("Assets/WorldKit/*.glb")
+          assert len(paths) >= 32, f"Expected at least 32 world assets, got {len(paths)}"
+          for path in paths:
+              data = open(path, "rb").read()
+              assert data[:4] == b"glTF", path
+              json_length = struct.unpack_from("<I", data, 12)[0]
+              doc = json.loads(data[20:20 + json_length].decode("utf-8"))
+              images = doc.get("images", [])
+              textures = doc.get("textures", [])
+              materials = doc.get("materials", [])
+              assert images and textures and materials, f"Missing PBR texture data: {path}"
+              assert any("baseColorTexture" in m.get("pbrMetallicRoughness", {}) for m in materials), f"Missing albedo binding: {path}"
+              assert any("bufferView" in image for image in images), f"Texture not embedded: {path}"
+              print(f"EMBEDDED_PBR_OK {os.path.basename(path)} images={len(images)}")
+          PY
+
       - name: Generate rigged protagonist GLBs
         run: |
           set -o pipefail
