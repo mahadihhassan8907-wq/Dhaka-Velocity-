@@ -1157,7 +1157,7 @@ func _build_mainland_grassland_detail(coastline: PackedVector2Array) -> void:
 	blade_material.albedo_color = Color(0.30, 0.43, 0.19)
 	blade_material.roughness = 0.98
 	blade_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	blade_material.vertex_color_use_as_albedo = false
+	blade_material.vertex_color_use_as_albedo = true
 	var blade_colours: Array[Color] = [
 		Color(0.22, 0.36, 0.13), Color(0.34, 0.46, 0.19), Color(0.43, 0.47, 0.22)
 	]
