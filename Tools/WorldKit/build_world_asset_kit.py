@@ -1,4 +1,4 @@
-import bpy, math, os
+import bpy, math, os, random, zlib
 from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -8,14 +8,71 @@ os.makedirs(OUT, exist_ok=True)
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
+def _micro_albedo(name, color):
+    # Tiny deterministic, tileable-in-use albedo grain.  The low amplitude
+    # avoids noisy distance shimmer while giving large surfaces real texture.
+    seed = zlib.crc32(name.encode("utf-8"))
+    rng = random.Random(seed)
+    image = bpy.data.images.new(name + "_AlbedoMicro", width=64, height=64, alpha=False, float_buffer=False)
+    pixels = []
+    for _y in range(64):
+        for _x in range(64):
+            grain = rng.uniform(0.965, 1.035)
+            pixels.extend((max(0.0, min(1.0, channel * grain)) for channel in color))
+            pixels.append(1.0)
+    image.pixels[:] = pixels
+    image.pack()
+    return image
+
+
+def _micro_normal(name):
+    # A subtle, seamless tangent-space normal texture for rough materials.
+    image = bpy.data.images.new(name + "_NormalMicro", width=64, height=64, alpha=False, float_buffer=False)
+    pixels = []
+    for y in range(64):
+        for x in range(64):
+            u = (2.0 * math.pi * x) / 64.0
+            v = (2.0 * math.pi * y) / 64.0
+            nx = -0.018 * math.cos(5.0 * u) * math.sin(4.0 * v)
+            ny = 0.018 * math.sin(5.0 * u) * math.cos(4.0 * v)
+            length = math.sqrt(nx * nx + ny * ny + 1.0)
+            pixels.extend((0.5 + nx / length * 0.5, 0.5 + ny / length * 0.5, 0.5 + 1.0 / length * 0.5, 1.0))
+    image.pixels[:] = pixels
+    image.colorspace_settings.name = "Non-Color"
+    image.pack()
+    return image
+
+
 def mat(name, color, metallic=0.0, rough=.42, emission=None):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*color, 1)
     m.use_nodes = True
-    p = m.node_tree.nodes.get("Principled BSDF")
-    p.inputs["Base Color"].default_value = (*color, 1)
+    nodes = m.node_tree.nodes
+    links = m.node_tree.links
+    p = nodes.get("Principled BSDF")
     p.inputs["Metallic"].default_value = metallic
     p.inputs["Roughness"].default_value = rough
+
+    albedo = nodes.new("ShaderNodeTexImage")
+    albedo.name = name + " embedded micro-albedo"
+    albedo.label = "Embedded 64px surface grain"
+    albedo.image = _micro_albedo(name, color)
+    albedo.interpolation = "Linear"
+    albedo.extension = "REPEAT"
+    links.new(albedo.outputs["Color"], p.inputs["Base Color"])
+
+    if rough >= 0.55 and emission is None:
+        normal_tex = nodes.new("ShaderNodeTexImage")
+        normal_tex.name = name + " embedded micro-normal"
+        normal_tex.label = "Subtle rough-surface normal detail"
+        normal_tex.image = _micro_normal(name)
+        normal_tex.interpolation = "Linear"
+        normal_tex.extension = "REPEAT"
+        normal_map = nodes.new("ShaderNodeNormalMap")
+        normal_map.inputs["Strength"].default_value = 0.32
+        links.new(normal_tex.outputs["Color"], normal_map.inputs["Color"])
+        links.new(normal_map.outputs["Normal"], p.inputs["Normal"])
+
     if emission:
         p.inputs["Emission Color"].default_value = (*emission, 1)
         p.inputs["Emission Strength"].default_value = 1.4
