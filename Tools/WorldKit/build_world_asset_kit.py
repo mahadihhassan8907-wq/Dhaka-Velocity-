@@ -517,6 +517,50 @@ def story_evidence_case():
     cube("Evidence_case_serial_mark",(0,.52,-.604),(.22,.025,.012),dark,.006)
     export("Dhaka_Story_Evidence_Case")
 
+def suburban_townhouse():
+    reset()
+    plaster=mat("Townhouse warm limestone render",(.69,.67,.60),0,.82)
+    white=mat("Townhouse ivory architectural trim",(.86,.85,.78),.02,.62)
+    charcoal=mat("Townhouse charcoal roof and frames",(.055,.075,.085),.35,.32)
+    glass=mat("Townhouse low-e blue glass",(.035,.16,.21),.42,.16)
+    wood=mat("Townhouse balcony timber",(.30,.18,.09),.04,.62)
+    green=mat("Townhouse garden green",(.12,.29,.14),0,.95)
+    stone=mat("Townhouse stone cladding",(.37,.39,.37),.06,.86)
+    cube("Townhouse ground plinth",(0,.28,0),(13,.56,15),stone,.10)
+    cube("Townhouse lower storey",(0,2.45,0),(11.8,4.2,13.8),plaster,.16)
+    cube("Townhouse upper storey",(0,6.45,.3),(11.8,3.8,12.8),white,.14)
+    cube("Townhouse roof slab",(0,8.48,.3),(12.4,.42,13.4),charcoal,.12)
+    cube("Townhouse front stone panel",(0,3.0,-7.02),(4.0,3.2,.14),stone,.06)
+    cube("Townhouse main entrance",(0,1.55,-7.12),(1.65,2.75,.12),wood,.045)
+    for x in (-4.0,4.0):
+        cube("Townhouse lower window frame",(x,2.9,-7.10),(2.4,2.25,.16),charcoal,.06)
+        cube("Townhouse lower window glass",(x,2.9,-7.20),(2.1,1.95,.08),glass,.04)
+        cube("Townhouse upper window frame",(x,6.55,-6.2),(2.7,2.2,.16),charcoal,.06)
+        cube("Townhouse upper window glass",(x,6.55,-6.30),(2.4,1.9,.08),glass,.04)
+    cube("Townhouse balcony slab",(0,4.75,-7.9),(10.8,.28,2.0),stone,.06)
+    for x in range(-5,6,2):
+        cube("Townhouse balcony railing post",(float(x),5.45,-8.72),(.10,1.25,.10),charcoal,.02)
+    cube("Townhouse balcony handrail",(0,6.08,-8.72),(10.2,.12,.12),charcoal,.035)
+    cube("Townhouse balcony soffit",(0,7.75,-7.5),(11.5,.16,2.4),wood,.04)
+    for x in (-5.0,5.0):
+        cube("Townhouse corner downpipe",(x,4.2,-7.15),(.12,7.6,.12),charcoal,.025)
+    cube("Townhouse garage door",(0,1.55,7.02),(4.2,2.75,.12),charcoal,.05)
+    for rib in range(1,7):
+        cube("Townhouse garage horizontal ribs",(0,.35+rib*.36,7.12),(4.0,.045,.035),white,.01)
+    cube("Townhouse rooftop stair core",(0,9.7,1.5),(4.4,2.1,4.2),plaster,.08)
+    cube("Townhouse rooftop solar panel",(0,10.85,-1.8),(5.4,.12,3.0),glass,.05)
+    for x in (-2.0,2.0):
+        cube("Townhouse solar panel frame",(x,10.96,-1.8),(.08,.10,3.0),charcoal,.02)
+    cylinder("Townhouse rooftop water tank",(3.7,9.45,4.1),.85,1.7,green,vertices=24)
+    cube("Townhouse entrance canopy",(0,3.15,-8.2),(3.2,.20,1.5),charcoal,.06)
+    for x in (-1.4,1.4):
+        cylinder("Townhouse canopy support",(x,2.15,-8.75),.07,2.1,white,vertices=12)
+    cube("Townhouse garden planter",(0,.52,-10.0),(9.0,.75,2.0),green,.14)
+    for x in (-3.0,0.0,3.0):
+        sphere("Townhouse planter shrub",(x,1.18,-10.0),(1.0,.72,.75),green,16,10)
+    export("Dhaka_Suburban_Townhouse")
+
+
 def industrial_warehouse():
     reset()
     concrete=mat("Warehouse reinforced concrete",(.42,.45,.44),.04,.88)
