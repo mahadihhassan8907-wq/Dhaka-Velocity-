@@ -4919,7 +4919,7 @@ func _refresh_vehicle_dent_visuals() -> void:
 			base_size = Vector2(0.58, 0.34)
 		elif zone == "underbody":
 			base_size = Vector2(0.48, 0.26)
-		var strength := 0.55 + deformation * 0.65
+		var strength := 0.70 + deformation * 0.90
 		dent.scale = Vector3(base_size.x * strength, base_size.y * strength, 1.0)
 
 
