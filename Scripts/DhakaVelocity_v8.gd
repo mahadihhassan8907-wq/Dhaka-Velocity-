@@ -2859,6 +2859,27 @@ func _build_outer_districts() -> void:
 		_city_box(park, Vector3(0.8, 5.0, 0.8), Vector3(tree_x, 2.5, 34.0), Color(0.30, 0.20, 0.12))
 		var crown := _city_box(park, Vector3(5.0, 5.0, 5.0), Vector3(tree_x, 6.0, 34.0), Color(0.12, 0.36, 0.18))
 		crown.mesh = SphereMesh.new()
+	# Authored timber-and-stone pavilion turns the lakeside green into a detailed destination.
+	var pavilion := Node3D.new()
+	pavilion.name = "Lakeside_Authored_Pavilion"
+	pavilion.position = Vector3(-34.0, 0.0, -22.0)
+	park.add_child(pavilion)
+	var pavilion_asset := _instantiate_world_asset("Dhaka_Lakeside_Pavilion", pavilion, Vector3.ZERO, Vector3(0.90, 0.90, 0.90))
+	if is_instance_valid(pavilion_asset):
+		var pavilion_body := StaticBody3D.new()
+		var pavilion_collision := CollisionShape3D.new()
+		var pavilion_shape := BoxShape3D.new()
+		pavilion_shape.size = Vector3(20.0, 8.0, 14.0)
+		pavilion_collision.shape = pavilion_shape
+		pavilion_collision.position.y = 3.6
+		pavilion_body.add_child(pavilion_collision)
+		pavilion.add_child(pavilion_body)
+	_city_solid_box(park, Vector3(5.0, 0.14, 28.0), Vector3(-34.0, 0.12, -1.0), Color(0.55, 0.57, 0.53))
+	for bench_z in [-24.0, -2.0, 18.0]:
+		_city_box(park, Vector3(7.0, 0.28, 1.0), Vector3(45.0, 0.62, bench_z), Color(0.30, 0.19, 0.10))
+		_city_box(park, Vector3(7.0, 0.95, 0.16), Vector3(45.0, 1.15, bench_z + 0.42), Color(0.22, 0.16, 0.11))
+	_build_city_streetlight(Vector3(260.0, 0.0, 240.0))
+	_build_city_streetlight(Vector3(340.0, 0.0, 240.0))
 	_add_district_sign(park, "LAKESIDE PARK", Vector3(0.0, 12.0, 0.0))
 
 	# CONNECTOR NETWORK: playable roads physically bridge Metro Core and the outer regions.
