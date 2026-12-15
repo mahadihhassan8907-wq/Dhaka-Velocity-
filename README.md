@@ -19,7 +19,8 @@ The active Godot project is on `godot-cloud-build`. The original Unity-oriented 
 - Four collidable rural asphalt corridors extend from the existing city into the same mainland, with dashed centre lines, shoulder guidance, reflective approach signs, four separated roadside settlements, five homes per settlement, local tree clusters and dedicated civic landmarks (community hall, clinic, school and police post). An elevated, collidable river bridge connects the eastern corridor across the water with sloped approaches, concrete piers and safety parapets; the river uses animated shader water and raised natural banks.
 - Whole-world visual pass: procedural weathered concrete facades on city buildings, wind-animated forest canopies, richer micro-aggregate/wet-sheen asphalt, more physically based shared city materials and clear-coated player vehicle paint at higher graphics presets.
 - Time- and weather-aware filmic atmosphere grading: warm twilight transition, cooler/darker night response, rain-muted saturation and indirect sunlight, and restrained night glow on medium/high presets.
-- Basic personal-story progression and shop/service interactions.
+- Three connected protagonist story arcs (Homefront, The Last Lap, Debts of the River), with nine authored chapters, mission briefings, completion dialogue, rewards, persistent progression and a mobile-friendly cinematic dialogue panel.
+- Shop/service interactions and repeatable side jobs.
 
 ## Production assets
 
