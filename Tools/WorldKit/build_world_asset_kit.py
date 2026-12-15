@@ -517,6 +517,86 @@ def story_evidence_case():
     cube("Evidence_case_serial_mark",(0,.52,-.604),(.22,.025,.012),dark,.006)
     export("Dhaka_Story_Evidence_Case")
 
+def commercial_airliner():
+    reset()
+    fuselage=mat("Airliner pearl white composite",(.82,.85,.86),.18,.30)
+    wing=mat("Airliner wing silver",(.62,.68,.70),.38,.34)
+    dark=mat("Airliner graphite engine nacelles",(.045,.055,.065),.42,.28)
+    glass=mat("Airliner panoramic cockpit glass",(.012,.055,.075),.48,.12)
+    blue=mat("Airliner deep blue livery",(.025,.17,.30),.38,.26)
+    red=mat("Airliner safety markings",(.82,.13,.045),.16,.34)
+    rubber=mat("Airliner tyre rubber",(.018,.022,.025),.02,.86)
+    metal=mat("Airliner landing gear alloy",(.42,.48,.52),.78,.25)
+    cylinder("Airliner pressure fuselage",(0,0,0),1.78,35.0,fuselage,vertices=48)
+    sphere("Airliner rounded nose",(0,0,-17.0),(1.72,1.55,2.35),fuselage,32,20)
+    sphere("Airliner tail cap",(0,.05,17.0),(1.72,1.52,1.45),fuselage,28,18)
+    cube("Airliner lower blue livery",(0,-.72,0),(2.95,.42,28.0),blue,.18)
+    cube("Airliner main wing",(0,-.12,-1.0),(42.0,.52,7.2),wing,.20)
+    cube("Airliner wing leading edge",(0,-.02,-4.0),(39.0,.22,1.1),fuselage,.12)
+    for side in (-1,1):
+        cube("Airliner winglet",(side*20.2,1.0,-1.0),(.34,2.0,4.0),blue,.12)
+        cube("Airliner horizontal stabilizer",(side*4.2,.12,14.0),(8.8,.30,3.8),wing,.12)
+        cube("Airliner engine pylon",(side*6.8,-.65,-2.2),(1.0,1.5,4.0),metal,.12)
+        cylinder("Airliner turbofan nacelle",(side*6.8,-1.15,-2.2),1.18,8.0,dark,vertices=40)
+        cylinder("Airliner nacelle intake lip",(side*6.8,-1.15,-6.25),1.23,.18,metal,vertices=40)
+        cylinder("Airliner fan spinner",(side*6.8,-1.15,-6.38),.32,.18,wing,vertices=24)
+        for window_index in range(13):
+            z=-11.0+window_index*1.75
+            cube("Airliner cabin window",(side*1.72,.48,z),(.055,.34,.60),glass,.10)
+        for gear_z in (-4.5,):
+            cylinder("Airliner main landing gear strut",(side*5.6,-2.2,gear_z),.16,2.0,metal,vertices=16)
+            for wheel_side in (-1,1):
+                cylinder("Airliner main landing tyre",(side*5.6+wheel_side*.28,-3.0,gear_z),.62,.28,rubber,(0,math.pi/2,0),24)
+    cube("Airliner vertical tail fin",(0,3.2,14.0),(.52,6.5,5.2),blue,.20)
+    cube("Airliner tail rudder",(0,3.4,15.6),(.58,5.0,1.3),red,.12)
+    cube("Airliner cockpit glazing",(0,.82,-15.2),(2.45,.70,1.25),glass,.30)
+    for x in (-.75,.75):
+        cylinder("Airliner nose gear strut",(x,-2.0,-12.8),.13,1.5,metal,vertices=16)
+        cylinder("Airliner nose tyre",(x,-2.8,-12.8),.42,.22,rubber,(0,math.pi/2,0),20)
+    for x in (-15.0,15.0):
+        cube("Airliner flap panel",(x,-.43,1.2),(8.0,.10,3.8),red,.04)
+    export("Dhaka_Commercial_Airliner")
+
+
+def river_cargo_launch():
+    reset()
+    hull=mat("Cargo launch deep navy hull",(.035,.09,.13),.34,.34)
+    stripe=mat("Cargo launch waterline stripe",(.86,.29,.075),.22,.34)
+    deck=mat("Cargo launch weathered deck",(.30,.34,.34),.18,.62)
+    cabin=mat("Cargo launch ivory superstructure",(.76,.78,.72),.08,.5)
+    glass=mat("Cargo launch bridge glazing",(.025,.13,.18),.42,.16)
+    red=mat("Cargo launch cargo red",(.66,.15,.10),.12,.62)
+    blue=mat("Cargo launch cargo blue",(.08,.25,.40),.18,.54)
+    yellow=mat("Cargo launch cargo ochre",(.74,.50,.12),.12,.58)
+    metal=mat("Cargo launch railings metal",(.45,.50,.50),.72,.32)
+    rubber=mat("Cargo launch fenders",(.025,.03,.035),.04,.88)
+    cube("Cargo launch hull",(0,.65,0),(29.0,2.2,6.2),hull,.48)
+    sphere("Cargo launch bow",(14.1,.65,0),(2.4,1.08,3.05),hull,28,16)
+    cube("Cargo launch waterline stripe",(0,.12,0),(28.0,.24,6.25),stripe,.08)
+    cube("Cargo launch working deck",(0,1.85,0),(27.0,.30,5.85),deck,.08)
+    cube("Cargo launch aft deckhouse",(-9.0,4.1,0),(7.0,4.4,5.1),cabin,.12)
+    cube("Cargo launch bridge upper deck",(-9.0,6.8,0),(5.8,1.2,4.7),cabin,.10)
+    cube("Cargo launch bridge front glazing",(-9.0,6.8,-2.42),(4.6,1.05,.08),glass,.035)
+    cube("Cargo launch bridge side glazing",(-12.55,6.8,0),(.08,1.0,3.7),glass,.035)
+    cube("Cargo launch funnel",(-11.4,8.0,1.2),(1.3,2.4,1.4),hull,.10)
+    cube("Cargo launch funnel cap",(-11.4,9.25,1.2),(1.5,.22,1.6),stripe,.06)
+    for index in range(3):
+        x=-3.0+index*5.0
+        colour=[red,blue,yellow][index]
+        cube("Cargo launch shipping container",(x,3.25,0),(4.6,2.5,4.7),colour,.08)
+        for rib in range(1,8):
+            cube("Cargo container vertical corrugation",(x-2.2+rib*.55,3.25,-2.38),(.07,2.25,.06),metal,.018)
+            cube("Cargo container vertical corrugation",(x-2.2+rib*.55,3.25,2.38),(.07,2.25,.06),metal,.018)
+    for x in (-12.5,12.5):
+        for z in (-2.8,2.8):
+            cylinder("Cargo launch mooring bollard",(x,2.1,z),.20,.5,metal,vertices=16)
+    for side in (-1,1):
+        for x in range(-12,14,4):
+            cylinder("Cargo launch safety stanchion",(float(x),2.55,side*2.85),.055,1.1,metal,vertices=12)
+        cube("Cargo launch side fender",(0,1.15,side*3.08),(20.0,.5,.22),rubber,.08)
+    export("Dhaka_River_Cargo_Launch")
+
+
 def neighbourhood_mosque():
     reset()
     plaster=mat("Mosque warm ivory plaster",(.78,.74,.63),0,.82)
