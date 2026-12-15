@@ -1111,7 +1111,7 @@ func _build_mainland_forest_belts(coastline: PackedVector2Array) -> void:
 	var tree_positions: Array[Vector3] = []
 	for local_zone: Vector2 in [Vector2(-330.0, -300.0), Vector2(325.0, -340.0), Vector2(-360.0, 285.0), Vector2(300.0, 310.0), Vector2(20.0, 390.0), Vector2(-90.0, -510.0), Vector2(-455.0, -70.0), Vector2(450.0, 65.0)]:
 		var zone := local_zone * MAINLAND_SCALE
-		for index in range(44):
+		for index in range(56):
 			var angle := float(index) * 2.399963
 			var radius := (20.0 + float((index * 17) % 76)) * MAINLAND_SCALE
 			var x: float = zone.x + cos(angle) * radius
@@ -1146,6 +1146,108 @@ func _build_mainland_forest_belts(coastline: PackedVector2Array) -> void:
 	add_child(crowns)
 	trunks.set_meta("tree_count", tree_positions.size())
 	crowns.set_meta("tree_count", tree_positions.size())
+
+
+func _build_mainland_shrub_detail(coastline: PackedVector2Array) -> void:
+	# Low shrubs add a second vegetation layer between grass and tree canopies.
+	# Instances are visual-only and share one mesh/material to keep draw calls low.
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 0.72
+	shrub_mesh.height = 1.18
+	shrub_mesh.radial_segments = 8
+	shrub_mesh.rings = 4
+	var shrub_material := StandardMaterial3D.new()
+	shrub_material.albedo_color = Color(0.19, 0.31, 0.15)
+	shrub_material.roughness = 1.0
+	var shrub_multimesh := MultiMesh.new()
+	shrub_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	shrub_multimesh.mesh = shrub_mesh
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6152026
+	var transforms: Array[Transform3D] = []
+	var attempts := 0
+	while transforms.size() < 420 and attempts < 7000:
+		attempts += 1
+		var x := rng.randf_range(-1030.0, 1010.0)
+		var z := rng.randf_range(-1370.0, 1250.0)
+		var point := Vector2(x, z)
+		if not Geometry2D.is_point_in_polygon(point, coastline):
+			continue
+		if point.length() < 255.0 or absf(x) < 23.0 or absf(z) < 23.0:
+			continue
+		# Keep the eastern river corridor, settlement yards and village access clear.
+		var river_centre_x := (370.0 + 36.0 * sin((z / MAINLAND_SCALE) / 92.0)) * MAINLAND_SCALE
+		if absf(x - river_centre_x) < 82.0:
+			continue
+		var near_settlement := false
+		for village in [Vector2(20.0, -520.0), Vector2(400.0, 20.0), Vector2(0.0, 430.0), Vector2(-400.0, 0.0)]:
+			if point.distance_to(village * MAINLAND_SCALE) < 105.0:
+				near_settlement = true
+				break
+		if near_settlement:
+			continue
+		var size := rng.randf_range(0.68, 1.42)
+		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(size * 1.25, size, size))
+		transforms.append(Transform3D(basis, Vector3(x, _mainland_height(x, z) + 0.42 * size, z)))
+	shrub_multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		shrub_multimesh.set_instance_transform(index, transforms[index])
+	var shrubs := MultiMeshInstance3D.new()
+	shrubs.name = "Mainland_Field_Shrub_Detail"
+	shrubs.multimesh = shrub_multimesh
+	shrubs.material_override = shrub_material
+	shrubs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shrubs.visibility_range_end = 210.0
+	shrubs.visibility_range_end_margin = 22.0
+	shrubs.set_meta("shrub_clump_count", transforms.size())
+	add_child(shrubs)
+
+
+func _build_mainland_wetland_reeds() -> void:
+	# Reeds follow the irregular river banks and make the wetland transition legible.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for blade_index in range(3):
+		var angle := float(blade_index) * TAU / 3.0
+		var axis := Vector3(cos(angle), 0.0, sin(angle)) * 0.10
+		var tip := Vector3(cos(angle + 0.3), 0.0, sin(angle + 0.3)) * 0.13
+		var top := Vector3(tip.x, 1.35 + float(blade_index % 2) * 0.22, tip.z)
+		for vertex in [-axis, axis, top]:
+			surface.set_normal(Vector3.UP)
+			surface.add_vertex(vertex)
+	var reed_mesh := surface.commit()
+	var reed_material := StandardMaterial3D.new()
+	reed_material.albedo_color = Color(0.42, 0.46, 0.22)
+	reed_material.roughness = 1.0
+	reed_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var reeds := MultiMesh.new()
+	reeds.transform_format = MultiMesh.TRANSFORM_3D
+	reeds.mesh = reed_mesh
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6152031
+	var transforms: Array[Transform3D] = []
+	for index in range(300):
+		var z := rng.randf_range(-940.0, 930.0)
+		var river_x := (370.0 + 36.0 * sin((z / MAINLAND_SCALE) / 92.0)) * MAINLAND_SCALE
+		var bank_side := -1.0 if index % 2 == 0 else 1.0
+		var x := river_x + bank_side * rng.randf_range(45.0, 73.0)
+		var position_2d := Vector2(x, z)
+		if not Geometry2D.is_point_in_polygon(position_2d, _cached_mainland_coastline):
+			continue
+		var size := rng.randf_range(0.72, 1.38)
+		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(size, size, size))
+		transforms.append(Transform3D(basis, Vector3(x, _mainland_height(x, z) + 0.04, z)))
+	reeds.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		reeds.set_instance_transform(index, transforms[index])
+	var reed_instance := MultiMeshInstance3D.new()
+	reed_instance.name = "Mainland_Riverbank_Reeds"
+	reed_instance.multimesh = reeds
+	reed_instance.material_override = reed_material
+	reed_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	reed_instance.visibility_range_end = 170.0
+	reed_instance.set_meta("riverbank_reed_clumps", transforms.size())
+	add_child(reed_instance)
 
 
 func _build_mainland_grassland_detail(coastline: PackedVector2Array) -> void:
@@ -1847,9 +1949,11 @@ func _build_natural_world_base() -> void:
 	_build_mainland_heightfield(coastline)
 	_build_mainland_forest_belts(coastline)
 	_build_mainland_grassland_detail(coastline)
+	_build_mainland_shrub_detail(coastline)
 	_build_mainland_rural_roads_and_settlements(coastline)
 	_build_mainland_river_bridge()
 	_build_mainland_river_and_wetlands()
+	_build_mainland_wetland_reeds()
 
 	# Reserved northbound gateway: a stable future-region connection point.
 	# It ends at the current coastline and does not instantiate another region.
