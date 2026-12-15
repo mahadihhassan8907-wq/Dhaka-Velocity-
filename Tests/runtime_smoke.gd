@@ -1231,7 +1231,7 @@ func _run_smoke_checks() -> void:
 	mission_completed[0] = 0
 	game.set("character_index", 0)
 	var catalog_before := String(game.call("_get_personal_mission_catalog_text", 0))
-	_check(catalog_before.contains("A FAMILY FAVOUR") and catalog_before.contains("NORTH SIDE DELIVERY") and catalog_before.contains("BACK HOME"), "personal mission menu must list every mission in the protagonist story arc")
+	_check(catalog_before.contains("A FAMILY FAVOUR") and catalog_before.contains("NORTH SIDE DELIVERY") and catalog_before.contains("HOME IS NOT SAFE"), "personal mission menu must list every mission in the protagonist story arc")
 	_check(catalog_before.contains("AVAILABLE") and catalog_before.contains("LOCKED"), "mission catalog must distinguish available and locked missions")
 	var first_mission: Dictionary = game.call("_get_personal_missions", 0)[0]
 	var mission_target: Vector3 = first_mission["target"]
@@ -1244,7 +1244,7 @@ func _run_smoke_checks() -> void:
 	var catalog_after := String(game.call("_get_personal_mission_catalog_text", 0))
 	_check(catalog_after.contains("COMPLETED") and catalog_after.contains("NORTH SIDE DELIVERY"), "mission catalog must update completion status while preserving later mission entries")
 	var world_stats := String(game.call("_get_world_statistics_text"))
-	_check(world_stats.contains("STORY") and world_stats.contains("/9 missions completed"), "world statistics must summarize all three protagonists' story progress")
+	_check(world_stats.contains("STORY") and world_stats.contains("/10 chapters completed"), "world statistics must summarize all three protagonists' story progress")
 	_check(world_stats.contains("Fuel") and world_stats.contains("Condition") and world_stats.contains("Reputation"), "world statistics must expose vehicle and city progression")
 	game.call("_manual_save_game")
 	_check(FileAccess.file_exists("user://dhaka_velocity.cfg"), "manual save action must write the persistent game file")
