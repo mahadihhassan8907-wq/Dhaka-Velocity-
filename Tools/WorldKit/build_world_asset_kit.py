@@ -517,6 +517,103 @@ def story_evidence_case():
     cube("Evidence_case_serial_mark",(0,.52,-.604),(.22,.025,.012),dark,.006)
     export("Dhaka_Story_Evidence_Case")
 
+def neighbourhood_mosque():
+    reset()
+    plaster=mat("Mosque warm ivory plaster",(.78,.74,.63),0,.82)
+    stone=mat("Mosque pale stone",(.47,.49,.46),.04,.78)
+    green=mat("Mosque deep emerald roof",(.035,.20,.15),.28,.36)
+    gold=mat("Mosque brushed brass",(.68,.46,.16),.72,.25)
+    glass=mat("Mosque blue green glazing",(.025,.17,.19),.34,.2)
+    dark=mat("Mosque recessed doorway",(.055,.075,.065),.05,.6)
+    cube("Mosque raised courtyard plinth",(0,.22,0),(22,.44,18),stone,.12)
+    cube("Mosque prayer hall",(0,4.4,0),(17,8.0,13),plaster,.18)
+    cube("Mosque front portico",(0,3.0,-7.5),(11,5.6,2.0),plaster,.12)
+    for x in (-4.6,4.6):
+        cylinder("Mosque portico column",(x,3.0,-8.3),.32,5.8,stone,vertices=20)
+        cylinder("Mosque column capital",(x,5.95,-8.3),.48,.32,gold,vertices=20)
+    cube("Mosque entry recess",(0,2.3,-6.62),(3.2,4.6,.12),dark,.06)
+    cube("Mosque entry door",(0,1.8,-6.73),(2.0,3.6,.12),green,.05)
+    for x in (-6.2,-3.5,3.5,6.2):
+        cube("Mosque tall window",(x,4.2,-6.62),(1.25,3.4,.10),glass,.10)
+        cube("Mosque window sill",(x,2.45,-6.76),(1.55,.16,.28),gold,.035)
+    dome=sphere("Mosque central dome",(0,9.2,0),(4.0,3.2,4.0),green,32,20)
+    cylinder("Mosque dome drum",(0,8.1,0),3.55,1.0,plaster,vertices=32)
+    cylinder("Mosque dome finial stem",(0,12.5,0),.10,.85,gold,vertices=16)
+    sphere("Mosque dome finial",(0,13.0,0),(.25,.32,.25),gold,16,10)
+    for x in (-8.0,8.0):
+        for z in (-5.8,5.8):
+            cylinder("Mosque minaret shaft",(x,6.3,z),.72,12.2,plaster,vertices=20)
+            cylinder("Mosque minaret balcony",(x,10.4,z),1.0,.32,gold,vertices=24)
+            cylinder("Mosque minaret crown",(x,12.6,z),.9,1.4,green,vertices=20)
+            sphere("Mosque minaret cap",(x,13.55,z),(.72,1.0,.72),green,20,12)
+            cylinder("Mosque minaret finial",(x,14.55,z),.07,.7,gold,vertices=12)
+    cube("Mosque roof parapet",(0,8.55,0),(17.6,.42,13.6),stone,.08)
+    export("Dhaka_Neighbourhood_Mosque")
+
+
+def fuel_station():
+    reset()
+    concrete=mat("Fuel station concrete",(.34,.37,.36),0,.9)
+    white=mat("Fuel station enamel",(.83,.85,.81),.12,.34)
+    teal=mat("Fuel station brand teal",(.018,.25,.27),.28,.28)
+    orange=mat("Fuel station safety orange",(.94,.31,.045),.18,.32)
+    glass=mat("Fuel station shop glazing",(.025,.12,.16),.3,.18)
+    dark=mat("Fuel station rubber and trim",(.035,.045,.05),.1,.48)
+    cube("Fuel station forecourt",(0,.12,0),(34,.24,28),concrete,.12)
+    cube("Fuel station shop",(0,3.0,9.0),(15,6.0,7.0),white,.14)
+    cube("Fuel station shop glazing",(0,3.2,5.42),(10.5,3.5,.08),glass,.04)
+    cube("Fuel station shop fascia",(0,5.7,5.35),(15.2,.8,.38),teal,.08)
+    cube("Fuel station shop roof",(0,6.2,9.0),(15.8,.42,7.8),dark,.08)
+    cube("Fuel station canopy roof",(0,7.1,-3.0),(27,.72,16),white,.14)
+    cube("Fuel station canopy fascia",(0,6.72,-3.0),(27,.34,16.1),teal,.08)
+    cube("Fuel station orange trim",(0,6.72,-11.08),(27,.16,.18),orange,.04)
+    for x in (-11.5,11.5):
+        for z in (-9.0,3.0):
+            cube("Fuel station canopy column",(x,3.5,z),(.55,7.0,.55),teal,.08)
+    for x in (-7.0,0.0,7.0):
+        cube("Fuel dispenser plinth",(x,.35,-3.0),(1.65,.7,1.35),dark,.12)
+        cube("Fuel dispenser body",(x,1.75,-3.0),(1.25,2.2,.95),white,.12)
+        cube("Fuel dispenser display",(x,2.1,-3.51),(.78,.52,.035),dark,.025)
+        cube("Fuel dispenser screen glow",(x,2.12,-3.54),(.62,.30,.025),teal,.015)
+        cylinder("Fuel dispenser hose reel",(x+.78,1.9,-2.85),.16,.12,dark,(math.pi/2,0,0),16)
+        cube("Fuel dispenser hose",(x+1.0,1.3,-2.9),(.08,1.25,.08),dark,.025)
+    for x in (-5.5,5.5):
+        cube("Fuel station shop window frame",(x,3.1,5.30),(.16,3.8,.16),teal,.025)
+    cube("Fuel station sign pylon",(17.0,4.5,-7.0),(.5,9.0,.5),dark,.06)
+    cube("Fuel station sign board",(17.0,8.4,-7.0),(4.4,2.5,.5),teal,.12)
+    cube("Fuel station sign accent",(17.0,8.4,-7.28),(3.6,.18,.04),orange,.02)
+    export("Dhaka_Fuel_Station")
+
+
+def roadside_tea_stall():
+    reset()
+    timber=mat("Tea stall weathered timber",(.24,.13,.065),0,.86)
+    tin=mat("Tea stall corrugated zinc roof",(.34,.40,.40),.42,.48)
+    green=mat("Tea stall painted green",(.045,.24,.16),.08,.7)
+    brass=mat("Tea stall kettle brass",(.58,.40,.16),.65,.28)
+    glass=mat("Tea stall glass jars",(.28,.48,.45),.1,.16)
+    concrete=mat("Tea stall concrete pad",(.38,.39,.35),0,.92)
+    cube("Tea stall concrete pad",(0,.10,0),(10,.20,7),concrete,.06)
+    for x in (-4.3,4.3):
+        for z in (-2.7,2.7):
+            cube("Tea stall timber post",(x,2.1,z),(.18,4.2,.18),timber,.025)
+    cube("Tea stall roof",(0,4.25,0),(10.5,.24,7.5),tin,.06)
+    for z in (-2.9,0,2.9):
+        cube("Tea stall roof rib",(0,4.4,z),(10.2,.08,.10),brass,.025)
+    cube("Tea stall rear wall",(0,2.1,2.65),(8.5,4.0,.18),green,.04)
+    cube("Tea stall counter",(0,1.25,-1.25),(8.8,1.0,1.4),timber,.08)
+    cube("Tea stall counter top",(0,1.8,-1.25),(9.0,.16,1.55),tin,.05)
+    for x in (-3.0,-1.0,1.0,3.0):
+        cylinder("Tea stall stool",(x,.48,-2.55),.42,.16,timber,vertices=16)
+        cylinder("Tea stall stool leg",(x,.22,-2.55),.08,.48,dark if False else timber,vertices=12)
+    for x in (-2.7,0,2.7):
+        cylinder("Tea stall glass jar",(x,2.28,-1.2),.28,.65,glass,vertices=20)
+    cylinder("Tea stall kettle body",(-1.6,2.1,-1.1),.34,.42,brass,vertices=20)
+    cube("Tea stall signboard",(0,3.45,-2.85),(5.8,.72,.12),green,.04)
+    cube("Tea stall sign accent",(0,3.45,-2.93),(4.7,.08,.03),brass,.015)
+    export("Dhaka_Roadside_Tea_Stall")
+
+
 def rural_road_sign():
     reset()
     steel=mat("Road sign galvanized steel",(.28,.33,.35),.78,.28)
