@@ -401,6 +401,9 @@ var pause_menu_panel: PanelContainer
 var pause_menu_backdrop: ColorRect
 var mission_select_panel: PanelContainer
 var mission_select_return_to_pause := false
+var mission_chapter_buttons: Array[Button] = []
+var mission_progress_labels: Array[Label] = []
+var mission_portrait_viewports: Array[SubViewport] = []
 var cheat_codes_button: Button
 var cheat_code_input: LineEdit
 var cheat_codes_enabled := false
@@ -6094,6 +6097,9 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 
 
 func _build_mission_select_panel(layer: CanvasLayer) -> void:
+	mission_chapter_buttons.clear()
+	mission_progress_labels.clear()
+	mission_portrait_viewports.clear()
 	mission_select_panel = PanelContainer.new()
 	mission_select_panel.name = "MissionModePanel"
 	mission_select_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -6179,21 +6185,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		portrait_style.corner_radius_bottom_right = 7
 		portrait.add_theme_stylebox_override("panel", portrait_style)
 		card_content.add_child(portrait)
-		var portrait_content := VBoxContainer.new()
-		portrait_content.alignment = BoxContainer.ALIGNMENT_CENTER
-		portrait.add_child(portrait_content)
-		var monogram := Label.new()
-		monogram.text = ["M", "F", "D"][character_id]
-		monogram.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		monogram.add_theme_font_size_override("font_size", 76)
-		monogram.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0, 0.92))
-		portrait_content.add_child(monogram)
-		var portrait_caption := Label.new()
-		portrait_caption.text = "CHARACTER PROFILE  /  0%d" % (character_id + 1)
-		portrait_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		portrait_caption.add_theme_font_size_override("font_size", 10)
-		portrait_caption.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
-		portrait_content.add_child(portrait_caption)
+		portrait.add_child(_build_character_portrait(character_id, portrait_colors[character_id], portrait_accents[character_id]))
 		var character_title := Label.new()
 		character_title.text = character_names[character_id]
 		character_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -6212,6 +6204,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		progress.add_theme_font_size_override("font_size", 11)
 		progress.add_theme_color_override("font_color", Color(0.88, 0.78, 0.48))
 		card_content.add_child(progress)
+		mission_progress_labels.append(progress)
 		var missions: Array[Dictionary] = StoryDirector.get_missions(character_id, character_home_positions[character_id])
 		for mission_id in range(missions.size()):
 			var mission: Dictionary = missions[mission_id]
@@ -6224,6 +6217,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 				state_text = "IN PROGRESS"
 			var chapter_button := _make_button("CHAPTER %d  •  %s\n%s" % [mission_id + 1, String(mission["title"]), state_text], 270)
 			chapter_button.name = "MissionChapter_%d_%d" % [character_id, mission_id]
+			mission_chapter_buttons.append(chapter_button)
 			chapter_button.custom_minimum_size = Vector2(270, 62)
 			chapter_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			card_content.add_child(chapter_button)
@@ -6238,6 +6232,83 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 	footer.add_theme_font_size_override("font_size", 11)
 	footer.add_theme_color_override("font_color", Color(0.54, 0.70, 0.77))
 	page.add_child(footer)
+
+
+func _build_character_portrait(index: int, background_color: Color, accent_color: Color) -> Control:
+	var container := SubViewportContainer.new()
+	container.stretch = true
+	container.custom_minimum_size = Vector2(270, 145)
+	container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var viewport := SubViewport.new()
+	viewport.name = "CharacterPortraitViewport_%d" % index
+	viewport.size = Vector2i(540, 290)
+	viewport.own_world_3d = true
+	viewport.transparent_bg = false
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	container.add_child(viewport)
+	mission_portrait_viewports.append(viewport)
+
+	var stage := Node3D.new()
+	stage.name = "PortraitStage"
+	viewport.add_child(stage)
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = background_color.darkened(0.42)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.72, 0.78, 0.86)
+	environment.ambient_light_energy = 0.92
+	world.environment = environment
+	stage.add_child(world)
+
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-32.0, 24.0, 0.0)
+	key_light.light_energy = 1.35
+	key_light.shadow_enabled = false
+	stage.add_child(key_light)
+	var rim_light := DirectionalLight3D.new()
+	rim_light.rotation_degrees = Vector3(-12.0, -145.0, 0.0)
+	rim_light.light_color = accent_color
+	rim_light.light_energy = 0.62
+	rim_light.shadow_enabled = false
+	stage.add_child(rim_light)
+
+	var portrait_camera := Camera3D.new()
+	portrait_camera.position = Vector3(0.0, 1.24, 3.55)
+	portrait_camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	portrait_camera.fov = 38.0
+	stage.add_child(portrait_camera)
+	portrait_camera.current = true
+
+	var character_model := _load_protagonist_model(index)
+	if character_model != null:
+		character_model.name = "Portrait_" + character_names[index]
+		character_model.rotation.y = PI
+		stage.add_child(character_model)
+	return container
+
+
+func _refresh_mission_select_panel() -> void:
+	if mission_progress_labels.size() != 3 or mission_chapter_buttons.size() != 9:
+		return
+	for character_id in range(3):
+		mission_progress_labels[character_id].text = "STORY PROGRESS  •  %d / 3" % character_mission_completed[character_id]
+		var missions: Array[Dictionary] = StoryDirector.get_missions(character_id, character_home_positions[character_id])
+		for mission_id in range(3):
+			var mission: Dictionary = missions[mission_id]
+			var state_text := "AVAILABLE"
+			if mission_id < character_mission_completed[character_id]:
+				state_text = "COMPLETED"
+			elif mission_id > character_mission_steps[character_id]:
+				state_text = "LOCKED"
+			elif character_mission_active[character_id]:
+				state_text = "IN PROGRESS"
+			var chapter_button := mission_chapter_buttons[character_id * 3 + mission_id]
+			chapter_button.text = "CHAPTER %d  •  %s\n%s" % [mission_id + 1, String(mission["title"]), state_text]
+			chapter_button.disabled = mission_id != character_mission_steps[character_id]
+	for portrait_viewport in mission_portrait_viewports:
+		portrait_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _close_mission_select_panel() -> void:
@@ -6266,6 +6337,7 @@ func _open_mission_mode_from_pause() -> void:
 		pause_menu_backdrop.visible = false
 	if is_instance_valid(mission_select_panel):
 		mission_select_panel.visible = true
+	_refresh_mission_select_panel()
 
 
 func _select_story_character(index: int) -> bool:
@@ -6348,6 +6420,7 @@ func _open_main_menu_missions() -> void:
 	if is_instance_valid(mission_select_panel):
 		mission_select_panel.visible = true
 	mission_select_return_to_pause = false
+	_refresh_mission_select_panel()
 	get_tree().paused = true
 
 
@@ -7217,6 +7290,7 @@ func _toggle_personal_mission() -> void:
 		status_label.text = "Personal mission tracking paused"
 		mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[index]
 	_update_life_menu()
+	_refresh_mission_select_panel()
 	_save_game_settings()
 
 
