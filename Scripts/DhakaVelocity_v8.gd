@@ -6572,7 +6572,7 @@ func _get_personal_mission_catalog_text(index: int) -> String:
 	var missions := _get_personal_missions(index)
 	var completed := character_mission_completed[index]
 	var current_step := character_mission_steps[index]
-	var lines: Array[String] = ["PERSONAL STORY MISSIONS"]
+	var lines: Array[String] = [StoryDirector.get_arc_name(index) + "  •  PERSONAL STORY ARC"]
 	for mission_index in range(missions.size()):
 		var mission: Dictionary = missions[mission_index]
 		var state := "LOCKED"
@@ -6622,7 +6622,7 @@ func _update_life_menu() -> void:
 		life_track_button.disabled = true
 	else:
 		var mission: Dictionary = missions[step]
-		life_mission_label.text = "%s\n%s\nProgress: %d/3" % [mission["title"], mission["detail"], character_mission_completed[index]]
+		life_mission_label.text = "CHAPTER %d/3  •  %s\n%s\nProgress: %d/3" % [int(mission["chapter"]), StoryDirector.get_arc_name(index), mission["detail"], character_mission_completed[index]]
 		life_track_button.disabled = false
 		life_track_button.text = "STOP TRACKING" if character_mission_active[index] else "START PERSONAL MISSION"
 
