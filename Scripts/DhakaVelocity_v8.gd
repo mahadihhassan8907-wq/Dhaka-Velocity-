@@ -537,9 +537,10 @@ func _build_weather_system() -> void:
 
 
 func _apply_road_weather_visuals() -> void:
-	# The shared asphalt shader shifts from dry grain to wet reflective patches with rain.
+	# The shared asphalt shader and every authored road/stone/metal surface respond to rain.
 	if city_road_material != null:
 		city_road_material.set_shader_parameter("wetness", 0.74 if rain_enabled else 0.16)
+	WorldVisualFidelity.apply_weather(self, rain_enabled)
 
 
 func _toggle_weather() -> void:
@@ -615,6 +616,7 @@ func _apply_graphics_upgrade() -> void:
 				material.metallic = maxf(material.metallic, 0.32)
 				material.roughness = minf(material.roughness, 0.34)
 	var visual_report: Dictionary = WorldVisualFidelity.apply_world(self, city_environment, city_sun, graphics_quality)
+	WorldVisualFidelity.apply_weather(self, rain_enabled)
 	if OS.is_debug_build():
 		print("WORLD_VISUAL_FIDELITY ", visual_report)
 	_update_day_night_visuals()

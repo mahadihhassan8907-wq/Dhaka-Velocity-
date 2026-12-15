@@ -55,6 +55,10 @@ func _run_smoke_checks() -> void:
 	WorldVisualFidelity.apply_world(game, world_environment, world_sun, 0)
 	_check(world_environment != null and not world_environment.glow_enabled, "performance preset must disable costly glow")
 	WorldVisualFidelity.apply_world(game, world_environment, world_sun, 2)
+	var wet_material_count: int = WorldVisualFidelity.apply_weather(game, true)
+	_check(wet_material_count > 0, "rain must reach authored world surface materials, not only the shared road shader")
+	var dry_material_count: int = WorldVisualFidelity.apply_weather(game, false)
+	_check(dry_material_count == wet_material_count, "clearing rain must restore every weather-responsive material")
 
 	# Vehicle body damage must render localized recessed dent geometry as saved deformation grows.
 	var dent_nodes: Dictionary = game.get("vehicle_damage_dent_nodes")
