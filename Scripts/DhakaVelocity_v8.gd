@@ -2621,6 +2621,11 @@ func _build_suburban_neighbourhood_belt() -> void:
 			var tree_world_x := centre.x + tree_offset.x
 			var tree_world_z := centre.y + tree_offset.z
 			_build_city_tree(neighbourhood, Vector3(tree_offset.x, _mainland_height(tree_world_x, tree_world_z) - centre_height, tree_offset.z), 0.78 + float(tree_index % 2) * 0.12)
+		# Two warm street lamps per pocket also participate in the global day/night lighting cycle.
+		for lamp_side in [-1.0, 1.0]:
+			var lamp_x := centre.x + lamp_side * 23.0
+			var lamp_z := centre.y - 1.0
+			_build_city_streetlight(Vector3(lamp_x, _mainland_height(lamp_x, lamp_z), lamp_z))
 		neighbourhood.set_meta("built_home_count", house_offsets.size())
 
 
