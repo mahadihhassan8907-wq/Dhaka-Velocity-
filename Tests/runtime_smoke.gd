@@ -46,6 +46,11 @@ func _run_smoke_checks() -> void:
 	# Personal story mode must provide three authored chapters for each protagonist.
 	_check(StoryDirector.validate_story_data(), "all three personal story arcs must contain complete cinematic dialogue and mission data")
 	_check(is_instance_valid(game.get("story_dialogue_panel")), "cinematic story dialogue panel must be created in the live HUD")
+	game.call("_show_story_dialogue", "STORY TEST", "A test dialogue line for the cinematic panel.")
+	_check(bool(game.get("story_dialogue_panel").visible), "story dialogue panel must open on a chapter briefing")
+	_check(String(game.get("story_dialogue_text").text).contains("test dialogue"), "story dialogue panel must display the authored line")
+	game.call("_close_story_dialogue")
+	_check(not bool(game.get("story_dialogue_panel").visible), "story dialogue panel must close cleanly after continue")
 	var story_mission_total := 0
 	for story_character_index in range(3):
 		var story_missions: Array[Dictionary] = StoryDirector.get_missions(story_character_index, Vector3.ZERO)
