@@ -6480,6 +6480,7 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	beacon_mesh.height = 0.12
 	personal_mission_marker.mesh = beacon_mesh
 	personal_mission_marker.material_override = _mat(Color(1.0, 0.72, 0.12))
+	_instantiate_world_asset("Dhaka_Story_Evidence_Case", personal_mission_marker, Vector3(0.0, 0.30, 0.0), Vector3(0.82, 0.82, 0.82))
 	personal_mission_marker.visible = false
 	add_child(personal_mission_marker)
 	side_job_marker = MeshInstance3D.new()
