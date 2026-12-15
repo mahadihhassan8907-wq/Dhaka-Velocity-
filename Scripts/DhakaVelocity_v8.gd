@@ -435,6 +435,11 @@ var story_dialogue_panel: PanelContainer
 var story_dialogue_title: Label
 var story_dialogue_text: Label
 var story_dialogue_continue: Button
+var story_letterbox_top: ColorRect
+var story_letterbox_bottom: ColorRect
+var story_interaction_pending := false
+var story_camera_fov_offset := 0.0
+var story_camera_tween: Tween
 var world_stats_label: Label
 var life_track_button: Button
 var home_rest_button: Button
@@ -6504,6 +6509,24 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 
 
 func _build_story_dialogue_panel(layer: CanvasLayer) -> void:
+	story_letterbox_top = ColorRect.new()
+	story_letterbox_top.name = "StoryLetterboxTop"
+	story_letterbox_top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	story_letterbox_top.offset_bottom = 26.0
+	story_letterbox_top.color = Color(0.0, 0.0, 0.0, 0.88)
+	story_letterbox_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_letterbox_top.visible = false
+	story_letterbox_top.z_index = 29
+	layer.add_child(story_letterbox_top)
+	story_letterbox_bottom = ColorRect.new()
+	story_letterbox_bottom.name = "StoryLetterboxBottom"
+	story_letterbox_bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	story_letterbox_bottom.offset_top = -26.0
+	story_letterbox_bottom.color = Color(0.0, 0.0, 0.0, 0.88)
+	story_letterbox_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_letterbox_bottom.visible = false
+	story_letterbox_bottom.z_index = 29
+	layer.add_child(story_letterbox_bottom)
 	story_dialogue_panel = PanelContainer.new()
 	story_dialogue_panel.name = "StoryCinematicDialogue"
 	story_dialogue_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -6531,20 +6554,62 @@ func _build_story_dialogue_panel(layer: CanvasLayer) -> void:
 	story_dialogue_continue = _make_button("CONTINUE", 180)
 	story_dialogue_continue.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	dialogue_layout.add_child(story_dialogue_continue)
-	story_dialogue_continue.pressed.connect(_close_story_dialogue)
+	story_dialogue_continue.pressed.connect(_on_story_dialogue_continue)
 
 
 func _show_story_dialogue(title_text: String, dialogue_text: String) -> void:
 	if not is_instance_valid(story_dialogue_panel):
 		return
+	story_interaction_pending = false
 	story_dialogue_title.text = title_text
 	story_dialogue_text.text = dialogue_text
+	story_dialogue_continue.text = "CONTINUE"
 	story_dialogue_panel.visible = true
+	story_letterbox_top.visible = true
+	story_letterbox_bottom.visible = true
+	_play_story_camera_beat()
+
+
+func _show_story_objective_prompt(mission: Dictionary) -> void:
+	if story_interaction_pending or not is_instance_valid(story_dialogue_panel):
+		return
+	story_interaction_pending = true
+	story_dialogue_title.text = "OBJECTIVE REACHED  •  INTERACT"
+	story_dialogue_text.text = String(mission.get("interaction", "You reached the objective. Tap INTERACT to continue the story."))
+	story_dialogue_continue.text = "INTERACT"
+	story_dialogue_panel.visible = true
+	story_letterbox_top.visible = true
+	story_letterbox_bottom.visible = true
+	_play_story_camera_beat()
+
+
+func _play_story_camera_beat() -> void:
+	if is_instance_valid(story_camera_tween):
+		story_camera_tween.kill()
+	story_camera_tween = create_tween()
+	story_camera_tween.tween_property(self, "story_camera_fov_offset", -3.5, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	story_camera_tween.tween_interval(1.0)
+	story_camera_tween.tween_property(self, "story_camera_fov_offset", 0.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _on_story_dialogue_continue() -> void:
+	if story_interaction_pending:
+		_complete_current_personal_mission()
+	else:
+		_close_story_dialogue()
 
 
 func _close_story_dialogue() -> void:
+	story_interaction_pending = false
 	if is_instance_valid(story_dialogue_panel):
 		story_dialogue_panel.visible = false
+	if is_instance_valid(story_letterbox_top):
+		story_letterbox_top.visible = false
+	if is_instance_valid(story_letterbox_bottom):
+		story_letterbox_bottom.visible = false
+	if is_instance_valid(story_camera_tween):
+		story_camera_tween.kill()
+	story_camera_fov_offset = 0.0
 
 
 func _toggle_life_menu() -> void:
@@ -6837,19 +6902,44 @@ func _update_personal_life() -> void:
 		return
 	mission_label.text = "%s  •  %s  •  %dm %s" % [character_names[index], String(mission["title"]), int(mission_distance), travel_mode]
 	if mission_distance <= 5.5:
-		var reward := int(mission["reward"])
-		character_mission_steps[index] += 1
-		character_mission_completed[index] += 1
-		character_mission_active[index] = false
-		if is_instance_valid(personal_mission_marker):
-			personal_mission_marker.visible = false
-		cash_balance += reward
-		_refresh_wallet()
-		status_label.text = "CHAPTER %d COMPLETE  •  +$%d" % [int(mission["chapter"]), reward]
-		mission_label.text = "%s  •  %s" % [character_names[index], mission["completion"]]
-		_show_story_dialogue("CHAPTER %d COMPLETE" % int(mission["chapter"]), String(mission["completion"]))
-		_update_life_menu()
-		_save_game_settings()
+		_show_story_objective_prompt(mission)
+
+
+func _complete_current_personal_mission() -> void:
+	var index := character_index
+	var available_missions := _get_personal_missions(index)
+	if not character_mission_active[index] or character_mission_steps[index] >= available_missions.size():
+		_close_story_dialogue()
+		return
+	var mission: Dictionary = available_missions[character_mission_steps[index]]
+	var target: Vector3 = mission["target"]
+	var actor_position: Vector3 = car.global_position if driving and is_instance_valid(car) else player.global_position
+	if actor_position.distance_to(target) > 5.5:
+		status_label.text = "OBJECTIVE  •  Move closer before interacting"
+		_close_story_dialogue()
+		return
+	if bool(mission.get("requires_vehicle", false)) and not driving:
+		status_label.text = "OBJECTIVE  •  Enter your vehicle first"
+		_close_story_dialogue()
+		return
+	if bool(mission.get("requires_on_foot", false)) and driving:
+		status_label.text = "OBJECTIVE  •  Park and exit your vehicle first"
+		_close_story_dialogue()
+		return
+	var reward := int(mission["reward"])
+	character_mission_steps[index] += 1
+	character_mission_completed[index] += 1
+	character_mission_active[index] = false
+	story_interaction_pending = false
+	if is_instance_valid(personal_mission_marker):
+		personal_mission_marker.visible = false
+	cash_balance += reward
+	_refresh_wallet()
+	status_label.text = "CHAPTER %d COMPLETE  •  +$%d" % [int(mission["chapter"]), reward]
+	mission_label.text = "%s  •  %s" % [character_names[index], mission["completion"]]
+	_show_story_dialogue("CHAPTER %d COMPLETE" % int(mission["chapter"]), String(mission["completion"]))
+	_update_life_menu()
+	_save_game_settings()
 
 
 func _toggle_pause_menu() -> void:
@@ -9250,6 +9340,7 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y -= 20.0 * delta
 		player.move_and_slide()
 	var target_fov := camera_base_fov + (clampf(absf(speed) / 24.0, 0.0, 1.0) * 7.0 if driving else 0.0) + (3.0 if driving and nitro_pressed and nitro_energy > 0.0 else 0.0)
+	target_fov += story_camera_fov_offset
 	camera.fov = lerpf(camera.fov, target_fov, 3.0 * delta)
 	if first_person_mode and not driving:
 		# Eye-height view. Movement is relative to this camera; the character body
