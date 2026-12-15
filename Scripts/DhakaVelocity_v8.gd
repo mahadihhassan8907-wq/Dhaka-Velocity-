@@ -431,6 +431,10 @@ var life_mission_label: Label
 var side_job_label: Label
 var side_job_button: Button
 var mission_catalog_label: Label
+var story_dialogue_panel: PanelContainer
+var story_dialogue_title: Label
+var story_dialogue_text: Label
+var story_dialogue_continue: Button
 var world_stats_label: Label
 var life_track_button: Button
 var home_rest_button: Button
@@ -6467,6 +6471,7 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	content.add_child(close_button)
 	close_button.pressed.connect(_toggle_life_menu)
 	_update_life_menu()
+	_build_story_dialogue_panel(layer)
 	personal_mission_marker = MeshInstance3D.new()
 	personal_mission_marker.name = "PersonalMissionBeacon"
 	var beacon_mesh := CylinderMesh.new()
@@ -6495,6 +6500,50 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 				passenger_trip.pickup(true)
 				_attach_side_job_passenger_to_car()
 		_update_side_job(0.0)
+
+
+func _build_story_dialogue_panel(layer: CanvasLayer) -> void:
+	story_dialogue_panel = PanelContainer.new()
+	story_dialogue_panel.name = "StoryCinematicDialogue"
+	story_dialogue_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	story_dialogue_panel.offset_left = 16.0
+	story_dialogue_panel.offset_top = -188.0
+	story_dialogue_panel.offset_right = -16.0
+	story_dialogue_panel.offset_bottom = -14.0
+	story_dialogue_panel.custom_minimum_size = Vector2(0.0, 174.0)
+	story_dialogue_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	story_dialogue_panel.visible = false
+	story_dialogue_panel.z_index = 30
+	layer.add_child(story_dialogue_panel)
+	var dialogue_layout := VBoxContainer.new()
+	dialogue_layout.add_theme_constant_override("separation", 8)
+	story_dialogue_panel.add_child(dialogue_layout)
+	story_dialogue_title = Label.new()
+	story_dialogue_title.add_theme_font_size_override("font_size", 18)
+	story_dialogue_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_layout.add_child(story_dialogue_title)
+	story_dialogue_text = Label.new()
+	story_dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story_dialogue_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	story_dialogue_text.add_theme_font_size_override("font_size", 15)
+	dialogue_layout.add_child(story_dialogue_text)
+	story_dialogue_continue = _make_button("CONTINUE", 180)
+	story_dialogue_continue.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	dialogue_layout.add_child(story_dialogue_continue)
+	story_dialogue_continue.pressed.connect(_close_story_dialogue)
+
+
+func _show_story_dialogue(title_text: String, dialogue_text: String) -> void:
+	if not is_instance_valid(story_dialogue_panel):
+		return
+	story_dialogue_title.text = title_text
+	story_dialogue_text.text = dialogue_text
+	story_dialogue_panel.visible = true
+
+
+func _close_story_dialogue() -> void:
+	if is_instance_valid(story_dialogue_panel):
+		story_dialogue_panel.visible = false
 
 
 func _toggle_life_menu() -> void:
@@ -6616,6 +6665,7 @@ func _toggle_personal_mission() -> void:
 		var beacon_target: Vector3 = mission["target"]
 		status_label.text = "CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]]
 		mission_label.text = "%s  •  %s" % [character_names[index], mission["briefing"]]
+		_show_story_dialogue("CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]], String(mission["briefing"]))
 		personal_mission_marker.global_position = Vector3(beacon_target.x, 0.18, beacon_target.z)
 		personal_mission_marker.visible = true
 	else:
@@ -6782,6 +6832,7 @@ func _update_personal_life() -> void:
 		_refresh_wallet()
 		status_label.text = "CHAPTER %d COMPLETE  •  +$%d" % [int(mission["chapter"]), reward]
 		mission_label.text = "%s  •  %s" % [character_names[index], mission["completion"]]
+		_show_story_dialogue("CHAPTER %d COMPLETE" % int(mission["chapter"]), String(mission["completion"]))
 		_update_life_menu()
 		_save_game_settings()
 
