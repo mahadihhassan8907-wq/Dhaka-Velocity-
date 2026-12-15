@@ -2578,11 +2578,11 @@ func _build_suburban_neighbourhood_belt() -> void:
 		neighbourhood.add_to_group("metro_suburban_neighbourhood")
 		neighbourhood.set_meta("authored_home_count", house_offsets.size())
 		add_child(neighbourhood)
-		_city_solid_box(neighbourhood, Vector3(62.0, 0.16, 58.0), Vector3(0.0, -centre_height, 0.0), Color(0.29, 0.34, 0.29))
-		_city_road_surface(neighbourhood, Vector3(54.0, 0.08, 7.5), Vector3(0.0, 0.08 - centre_height, 0.0))
-		_city_road_surface(neighbourhood, Vector3(7.5, 0.08, 34.0), Vector3(0.0, 0.08 - centre_height, 13.0))
+		_city_solid_box(neighbourhood, Vector3(62.0, 0.16, 58.0), Vector3(0.0, -0.04, 0.0), Color(0.29, 0.34, 0.29))
+		_city_road_surface(neighbourhood, Vector3(54.0, 0.08, 7.5), Vector3(0.0, 0.08, 0.0))
+		_city_road_surface(neighbourhood, Vector3(7.5, 0.08, 34.0), Vector3(0.0, 0.08, 13.0))
 		for side in [-1.0, 1.0]:
-			_city_solid_box(neighbourhood, Vector3(54.0, 0.12, 1.8), Vector3(0.0, 0.08 - centre_height, side * 4.9), Color(0.52, 0.53, 0.49))
+			_city_solid_box(neighbourhood, Vector3(54.0, 0.12, 1.8), Vector3(0.0, 0.08, side * 4.9), Color(0.52, 0.53, 0.49))
 		for house_index in range(house_offsets.size()):
 			var offset: Vector3 = house_offsets[house_index]
 			var world_x := centre.x + offset.x
@@ -2597,9 +2597,9 @@ func _build_suburban_neighbourhood_belt() -> void:
 				var home_shape := BoxShape3D.new()
 				home_shape.size = Vector3(11.0, 8.0, 13.0)
 				home_collision.shape = home_shape
-				home_collision.position.y = local_y + 4.0
+				home_collision.position.y = 4.0
 				home_body.add_child(home_collision)
-				neighbourhood.add_child(home_body)
+				home.add_child(home_body)
 		for tree_index in range(4):
 			var tree_angle := float(tree_index) * TAU / 4.0 + 0.35
 			var tree_offset := Vector3(cos(tree_angle) * 27.0, 0.0, sin(tree_angle) * 24.0)
