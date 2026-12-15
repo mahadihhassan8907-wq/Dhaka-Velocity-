@@ -966,6 +966,13 @@ func _run_smoke_checks() -> void:
 	_check(_count_world_asset_instances(game, "Dhaka_Commercial_Airliner") >= 1, "airport apron must use the authored commercial airliner GLB")
 	_check(_count_world_asset_instances(game, "Dhaka_River_Cargo_Launch") >= 1, "river port must use the authored cargo launch GLB")
 	_check(_count_world_asset_instances(game, "Dhaka_Industrial_Warehouse") >= 4, "north industrial estate must use four authored warehouse GLBs")
+	var imported_warehouse := game.find_child("Dhaka_Industrial_Warehouse", true, false) as Node3D
+	_check(imported_warehouse != null, "authored warehouse GLB must be present for distance-visibility checks")
+	if imported_warehouse != null:
+		var warehouse_meshes: Array[Node] = imported_warehouse.find_children("*", "MeshInstance3D", true, false)
+		_check(not warehouse_meshes.is_empty(), "authored warehouse must expose imported mesh nodes")
+		if not warehouse_meshes.is_empty():
+			_check((warehouse_meshes[0] as MeshInstance3D).visibility_range_end >= 600.0, "quality-tiered GLB visibility must preserve landmark readability at balanced quality")
 	_check(_count_world_asset_instances(game, "Dhaka_Utility_Pole") >= 8, "rural road corridors must include authored electrical utility poles")
 
 	var sea_surface := game.get_node_or_null("Open_Water_Sea_Surface") as MeshInstance3D
