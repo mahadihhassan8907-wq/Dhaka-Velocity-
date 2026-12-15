@@ -97,3 +97,14 @@ A row marked “Added” means code exists; it does not mean the full production
 - Expanded the character generator to eleven unique original rigged GLBs (three protagonists and eight named NPCs).
 - Pedestrian runtime now loads Rafi, Nila, Imran, Sadia, Kamal, Tania, Ayan and Mira as distinct models with their own visual silhouettes and the shared rigged walk animation system.
 - Added regression checks that require eight distinct NPC model roots and working animation players.
+
+
+## Phase 18 — Cinematic Main Menu, Mission Mode and Pause Menu
+- Replaced the compact start panel with a full-screen, dark cinematic main menu, navigation rail, story summary and direct Mission Mode entry.
+- Added a dedicated Mission Mode screen with three protagonist profile cards and all nine authored personal story chapters (three per protagonist).
+- Chapter cards display AVAILABLE, IN PROGRESS, COMPLETED or LOCKED states based on each protagonist's saved story progression; only the next sequential chapter can be launched.
+- Selecting an available chapter switches to that protagonist's saved on-foot location, presents the existing story briefing and starts the current mission without resetting story progress.
+- Rebuilt the in-game pause overlay with a dimmed full-screen backdrop, quick-access navigation, mission mode entry, save/settings/stats/services and return-to-main-menu actions.
+- Added runtime smoke checks for all nine chapter buttons, menu navigation, pause/resume state and Mission Mode screen visibility.
+- Profile cards currently use stylized in-engine graphic tiles and character monograms; dedicated rendered portrait artwork is a later asset task. The UI is a project-original design inspired by cinematic open-world menu conventions, not a reproduction of GTA V/VI assets.
+- GitHub Actions validation is the required gate before this phase is marked verified; Android touch-layout and device performance still require phone-side testing.
