@@ -1551,6 +1551,20 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 			var market_world_z := site_position.y - 24.0
 			var market_ground_y := _mainland_height(market_world_x, market_world_z)
 			_instantiate_world_asset("Dhaka_Market_Stall", settlement, Vector3(24.0, market_ground_y, -24.0))
+			_instantiate_world_asset("Dhaka_Roadside_Tea_Stall", settlement, Vector3(-27.0, _mainland_height(site_position.x - 27.0, site_position.y - 24.0), -24.0), Vector3(0.78, 0.78, 0.78))
+		if site_index == 0:
+			# A dedicated neighbourhood mosque gives the north river village a recognisable civic skyline.
+			var mosque := _instantiate_world_asset("Dhaka_Neighbourhood_Mosque", settlement, Vector3(30.0, _mainland_height(site_position.x + 30.0, site_position.y - 30.0), -30.0), Vector3(0.52, 0.52, 0.52))
+			if is_instance_valid(mosque):
+				mosque.set_meta("rural_civic_landmark", "neighbourhood_mosque")
+				var mosque_collision := StaticBody3D.new()
+				var mosque_shape := CollisionShape3D.new()
+				var mosque_box := BoxShape3D.new()
+				mosque_box.size = Vector3(12.0, 8.0, 10.0)
+				mosque_shape.shape = mosque_box
+				mosque_shape.position.y = 4.0
+				mosque_collision.add_child(mosque_shape)
+				mosque.add_child(mosque_collision)
 		# Each existing rural settlement now receives a distinct civic landmark, spaced beyond the homes.
 		var civic_world_z := site_position.y + 30.0
 		var civic_ground_y := _mainland_height(site_position.x, civic_world_z)
@@ -1567,6 +1581,26 @@ func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) 
 			civic_body.add_child(civic_collision)
 			civic_asset.add_child(civic_body)
 		settlement.set_meta("built_house_count", house_offsets.size())
+
+	# A full authored fuel stop anchors the western arterial and gives long drives a service destination.
+	var fuel_station_root := Node3D.new()
+	fuel_station_root.name = "Mainland_Western_Fuel_Station"
+	var fuel_x := -218.0 * MAINLAND_SCALE
+	var fuel_z := -24.0 * MAINLAND_SCALE
+	fuel_station_root.position = Vector3(fuel_x, _mainland_height(fuel_x, fuel_z), fuel_z)
+	fuel_station_root.add_to_group("mainland_service_landmark")
+	add_child(fuel_station_root)
+	var fuel_asset := _instantiate_world_asset("Dhaka_Fuel_Station", fuel_station_root, Vector3.ZERO, Vector3(0.82, 0.82, 0.82))
+	if is_instance_valid(fuel_asset):
+		fuel_asset.set_meta("service_landmark", "fuel_station")
+		var fuel_collision_body := StaticBody3D.new()
+		var fuel_collision := CollisionShape3D.new()
+		var fuel_shape := BoxShape3D.new()
+		fuel_shape.size = Vector3(28.0, 7.0, 23.0)
+		fuel_collision.shape = fuel_shape
+		fuel_collision.position.y = 3.5
+		fuel_collision_body.add_child(fuel_collision)
+		fuel_station_root.add_child(fuel_collision_body)
 
 
 func _add_mainland_bridge_segment(parent: Node3D, segment_name: String, start_point: Vector3, end_point: Vector3, width: float, asphalt_material: Material) -> StaticBody3D:
