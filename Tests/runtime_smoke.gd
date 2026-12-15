@@ -902,7 +902,7 @@ func _run_smoke_checks() -> void:
 	_check(mainland_heightfield != null and mainland_heightfield.mesh is ArrayMesh, "mainland must contain a generated non-flat terrain heightfield")
 	if mainland_heightfield != null:
 		_check(int(mainland_heightfield.get_meta("heightfield_vertex_count", 0)) > 2500, "expanded mainland heightfield must cover substantial non-urban terrain")
-		_check(float(mainland_heightfield.get_meta("terrain_grid_step", 999.0)) <= 24.0, "mainland terrain resolution must be suitable for rolling hills and valleys")
+		_check(float(mainland_heightfield.get_meta("terrain_grid_step", 999.0)) <= 20.0, "mainland terrain resolution must be suitable for rolling hills and valleys")
 		_check(float(mainland_heightfield.get_meta("mainland_scale", 0.0)) >= 1.8, "mainland landmass must be expanded without moving the city core")
 		var terrain_bounds: AABB = mainland_heightfield.mesh.get_aabb()
 		_check(terrain_bounds.size.x > 1750.0 and terrain_bounds.size.z > 2000.0, "expanded heightfield must cover a substantially larger irregular mainland")
@@ -913,6 +913,8 @@ func _run_smoke_checks() -> void:
 	if terrain_body != null:
 		var terrain_shape := terrain_body.get_node_or_null("Heightfield_Collision") as CollisionShape3D
 		_check(terrain_shape != null and terrain_shape.shape is ConcavePolygonShape3D, "hills and valleys must have collidable terrain geometry")
+	var grassland_detail := game.get_node_or_null("Mainland_Grassland_Detail") as MultiMeshInstance3D
+	_check(grassland_detail != null and grassland_detail.multimesh != null and grassland_detail.multimesh.instance_count >= 400, "open mainland fields must include a dense, single-draw-call grass detail layer")
 	var forest_canopies := game.get_node_or_null("Mainland_Forest_Canopies") as MultiMeshInstance3D
 	_check(forest_canopies != null and forest_canopies.multimesh != null and forest_canopies.multimesh.instance_count >= 180, "expanded mainland must include dense instanced forest belts")
 	var rural_road_network := game.get_node_or_null("Mainland_Rural_Road_Network") as Node3D
