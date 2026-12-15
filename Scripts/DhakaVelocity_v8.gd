@@ -6223,6 +6223,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 			elif character_mission_active[character_id]:
 				state_text = "IN PROGRESS"
 			var chapter_button := _make_button("CHAPTER %d  •  %s\n%s" % [mission_id + 1, String(mission["title"]), state_text], 270)
+			chapter_button.name = "MissionChapter_%d_%d" % [character_id, mission_id]
 			chapter_button.custom_minimum_size = Vector2(270, 62)
 			chapter_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			card_content.add_child(chapter_button)
