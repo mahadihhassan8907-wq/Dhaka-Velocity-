@@ -530,13 +530,21 @@ func _build_weather_system() -> void:
 	add_child(weather_controller)
 	weather_controller.call("configure", city_environment, camera, city_sun, graphics_quality)
 	weather_controller.call("set_rain", rain_enabled)
+	_apply_road_weather_visuals()
 	_refresh_weather_button()
+
+
+func _apply_road_weather_visuals() -> void:
+	# The shared asphalt shader shifts from dry grain to wet reflective patches with rain.
+	if city_road_material != null:
+		city_road_material.set_shader_parameter("wetness", 0.74 if rain_enabled else 0.16)
 
 
 func _toggle_weather() -> void:
 	rain_enabled = not rain_enabled
 	if is_instance_valid(weather_controller):
 		weather_controller.call("set_rain", rain_enabled)
+	_apply_road_weather_visuals()
 	_refresh_weather_button()
 	status_label.text = "WEATHER  •  Rain started" if rain_enabled else "WEATHER  •  Skies clearing"
 	_save_game_settings()
