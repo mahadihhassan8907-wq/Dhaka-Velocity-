@@ -125,3 +125,11 @@ A row marked “Added” means code exists; it does not mean the full production
 - Added a 420-clump target low-shrub layer across open mainland fields, excluding the Metro Core, village compounds, radial road corridors and the river corridor.
 - Added up to 300 instanced reed clumps along both banks of the eastern river to create a more legible wetland transition.
 - Added smoke-test assertions for shrub and riverbank vegetation layers. These visual layers are intentionally collision-free and use distance visibility limits to reduce mobile rendering cost.
+
+
+### Phase 19 continued — authored mainland destination assets
+
+- Extended the original Blender WorldKit with three new GLB landmarks: a detailed neighbourhood mosque, a multi-pump fuel station and a roadside tea stall.
+- Integrated the mosque into the north river village, the tea stall into the south market village, and the fuel station beside the western mainland arterial. Each uses an authored GLB visual with a lightweight collision proxy where needed.
+- Raised the automated WorldKit asset-count gate from 24 to 27 and added scene regression checks for all three destinations.
+- The new vegetation and destination pass is still subject to the latest full Godot import and runtime regression result; Android-device frame time and memory remain unmeasured.
