@@ -2559,6 +2559,56 @@ func _build_region_connector(connector_name: String, center: Vector3, length: fl
 	_city_box(wayfinding, Vector3(5.55, 0.08, 0.12), Vector3(0.0, 4.12, -0.20), Color(0.92, 0.78, 0.28))
 	_add_district_sign(wayfinding, destination_name, Vector3(0.0, 5.25, -0.24), Color(0.94, 0.98, 0.88))
 
+func _build_suburban_neighbourhood_belt() -> void:
+	# Four small residential pockets bridge the dense Metro Core and the major outer districts.
+	# Repeated authored townhouse scenes share imported mesh resources and use simple collision proxies.
+	var neighbourhood_sites: Array[Vector2] = [
+		Vector2(-185.0, -185.0), Vector2(185.0, -185.0),
+		Vector2(-185.0, 185.0), Vector2(185.0, 185.0)
+	]
+	var house_offsets: Array[Vector3] = [
+		Vector3(-17.0, 0.0, -14.0), Vector3(17.0, 0.0, -14.0), Vector3(0.0, 0.0, 22.0)
+	]
+	for site_index in range(neighbourhood_sites.size()):
+		var centre: Vector2 = neighbourhood_sites[site_index]
+		var centre_height := _mainland_height(centre.x, centre.y)
+		var neighbourhood := Node3D.new()
+		neighbourhood.name = "Metro_Suburban_Neighbourhood_%02d" % (site_index + 1)
+		neighbourhood.position = Vector3(centre.x, centre_height, centre.y)
+		neighbourhood.add_to_group("metro_suburban_neighbourhood")
+		neighbourhood.set_meta("authored_home_count", house_offsets.size())
+		add_child(neighbourhood)
+		_city_solid_box(neighbourhood, Vector3(62.0, 0.16, 58.0), Vector3(0.0, -centre_height, 0.0), Color(0.29, 0.34, 0.29))
+		_city_road_surface(neighbourhood, Vector3(54.0, 0.08, 7.5), Vector3(0.0, 0.08 - centre_height, 0.0))
+		_city_road_surface(neighbourhood, Vector3(7.5, 0.08, 34.0), Vector3(0.0, 0.08 - centre_height, 13.0))
+		for side in [-1.0, 1.0]:
+			_city_solid_box(neighbourhood, Vector3(54.0, 0.12, 1.8), Vector3(0.0, 0.08 - centre_height, side * 4.9), Color(0.52, 0.53, 0.49))
+		for house_index in range(house_offsets.size()):
+			var offset: Vector3 = house_offsets[house_index]
+			var world_x := centre.x + offset.x
+			var world_z := centre.y + offset.z
+			var local_y := _mainland_height(world_x, world_z) - centre_height
+			var home := _instantiate_world_asset("Dhaka_Suburban_Townhouse", neighbourhood, Vector3(offset.x, local_y, offset.z), Vector3(0.84, 0.84, 0.84))
+			if is_instance_valid(home):
+				home.rotation.y = PI if house_index < 2 else 0.0
+				home.set_meta("suburban_home", true)
+				var home_body := StaticBody3D.new()
+				var home_collision := CollisionShape3D.new()
+				var home_shape := BoxShape3D.new()
+				home_shape.size = Vector3(11.0, 8.0, 13.0)
+				home_collision.shape = home_shape
+				home_collision.position.y = local_y + 4.0
+				home_body.add_child(home_collision)
+				neighbourhood.add_child(home_body)
+		for tree_index in range(4):
+			var tree_angle := float(tree_index) * TAU / 4.0 + 0.35
+			var tree_offset := Vector3(cos(tree_angle) * 27.0, 0.0, sin(tree_angle) * 24.0)
+			var tree_world_x := centre.x + tree_offset.x
+			var tree_world_z := centre.y + tree_offset.z
+			_build_city_tree(neighbourhood, Vector3(tree_offset.x, _mainland_height(tree_world_x, tree_world_z) - centre_height, tree_offset.z), 0.78 + float(tree_index % 2) * 0.12)
+		neighbourhood.set_meta("built_home_count", house_offsets.size())
+
+
 func _build_outer_districts() -> void:
 	# Expand the playable map with recognizable destinations beyond the starter city.
 	# Landmarks use shared procedural meshes and sparse collision to remain mobile-friendly.
@@ -2800,6 +2850,7 @@ func _build_outer_districts() -> void:
 	_build_region_connector("River_Port_Arterial", Vector3(0.0, 0.0, 175.0), 150.0, 10.0, true)
 	_build_region_connector("Industrial_North_Arterial", Vector3(0.0, 0.0, -175.0), 150.0, 10.0, true)
 	_build_region_connector("Airport_Lakeside_Parkway", Vector3(300.0, 0.0, 140.0), 130.0, 9.0, true)
+	_build_suburban_neighbourhood_belt()
 
 
 
