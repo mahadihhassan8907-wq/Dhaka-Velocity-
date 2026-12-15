@@ -43,6 +43,24 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Main menu, mission-mode chapter selector and in-game pause menu must exist in the live scene.
+	_check(is_instance_valid(game.get("main_menu_panel")), "cinematic full-screen main menu must be created")
+	_check(is_instance_valid(game.get("pause_menu_panel")), "in-game pause menu must be created")
+	_check(is_instance_valid(game.get("pause_menu_backdrop")), "pause menu must have a dimmed cinematic backdrop")
+	_check(is_instance_valid(game.get("mission_select_panel")), "mission mode chapter selector must be created")
+	_check(_count_named_nodes(game, "MissionChapter_") == 9, "mission mode must render all nine personal story chapters as selectable cards")
+	game.call("_open_main_menu_missions")
+	_check(bool(game.get("mission_select_panel").visible), "main menu mission mode must open the character and chapter selector")
+	_check(not bool(game.get("main_menu_panel").visible), "mission selector must replace the main menu page")
+	game.call("_close_mission_select_panel")
+	_check(bool(game.get("main_menu_panel").visible), "mission selector back action must return to the main menu")
+	game.call("_start_game_from_main_menu")
+	game.call("_toggle_pause_menu")
+	_check(bool(game.get("pause_menu_panel").visible) and bool(game.get("pause_menu_backdrop").visible), "pause action must open the full-screen pause overlay")
+	_check(paused, "opening pause menu must pause gameplay")
+	game.call("_toggle_pause_menu")
+	_check(not bool(game.get("pause_menu_panel").visible) and not paused, "resume action must close pause overlay and unpause gameplay")
+
 	# Personal story mode must provide three authored chapters for each protagonist.
 	_check(StoryDirector.validate_story_data(), "all three personal story arcs must contain complete cinematic dialogue and mission data")
 	_check(is_instance_valid(game.get("story_dialogue_panel")), "cinematic story dialogue panel must be created in the live HUD")
