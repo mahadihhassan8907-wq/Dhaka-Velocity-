@@ -1,6 +1,7 @@
 extends SceneTree
 
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
+const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 
 var failed := false
 
@@ -42,6 +43,18 @@ func _run_smoke_checks() -> void:
 
 	var game := packed_scene.instantiate()
 	root.add_child(game)
+
+	# The world-wide visual pass must reach the live city, props, vegetation and vehicles.
+	var world_environment := game.get("city_environment") as Environment
+	var world_sun := game.get("city_sun") as DirectionalLight3D
+	var visual_report: Dictionary = WorldVisualFidelity.apply_world(game, world_environment, world_sun, 2)
+	_check(int(visual_report.get("meshes", 0)) > 100, "cinematic material pass must cover the complete instantiated 3D world")
+	_check(int(visual_report.get("materials", 0)) > 100, "cinematic material pass must tune a broad range of world materials")
+	_check(world_environment != null and world_environment.glow_enabled, "quality preset must enable restrained cinematic glow")
+	_check(world_sun != null and world_sun.shadow_enabled, "quality preset must enable directional world shadows")
+	WorldVisualFidelity.apply_world(game, world_environment, world_sun, 0)
+	_check(world_environment != null and not world_environment.glow_enabled, "performance preset must disable costly glow")
+	WorldVisualFidelity.apply_world(game, world_environment, world_sun, 2)
 
 	# Vehicle body damage must render localized recessed dent geometry as saved deformation grows.
 	var dent_nodes: Dictionary = game.get("vehicle_damage_dent_nodes")
