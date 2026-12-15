@@ -950,6 +950,8 @@ func _run_smoke_checks() -> void:
 	_check(_count_world_asset_instances(game, "Dhaka_Neighbourhood_Mosque") >= 1, "north river village must include an authored neighbourhood mosque")
 	_check(_count_world_asset_instances(game, "Dhaka_Fuel_Station") >= 1, "western mainland arterial must include an authored fuel station")
 	_check(game.get_node_or_null("Mainland_Western_Fuel_Station") != null, "fuel station must be placed as a service destination on the primary mainland")
+	_check(_count_world_asset_instances(game, "Dhaka_Commercial_Airliner") >= 1, "airport apron must use the authored commercial airliner GLB")
+	_check(_count_world_asset_instances(game, "Dhaka_River_Cargo_Launch") >= 1, "river port must use the authored cargo launch GLB")
 	_check(_count_world_asset_instances(game, "Dhaka_Utility_Pole") >= 8, "rural road corridors must include authored electrical utility poles")
 
 	var sea_surface := game.get_node_or_null("Open_Water_Sea_Surface") as MeshInstance3D
