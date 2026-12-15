@@ -915,6 +915,10 @@ func _run_smoke_checks() -> void:
 		_check(terrain_shape != null and terrain_shape.shape is ConcavePolygonShape3D, "hills and valleys must have collidable terrain geometry")
 	var grassland_detail := game.get_node_or_null("Mainland_Grassland_Detail") as MultiMeshInstance3D
 	_check(grassland_detail != null and grassland_detail.multimesh != null and grassland_detail.multimesh.instance_count >= 400, "open mainland fields must include a dense, single-draw-call grass detail layer")
+	var field_shrubs := game.get_node_or_null("Mainland_Field_Shrub_Detail") as MultiMeshInstance3D
+	_check(field_shrubs != null and field_shrubs.multimesh != null and field_shrubs.multimesh.instance_count >= 250, "open mainland fields must include a layered instanced shrub detail pass")
+	var river_reeds := game.get_node_or_null("Mainland_Riverbank_Reeds") as MultiMeshInstance3D
+	_check(river_reeds != null and river_reeds.multimesh != null and river_reeds.multimesh.instance_count >= 150, "mainland riverbanks must include instanced wetland reeds")
 	var forest_canopies := game.get_node_or_null("Mainland_Forest_Canopies") as MultiMeshInstance3D
 	_check(forest_canopies != null and forest_canopies.multimesh != null and forest_canopies.multimesh.instance_count >= 180, "expanded mainland must include dense instanced forest belts")
 	var rural_road_network := game.get_node_or_null("Mainland_Rural_Road_Network") as Node3D
