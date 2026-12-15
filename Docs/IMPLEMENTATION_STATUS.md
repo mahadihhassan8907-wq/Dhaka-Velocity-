@@ -162,3 +162,10 @@ A row marked “Added” means code exists; it does not mean the full production
 
 - Added warm authored streetlights to each suburban pocket; these are included in the existing day/night lighting cycle and use shadow-free OmniLight3D sources for mobile cost control.
 - Adjusted the short neighbourhood access lane so it terminates before the townhouse frontage rather than crossing a house footprint.
+
+
+### Phase 19 continued — lakeside park destination
+
+- Added a new authored lakeside pavilion GLB with a raised stone deck, timber columns, slatted roof, built-in seating, glass screens and lantern details.
+- Integrated the pavilion into the eastern lakeside park with a connecting pedestrian path, extra benches and warm street lighting tied to the day/night system.
+- Added a runtime asset-presence check and raised the WorldKit CI requirement to 32 GLBs.
