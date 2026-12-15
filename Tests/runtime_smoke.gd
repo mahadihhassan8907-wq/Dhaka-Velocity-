@@ -964,6 +964,7 @@ func _run_smoke_checks() -> void:
 	_check(_count_world_asset_instances(game, "Dhaka_Fuel_Station") >= 1, "western mainland arterial must include an authored fuel station")
 	_check(game.get_node_or_null("Mainland_Western_Fuel_Station") != null, "fuel station must be placed as a service destination on the primary mainland")
 	_check(_count_world_asset_instances(game, "Dhaka_Commercial_Airliner") >= 1, "airport apron must use the authored commercial airliner GLB")
+	_check(_count_world_asset_instances(game, "Dhaka_Lakeside_Pavilion") >= 1, "lakeside park must include its authored pavilion GLB")
 	_check(_count_world_asset_instances(game, "Dhaka_River_Cargo_Launch") >= 1, "river port must use the authored cargo launch GLB")
 	_check(_count_world_asset_instances(game, "Dhaka_Industrial_Warehouse") >= 4, "north industrial estate must use four authored warehouse GLBs")
 	var imported_warehouse := game.find_child("Dhaka_Industrial_Warehouse", true, false) as Node3D
