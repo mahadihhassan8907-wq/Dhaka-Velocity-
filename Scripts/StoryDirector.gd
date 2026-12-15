@@ -48,4 +48,13 @@ static func validate_story_data() -> bool:
 				return false
 			if String(mission["briefing"]).length() < 24 or String(mission["completion"]).length() < 24:
 				return false
-	return total == 9
+	var finale := get_shared_finale(Vector3.ZERO)
+	if finale.size() != 1 or int(finale[0]["chapter"]) != 4 or String(finale[0]["briefing"]).length() < 40 or String(finale[0]["completion"]).length() < 40:
+		return false
+	return total == 9 and bool(finale[0]["requires_vehicle"]) and not bool(finale[0]["requires_on_foot"])
+
+
+static func get_shared_finale(home_position: Vector3) -> Array[Dictionary]:
+	return [
+		{"chapter": 4, "title": "THE RIVER CONVERGENCE", "detail": "Drive the recovered evidence to the river-port exchange and bring the three leads together.", "briefing": "MARCUS: The ledger connects every threat. FELIX: Then we end this together. DAMIAN: Keep the evidence safe. Tonight, the city gets its answer.", "completion": "MARCUS: The families are safe. FELIX: The crew can no longer control the streets. DAMIAN: We have exposed the network, but rebuilding trust will take time. DHaka is ours again.", "target": Vector3(96, 0, 96), "reward": 600, "requires_vehicle": true, "requires_on_foot": false}
+	]
