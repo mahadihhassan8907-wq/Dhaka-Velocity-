@@ -667,11 +667,11 @@ func _load_saved_settings() -> void:
 	var saved_completed: Array = config.get_value("story", "mission_completed", [])
 	for i in range(3):
 		if i < saved_steps.size():
-			character_mission_steps[i] = clampi(int(saved_steps[i]), 0, 3)
+			character_mission_steps[i] = clampi(int(saved_steps[i]), 0, 4 if i == 0 else 3)
 		if i < saved_active.size():
-			character_mission_active[i] = bool(saved_active[i]) and character_mission_steps[i] < 3
+			character_mission_active[i] = bool(saved_active[i]) and character_mission_steps[i] < (4 if i == 0 else 3)
 		if i < saved_completed.size():
-			character_mission_completed[i] = clampi(int(saved_completed[i]), 0, 3)
+			character_mission_completed[i] = clampi(int(saved_completed[i]), 0, 4 if i == 0 else 3)
 
 func _save_game_settings() -> void:
 	var config := ConfigFile.new()
@@ -6565,7 +6565,11 @@ func _get_character_profile(index: int) -> String:
 
 
 func _get_personal_missions(index: int) -> Array[Dictionary]:
-	return StoryDirector.get_missions(index, character_home_positions[index])
+	var missions := StoryDirector.get_missions(index, character_home_positions[index])
+	# The shared finale unlocks only after all three personal arcs are complete.
+	if index == 0 and character_mission_completed[0] >= 3 and character_mission_completed[1] >= 3 and character_mission_completed[2] >= 3:
+		missions.append_array(StoryDirector.get_shared_finale(character_home_positions[index]))
+	return missions
 
 
 func _get_personal_mission_catalog_text(index: int) -> String:
@@ -6589,7 +6593,7 @@ func _get_world_statistics_text() -> String:
 	for completed_count in character_mission_completed:
 		total_completed += int(completed_count)
 	var vehicle_name := "SUV" if selected_suv else "SPORT SEDAN"
-	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/9 missions completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
+	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/10 chapters completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
 
 
 func _manual_save_game() -> void:
@@ -6617,14 +6621,14 @@ func _update_life_menu() -> void:
 	mission_catalog_label.text = _get_personal_mission_catalog_text(index)
 	world_stats_label.text = _get_world_statistics_text()
 	if step >= missions.size():
-		life_mission_label.text = "STORY ARC COMPLETE  •  %d/3 personal missions finished" % character_mission_completed[index]
-		life_track_button.text = "PERSONAL STORY COMPLETE"
+		life_mission_label.text = "STORY MODE COMPLETE  •  %d/%d chapters finished" % [character_mission_completed[index], missions.size()]
+		life_track_button.text = "STORY MODE COMPLETE"
 		life_track_button.disabled = true
 	else:
 		var mission: Dictionary = missions[step]
-		life_mission_label.text = "CHAPTER %d/3  •  %s\n%s\nProgress: %d/3" % [int(mission["chapter"]), StoryDirector.get_arc_name(index), mission["detail"], character_mission_completed[index]]
+		life_mission_label.text = "CHAPTER %d/%d  •  %s\n%s\nProgress: %d/%d" % [int(mission["chapter"]), missions.size(), StoryDirector.get_arc_name(index), mission["detail"], character_mission_completed[index], missions.size()]
 		life_track_button.disabled = false
-		life_track_button.text = "STOP TRACKING" if character_mission_active[index] else "START PERSONAL MISSION"
+		life_track_button.text = "STOP TRACKING" if character_mission_active[index] else "START STORY CHAPTER"
 
 
 func _rest_at_home() -> void:
@@ -6657,11 +6661,12 @@ func _toggle_personal_mission() -> void:
 		status_label.text = "Finish or cancel the active side job first"
 		return
 	var index := character_index
-	if character_mission_steps[index] >= 3:
+	var available_missions := _get_personal_missions(index)
+	if character_mission_steps[index] >= available_missions.size():
 		return
 	character_mission_active[index] = not character_mission_active[index]
 	if character_mission_active[index]:
-		var mission: Dictionary = _get_personal_missions(index)[character_mission_steps[index]]
+		var mission: Dictionary = available_missions[character_mission_steps[index]]
 		var beacon_target: Vector3 = mission["target"]
 		status_label.text = "CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]]
 		mission_label.text = "%s  •  %s" % [character_names[index], mission["briefing"]]
@@ -6809,9 +6814,10 @@ func _update_side_job(delta: float) -> void:
 
 func _update_personal_life() -> void:
 	var index := character_index
-	if not character_mission_active[index] or character_mission_steps[index] >= 3:
+	var available_missions := _get_personal_missions(index)
+	if not character_mission_active[index] or character_mission_steps[index] >= available_missions.size():
 		return
-	var mission: Dictionary = _get_personal_missions(index)[character_mission_steps[index]]
+	var mission: Dictionary = available_missions[character_mission_steps[index]]
 	var target: Vector3 = mission["target"]
 	if is_instance_valid(personal_mission_marker):
 		personal_mission_marker.global_position = Vector3(target.x, 0.18, target.z)
