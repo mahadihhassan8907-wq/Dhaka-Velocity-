@@ -2,6 +2,7 @@ extends SceneTree
 
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
+const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 
 var failed := false
 
@@ -55,6 +56,26 @@ func _run_smoke_checks() -> void:
 	WorldVisualFidelity.apply_world(game, world_environment, world_sun, 0)
 	_check(world_environment != null and not world_environment.glow_enabled, "performance preset must disable costly glow")
 	WorldVisualFidelity.apply_world(game, world_environment, world_sun, 2)
+	_check(int(visual_report.get("multimeshes", 0)) >= 2, "the world visual pass must include instanced forest and vegetation meshes")
+	_check(int(visual_report.get("shadow_casters", 0)) > 50, "high quality must apply a consistent shadow policy across world geometry")
+
+	# Audit the whole open-world runtime rather than checking only one showcase asset.
+	var world_report: Dictionary = WorldSystemsAudit.inspect_world(game)
+	_check(int(world_report.get("meshes", 0)) > 100, "whole-world audit must see city, terrain, vehicle and prop meshes")
+	_check(int(world_report.get("static_bodies", 0)) > 50, "whole-world audit must include structural and road collision bodies")
+	_check(int(world_report.get("collision_shapes", 0)) > 50, "whole-world audit must include collision shapes across the map")
+	_check(int(world_report.get("lights", 0)) > 0, "whole-world audit must include day/night and local lighting")
+	_check(int(world_report.get("ui_controls", 0)) > 20, "whole-world audit must include the mobile gameplay and menu UI")
+	var required_systems: Dictionary = world_report.get("systems", {})
+	for system_name in ["player", "car", "camera", "weather_controller", "police_pursuit_system", "emergency_response_system", "main_menu_panel", "pause_menu_panel"]:
+		_check(bool(required_systems.get(system_name, false)), "open-world runtime system must be present: " + system_name)
+
+	# Every authored WorldKit GLB must import as a usable PackedScene, not merely exist by filename.
+	var asset_report: Dictionary = WorldSystemsAudit.inspect_world_asset_catalog()
+	_check(int(asset_report.get("files", 0)) >= 32, "complete Dhaka WorldKit must contain at least 32 authored GLB assets")
+	_check(int(asset_report.get("loadable", 0)) == int(asset_report.get("files", 0)), "every WorldKit GLB must import as a loadable scene")
+	_check((asset_report.get("failed", []) as Array).is_empty(), "no authored world GLB may fail to load")
+	_check((asset_report.get("missing", []) as Array).is_empty(), "WorldKit asset directory must be present")
 
 	# Vehicle body damage must render localized recessed dent geometry as saved deformation grows.
 	var dent_nodes: Dictionary = game.get("vehicle_damage_dent_nodes")
