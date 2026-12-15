@@ -998,6 +998,9 @@ func _mainland_height(x: float, z: float) -> float:
 	var local_x := x / MAINLAND_SCALE
 	var local_z := z / MAINLAND_SCALE
 	var broad := sin(local_x * 0.010 + local_z * 0.004) * 4.2 + cos(local_z * 0.013 - local_x * 0.003) * 3.4
+	# Fine rolling undulations break up the broad hill forms without disturbing the city core.
+	var micro_ridge := sin(local_x * 0.031 + cos(local_z * 0.023) * 1.7) * 0.82 + cos(local_z * 0.027 - local_x * 0.019) * 0.56
+	broad += micro_ridge
 	var ridge_a := exp(-pow((local_x + 285.0) / 105.0, 2.0)) * exp(-pow((local_z - 110.0) / 300.0, 2.0)) * 27.0
 	var ridge_b := exp(-pow((local_x - 275.0) / 115.0, 2.0)) * exp(-pow((local_z + 170.0) / 250.0, 2.0)) * 20.0
 	var southern_hills := exp(-pow((local_z - 390.0) / 130.0, 2.0)) * (7.0 + 5.0 * sin(local_x * 0.018))
@@ -1016,7 +1019,7 @@ func _build_mainland_heightfield(coastline: PackedVector2Array) -> void:
 	var max_x := 520.0 * MAINLAND_SCALE
 	var min_z := -700.0 * MAINLAND_SCALE
 	var max_z := 540.0 * MAINLAND_SCALE
-	var step := 24.0
+	var step := 20.0
 	var columns := int(ceil((max_x - min_x) / step)) + 1
 	var rows := int(ceil((max_z - min_z) / step)) + 1
 	var points: Array[Vector3] = []
@@ -1143,6 +1146,78 @@ func _build_mainland_forest_belts(coastline: PackedVector2Array) -> void:
 	add_child(crowns)
 	trunks.set_meta("tree_count", tree_positions.size())
 	crowns.set_meta("tree_count", tree_positions.size())
+
+
+func _build_mainland_grassland_detail(coastline: PackedVector2Array) -> void:
+	# A single instanced mesh adds fine grass silhouettes across open fields without
+	# creating hundreds of individual nodes or collision bodies on Android.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var blade_material := StandardMaterial3D.new()
+	blade_material.albedo_color = Color(0.30, 0.43, 0.19)
+	blade_material.roughness = 0.98
+	blade_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	blade_material.vertex_color_use_as_albedo = false
+	var blade_colours: Array[Color] = [
+		Color(0.22, 0.36, 0.13), Color(0.34, 0.46, 0.19), Color(0.43, 0.47, 0.22)
+	]
+	for blade_index in range(3):
+		var angle := float(blade_index) * PI / 3.0
+		var axis := Vector3(cos(angle), 0.0, sin(angle)) * 0.16
+		var tip := Vector3(cos(angle + 0.38), 0.0, sin(angle + 0.38)) * 0.12
+		var left := -axis
+		var right := axis
+		var top := Vector3(tip.x, 0.52 + float(blade_index % 2) * 0.14, tip.z)
+		for vertex in [left, right, top, right, left, top]:
+			surface.set_normal(Vector3.UP)
+			surface.set_color(blade_colours[blade_index])
+			surface.add_vertex(vertex)
+	var grass_mesh := surface.commit()
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = grass_mesh
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 617204
+	var transforms: Array[Transform3D] = []
+	var attempts := 0
+	while transforms.size() < 850 and attempts < 9000:
+		attempts += 1
+		var x := rng.randf_range(-940.0, 920.0)
+		var z := rng.randf_range(-1220.0, 930.0)
+		var point := Vector2(x, z)
+		if not Geometry2D.is_point_in_polygon(point, coastline):
+			continue
+		if point.length() < 205.0:
+			continue
+		# Leave the main rural roads, river corridor and village compounds clear.
+		if absf(x) < 15.0 or absf(z) < 15.0:
+			continue
+		if x > 585.0 and x < 910.0 and z > -900.0 and z < 850.0:
+			continue
+		var near_village := false
+		for village in [Vector2(36.0, -936.0), Vector2(720.0, 36.0), Vector2(0.0, 774.0), Vector2(-720.0, 0.0)]:
+			if point.distance_to(village) < 66.0:
+				near_village = true
+				break
+		if near_village:
+			continue
+		var height := _mainland_height(x, z)
+		var scale_value := rng.randf_range(0.72, 1.38)
+		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(scale_value, scale_value, scale_value))
+		transforms.append(Transform3D(basis, Vector3(x, height + 0.02, z)))
+	multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multimesh.set_instance_transform(index, transforms[index])
+	var grass_instance := MultiMeshInstance3D.new()
+	grass_instance.name = "Mainland_Grassland_Detail"
+	grass_instance.multimesh = multimesh
+	grass_instance.material_override = blade_material
+	grass_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	grass_instance.visibility_range_end = 190.0
+	grass_instance.visibility_range_end_margin = 18.0
+	grass_instance.set_meta("grass_clump_count", transforms.size())
+	grass_instance.set_meta("single_draw_call_detail", true)
+	add_child(grass_instance)
 
 
 func _build_mainland_rural_roads_and_settlements(coastline: PackedVector2Array) -> void:
@@ -1771,6 +1846,7 @@ func _build_natural_world_base() -> void:
 	_add_world_landmass_collision(coastline)
 	_build_mainland_heightfield(coastline)
 	_build_mainland_forest_belts(coastline)
+	_build_mainland_grassland_detail(coastline)
 	_build_mainland_rural_roads_and_settlements(coastline)
 	_build_mainland_river_bridge()
 	_build_mainland_river_and_wetlands()
