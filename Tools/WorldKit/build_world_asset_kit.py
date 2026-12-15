@@ -491,6 +491,32 @@ def rural_community_hall():
         cube("Hall_side_window",(side*7.55,2.9,0),(.06,1.55,2.0),glass,.025)
     export("Dhaka_Rural_Community_Hall")
 
+
+def story_evidence_case():
+    reset()
+    shell=mat("Story evidence case charcoal polymer",(.055,.075,.085),.42,.28)
+    lid=mat("Story case lid satin graphite",(.11,.14,.15),.56,.24)
+    alloy=mat("Story case brushed titanium",(.48,.56,.60),.82,.22)
+    amber=mat("Story case amber security seal",(.92,.38,.035),.18,.3,(.35,.075,.004))
+    leather=mat("Story case handle leather",(.075,.045,.028),.02,.72)
+    dark=mat("Story case recessed hardware",(.018,.023,.026),.3,.34)
+    cube("Evidence_case_lower_shell",(0,.43,0),(1.48,.62,1.02),shell,.13)
+    cube("Evidence_case_lid",(0,.79,0),(1.50,.18,1.04),lid,.11)
+    cube("Evidence_case_top_inlay",(0,.89,0),(1.05,.025,.70),shell,.045)
+    cube("Evidence_case_front_band",(0,.58,-.53),(1.18,.12,.035),alloy,.018)
+    for x in (-.52,.52):
+        cube("Evidence_case_corner_guard",(x,.43,-.49),(.16,.52,.08),alloy,.035)
+        cube("Evidence_case_latch_base",(x,.72,-.56),(.18,.25,.10),dark,.025)
+        cube("Evidence_case_latch_lock",(x,.69,-.62),(.10,.13,.045),amber,.018)
+    cube("Evidence_case_handle_bridge",(0,1.00,0),(.48,.10,.16),alloy,.035)
+    cube("Evidence_case_handle_grip",(0,1.10,0),(.34,.12,.12),leather,.045)
+    for x in (-.61,.61):
+        for z in (-.38,.38):
+            sphere("Evidence_case_rivet",(x,.72,z),(.045,.045,.045),alloy,12,8)
+    cube("Evidence_case_serial_plate",(0,.52,-.585),(.46,.14,.025),alloy,.018)
+    cube("Evidence_case_serial_mark",(0,.52,-.604),(.22,.025,.012),dark,.006)
+    export("Dhaka_Story_Evidence_Case")
+
 def rural_road_sign():
     reset()
     steel=mat("Road sign galvanized steel",(.28,.33,.35),.78,.28)
@@ -517,6 +543,7 @@ rural_school()
 rural_police_post()
 
 rural_road_sign()
+story_evidence_case()
 
 vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
 vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))

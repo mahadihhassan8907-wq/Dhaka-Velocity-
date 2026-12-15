@@ -15,6 +15,7 @@ const CollectibleModel = preload("res://Scripts/CollectibleSystem.gd")
 const BusinessPortfolioModel = preload("res://Scripts/BusinessPortfolio.gd")
 const CityFacilityModel = preload("res://Scripts/CityFacilitySystem.gd")
 const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
+const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -430,6 +431,10 @@ var life_mission_label: Label
 var side_job_label: Label
 var side_job_button: Button
 var mission_catalog_label: Label
+var story_dialogue_panel: PanelContainer
+var story_dialogue_title: Label
+var story_dialogue_text: Label
+var story_dialogue_continue: Button
 var world_stats_label: Label
 var life_track_button: Button
 var home_rest_button: Button
@@ -662,11 +667,11 @@ func _load_saved_settings() -> void:
 	var saved_completed: Array = config.get_value("story", "mission_completed", [])
 	for i in range(3):
 		if i < saved_steps.size():
-			character_mission_steps[i] = clampi(int(saved_steps[i]), 0, 3)
+			character_mission_steps[i] = clampi(int(saved_steps[i]), 0, 4 if i == 0 else 3)
 		if i < saved_active.size():
-			character_mission_active[i] = bool(saved_active[i]) and character_mission_steps[i] < 3
+			character_mission_active[i] = bool(saved_active[i]) and character_mission_steps[i] < (4 if i == 0 else 3)
 		if i < saved_completed.size():
-			character_mission_completed[i] = clampi(int(saved_completed[i]), 0, 3)
+			character_mission_completed[i] = clampi(int(saved_completed[i]), 0, 4 if i == 0 else 3)
 
 func _save_game_settings() -> void:
 	var config := ConfigFile.new()
@@ -6466,6 +6471,7 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	content.add_child(close_button)
 	close_button.pressed.connect(_toggle_life_menu)
 	_update_life_menu()
+	_build_story_dialogue_panel(layer)
 	personal_mission_marker = MeshInstance3D.new()
 	personal_mission_marker.name = "PersonalMissionBeacon"
 	var beacon_mesh := CylinderMesh.new()
@@ -6474,6 +6480,7 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 	beacon_mesh.height = 0.12
 	personal_mission_marker.mesh = beacon_mesh
 	personal_mission_marker.material_override = _mat(Color(1.0, 0.72, 0.12))
+	_instantiate_world_asset("Dhaka_Story_Evidence_Case", personal_mission_marker, Vector3(0.0, 0.0, 0.0), Vector3(0.82, 0.82, 0.82))
 	personal_mission_marker.visible = false
 	add_child(personal_mission_marker)
 	side_job_marker = MeshInstance3D.new()
@@ -6496,6 +6503,50 @@ func _build_life_menu(layer: CanvasLayer) -> void:
 		_update_side_job(0.0)
 
 
+func _build_story_dialogue_panel(layer: CanvasLayer) -> void:
+	story_dialogue_panel = PanelContainer.new()
+	story_dialogue_panel.name = "StoryCinematicDialogue"
+	story_dialogue_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	story_dialogue_panel.offset_left = 16.0
+	story_dialogue_panel.offset_top = -188.0
+	story_dialogue_panel.offset_right = -16.0
+	story_dialogue_panel.offset_bottom = -14.0
+	story_dialogue_panel.custom_minimum_size = Vector2(0.0, 174.0)
+	story_dialogue_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	story_dialogue_panel.visible = false
+	story_dialogue_panel.z_index = 30
+	layer.add_child(story_dialogue_panel)
+	var dialogue_layout := VBoxContainer.new()
+	dialogue_layout.add_theme_constant_override("separation", 8)
+	story_dialogue_panel.add_child(dialogue_layout)
+	story_dialogue_title = Label.new()
+	story_dialogue_title.add_theme_font_size_override("font_size", 18)
+	story_dialogue_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_layout.add_child(story_dialogue_title)
+	story_dialogue_text = Label.new()
+	story_dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story_dialogue_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	story_dialogue_text.add_theme_font_size_override("font_size", 15)
+	dialogue_layout.add_child(story_dialogue_text)
+	story_dialogue_continue = _make_button("CONTINUE", 180)
+	story_dialogue_continue.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	dialogue_layout.add_child(story_dialogue_continue)
+	story_dialogue_continue.pressed.connect(_close_story_dialogue)
+
+
+func _show_story_dialogue(title_text: String, dialogue_text: String) -> void:
+	if not is_instance_valid(story_dialogue_panel):
+		return
+	story_dialogue_title.text = title_text
+	story_dialogue_text.text = dialogue_text
+	story_dialogue_panel.visible = true
+
+
+func _close_story_dialogue() -> void:
+	if is_instance_valid(story_dialogue_panel):
+		story_dialogue_panel.visible = false
+
+
 func _toggle_life_menu() -> void:
 	if driving:
 		status_label.text = "Exit the vehicle before opening Personal Life"
@@ -6515,32 +6566,18 @@ func _get_character_profile(index: int) -> String:
 
 
 func _get_personal_missions(index: int) -> Array[Dictionary]:
-	match index:
-		0:
-			return [
-				{"title": "A FAMILY FAVOUR", "detail": "Visit the local shop and collect a family parcel.", "target": Vector3(-15, 0, 15), "reward": 120},
-				{"title": "NORTH SIDE DELIVERY", "detail": "Take the parcel to the north avenue meeting point.", "target": Vector3(0, 0, -96), "reward": 180},
-				{"title": "BACK HOME", "detail": "Return home and check that your family is safe.", "target": character_home_positions[0] + Vector3(0, 0, -7.5), "reward": 250}
-			]
-		1:
-			return [
-				{"title": "RACER'S CALL", "detail": "Meet your racing contact at the central junction.", "target": Vector3(0, 0, 0), "reward": 140},
-				{"title": "TEST RUN", "detail": "Drive or travel to the east avenue checkpoint.", "target": Vector3(96, 0, 0), "reward": 220},
-				{"title": "COOL DOWN", "detail": "Head back to your city apartment.", "target": character_home_positions[1] + Vector3(0, 0, -7.5), "reward": 280}
-			]
-		_:
-			return [
-				{"title": "OLD DEBT", "detail": "Find the contact on the west side of the district.", "target": Vector3(-96, 0, 0), "reward": 160},
-				{"title": "QUIET PICKUP", "detail": "Reach the south avenue and collect the hidden package.", "target": Vector3(0, 0, 96), "reward": 240},
-				{"title": "SAFE HOUSE", "detail": "Return to your own house to finish the job.", "target": character_home_positions[2] + Vector3(0, 0, -7.5), "reward": 320}
-			]
+	var missions := StoryDirector.get_missions(index, character_home_positions[index])
+	# The shared finale unlocks only after all three personal arcs are complete.
+	if index == 0 and StoryDirector.can_unlock_shared_finale(character_mission_completed):
+		missions.append_array(StoryDirector.get_shared_finale(character_home_positions[index]))
+	return missions
 
 
 func _get_personal_mission_catalog_text(index: int) -> String:
 	var missions := _get_personal_missions(index)
 	var completed := character_mission_completed[index]
 	var current_step := character_mission_steps[index]
-	var lines: Array[String] = ["PERSONAL STORY MISSIONS"]
+	var lines: Array[String] = [StoryDirector.get_arc_name(index) + "  •  PERSONAL STORY ARC"]
 	for mission_index in range(missions.size()):
 		var mission: Dictionary = missions[mission_index]
 		var state := "LOCKED"
@@ -6557,7 +6594,7 @@ func _get_world_statistics_text() -> String:
 	for completed_count in character_mission_completed:
 		total_completed += int(completed_count)
 	var vehicle_name := "SUV" if selected_suv else "SPORT SEDAN"
-	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/9 missions completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
+	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/10 chapters completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
 
 
 func _manual_save_game() -> void:
@@ -6585,14 +6622,14 @@ func _update_life_menu() -> void:
 	mission_catalog_label.text = _get_personal_mission_catalog_text(index)
 	world_stats_label.text = _get_world_statistics_text()
 	if step >= missions.size():
-		life_mission_label.text = "STORY ARC COMPLETE  •  %d/3 personal missions finished" % character_mission_completed[index]
-		life_track_button.text = "PERSONAL STORY COMPLETE"
+		life_mission_label.text = "STORY MODE COMPLETE  •  %d/%d chapters finished" % [character_mission_completed[index], missions.size()]
+		life_track_button.text = "STORY MODE COMPLETE"
 		life_track_button.disabled = true
 	else:
 		var mission: Dictionary = missions[step]
-		life_mission_label.text = "%s\n%s\nProgress: %d/3" % [mission["title"], mission["detail"], character_mission_completed[index]]
+		life_mission_label.text = "CHAPTER %d/%d  •  %s\n%s\nProgress: %d/%d" % [int(mission["chapter"]), missions.size(), StoryDirector.get_arc_name(index), mission["detail"], character_mission_completed[index], missions.size()]
 		life_track_button.disabled = false
-		life_track_button.text = "STOP TRACKING" if character_mission_active[index] else "START PERSONAL MISSION"
+		life_track_button.text = "STOP TRACKING" if character_mission_active[index] else "START STORY CHAPTER"
 
 
 func _rest_at_home() -> void:
@@ -6625,14 +6662,16 @@ func _toggle_personal_mission() -> void:
 		status_label.text = "Finish or cancel the active side job first"
 		return
 	var index := character_index
-	if character_mission_steps[index] >= 3:
+	var available_missions := _get_personal_missions(index)
+	if character_mission_steps[index] >= available_missions.size():
 		return
 	character_mission_active[index] = not character_mission_active[index]
 	if character_mission_active[index]:
-		var mission: Dictionary = _get_personal_missions(index)[character_mission_steps[index]]
+		var mission: Dictionary = available_missions[character_mission_steps[index]]
 		var beacon_target: Vector3 = mission["target"]
-		status_label.text = "PERSONAL MISSION  •  %s" % mission["title"]
-		mission_label.text = "%s  •  %s" % [character_names[index], mission["detail"]]
+		status_label.text = "CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]]
+		mission_label.text = "%s  •  %s" % [character_names[index], mission["briefing"]]
+		_show_story_dialogue("CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]], String(mission["briefing"]))
 		personal_mission_marker.global_position = Vector3(beacon_target.x, 0.18, beacon_target.z)
 		personal_mission_marker.visible = true
 	else:
@@ -6776,9 +6815,10 @@ func _update_side_job(delta: float) -> void:
 
 func _update_personal_life() -> void:
 	var index := character_index
-	if not character_mission_active[index] or character_mission_steps[index] >= 3:
+	var available_missions := _get_personal_missions(index)
+	if not character_mission_active[index] or character_mission_steps[index] >= available_missions.size():
 		return
-	var mission: Dictionary = _get_personal_missions(index)[character_mission_steps[index]]
+	var mission: Dictionary = available_missions[character_mission_steps[index]]
 	var target: Vector3 = mission["target"]
 	if is_instance_valid(personal_mission_marker):
 		personal_mission_marker.global_position = Vector3(target.x, 0.18, target.z)
@@ -6787,6 +6827,14 @@ func _update_personal_life() -> void:
 	var mission_actor_position: Vector3 = car.global_position if driving and is_instance_valid(car) else player.global_position
 	var mission_distance := mission_actor_position.distance_to(target)
 	var travel_mode := "DRIVING" if driving else "ON FOOT"
+	var requires_vehicle := bool(mission.get("requires_vehicle", false))
+	var requires_on_foot := bool(mission.get("requires_on_foot", false))
+	if requires_vehicle and not driving:
+		mission_label.text = "%s  •  %s  •  GET IN YOUR VEHICLE  •  %dm" % [character_names[index], String(mission["title"]), int(mission_distance)]
+		return
+	if requires_on_foot and driving:
+		mission_label.text = "%s  •  %s  •  PARK AND EXIT VEHICLE  •  %dm" % [character_names[index], String(mission["title"]), int(mission_distance)]
+		return
 	mission_label.text = "%s  •  %s  •  %dm %s" % [character_names[index], String(mission["title"]), int(mission_distance), travel_mode]
 	if mission_distance <= 5.5:
 		var reward := int(mission["reward"])
@@ -6797,8 +6845,9 @@ func _update_personal_life() -> void:
 			personal_mission_marker.visible = false
 		cash_balance += reward
 		_refresh_wallet()
-		status_label.text = "MISSION COMPLETE  •  %s  •  +$%d" % [mission["title"], reward]
-		mission_label.text = "%s  •  PERSONAL STORY %d/3" % [character_names[index], character_mission_completed[index]]
+		status_label.text = "CHAPTER %d COMPLETE  •  +$%d" % [int(mission["chapter"]), reward]
+		mission_label.text = "%s  •  %s" % [character_names[index], mission["completion"]]
+		_show_story_dialogue("CHAPTER %d COMPLETE" % int(mission["chapter"]), String(mission["completion"]))
 		_update_life_menu()
 		_save_game_settings()
 

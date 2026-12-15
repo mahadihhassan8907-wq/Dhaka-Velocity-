@@ -19,7 +19,8 @@ The active Godot project is on `godot-cloud-build`. The original Unity-oriented 
 - Four collidable rural asphalt corridors extend from the existing city into the same mainland, with dashed centre lines, shoulder guidance, reflective approach signs, four separated roadside settlements, five homes per settlement, local tree clusters and dedicated civic landmarks (community hall, clinic, school and police post). An elevated, collidable river bridge connects the eastern corridor across the water with sloped approaches, concrete piers and safety parapets; the river uses animated shader water and raised natural banks.
 - Whole-world visual pass: procedural weathered concrete facades on city buildings, wind-animated forest canopies, richer micro-aggregate/wet-sheen asphalt, more physically based shared city materials and clear-coated player vehicle paint at higher graphics presets.
 - Time- and weather-aware filmic atmosphere grading: warm twilight transition, cooler/darker night response, rain-muted saturation and indirect sunlight, and restrained night glow on medium/high presets.
-- Basic personal-story progression and shop/service interactions.
+- Three connected protagonist story arcs (Homefront, The Last Lap, Debts of the River), with nine personal chapters plus a shared finale unlocked after all three arcs, mission briefings, completion dialogue, rewards, persistent progression and a mobile-friendly cinematic dialogue panel.
+- Shop/service interactions and repeatable side jobs.
 
 ## Production assets
 
@@ -54,7 +55,7 @@ The Blender pipeline in Tools/WorldKit/build_world_asset_kit.py creates distinct
 The same pipeline also creates modular apartment and office-tower architecture GLBs; non-interactive city buildings use these authored models with lightweight collision proxies.
 
 
-The world asset kit also includes dedicated streetlights, traffic-signal hardware, speed cameras and bus-stop shelter/bench modules, integrated into the active city scene with their gameplay lighting and signal effects preserved. The authored Traffic_SUV GLB is also used as the selectable player garage SUV, with the existing animated wheels and paint customization retained.
+The world asset kit also includes an original story evidence case GLB, used as the visual prop at personal mission waypoints, alongside dedicated streetlights, traffic-signal hardware, speed cameras and bus-stop shelter/bench modules, integrated into the active city scene with their gameplay lighting and signal effects preserved. The authored Traffic_SUV GLB is also used as the selectable player garage SUV, with the existing animated wheels and paint customization retained.
 
 
 Rural mainland settlements now use authored village-house GLBs, with a produce market stall in South Market Village and utility poles along rural road corridors; existing collision proxies are retained. Each settlement now also has a distinct authored civic building with a collision proxy, and the village ground pads/tree belts have been widened to create clearer public-space separation.

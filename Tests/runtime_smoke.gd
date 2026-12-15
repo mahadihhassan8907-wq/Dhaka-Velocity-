@@ -1,5 +1,7 @@
 extends SceneTree
 
+const StoryDirector = preload("res://Scripts/StoryDirector.gd")
+
 var failed := false
 
 
@@ -40,6 +42,39 @@ func _run_smoke_checks() -> void:
 
 	var game := packed_scene.instantiate()
 	root.add_child(game)
+
+	# Personal story mode must provide three authored chapters for each protagonist.
+	_check(StoryDirector.validate_story_data(), "all three personal story arcs must contain complete cinematic dialogue and mission data")
+	_check(is_instance_valid(game.get("story_dialogue_panel")), "cinematic story dialogue panel must be created in the live HUD")
+	_check(_count_world_asset_instances(game, "Dhaka_Story_Evidence_Case") == 1, "personal story waypoint must display its authored 3D evidence case GLB")
+	game.call("_show_story_dialogue", "STORY TEST", "A test dialogue line for the cinematic panel.")
+	_check(bool(game.get("story_dialogue_panel").visible), "story dialogue panel must open on a chapter briefing")
+	_check(String(game.get("story_dialogue_text").text).contains("test dialogue"), "story dialogue panel must display the authored line")
+	game.call("_close_story_dialogue")
+	_check(not bool(game.get("story_dialogue_panel").visible), "story dialogue panel must close cleanly after continue")
+	var story_mission_total := 0
+	for story_character_index in range(3):
+		var story_missions: Array[Dictionary] = StoryDirector.get_missions(story_character_index, Vector3.ZERO)
+		story_mission_total += story_missions.size()
+		_check(story_missions.size() == 3, "each protagonist must have three connected story chapters")
+		_check(String(StoryDirector.get_arc_name(story_character_index)).length() > 3, "each protagonist must have a named story arc")
+	_check(story_mission_total == 9, "personal story mode must contain nine authored chapters")
+	var shared_finale: Array[Dictionary] = StoryDirector.get_shared_finale(Vector3.ZERO)
+	_check(shared_finale.size() == 1, "all three completed arcs must unlock one shared finale chapter")
+	var incomplete_arcs: Array[int] = [3, 3, 2]
+	var completed_arcs: Array[int] = [3, 3, 3]
+	_check(not StoryDirector.can_unlock_shared_finale(incomplete_arcs), "shared finale must stay locked until every personal arc is complete")
+	_check(StoryDirector.can_unlock_shared_finale(completed_arcs), "shared finale must unlock after all three personal arcs are complete")
+	_check(int(shared_finale[0]["chapter"]) == 4 and String(shared_finale[0]["title"]).length() > 5, "shared finale must have a distinct chapter identity")
+	_check(bool(shared_finale[0]["requires_vehicle"]), "shared finale must use a vehicle objective")
+	var driving_objectives := 0
+	var on_foot_objectives := 0
+	for story_character_index in range(3):
+		for story_mission in StoryDirector.get_missions(story_character_index, Vector3.ZERO):
+			driving_objectives += 1 if bool(story_mission["requires_vehicle"]) else 0
+			on_foot_objectives += 1 if bool(story_mission["requires_on_foot"]) else 0
+	_check(driving_objectives == 3 and on_foot_objectives == 6, "story chapters must mix vehicle and on-foot objectives")
+
 	for frame_index in range(4):
 		await process_frame
 
@@ -1196,7 +1231,7 @@ func _run_smoke_checks() -> void:
 	mission_completed[0] = 0
 	game.set("character_index", 0)
 	var catalog_before := String(game.call("_get_personal_mission_catalog_text", 0))
-	_check(catalog_before.contains("A FAMILY FAVOUR") and catalog_before.contains("NORTH SIDE DELIVERY") and catalog_before.contains("BACK HOME"), "personal mission menu must list every mission in the protagonist story arc")
+	_check(catalog_before.contains("A FAMILY FAVOUR") and catalog_before.contains("NORTH SIDE DELIVERY") and catalog_before.contains("HOME IS NOT SAFE"), "personal mission menu must list every mission in the protagonist story arc")
 	_check(catalog_before.contains("AVAILABLE") and catalog_before.contains("LOCKED"), "mission catalog must distinguish available and locked missions")
 	var first_mission: Dictionary = game.call("_get_personal_missions", 0)[0]
 	var mission_target: Vector3 = first_mission["target"]
@@ -1209,7 +1244,7 @@ func _run_smoke_checks() -> void:
 	var catalog_after := String(game.call("_get_personal_mission_catalog_text", 0))
 	_check(catalog_after.contains("COMPLETED") and catalog_after.contains("NORTH SIDE DELIVERY"), "mission catalog must update completion status while preserving later mission entries")
 	var world_stats := String(game.call("_get_world_statistics_text"))
-	_check(world_stats.contains("STORY") and world_stats.contains("/9 missions completed"), "world statistics must summarize all three protagonists' story progress")
+	_check(world_stats.contains("STORY") and world_stats.contains("/10 chapters completed"), "world statistics must summarize all three protagonists' story progress")
 	_check(world_stats.contains("Fuel") and world_stats.contains("Condition") and world_stats.contains("Reputation"), "world statistics must expose vehicle and city progression")
 	game.call("_manual_save_game")
 	_check(FileAccess.file_exists("user://dhaka_velocity.cfg"), "manual save action must write the persistent game file")
