@@ -7486,6 +7486,7 @@ func _complete_current_personal_mission() -> void:
 	mission_label.text = "%s  •  %s" % [character_names[index], mission["completion"]]
 	_show_story_dialogue("CHAPTER %d COMPLETE" % int(mission["chapter"]), String(mission["completion"]))
 	_update_life_menu()
+	_refresh_mission_select_panel()
 	_save_game_settings()
 
 
