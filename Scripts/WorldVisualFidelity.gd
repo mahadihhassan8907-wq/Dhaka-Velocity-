@@ -71,6 +71,40 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 	return counts
 
 
+# Rain response is applied to the tuned instance materials while original imported
+# materials remain untouched. Calling this repeatedly is safe and reversible.
+static func apply_weather(root: Node, raining: bool) -> int:
+	if root == null:
+		return 0
+	var changed := 0
+	for candidate in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := candidate as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		var node_hint := mesh_instance.name.to_lower()
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var meta_key := "_dv_base_surface_%d" % surface_index
+			if not mesh_instance.has_meta(meta_key):
+				continue
+			var base_material := mesh_instance.get_meta(meta_key) as StandardMaterial3D
+			var tuned_material := mesh_instance.get_surface_override_material(surface_index) as StandardMaterial3D
+			if base_material == null or tuned_material == null:
+				continue
+			var hint := node_hint + " " + base_material.resource_name.to_lower()
+			var wet_factor := 1.0
+			if raining and _contains_any(hint, ["road", "asphalt", "pavement"]):
+				wet_factor = 0.48
+			elif raining and _contains_any(hint, ["concrete", "stone", "brick"]):
+				wet_factor = 0.68
+			elif raining and _contains_any(hint, ["metal", "steel", "chrome", "rail"]):
+				wet_factor = 0.72
+			tuned_material.roughness = clampf(base_material.roughness * wet_factor, 0.12, 1.0)
+			if raining and wet_factor < 1.0:
+				tuned_material.metallic = maxf(tuned_material.metallic, 0.06)
+			changed += 1
+	return changed
+
+
 static func _tune_material(source: Material, hint: String, quality: int) -> Material:
 	if not source is StandardMaterial3D:
 		return source
