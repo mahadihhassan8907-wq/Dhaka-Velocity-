@@ -49,9 +49,12 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(game.get("pause_menu_backdrop")), "pause menu must have a dimmed cinematic backdrop")
 	_check(is_instance_valid(game.get("mission_select_panel")), "mission mode chapter selector must be created")
 	_check(_count_named_nodes(game, "MissionChapter_") == 9, "mission mode must render all nine personal story chapters as selectable cards")
+	var portrait_viewports: Array = game.get("mission_portrait_viewports")
+	_check(portrait_viewports.size() == 3, "mission mode must render a separate 3D portrait preview for each protagonist")
 	game.call("_open_main_menu_missions")
 	_check(bool(game.get("mission_select_panel").visible), "main menu mission mode must open the character and chapter selector")
 	_check(not bool(game.get("main_menu_panel").visible), "mission selector must replace the main menu page")
+	_check(portrait_viewports.size() == 3 and portrait_viewports[0].render_target_update_mode == SubViewport.UPDATE_ONCE, "opening mission mode must render the original 3D character portrait previews")
 	game.call("_close_mission_select_panel")
 	_check(bool(game.get("main_menu_panel").visible), "mission selector back action must return to the main menu")
 	game.call("_start_game_from_main_menu")
@@ -60,6 +63,8 @@ func _run_smoke_checks() -> void:
 	_check(paused, "opening pause menu must pause gameplay")
 	game.call("_toggle_pause_menu")
 	_check(not bool(game.get("pause_menu_panel").visible) and not paused, "resume action must close pause overlay and unpause gameplay")
+	game.call("_return_to_main_menu_from_pause")
+	_check(bool(game.get("main_menu_panel").visible) and paused, "return to main menu action must restore the main menu and pause simulation")
 
 	# Personal story mode must provide three authored chapters for each protagonist.
 	_check(StoryDirector.validate_story_data(), "all three personal story arcs must contain complete cinematic dialogue and mission data")
