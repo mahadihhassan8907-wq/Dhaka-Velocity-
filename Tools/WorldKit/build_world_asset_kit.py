@@ -517,6 +517,41 @@ def story_evidence_case():
     cube("Evidence_case_serial_mark",(0,.52,-.604),(.22,.025,.012),dark,.006)
     export("Dhaka_Story_Evidence_Case")
 
+def lakeside_pavilion():
+    reset()
+    stone=mat("Park pavilion pale stone",(.58,.61,.56),.02,.86)
+    timber=mat("Park pavilion teak timber",(.25,.15,.075),.04,.72)
+    roof=mat("Park pavilion dark green roof",(.035,.18,.14),.24,.42)
+    glass=mat("Park pavilion warm glass",(.055,.17,.18),.22,.2)
+    brass=mat("Park pavilion brass fittings",(.68,.48,.19),.72,.24)
+    concrete=mat("Park pavilion deck concrete",(.42,.46,.43),0,.9)
+    cube("Pavilion raised deck",(0,.18,0),(22,.36,15),concrete,.12)
+    cube("Pavilion central floor",(0,.42,0),(18,.18,11),stone,.06)
+    for x in (-8.5,-3.0,3.0,8.5):
+        for z in (-5.0,5.0):
+            cube("Pavilion timber column",(x,3.5,z),(.28,6.2,.28),timber,.045)
+            cube("Pavilion column base",(x,.82,z),(.62,.55,.62),stone,.07)
+            cube("Pavilion column capital",(x,6.5,z),(.52,.30,.52),brass,.05)
+    cube("Pavilion roof fascia",(0,6.85,0),(22.5,.48,15.5),roof,.14)
+    cube("Pavilion roof upper tier",(0,7.35,0),(17.0,.32,11.5),timber,.12)
+    for x in range(-10,11,2):
+        cube("Pavilion roof slat",(float(x),7.12,0),(.16,.18,14.7),timber,.035)
+    for z in (-6.8,6.8):
+        cube("Pavilion roof edge trim",(0,7.15,z),(22.2,.20,.18),brass,.035)
+    cube("Pavilion rear privacy screen",(0,2.5,5.1),(15.5,3.6,.16),glass,.04)
+    for x in (-6.0,6.0):
+        cube("Pavilion built-in bench seat",(x,.95,2.5),(4.8,.22,1.0),timber,.08)
+        cube("Pavilion built-in bench back",(x,1.75,3.0),(4.8,1.3,.16),timber,.07)
+    for x in (-7.0,7.0):
+        cube("Pavilion decorative side rail",(x,1.5,0),(.14,1.6,7.0),brass,.035)
+    for x in (-7.5,7.5):
+        cube("Pavilion hanging lantern frame",(x,5.9,0),(.28,.32,.28),brass,.04)
+        sphere("Pavilion hanging lantern",(x,5.45,0),(.28,.40,.28),glass,16,10)
+    for x in (-9.0,9.0):
+        cube("Pavilion entrance step",(x,.28,-7.8),(3.0,.22,1.6),stone,.05)
+    export("Dhaka_Lakeside_Pavilion")
+
+
 def suburban_townhouse():
     reset()
     plaster=mat("Townhouse warm limestone render",(.69,.67,.60),0,.82)
@@ -804,6 +839,7 @@ neighbourhood_mosque()
 commercial_airliner()
 industrial_warehouse()
 suburban_townhouse()
+lakeside_pavilion()
 river_cargo_launch()
 fuel_station()
 roadside_tea_stall()
