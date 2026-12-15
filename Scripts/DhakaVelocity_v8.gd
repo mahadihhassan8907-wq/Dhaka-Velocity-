@@ -6567,7 +6567,7 @@ func _get_character_profile(index: int) -> String:
 func _get_personal_missions(index: int) -> Array[Dictionary]:
 	var missions := StoryDirector.get_missions(index, character_home_positions[index])
 	# The shared finale unlocks only after all three personal arcs are complete.
-	if index == 0 and character_mission_completed[0] >= 3 and character_mission_completed[1] >= 3 and character_mission_completed[2] >= 3:
+	if index == 0 and StoryDirector.can_unlock_shared_finale(character_mission_completed):
 		missions.append_array(StoryDirector.get_shared_finale(character_home_positions[index]))
 	return missions
 
