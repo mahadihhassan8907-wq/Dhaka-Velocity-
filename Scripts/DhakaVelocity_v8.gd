@@ -1203,7 +1203,7 @@ func _build_mainland_shrub_detail(coastline: PackedVector2Array) -> void:
 	add_child(shrubs)
 
 
-func _build_mainland_wetland_reeds() -> void:
+func _build_mainland_wetland_reeds(coastline: PackedVector2Array) -> void:
 	# Reeds follow the irregular river banks and make the wetland transition legible.
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1232,7 +1232,7 @@ func _build_mainland_wetland_reeds() -> void:
 		var bank_side := -1.0 if index % 2 == 0 else 1.0
 		var x := river_x + bank_side * rng.randf_range(45.0, 73.0)
 		var position_2d := Vector2(x, z)
-		if not Geometry2D.is_point_in_polygon(position_2d, _cached_mainland_coastline):
+		if not Geometry2D.is_point_in_polygon(position_2d, coastline):
 			continue
 		var size := rng.randf_range(0.72, 1.38)
 		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(size, size, size))
@@ -1953,7 +1953,7 @@ func _build_natural_world_base() -> void:
 	_build_mainland_rural_roads_and_settlements(coastline)
 	_build_mainland_river_bridge()
 	_build_mainland_river_and_wetlands()
-	_build_mainland_wetland_reeds()
+	_build_mainland_wetland_reeds(coastline)
 
 	# Reserved northbound gateway: a stable future-region connection point.
 	# It ends at the current coastline and does not instantiate another region.
