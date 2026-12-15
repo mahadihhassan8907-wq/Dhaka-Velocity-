@@ -108,3 +108,12 @@ A row marked “Added” means code exists; it does not mean the full production
 - Added runtime smoke checks for all nine chapter buttons, menu navigation, pause/resume state and Mission Mode screen visibility.
 - Profile cards render each original protagonist GLB inside a dedicated, one-shot 3D SubViewport portrait with separate lighting and a cinematic color backdrop. Mission progress labels and chapter availability refresh from saved story state whenever Mission Mode opens and after a chapter completes. The UI is a project-original design inspired by cinematic open-world menu conventions, not a reproduction of GTA V/VI assets.
 - GitHub Actions validation is the required gate before this phase is marked verified; Android touch-layout and device performance still require phone-side testing.
+
+
+## Primary open-world visual expansion — Phase 19 (in progress)
+
+- Refined the expanded mainland height profile with a second, smaller-scale rolling-relief layer while preserving the existing Metro Core elevation and starting area.
+- Increased the non-urban terrain heightfield resolution from 24 m to 20 m; the visual terrain and its static collision continue to share the same generated surface.
+- Added a deterministic 850-clump target grassland MultiMesh layer across open fields. It avoids the Metro Core, rural settlement footprints, the main radial road corridors and the eastern river corridor; it has no per-clump physics bodies and disables cast shadows to control mobile cost.
+- Added runtime regression checks for the denser terrain grid and instanced field detail.
+- This is the first visual-detail pass, not a completed GTA VI-scale world. Further district density, authored landmark assets, road-side props, biome transitions, LOD tuning, Android frame-time and memory profiling remain in progress.
