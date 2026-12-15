@@ -2595,7 +2595,7 @@ func _build_suburban_neighbourhood_belt() -> void:
 		add_child(neighbourhood)
 		_city_solid_box(neighbourhood, Vector3(62.0, 0.16, 58.0), Vector3(0.0, -0.04, 0.0), Color(0.29, 0.34, 0.29))
 		_city_road_surface(neighbourhood, Vector3(54.0, 0.08, 7.5), Vector3(0.0, 0.08, 0.0))
-		_city_road_surface(neighbourhood, Vector3(7.5, 0.08, 34.0), Vector3(0.0, 0.08, 13.0))
+		_city_road_surface(neighbourhood, Vector3(7.5, 0.08, 14.0), Vector3(0.0, 0.08, 10.0))
 		for side in [-1.0, 1.0]:
 			_city_solid_box(neighbourhood, Vector3(54.0, 0.12, 1.8), Vector3(0.0, 0.08, side * 4.9), Color(0.52, 0.53, 0.49))
 		for house_index in range(house_offsets.size()):
