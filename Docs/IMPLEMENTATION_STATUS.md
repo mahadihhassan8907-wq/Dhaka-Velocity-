@@ -151,3 +151,10 @@ A row marked “Added” means code exists; it does not mean the full production
 - Added four separate suburban neighbourhood pockets between Metro Core and the outer destinations. Each contains three townhouse GLBs, a short local road/sidewalk layout, tree planting and simple house collision proxies.
 - Added scene regression checks for all four neighbourhoods and their twelve authored homes; the WorldKit asset gate is now 31 GLBs.
 - The neighbourhood belt is intended to make the transition between dense city, outer districts and countryside feel less abruptly empty.
+
+
+### Phase 19 continued — quality-tiered GLB visibility
+
+- Imported WorldKit GLB mesh nodes now receive quality-tiered distance visibility. Major landmarks remain visible farther than small roadside props; the three presets use progressively longer visibility distances.
+- The Performance preset disables imported GLB mesh shadows to reduce mobile GPU work; Balanced and Quality retain their higher visual settings.
+- Added a runtime assertion that imported industrial landmark meshes retain the expected visibility distance at Balanced quality.
