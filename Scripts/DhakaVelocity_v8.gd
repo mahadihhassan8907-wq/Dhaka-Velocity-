@@ -2751,9 +2751,23 @@ func _build_outer_districts() -> void:
 	_city_solid_box(industrial, Vector3(180.0, 0.12, 100.0), Vector3.ZERO, Color(0.37, 0.39, 0.34))
 	for index in range(4):
 		var factory_x := -63.0 + float(index) * 42.0
-		_city_solid_box(industrial, Vector3(32.0, 9.0, 28.0), Vector3(factory_x, 4.5, 0.0), Color(0.48, 0.49, 0.46))
-		_city_box(industrial, Vector3(34.0, 1.0, 30.0), Vector3(factory_x, 9.5, 0.0), Color(0.22, 0.27, 0.29))
-		_city_box(industrial, Vector3(3.0, 5.0, 3.0), Vector3(factory_x + 10.0, 12.0, -8.0), Color(0.32, 0.34, 0.34))
+		var factory := Node3D.new()
+		factory.name = "Industrial_Authored_Warehouse_%02d" % (index + 1)
+		factory.position = Vector3(factory_x, 0.0, 0.0)
+		industrial.add_child(factory)
+		var warehouse := _instantiate_world_asset("Dhaka_Industrial_Warehouse", factory, Vector3.ZERO, Vector3(0.94, 0.82, 0.94))
+		if is_instance_valid(warehouse):
+			warehouse.set_meta("industrial_asset", "Dhaka_Industrial_Warehouse")
+			var factory_collision_body := StaticBody3D.new()
+			var factory_collision := CollisionShape3D.new()
+			var factory_shape := BoxShape3D.new()
+			factory_shape.size = Vector3(33.0, 9.0, 27.0)
+			factory_collision.shape = factory_shape
+			factory_collision.position.y = 4.5
+			factory_collision_body.add_child(factory_collision)
+			factory.add_child(factory_collision_body)
+			if index == 0:
+				_add_district_sign(factory, "NORTH LOGISTICS DEPOT", Vector3(0.0, 14.0, -15.0), Color(0.95, 0.79, 0.40))
 	_add_district_sign(industrial, "NORTH INDUSTRIAL ESTATE", Vector3(0.0, 16.0, 38.0))
 
 	# FAR EAST: low-density lakeside park and countryside edge.
