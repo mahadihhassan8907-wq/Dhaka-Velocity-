@@ -36,7 +36,7 @@ jobs:
           python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
           blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee world-assets-build.log
           grep -q "WORLD_ASSET_KIT_COMPLETE" world-assets-build.log
-          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 24
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 31
 
       - name: Generate original rigged character GLBs
         run: |
@@ -51,7 +51,7 @@ jobs:
           import glob, os, struct
           paths = glob.glob("Assets/WorldKit/*.glb") + glob.glob("Assets/Characters/*_Original.glb")
           character_paths = glob.glob("Assets/Characters/*_Original.glb")
-          assert len(glob.glob("Assets/WorldKit/*.glb"))   >= 24, "Expected at least 24 world GLBs"
+          assert len(glob.glob("Assets/WorldKit/*.glb"))   >= 31, "Expected at least 31 world GLBs"
           assert len(character_paths) >= 11, f"Expected at least 11 character GLBs, got {len(character_paths)}"
           for path in paths:
               data = open(path, "rb").read()
@@ -63,15 +63,29 @@ jobs:
 
       - name: Commit generated runtime assets
         run: |
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Assets/WorldKit/*.glb Assets/Characters/*_Original.glb
           if git diff --cached --quiet; then
             echo "Generated world assets are already current."
-          else
-            git commit -m "Add generated Dhaka world asset kit"
-            git push origin HEAD:godot-cloud-build
+            exit 0
           fi
+          git commit -m "Add generated Dhaka world asset kit"
+          # Other validation or documentation commits may land while Blender is
+          # generating the models. Rebase the generated binary-asset commit onto
+          # the latest branch before retrying the push.
+          for attempt in 1 2 3; do
+            git fetch origin godot-cloud-build
+            git rebase origin/godot-cloud-build
+            if git push origin HEAD:godot-cloud-build; then
+              exit 0
+            fi
+            echo "Push race on attempt $attempt; retrying after refreshing branch."
+            sleep 2
+          done
+          echo "Could not publish generated GLB assets after three attempts."
+          exit 1
 
       - name: Upload world asset build log
         if: always()
