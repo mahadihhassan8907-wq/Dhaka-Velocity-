@@ -2230,6 +2230,10 @@ func _build_city_bus_stops() -> void:
 			for old_stop_visual in stop.get_children():
 				if old_stop_visual is MeshInstance3D:
 					old_stop_visual.visible = false
+		# Add a compact civic detail cluster at every transit hub: litter bin, reflective bollards and planted edge.
+		var street_furniture := _instantiate_world_asset("Dhaka_Street_Furniture_Kit", stop, Vector3(2.55, 0.0, 1.45), Vector3.ONE * 0.62)
+		if street_furniture != null:
+			street_furniture.name = "Transit_Street_Furniture_Kit"
 		# A small Dhaka-style street kiosk gives selected transit stops a real landmark.
 		if index == 0 or index == 4:
 			_instantiate_world_asset("Dhaka_Street_Kiosk", stop, Vector3(2.75, 0.0, -0.25), Vector3.ONE * 0.62)
@@ -6705,8 +6709,8 @@ func _build_character_portrait(index: int, background_color: Color, accent_color
 	portrait_camera.position = Vector3(0.0, 1.24, 3.55)
 	portrait_camera.fov = 38.0
 	stage.add_child(portrait_camera)
-	# look_at requires the camera to be inside the active scene tree.
-	portrait_camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	# The portrait viewport is attached after this setup, so derive the fixed pitch without look_at().
+	portrait_camera.rotation.x = atan2(0.24, 3.55)
 	portrait_camera.current = true
 
 	var character_model := _load_protagonist_model(index)
