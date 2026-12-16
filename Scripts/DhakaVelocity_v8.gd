@@ -17,6 +17,7 @@ const CityFacilityModel = preload("res://Scripts/CityFacilitySystem.gd")
 const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
+const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -146,6 +147,7 @@ class VirtualMoveJoystick extends Control:
 		draw_arc(center, radius, 0.0, TAU, 64, Color(0.82, 0.9, 0.96, 0.8), 3.0, true)
 		draw_circle(center + direction * radius * 0.58, radius * 0.34, Color(0.22, 0.72, 0.9, 0.82))
 
+var world_systems_audit: Dictionary = {}
 var city_material_cache: Dictionary = {}
 var city_road_material: ShaderMaterial
 var city_road_shape_cache: Dictionary = {}
@@ -498,6 +500,14 @@ func _ready() -> void:
 		if lamp_material:
 			lamp_material.emission_energy_multiplier = 0.7 if headlights_enabled else 0.0
 	_update_control_visibility()
+	call_deferred("_refresh_world_systems_audit")
+
+
+func _refresh_world_systems_audit() -> void:
+	world_systems_audit = WorldSystemsAudit.inspect_world(self)
+	if OS.is_debug_build():
+		print("WORLD_SYSTEMS_AUDIT ", world_systems_audit)
+
 
 func _on_player_arrested(fine: int) -> void:
 	race_system.cancel()
@@ -2220,6 +2230,10 @@ func _build_city_bus_stops() -> void:
 			for old_stop_visual in stop.get_children():
 				if old_stop_visual is MeshInstance3D:
 					old_stop_visual.visible = false
+		# Add a compact civic detail cluster at every transit hub: litter bin, reflective bollards and planted edge.
+		var street_furniture := _instantiate_world_asset("Dhaka_Street_Furniture_Kit", stop, Vector3(2.55, 0.0, 1.45), Vector3.ONE * 0.62)
+		if street_furniture != null:
+			street_furniture.name = "Transit_Street_Furniture_Kit"
 		# A small Dhaka-style street kiosk gives selected transit stops a real landmark.
 		if index == 0 or index == 4:
 			_instantiate_world_asset("Dhaka_Street_Kiosk", stop, Vector3(2.75, 0.0, -0.25), Vector3.ONE * 0.62)
@@ -6693,9 +6707,10 @@ func _build_character_portrait(index: int, background_color: Color, accent_color
 
 	var portrait_camera := Camera3D.new()
 	portrait_camera.position = Vector3(0.0, 1.24, 3.55)
-	portrait_camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	portrait_camera.fov = 38.0
 	stage.add_child(portrait_camera)
+	# The portrait viewport is attached after this setup, so derive the fixed pitch without look_at().
+	portrait_camera.rotation.x = atan2(0.24, 3.55)
 	portrait_camera.current = true
 
 	var character_model := _load_protagonist_model(index)

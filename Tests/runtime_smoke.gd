@@ -2,6 +2,7 @@ extends SceneTree
 
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
+const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 
 var failed := false
 
@@ -55,6 +56,26 @@ func _run_smoke_checks() -> void:
 	WorldVisualFidelity.apply_world(game, world_environment, world_sun, 0)
 	_check(world_environment != null and not world_environment.glow_enabled, "performance preset must disable costly glow")
 	WorldVisualFidelity.apply_world(game, world_environment, world_sun, 2)
+	_check(int(visual_report.get("multimeshes", 0)) >= 2, "the world visual pass must include instanced forest and vegetation meshes")
+	_check(int(visual_report.get("shadow_casters", 0)) > 50, "high quality must apply a consistent shadow policy across world geometry")
+
+	# Audit the whole open-world runtime rather than checking only one showcase asset.
+	var world_report: Dictionary = WorldSystemsAudit.inspect_world(game)
+	_check(int(world_report.get("meshes", 0)) > 100, "whole-world audit must see city, terrain, vehicle and prop meshes")
+	_check(int(world_report.get("static_bodies", 0)) > 50, "whole-world audit must include structural and road collision bodies")
+	_check(int(world_report.get("collision_shapes", 0)) > 50, "whole-world audit must include collision shapes across the map")
+	_check(int(world_report.get("lights", 0)) > 0, "whole-world audit must include day/night and local lighting")
+	_check(int(world_report.get("ui_controls", 0)) > 20, "whole-world audit must include the mobile gameplay and menu UI")
+	var required_systems: Dictionary = world_report.get("systems", {})
+	for system_name in ["player", "car", "camera", "weather_controller", "police_pursuit_system", "emergency_response_system", "main_menu_panel", "pause_menu_panel"]:
+		_check(bool(required_systems.get(system_name, false)), "open-world runtime system must be present: " + system_name)
+
+	# Every authored WorldKit GLB must import as a usable PackedScene, not merely exist by filename.
+	var asset_report: Dictionary = WorldSystemsAudit.inspect_world_asset_catalog()
+	_check(int(asset_report.get("files", 0)) >= 33, "complete Dhaka WorldKit must contain at least 33 authored GLB assets")
+	_check(int(asset_report.get("loadable", 0)) == int(asset_report.get("files", 0)), "every WorldKit GLB must import as a loadable scene")
+	_check((asset_report.get("failed", []) as Array).is_empty(), "no authored world GLB may fail to load")
+	_check((asset_report.get("missing", []) as Array).is_empty(), "WorldKit asset directory must be present")
 
 	# Vehicle body damage must render localized recessed dent geometry as saved deformation grows.
 	var dent_nodes: Dictionary = game.get("vehicle_damage_dent_nodes")
@@ -167,6 +188,7 @@ func _run_smoke_checks() -> void:
 	_check(_count_world_asset_instances(game, "Dhaka_Traffic_Signal") == 2, "both junction traffic signals must use authored signal hardware")
 	_check(_count_world_asset_instances(game, "Dhaka_Speed_Camera") > 0, "speed enforcement cameras must use authored camera hardware")
 	_check(_count_world_asset_instances(game, "Dhaka_Bus_Stop") >= 6, "all transit stops must use authored shelter and bench geometry")
+	_check(_count_world_asset_instances(game, "Dhaka_Street_Furniture_Kit") >= 6, "every transit stop must include authored litter-bin, bollard and planter details")
 	_check(game.get_tree().get_nodes_in_group("mainland_rural_settlement").size() == 4, "the expanded mainland must retain four separate rural settlements")
 	_check(_count_world_asset_instances(game, "Dhaka_Rural_Community_Hall") == 1, "north river village must use its dedicated community hall asset")
 	_check(_count_world_asset_instances(game, "Dhaka_Community_Clinic") == 1, "east field village must use its dedicated community clinic asset")
@@ -436,11 +458,13 @@ func _run_smoke_checks() -> void:
 
 	var airport_terminal_glazing := game.find_child("Airport_Terminal_Glazing", true, false) as Node3D
 	_check(airport_terminal_glazing != null, "airport terminal must include panoramic front glazing")
+	var terminal_glass_runtime_material: Material = null
 	if airport_terminal_glazing != null:
 		var terminal_glass_batches: Array = airport_terminal_glazing.find_children("*", "MultiMeshInstance3D", true, false)
 		_check(terminal_glass_batches.size() >= 2, "terminal glass and mullions must use batched meshes")
 		var terminal_glass_batch := terminal_glass_batches[0] as MultiMeshInstance3D
-		_check(terminal_glass_batch.material_override == game.get("city_window_material"), "airport terminal must reuse shared emissive city glass material")
+		_check(terminal_glass_batch.material_override is StandardMaterial3D, "airport terminal glass must retain a tuned PBR material")
+		terminal_glass_runtime_material = terminal_glass_batch.material_override
 	var airport_control_tower := game.find_child("Airport_Air_Traffic_Control_Tower", true, false) as StaticBody3D
 	_check(airport_control_tower != null, "airport must include a physical air traffic control tower")
 	if airport_control_tower != null:
@@ -448,7 +472,7 @@ func _run_smoke_checks() -> void:
 		_check(not control_glass_batches.is_empty(), "airport control tower glazing must be batched")
 		if not control_glass_batches.is_empty():
 			var control_glass_batch := control_glass_batches[0] as MultiMeshInstance3D
-			_check(control_glass_batch.material_override == game.get("city_window_material"), "airport control tower must reuse shared emissive city glass material")
+			_check(control_glass_batch.material_override == terminal_glass_runtime_material, "airport terminal and control tower must share the same tuned glass resource")
 	var airport_taxiway := game.find_child("Airport_Taxiway_And_Apron", true, false) as Node3D
 	_check(airport_taxiway != null, "airport must include a connected taxiway and aircraft apron")
 	var runway_lights := game.find_child("Airport_Runway_Edge_Lights", true, false) as Node3D

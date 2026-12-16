@@ -1,13 +1,17 @@
 extends RefCounted
 class_name WorldVisualFidelity
 
+# Reuse one tuned material variant per source resource and quality preset.
+# This preserves intentional shared-material batching (notably city and airport glass).
+static var _material_variant_cache: Dictionary = {}
+
 # Runtime-wide material response pass for the complete authored world.
 # It preserves source assets and gameplay colliders; only render materials are
 # duplicated and tuned. This keeps quality presets reversible and Android-safe.
 
 static func apply_world(root: Node, environment: Environment, sun: DirectionalLight3D, quality: int) -> Dictionary:
 	var preset := clampi(quality, 0, 2)
-	var counts := {"meshes": 0, "materials": 0, "glass": 0, "metal": 0, "organic": 0, "roads": 0}
+	var counts := {"meshes": 0, "multimeshes": 0, "materials": 0, "glass": 0, "metal": 0, "organic": 0, "roads": 0, "shadow_casters": 0}
 	if root == null:
 		return counts
 
@@ -51,6 +55,38 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 				elif _contains_any(hint, ["road", "asphalt", "pavement"]):
 					counts["roads"] += 1
 
+	# Forest belts and large grassland clusters use MultiMeshInstance3D. They
+	# were outside the MeshInstance3D-only pass, so tune their shared material
+	# independently while preserving the source MultiMesh resource.
+	for candidate in root.find_children("*", "MultiMeshInstance3D", true, false):
+		var multi_instance := candidate as MultiMeshInstance3D
+		if multi_instance == null or multi_instance.multimesh == null:
+			continue
+		counts["multimeshes"] += 1
+		var source_material := multi_instance.material_override
+		if source_material != null:
+			var base_multi: Material = multi_instance.get_meta("_dv_base_multi_material") if multi_instance.has_meta("_dv_base_multi_material") else source_material
+			if not multi_instance.has_meta("_dv_base_multi_material"):
+				multi_instance.set_meta("_dv_base_multi_material", base_multi)
+			var tuned_multi := _tune_material(base_multi, multi_instance.name.to_lower(), preset)
+			if tuned_multi != null:
+				multi_instance.material_override = tuned_multi
+				# Keep named shared-material handles synchronized with the tuned resource.
+				# Airport glass, city windows and other batched surfaces intentionally share it.
+				if root.get("city_window_material") == base_multi:
+					root.set("city_window_material", tuned_multi)
+				counts["materials"] += 1
+
+	# A consistent shadow policy across static and instanced geometry avoids
+	# accidental low-preset shadow cost and catches meshes missed by local setup.
+	for candidate in root.find_children("*", "GeometryInstance3D", true, false):
+		var geometry := candidate as GeometryInstance3D
+		if geometry == null:
+			continue
+		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if preset == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if geometry.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			counts["shadow_casters"] += 1
+
 	if environment != null:
 		environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		environment.tonemap_exposure = [0.98, 1.0, 1.025][preset]
@@ -74,6 +110,10 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 static func _tune_material(source: Material, hint: String, quality: int) -> Material:
 	if not source is StandardMaterial3D:
 		return source
+	var cache_key := "%d:%d" % [source.get_instance_id(), quality]
+	var cached_material: Variant = _material_variant_cache.get(cache_key)
+	if cached_material is StandardMaterial3D and is_instance_valid(cached_material):
+		return cached_material
 	var material := (source as StandardMaterial3D).duplicate(true) as StandardMaterial3D
 	var key := hint + " " + material.resource_name.to_lower()
 
@@ -103,6 +143,7 @@ static func _tune_material(source: Material, hint: String, quality: int) -> Mate
 		material.clearcoat_roughness = [0.38, 0.26, 0.18][quality]
 	else:
 		material.roughness = clampf(material.roughness, 0.18, 0.92)
+	_material_variant_cache[cache_key] = material
 	return material
 
 

@@ -97,3 +97,15 @@
 - Texture images are packed into each GLB so runtime assets remain self-contained and do not depend on remote downloads or paid texture services.
 - Added CI checks that inspect each generated GLB JSON chunk and require embedded images, texture bindings and PBR albedo maps.
 - This improves surface response across the asset kit; it does not turn mid-poly geometry into photorealistic AAA assets. High-detail hero assets, building interiors, unique road surface decals, and Android GPU profiling remain future work.
+
+
+## Phase 17 — Whole open-world systems coverage
+- Extended the world visual pass to include MultiMeshInstance3D forests/vegetation, not only ordinary MeshInstance3D objects.
+- Applied one consistent geometry shadow policy across all GeometryInstance3D descendants for the selected Android quality preset.
+- Added a read-only runtime audit covering world meshes, instanced vegetation, collision/physics bodies, lights, particles, audio, cameras, animation players, and mobile UI controls.
+- Integrated the audit into the Story Roam startup diagnostics.
+- Expanded regression tests to verify key open-world runtime systems (player, vehicle, camera, weather, police, emergency response, main menu and pause UI).
+- Added a GLB catalogue test that loads every WorldKit asset as a PackedScene, rather than checking only a handful of visible props.
+- CI Phase 2 also verified embedded albedo texture payloads on every generated WorldKit GLB and passed Godot import, scene startup and gameplay regression checks.
+- Scope note: the 32 authored GLBs are not the entire world by themselves; the map also contains procedural terrain, roads, river/coast, vegetation, collision and gameplay-built structures. This audit is intended to keep both systems and authored assets in view.
+- Still required before release: visual inspection on the actual Android phone, profiling at all three quality presets, interior/animation depth, additional bespoke assets, and an Android export/package test.
