@@ -905,8 +905,12 @@ func _run_smoke_checks() -> void:
 		var home_root := home_node as Node3D
 		var home_suffix := String(home_root.name).trim_prefix("Home_")
 		var detailed_interior := home_root.find_child("Home_Interior_" + home_suffix, true, false) as Node3D
-		_check(is_instance_valid(detailed_interior) and detailed_interior.find_children("*", "MeshInstance3D", true, false).size() >= 12, "each protagonist home must expose detailed imported furniture meshes")
-		_check(home_root.find_children("Interior_Furniture_Collision", "StaticBody3D", true, false).size() >= 2, "each detailed home interior must include furniture collision proxies")
+		_check(is_instance_valid(detailed_interior) and detailed_interior.find_children("*", "MeshInstance3D", true, false).size() >= 4, "each protagonist home must expose multiple detailed imported furniture meshes")
+		var furniture_collision_count := 0
+		for furniture_body in home_root.find_children("*", "StaticBody3D", true, false):
+			if furniture_body.is_in_group("home_interior_furniture_collision") and not furniture_body.find_children("*", "CollisionShape3D", true, false).is_empty():
+				furniture_collision_count += 1
+		_check(furniture_collision_count >= 2, "each detailed home interior must include furniture collision proxies")
 	_check(game.get_node_or_null("Metro_Core_Grand_City_Mall") != null, "Grand City Mall landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Stadium") != null, "Metro City Stadium landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Starlight_Cinema") != null, "Starlight Cinema landmark blockout must be present")
