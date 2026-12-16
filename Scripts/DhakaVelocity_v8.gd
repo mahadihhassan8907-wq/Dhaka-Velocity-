@@ -372,6 +372,12 @@ var headlight_nodes: Array[SpotLight3D] = []
 var headlamp_meshes: Array[MeshInstance3D] = []
 var headlights_enabled := true
 var camera_base_fov := 70.0
+var character_switch_timer := 0.0
+var character_switch_duration := 2.8
+var character_switch_start_camera := Vector3.ZERO
+var character_switch_peak_camera := Vector3.ZERO
+var character_switch_end_camera := Vector3.ZERO
+var character_switch_focus := Vector3.ZERO
 var drift_intensity := 0.0
 var collision_feedback_timer := 0.0
 var steering_visual := 0.0
@@ -7751,6 +7757,12 @@ func _go_to_character_home() -> void:
 	player.global_position = character_home_positions[character_index] + Vector3(0, 1.2, -7.5)
 	player.velocity = Vector3.ZERO
 	camera_yaw = 0.0
+	character_switch_timer = character_switch_duration
+	character_switch_start_camera = previous_camera_position
+	character_switch_focus = player.global_position + Vector3(0.0, 1.0, 0.0)
+	character_switch_end_camera = player.global_position + Vector3(0.0, 5.2, 8.5)
+	var switch_midpoint := (character_switch_start_camera + character_switch_end_camera) * 0.5
+	character_switch_peak_camera = Vector3(switch_midpoint.x, maxf(character_switch_start_camera.y, character_switch_end_camera.y) + 34.0, switch_midpoint.z + 3.0)
 	status_label.text = "HOME  •  Arrived at %s" % character_home_names[character_index]
 	life_menu_panel.visible = false
 	_save_game_settings()
@@ -9364,8 +9376,9 @@ func _cycle_character_outfit() -> void:
 
 
 func _cycle_character() -> void:
-	if driving:
+	if driving or character_switch_timer > 0.0 or active_property_interior_index >= 0:
 		return
+	var previous_camera_position := camera.global_position if is_instance_valid(camera) else player.global_position + Vector3(0.0, 7.0, 11.0)
 	var previous_index := character_index
 	character_world_positions[previous_index] = player.global_position
 	character_cash[previous_index] = cash_balance
@@ -9384,7 +9397,7 @@ func _cycle_character() -> void:
 	for index in range(character_visuals.size()):
 		character_visuals[index].visible = index == character_index and not first_person_mode
 	character_button.text = "CHAR: " + character_names[character_index]
-	status_label.text = "Switched to %s  •  The other protagonists continue their daily lives" % character_names[character_index]
+	status_label.text = "CHARACTER SWITCH  •  %s  •  Other lives continue" % character_names[character_index]
 	mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[character_index]
 	_update_life_menu()
 	if character_mission_active[character_index]:
@@ -9598,6 +9611,7 @@ func _process(delta: float) -> void:
 			speed_camera_flash_lights[active_speed_camera_flash].visible = false
 			active_speed_camera_flash = -1
 	_update_character_idle_poses(delta)
+	character_switch_timer = maxf(0.0, character_switch_timer - delta)
 	_update_character_animation_state(delta)
 	_update_imported_sedan_wheels(delta)
 	time_of_day = fposmod(time_of_day + delta / 2880.0, 1.0)
@@ -10408,3 +10422,15 @@ func _physics_process(delta: float) -> void:
 			orbit_offset = orbit_offset.rotated(Vector3.UP, car.global_rotation.y)
 		camera.global_position = camera.global_position.lerp(target + orbit_offset, 5.0 * delta)
 		camera.look_at(target + Vector3(0, 0.85 if bike_selected else (1.0 if driving else 1.2), 0), Vector3.UP)
+		if character_switch_timer > 0.0 and not driving:
+			var progress := 1.0 - character_switch_timer / character_switch_duration
+			var eased := progress * progress * (3.0 - 2.0 * progress)
+			var switch_camera_position: Vector3
+			if progress < 0.52:
+				var rise_t := eased / 0.52
+				switch_camera_position = character_switch_start_camera.lerp(character_switch_peak_camera, rise_t)
+			else:
+				var descend_t := (eased - 0.52) / 0.48
+				switch_camera_position = character_switch_peak_camera.lerp(character_switch_end_camera, clampf(descend_t, 0.0, 1.0))
+			camera.global_position = switch_camera_position
+			camera.look_at(character_switch_focus, Vector3.UP)
