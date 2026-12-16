@@ -74,6 +74,50 @@ func _spawn_actor(index: int, spawn_position: Vector3, visual_sources: Array) ->
 	phone.position = Vector3(0.34, 1.13, -0.18)
 	phone.visible = false
 	body.add_child(phone)
+	var commuter_vehicle := Node3D.new()
+	commuter_vehicle.name = "Autonomous_Commuter_Vehicle"
+	commuter_vehicle.position = Vector3(0.0, -0.48, 0.0)
+	var vehicle_paint := StandardMaterial3D.new()
+	vehicle_paint.albedo_color = [Color(0.12, 0.22, 0.34), Color(0.68, 0.12, 0.08), Color(0.18, 0.24, 0.19)][index]
+	vehicle_paint.metallic = 0.58
+	vehicle_paint.roughness = 0.27
+	vehicle_paint.clearcoat_enabled = true
+	vehicle_paint.clearcoat = 0.35
+	var glass_paint := StandardMaterial3D.new()
+	glass_paint.albedo_color = Color(0.035, 0.075, 0.105, 0.88)
+	glass_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_paint.metallic = 0.2
+	glass_paint.roughness = 0.16
+	var car_body := MeshInstance3D.new()
+	var car_body_mesh := BoxMesh.new()
+	car_body_mesh.size = Vector3(1.78, 0.48, 3.35)
+	car_body.mesh = car_body_mesh
+	car_body.material_override = vehicle_paint
+	car_body.position.y = 0.47
+	commuter_vehicle.add_child(car_body)
+	var cabin := MeshInstance3D.new()
+	var cabin_mesh := BoxMesh.new()
+	cabin_mesh.size = Vector3(1.48, 0.58, 1.72)
+	cabin.mesh = cabin_mesh
+	cabin.material_override = glass_paint
+	cabin.position = Vector3(0.0, 0.91, -0.12)
+	commuter_vehicle.add_child(cabin)
+	for wheel_x in [-0.88, 0.88]:
+		for wheel_z in [-1.08, 1.08]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.32
+			wheel_mesh.bottom_radius = 0.32
+			wheel_mesh.height = 0.18
+			wheel.mesh = wheel_mesh
+			wheel.rotation.z = PI * 0.5
+			wheel.position = Vector3(wheel_x, 0.27, wheel_z)
+			var rubber := StandardMaterial3D.new()
+			rubber.albedo_color = Color(0.025, 0.028, 0.032)
+			wheel.material_override = rubber
+			commuter_vehicle.add_child(wheel)
+	commuter_vehicle.visible = false
+	body.add_child(commuter_vehicle)
 
 	var model := _instantiate_protagonist_model(index)
 	if model == null and index < visual_sources.size() and visual_sources[index] is Node3D:
@@ -114,6 +158,7 @@ func _spawn_actor(index: int, spawn_position: Vector3, visual_sources: Array) ->
 		"phase": rng.randf_range(0.0, TAU),
 		"clip": "idle",
 		"phone": phone,
+		"vehicle": commuter_vehicle,
 		"activity": "settling_in",
 		"activity_timer": rng.randf_range(5.0, 12.0),
 		"social_cooldown": 0.0
@@ -201,6 +246,12 @@ func _physics_process(delta: float) -> void:
 			if to_target.length() <= 1.45:
 				var rng := data.get("rng") as RandomNumberGenerator
 				data["wait"] = rng.randf_range(7.0, 18.0)
+				var parked_vehicle := data.get("vehicle") as Node3D
+				if is_instance_valid(parked_vehicle):
+					parked_vehicle.visible = false
+				var visible_model := data.get("model") as Node3D
+				if is_instance_valid(visible_model):
+					visible_model.visible = true
 				data["activity_steps"] = int(data.get("activity_steps", 0)) + 1
 				if int(data["activity_steps"]) >= 3:
 					data["target"] = data["anchor"]
@@ -251,8 +302,16 @@ func _physics_process(delta: float) -> void:
 							to_target = target - body.global_position
 							to_target.y = 0.0
 							direction = to_target.normalized()
-					body.velocity.x = direction.x * WALK_SPEEDS[index]
-					body.velocity.z = direction.z * WALK_SPEEDS[index]
+					var commute_vehicle := data.get("vehicle") as Node3D
+					var commuting_by_vehicle := int(data.get("slot", 0)) == 1 and body.global_position.distance_to(data.get("target", body.global_position)) > 12.0 and is_instance_valid(commute_vehicle)
+					if is_instance_valid(commute_vehicle):
+						commute_vehicle.visible = commuting_by_vehicle
+					var actor_model := data.get("model") as Node3D
+					if is_instance_valid(actor_model):
+						actor_model.visible = not commuting_by_vehicle
+					var travel_speed := 6.2 if commuting_by_vehicle else WALK_SPEEDS[index]
+					body.velocity.x = direction.x * travel_speed
+					body.velocity.z = direction.z * travel_speed
 					var wanted_yaw := atan2(-direction.x, -direction.z)
 					body.rotation.y = lerp_angle(body.rotation.y, wanted_yaw, minf(1.0, delta * 5.5))
 					_set_actor_animation(data, "walk")
