@@ -95,6 +95,9 @@ jobs:
               git add "$asset"
             fi
           done
+          # Restore regenerated-but-already-published GLBs in the worktree while
+          # preserving the newly staged files. This keeps the subsequent rebase clean.
+          git restore --worktree -- .
           if git diff --cached --quiet; then
             echo "All generated runtime assets are already published."
             exit 0
