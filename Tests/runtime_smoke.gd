@@ -1762,6 +1762,7 @@ func _run_smoke_checks() -> void:
 		_check(int(life_director.call("get_actor_count")) == 2, "exactly two non-selected protagonists must be simulated independently")
 		_check(int(life_director.call("get_actor_model_count")) == 2, "both autonomous protagonists must have their own instantiated 3D models")
 		_check(int(life_director.call("get_active_index")) == starting_character, "life director must know which protagonist is player-controlled")
+		_check(life_director.call("get_relationship_save_data") is Dictionary, "protagonist social relationship scores must expose persistent save data")
 		_check(String(life_director.call("get_actor_activity", (starting_character + 1) % 3)).length() > 3, "each inactive protagonist must expose a meaningful daily activity state")
 		var autonomous_actors: Dictionary = life_director.get("actors")
 		_check(autonomous_actors.size() == 2, "two independent protagonist actor records must be maintained")
