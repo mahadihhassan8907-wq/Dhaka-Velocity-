@@ -6703,9 +6703,10 @@ func _build_character_portrait(index: int, background_color: Color, accent_color
 
 	var portrait_camera := Camera3D.new()
 	portrait_camera.position = Vector3(0.0, 1.24, 3.55)
-	portrait_camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	portrait_camera.fov = 38.0
 	stage.add_child(portrait_camera)
+	# look_at requires the camera to be inside the active scene tree.
+	portrait_camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	portrait_camera.current = true
 
 	var character_model := _load_protagonist_model(index)
