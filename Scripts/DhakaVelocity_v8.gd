@@ -7762,13 +7762,6 @@ func _go_to_character_home() -> void:
 	player.global_position = character_home_positions[character_index] + Vector3(0, 1.2, -7.5)
 	player.velocity = Vector3.ZERO
 	camera_yaw = 0.0
-	character_switch_timer = character_switch_duration
-	first_person_mode = false
-	character_switch_start_camera = previous_camera_position
-	character_switch_focus = player.global_position + Vector3(0.0, 1.0, 0.0)
-	character_switch_end_camera = player.global_position + Vector3(0.0, 5.2, 8.5)
-	var switch_midpoint := (character_switch_start_camera + character_switch_end_camera) * 0.5
-	character_switch_peak_camera = Vector3(switch_midpoint.x, maxf(character_switch_start_camera.y, character_switch_end_camera.y) + 34.0, switch_midpoint.z + 3.0)
 	status_label.text = "HOME  •  Arrived at %s" % character_home_names[character_index]
 	life_menu_panel.visible = false
 	_save_game_settings()
@@ -9400,6 +9393,13 @@ func _cycle_character() -> void:
 	character_world_positions[character_index] = next_position
 	player.velocity = Vector3.ZERO
 	camera_yaw = 0.0
+	character_switch_timer = character_switch_duration
+	first_person_mode = false
+	character_switch_start_camera = previous_camera_position
+	character_switch_focus = player.global_position + Vector3(0.0, 1.0, 0.0)
+	character_switch_end_camera = player.global_position + Vector3(0.0, 5.2, 8.5)
+	var switch_midpoint := (character_switch_start_camera + character_switch_end_camera) * 0.5
+	character_switch_peak_camera = Vector3(switch_midpoint.x, maxf(character_switch_start_camera.y, character_switch_end_camera.y) + 34.0, switch_midpoint.z + 3.0)
 	for index in range(character_visuals.size()):
 		character_visuals[index].visible = index == character_index and not first_person_mode
 	character_button.text = "CHAR: " + character_names[character_index]
