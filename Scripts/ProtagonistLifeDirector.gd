@@ -60,8 +60,10 @@ func _spawn_actor(index: int, spawn_position: Vector3, visual_sources: Array) ->
 	body.add_child(capsule)
 	add_child(body)
 
-	var model: Node3D
-	if index < visual_sources.size() and visual_sources[index] is Node3D:
+	var model := _instantiate_protagonist_model(index)
+	if model == null and index < visual_sources.size() and visual_sources[index] is Node3D:
+		# Only the lightweight procedural fallback is duplicated. Imported GLBs are
+		# instantiated from their PackedScene to avoid Node.duplicate cache warnings.
 		model = (visual_sources[index] as Node3D).duplicate() as Node3D
 	if model != null:
 		model.name = CHARACTER_NAMES[index] + "_Autonomous_Model"
@@ -99,6 +101,33 @@ func _spawn_actor(index: int, spawn_position: Vector3, visual_sources: Array) ->
 	}
 	actors[index] = data
 	positions[index] = body.global_position
+
+
+func _instantiate_protagonist_model(index: int) -> Node3D:
+	var model_path := "res://Assets/Characters/%s_Original.glb" % CHARACTER_NAMES[index]
+	if not ResourceLoader.exists(model_path):
+		return null
+	var packed_model := load(model_path) as PackedScene
+	if packed_model == null:
+		return null
+	var instance := packed_model.instantiate() as Node3D
+	if instance == null:
+		return null
+	instance.position = Vector3(0.0, -1.0, 0.0)
+	instance.set_meta("production_character_glb", true)
+	var animation_nodes := instance.find_children("*", "AnimationPlayer", true, false)
+	for animation_node in animation_nodes:
+		var animator := animation_node as AnimationPlayer
+		var idle_clip := ""
+		for clip_name in animator.get_animation_list():
+			var clip := animator.get_animation(clip_name)
+			if clip != null:
+				clip.loop_mode = Animation.LOOP_LINEAR
+			if String(clip_name).to_lower().contains("idle"):
+				idle_clip = String(clip_name)
+		if not idle_clip.is_empty():
+			animator.play(idle_clip)
+	return instance
 
 
 func _physics_process(delta: float) -> void:
@@ -252,7 +281,7 @@ func switch_active_character(new_index: int, old_player_position: Vector3) -> Ve
 		var next_body := next_data.get("body") as CharacterBody3D
 		if is_instance_valid(next_body):
 			next_position = next_body.global_position
-			next_body.queue_free()
+			next_body.free()
 		actors.erase(new_index)
 	active_index = new_index
 	positions[new_index] = next_position
@@ -277,6 +306,15 @@ func get_character_positions() -> Array[Vector3]:
 		if is_instance_valid(body):
 			positions[index] = body.global_position
 	return positions.duplicate()
+
+
+func get_actor_model_count() -> int:
+	var total := 0
+	for data_variant in actors.values():
+		var data: Dictionary = data_variant
+		if data.get("model") is Node3D:
+			total += 1
+	return total
 
 
 func get_actor_count() -> int:
