@@ -109,3 +109,11 @@
 - CI Phase 2 also verified embedded albedo texture payloads on every generated WorldKit GLB and passed Godot import, scene startup and gameplay regression checks.
 - Scope note: the 32 authored GLBs are not the entire world by themselves; the map also contains procedural terrain, roads, river/coast, vegetation, collision and gameplay-built structures. This audit is intended to keep both systems and authored assets in view.
 - Still required before release: visual inspection on the actual Android phone, profiling at all three quality presets, interior/animation depth, additional bespoke assets, and an Android export/package test.
+
+
+## Phase 18 — Character-home interior detail kits
+- Added three original Blender-generated PBR furniture kits: bedroom, living room, and kitchen/dining.
+- Integrated one distinct kit into each of the three protagonist homes, replacing the former generic furniture placeholders when the authored asset is available.
+- Added lightweight furniture collision proxies so the new interior props do not behave as purely decorative walk-through geometry.
+- Added CI assertions for all three imported home kits, minimum mesh detail, and collision coverage.
+- These are furnished ground-floor home interiors, not yet a full enterable multi-storey building/interior system.
