@@ -71,6 +71,10 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 			var tuned_multi := _tune_material(base_multi, multi_instance.name.to_lower(), preset)
 			if tuned_multi != null:
 				multi_instance.material_override = tuned_multi
+				# Keep named shared-material handles synchronized with the tuned resource.
+				# Airport glass, city windows and other batched surfaces intentionally share it.
+				if root.get("city_window_material") == base_multi:
+					root.set("city_window_material", tuned_multi)
 				counts["materials"] += 1
 
 	# A consistent shadow policy across static and instanced geometry avoids
