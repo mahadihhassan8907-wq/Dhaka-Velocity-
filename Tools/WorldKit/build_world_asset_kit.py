@@ -913,6 +913,7 @@ def street_furniture_kit():
         sphere("Street_planter_shrub",(x,.98,z),(scale,scale*.72,scale),leaf,16,10)
     export("Dhaka_Street_Furniture_Kit")
 
+street_furniture_kit()
 rural_community_hall()
 community_clinic()
 rural_school()
