@@ -73,12 +73,12 @@ func _spawn_actor(index: int, spawn_position: Vector3, visual_sources: Array) ->
 	phone_material.metallic = 0.35
 	phone_material.roughness = 0.28
 	phone.material_override = phone_material
-	phone.position = Vector3(0.34, 1.13, -0.18)
+	phone.position = Vector3(0.34, 0.55, -0.18)
 	phone.visible = false
 	body.add_child(phone)
 	var commuter_vehicle := Node3D.new()
 	commuter_vehicle.name = "Autonomous_Commuter_Vehicle"
-	commuter_vehicle.position = Vector3(0.0, -0.48, 0.0)
+	commuter_vehicle.position = Vector3(0.0, -1.0, 0.0)
 	var vehicle_paint := StandardMaterial3D.new()
 	vehicle_paint.albedo_color = [Color(0.12, 0.22, 0.34), Color(0.68, 0.12, 0.08), Color(0.18, 0.24, 0.19)][index]
 	vehicle_paint.metallic = 0.58
