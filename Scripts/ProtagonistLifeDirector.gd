@@ -19,6 +19,8 @@ var actors: Dictionary = {}
 var player_ref: Node3D
 var initialized: bool = false
 var simulation_clock: float = 0.0
+var social_encounters: int = 0
+var phone_interactions: int = 0
 
 
 func initialize(selected_index: int, saved_positions: Array, home_positions: Array, visual_sources: Array, controlled_player: Node3D) -> void:
@@ -59,6 +61,19 @@ func _spawn_actor(index: int, spawn_position: Vector3, visual_sources: Array) ->
 	capsule.shape = capsule_shape
 	body.add_child(capsule)
 	add_child(body)
+	var phone := MeshInstance3D.new()
+	phone.name = "Autonomous_Phone"
+	var phone_mesh := BoxMesh.new()
+	phone_mesh.size = Vector3(0.075, 0.13, 0.012)
+	phone.mesh = phone_mesh
+	var phone_material := StandardMaterial3D.new()
+	phone_material.albedo_color = Color(0.025, 0.035, 0.05)
+	phone_material.metallic = 0.35
+	phone_material.roughness = 0.28
+	phone.material_override = phone_material
+	phone.position = Vector3(0.34, 1.13, -0.18)
+	phone.visible = false
+	body.add_child(phone)
 
 	var model := _instantiate_protagonist_model(index)
 	if model == null and index < visual_sources.size() and visual_sources[index] is Node3D:
@@ -97,7 +112,11 @@ func _spawn_actor(index: int, spawn_position: Vector3, visual_sources: Array) ->
 		"last_position": body.global_position,
 		"activity_steps": 0,
 		"phase": rng.randf_range(0.0, TAU),
-		"clip": "idle"
+		"clip": "idle",
+		"phone": phone,
+		"activity": "settling_in",
+		"activity_timer": rng.randf_range(5.0, 12.0),
+		"social_cooldown": 0.0
 	}
 	actors[index] = data
 	positions[index] = body.global_position
@@ -151,11 +170,32 @@ func _physics_process(delta: float) -> void:
 			data["activity_steps"] = 0
 			data["stuck"] = 0.0
 
+		data["social_cooldown"] = maxf(0.0, float(data.get("social_cooldown", 0.0)) - delta)
 		var wait_time := float(data.get("wait", 0.0))
 		if wait_time > 0.0:
 			data["wait"] = maxf(0.0, wait_time - delta)
 			body.velocity.x = move_toward(body.velocity.x, 0.0, delta * 8.0)
 			body.velocity.z = move_toward(body.velocity.z, 0.0, delta * 8.0)
+			var activity_timer := float(data.get("activity_timer", 0.0)) - delta
+			data["activity_timer"] = activity_timer
+			if activity_timer <= 0.0:
+				var activity_rng := data.get("rng") as RandomNumberGenerator
+				var activity_roll := activity_rng.randf()
+				var phone_prop := data.get("phone") as MeshInstance3D
+				if activity_roll < 0.28:
+					data["activity"] = "checking_phone"
+					if is_instance_valid(phone_prop):
+						phone_prop.visible = true
+					phone_interactions += 1
+				else:
+					data["activity"] = "taking_a_break"
+					if is_instance_valid(phone_prop):
+						phone_prop.visible = false
+				data["activity_timer"] = activity_rng.randf_range(3.0, 7.0)
+			else:
+				var phone_prop_wait := data.get("phone") as MeshInstance3D
+				if is_instance_valid(phone_prop_wait) and String(data.get("activity", "")) != "checking_phone":
+					phone_prop_wait.visible = false
 			_set_actor_animation(data, "idle")
 		else:
 			var target: Vector3 = data.get("target", body.global_position)
@@ -173,8 +213,39 @@ func _physics_process(delta: float) -> void:
 					data["target"] = data["anchor"] + wander
 				_set_actor_animation(data, "idle")
 			else:
-				var direction := to_target.normalized()
-				if is_instance_valid(player_ref) and body.global_position.distance_to(player_ref.global_position) < 3.2:
+				var social_partner: Dictionary = {}
+				for other_variant in actors.keys():
+					var other_index := int(other_variant)
+					if other_index == index:
+						continue
+					var other_data: Dictionary = actors[other_index]
+					var other_body := other_data.get("body") as CharacterBody3D
+					if is_instance_valid(other_body) and body.global_position.distance_to(other_body.global_position) < 3.2 and float(data.get("social_cooldown", 0.0)) <= 0.0:
+						social_partner = other_data
+						break
+				if not social_partner.is_empty():
+					var partner_body := social_partner.get("body") as CharacterBody3D
+					if is_instance_valid(partner_body):
+						var face_partner := partner_body.global_position - body.global_position
+						face_partner.y = 0.0
+						if face_partner.length_squared() > 0.01:
+						body.rotation.y = lerp_angle(body.rotation.y, atan2(-face_partner.x, -face_partner.z), minf(1.0, delta * 4.0))
+						partner_body.rotation.y = lerp_angle(partner_body.rotation.y, atan2(face_partner.x, face_partner.z), minf(1.0, delta * 4.0))
+					body.velocity.x = move_toward(body.velocity.x, 0.0, delta * 10.0)
+					body.velocity.z = move_toward(body.velocity.z, 0.0, delta * 10.0)
+					data["activity"] = "socializing"
+					data["wait"] = 2.5
+					data["social_cooldown"] = 18.0
+					data["activity_timer"] = 2.5
+					var phone_social := data.get("phone") as MeshInstance3D
+					if is_instance_valid(phone_social):
+						phone_social.visible = false
+					social_encounters += 1
+					_set_actor_animation(data, "idle")
+				else:
+					data["activity"] = "commuting_on_foot"
+					var direction := to_target.normalized()
+					if is_instance_valid(player_ref) and body.global_position.distance_to(player_ref.global_position) < 3.2:
 					var away := body.global_position - player_ref.global_position
 					away.y = 0.0
 					if away.length_squared() > 0.01:
@@ -319,6 +390,21 @@ func get_actor_model_count() -> int:
 
 func get_actor_count() -> int:
 	return actors.size()
+
+
+func get_actor_activity(index: int) -> String:
+	if not actors.has(index):
+		return "player_controlled" if index == active_index else "inactive"
+	var data: Dictionary = actors[index]
+	return String(data.get("activity", "idle"))
+
+
+func get_social_encounter_count() -> int:
+	return social_encounters
+
+
+func get_phone_interaction_count() -> int:
+	return phone_interactions
 
 
 func get_active_index() -> int:
