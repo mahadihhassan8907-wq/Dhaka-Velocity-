@@ -395,6 +395,7 @@ var jump_requested := false
 var character_index := 0
 var character_names: Array[String] = ["MARCUS", "FELIX", "DAMIAN"]
 var character_visuals: Array[Node3D] = []
+var protagonist_life_director: Node
 var character_idle_clock := 0.0
 # Animation selection is state-driven; refresh at 8 Hz instead of traversing rig nodes every rendered frame.
 var character_animation_refresh := 0.0
@@ -478,6 +479,7 @@ func _ready() -> void:
 	_apply_selected_vehicle_visual()
 	_build_traffic()
 	_build_pedestrians()
+	_build_protagonist_life_director()
 	_build_emergency_response_system()
 	police_pursuit_system = PolicePursuitManager.new()
 	police_pursuit_system.name = "Police_Pursuit_System"
@@ -726,6 +728,10 @@ func _save_game_settings() -> void:
 	config.set_value("characters", "selected", character_index)
 	if is_instance_valid(player):
 		character_world_positions[character_index] = player.global_position
+	if is_instance_valid(protagonist_life_director):
+		var life_positions: Array = protagonist_life_director.call("get_character_positions")
+		for position_index in range(mini(character_world_positions.size(), life_positions.size())):
+			character_world_positions[position_index] = life_positions[position_index]
 	config.set_value("characters", "world_positions", character_world_positions)
 	character_cash[character_index] = cash_balance
 	config.set_value("characters", "cash_balances", character_cash)
@@ -4135,6 +4141,17 @@ func _build_player() -> void:
 	capsule_shape.height = 1.9
 	collision.shape = capsule_shape
 	player.add_child(collision)
+
+
+func _build_protagonist_life_director() -> void:
+	var director_script := load("res://Scripts/ProtagonistLifeDirector.gd") as Script
+	if director_script == null:
+		push_warning("Protagonist life director script is unavailable; inactive protagonists will remain at their saved positions.")
+		return
+	protagonist_life_director = director_script.new()
+	protagonist_life_director.name = "Protagonist_Life_Director"
+	add_child(protagonist_life_director)
+	protagonist_life_director.call("initialize", character_index, character_world_positions, character_home_positions, character_visuals, player)
 
 
 func _load_protagonist_model(index: int) -> Node3D:
@@ -9349,18 +9366,25 @@ func _cycle_character_outfit() -> void:
 func _cycle_character() -> void:
 	if driving:
 		return
-	character_world_positions[character_index] = player.global_position
-	character_cash[character_index] = cash_balance
-	character_index = (character_index + 1) % character_names.size()
+	var previous_index := character_index
+	character_world_positions[previous_index] = player.global_position
+	character_cash[previous_index] = cash_balance
+	var next_index := (character_index + 1) % character_names.size()
+	var next_position: Vector3 = character_world_positions[next_index]
+	if is_instance_valid(protagonist_life_director):
+		next_position = protagonist_life_director.call("switch_active_character", next_index, player.global_position)
+	character_index = next_index
+	character_cash[character_index] = maxi(0, character_cash[character_index])
 	cash_balance = character_cash[character_index]
 	_refresh_wallet()
-	player.global_position = character_world_positions[character_index]
+	player.global_position = next_position
+	character_world_positions[character_index] = next_position
 	player.velocity = Vector3.ZERO
 	camera_yaw = 0.0
 	for index in range(character_visuals.size()):
 		character_visuals[index].visible = index == character_index and not first_person_mode
 	character_button.text = "CHAR: " + character_names[character_index]
-	status_label.text = "Switched to %s  •  Personal home and story updated" % character_names[character_index]
+	status_label.text = "Switched to %s  •  The other protagonists continue their daily lives" % character_names[character_index]
 	mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[character_index]
 	_update_life_menu()
 	if character_mission_active[character_index]:

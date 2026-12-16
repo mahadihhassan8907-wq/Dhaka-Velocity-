@@ -25,9 +25,12 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Player vehicle, SUV and motorcycle systems
 - [x] Six authored traffic vehicle classes: sedan, SUV, microbus, CNG, pickup and MPV
 - [x] Three protagonist story characters and rigged character GLBs
+- [x] Reference-led protagonist outfit silhouettes and individual height proportions (Marcus, Felix, Damian)
+- [x] Independent daily-life simulation for the two protagonists not currently player-controlled, with world-clock routines and persistent positions
 - [x] Pedestrian/NPC routines and interaction dialogue
 - [x] Vehicle damage, deformation, doors, lighting, fuel and repair loops
 - [ ] Deeper vehicle animation, additional vehicle interior detail and expanded pedestrian animation library
+- [ ] Expand protagonist daily-life simulation with vehicle commutes, activity-specific interactions, social encounters, and deeper schedule persistence
 
 ## Open-world gameplay systems
 - [x] Police pursuit and emergency response systems

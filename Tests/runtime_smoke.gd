@@ -1753,6 +1753,22 @@ func _run_smoke_checks() -> void:
 	game.set("time_of_day", saved_time_of_day)
 	game.call("_update_day_night_visuals")
 
+	# The two unselected protagonists must keep autonomous daily-life actors,
+	# and switching control must transfer the old player position into their AI.
+	var life_director := game.get("protagonist_life_director") as Node
+	_check(is_instance_valid(life_director), "protagonist daily-life director must be attached to the open world")
+	if is_instance_valid(life_director):
+		var starting_character := int(game.get("character_index"))
+		_check(int(life_director.call("get_actor_count")) == 2, "exactly two non-selected protagonists must be simulated independently")
+		_check(int(life_director.call("get_active_index")) == starting_character, "life director must know which protagonist is player-controlled")
+		for switch_step in range(3):
+			game.call("_cycle_character")
+			_check(int(life_director.call("get_actor_count")) == 2, "character switching must preserve two autonomous protagonists")
+			_check(int(life_director.call("get_active_index")) == int(game.get("character_index")), "life director active character must follow player switching")
+		_check(int(game.get("character_index")) == starting_character, "three-character switching cycle must return to its original protagonist")
+		var life_positions: Array = life_director.call("get_character_positions")
+		_check(life_positions.size() == 3, "daily-life simulation must retain a world position for all three protagonists")
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
