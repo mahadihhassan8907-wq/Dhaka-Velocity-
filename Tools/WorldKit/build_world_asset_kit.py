@@ -888,6 +888,31 @@ def rural_road_sign():
     cube("Rural_speed_panel_mark",(0,1.52,-.26),(.34,.06,.04),black,.015)
     export("Dhaka_Rural_Road_Sign")
 
+
+def street_furniture_kit():
+    reset()
+    steel = mat("Street furniture powder coated steel",(.12,.19,.22),.72,.32)
+    concrete = mat("Street furniture cast concrete",(.38,.40,.38),0,.9)
+    dark = mat("Street furniture dark polymer",(.025,.038,.042),.18,.52)
+    teal = mat("Dhaka civic teal enamel",(.025,.27,.25),.28,.38)
+    amber = mat("Reflective amber detail",(.95,.55,.10),.12,.34,(.20,.07,.008))
+    cube("Street_bin_concrete_plinth",(0,.10,0),(.78,.20,.78),concrete,.06)
+    cube("Street_bin_body",(0,.76,0),(.62,1.18,.62),teal,.10)
+    cube("Street_bin_front_door",(0,.70,-.318),(.43,.72,.025),dark,.035)
+    cube("Street_bin_rain_hood",(0,1.40,0),(.78,.14,.78),steel,.07)
+    cube("Street_bin_slot",(0,1.04,-.34),(.30,.07,.025),amber,.02)
+    for x in (-1.15,1.15):
+        cylinder("Street_bollard_concrete_base",(x,.12,1.10),.22,.24,concrete,vertices=20)
+        cylinder("Street_bollard_steel_post",(x,.62,1.10),.105,.86,steel,vertices=20)
+        cylinder("Street_bollard_reflective_band",(x,.82,1.10),.112,.12,amber,vertices=20)
+        sphere("Street_bollard_cap",(x,1.07,1.10),(.11,.09,.11),steel,16,10)
+    cube("Street_planter_concrete_body",(0,.30,2.25),(2.35,.60,.78),concrete,.12)
+    cube("Street_planter_soil",(0,.63,2.25),(2.12,.08,.58),dark,.025)
+    leaf = mat("Planter shrub leaves",(.035,.22,.075),0,.88)
+    for x,z,scale in [(-.72,2.22,.42),(-.30,2.30,.54),(.18,2.18,.46),(.64,2.28,.50)]:
+        sphere("Street_planter_shrub",(x,.98,z),(scale,scale*.72,scale),leaf,16,10)
+    export("Dhaka_Street_Furniture_Kit")
+
 rural_community_hall()
 community_clinic()
 rural_school()
