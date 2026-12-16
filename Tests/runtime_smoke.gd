@@ -1769,9 +1769,13 @@ func _run_smoke_checks() -> void:
 			var actor_data: Dictionary = actor_data_variant
 			var phone_prop := actor_data.get("phone") as MeshInstance3D
 			_check(is_instance_valid(phone_prop) and phone_prop.mesh != null, "autonomous protagonists must have a separate 3D phone prop for idle activities")
+			var commuter_vehicle := actor_data.get("vehicle") as Node3D
+			_check(is_instance_valid(commuter_vehicle) and commuter_vehicle.find_children("*", "MeshInstance3D", true, false).size() >= 6, "autonomous protagonists must have a separate commuter vehicle visual")
 		for switch_step in range(3):
 			game.call("_cycle_character")
+			_check(float(game.get("character_switch_timer")) > 0.0, "character switch must start the cinematic camera transition")
 			_check(int(life_director.call("get_actor_count")) == 2, "character switching must preserve two autonomous protagonists")
+			await create_timer(2.9).timeout
 			_check(int(life_director.call("get_active_index")) == int(game.get("character_index")), "life director active character must follow player switching")
 		_check(int(game.get("character_index")) == starting_character, "three-character switching cycle must return to its original protagonist")
 		var life_positions: Array = life_director.call("get_character_positions")
