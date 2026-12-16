@@ -169,7 +169,7 @@ func _physics_process(delta: float) -> void:
 			data["wait"] = 0.5
 			data["activity_steps"] = 0
 			data["stuck"] = 0.0
-
+			data["activity"] = _activity_for_slot(slot)
 		data["social_cooldown"] = maxf(0.0, float(data.get("social_cooldown", 0.0)) - delta)
 		var wait_time := float(data.get("wait", 0.0))
 		if wait_time > 0.0:
@@ -178,11 +178,10 @@ func _physics_process(delta: float) -> void:
 			body.velocity.z = move_toward(body.velocity.z, 0.0, delta * 8.0)
 			var activity_timer := float(data.get("activity_timer", 0.0)) - delta
 			data["activity_timer"] = activity_timer
+			var phone_prop := data.get("phone") as MeshInstance3D
 			if activity_timer <= 0.0:
 				var activity_rng := data.get("rng") as RandomNumberGenerator
-				var activity_roll := activity_rng.randf()
-				var phone_prop := data.get("phone") as MeshInstance3D
-				if activity_roll < 0.28:
+				if activity_rng.randf() < 0.28:
 					data["activity"] = "checking_phone"
 					if is_instance_valid(phone_prop):
 						phone_prop.visible = true
@@ -192,10 +191,8 @@ func _physics_process(delta: float) -> void:
 					if is_instance_valid(phone_prop):
 						phone_prop.visible = false
 				data["activity_timer"] = activity_rng.randf_range(3.0, 7.0)
-			else:
-				var phone_prop_wait := data.get("phone") as MeshInstance3D
-				if is_instance_valid(phone_prop_wait) and String(data.get("activity", "")) != "checking_phone":
-					phone_prop_wait.visible = false
+			elif String(data.get("activity", "")) != "checking_phone" and is_instance_valid(phone_prop):
+				phone_prop.visible = false
 			_set_actor_animation(data, "idle")
 		else:
 			var target: Vector3 = data.get("target", body.global_position)
@@ -229,8 +226,8 @@ func _physics_process(delta: float) -> void:
 						var face_partner := partner_body.global_position - body.global_position
 						face_partner.y = 0.0
 						if face_partner.length_squared() > 0.01:
-						body.rotation.y = lerp_angle(body.rotation.y, atan2(-face_partner.x, -face_partner.z), minf(1.0, delta * 4.0))
-						partner_body.rotation.y = lerp_angle(partner_body.rotation.y, atan2(face_partner.x, face_partner.z), minf(1.0, delta * 4.0))
+							body.rotation.y = lerp_angle(body.rotation.y, atan2(-face_partner.x, -face_partner.z), minf(1.0, delta * 4.0))
+							partner_body.rotation.y = lerp_angle(partner_body.rotation.y, atan2(face_partner.x, face_partner.z), minf(1.0, delta * 4.0))
 					body.velocity.x = move_toward(body.velocity.x, 0.0, delta * 10.0)
 					body.velocity.z = move_toward(body.velocity.z, 0.0, delta * 10.0)
 					data["activity"] = "socializing"
@@ -246,20 +243,19 @@ func _physics_process(delta: float) -> void:
 					data["activity"] = "commuting_on_foot"
 					var direction := to_target.normalized()
 					if is_instance_valid(player_ref) and body.global_position.distance_to(player_ref.global_position) < 3.2:
-					var away := body.global_position - player_ref.global_position
-					away.y = 0.0
-					if away.length_squared() > 0.01:
-						data["target"] = body.global_position + away.normalized() * 7.0
-						target = data["target"]
-						to_target = target - body.global_position
-						to_target.y = 0.0
-						direction = to_target.normalized()
-				body.velocity.x = direction.x * WALK_SPEEDS[index]
-				body.velocity.z = direction.z * WALK_SPEEDS[index]
-				var wanted_yaw := atan2(-direction.x, -direction.z)
-				body.rotation.y = lerp_angle(body.rotation.y, wanted_yaw, minf(1.0, delta * 5.5))
-				_set_actor_animation(data, "walk")
-
+						var away := body.global_position - player_ref.global_position
+						away.y = 0.0
+						if away.length_squared() > 0.01:
+							data["target"] = body.global_position + away.normalized() * 7.0
+							target = data["target"]
+							to_target = target - body.global_position
+							to_target.y = 0.0
+							direction = to_target.normalized()
+					body.velocity.x = direction.x * WALK_SPEEDS[index]
+					body.velocity.z = direction.z * WALK_SPEEDS[index]
+					var wanted_yaw := atan2(-direction.x, -direction.z)
+					body.rotation.y = lerp_angle(body.rotation.y, wanted_yaw, minf(1.0, delta * 5.5))
+					_set_actor_animation(data, "walk")
 		if body.is_on_floor():
 			body.velocity.y = 0.0
 		else:
@@ -285,6 +281,14 @@ func _physics_process(delta: float) -> void:
 			fallback_model.set_meta("autonomous_base_y", base_y)
 			var phase := simulation_clock * 1.55 + float(data.get("phase", 0.0))
 			fallback_model.position.y = base_y + sin(phase) * 0.009
+
+
+func _activity_for_slot(slot: int) -> String:
+	match slot:
+		0: return "morning_routine"
+		1: return "work_or_errands"
+		2: return "evening_recreation"
+		_: return "returning_home"
 
 
 func _get_world_hour() -> float:
