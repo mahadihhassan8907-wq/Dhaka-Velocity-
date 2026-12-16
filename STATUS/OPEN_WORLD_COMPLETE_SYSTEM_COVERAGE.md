@@ -27,12 +27,12 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Three protagonist story characters and rigged character GLBs
 - [x] Reference-led protagonist outfit silhouettes and individual height proportions (Marcus, Felix, Damian)
 - [x] Independent daily-life simulation for the two protagonists not currently player-controlled, with world-clock routines and persistent positions
-- [x] Protagonist activity state machine, individual 3D phone props, short autonomous phone-use breaks, proximity-based social encounters, and lightweight autonomous commuter-car visuals with on-foot/vehicle commute states
+- [x] Protagonist activity state machine, individual 3D phone props, short autonomous phone-use breaks, proximity-based social encounters with saved relationship scores, and lightweight autonomous commuter-car visuals with on-foot/vehicle commute states
 - [x] Cinematic overhead-to-follow-camera protagonist switching with a transition lock and independent AI handoff
 - [x] Pedestrian/NPC routines and interaction dialogue
 - [x] Vehicle damage, deformation, doors, lighting, fuel and repair loops
 - [ ] Deeper vehicle animation, additional vehicle interior detail and expanded pedestrian animation library
-- [ ] Add traffic-aware road navigation and collision-safe autonomous driving, activity-specific animations/props (work, meals, calls), persistent relationship scores and deeper schedule save/load
+- [ ] Add traffic-aware road navigation and collision-safe autonomous driving, activity-specific animations/props (work, meals, calls), and deeper schedule save/load
 
 ## Open-world gameplay systems
 - [x] Police pursuit and emergency response systems
