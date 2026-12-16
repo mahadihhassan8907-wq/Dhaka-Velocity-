@@ -7758,6 +7758,7 @@ func _go_to_character_home() -> void:
 	player.velocity = Vector3.ZERO
 	camera_yaw = 0.0
 	character_switch_timer = character_switch_duration
+	first_person_mode = false
 	character_switch_start_camera = previous_camera_position
 	character_switch_focus = player.global_position + Vector3(0.0, 1.0, 0.0)
 	character_switch_end_camera = player.global_position + Vector3(0.0, 5.2, 8.5)
@@ -10377,6 +10378,9 @@ func _physics_process(delta: float) -> void:
 		camera_right.y = 0.0
 		camera_right = camera_right.normalized()
 		var direction := camera_right * move_dir.x + camera_forward * -move_dir.y
+		if character_switch_timer > 0.0:
+			direction = Vector3.ZERO
+			run_pressed = false
 		if direction.length_squared() > 1.0:
 			direction = direction.normalized()
 		if run_pressed and move_dir.length() > 0.1 and stamina > 0.0:
