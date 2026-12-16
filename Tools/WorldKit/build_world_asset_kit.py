@@ -1005,6 +1005,9 @@ def home_interior_kit(name, style):
     export(name)
 
 street_furniture_kit()
+home_interior_kit("Dhaka_Home_Interior_Bedroom", "bedroom")
+home_interior_kit("Dhaka_Home_Interior_Living", "living")
+home_interior_kit("Dhaka_Home_Interior_Dining", "dining")
 rural_community_hall()
 community_clinic()
 rural_school()
