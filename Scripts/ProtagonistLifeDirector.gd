@@ -21,9 +21,11 @@ var initialized: bool = false
 var simulation_clock: float = 0.0
 var social_encounters: int = 0
 var phone_interactions: int = 0
+var relationship_scores: Dictionary = {}
 
 
-func initialize(selected_index: int, saved_positions: Array, home_positions: Array, visual_sources: Array, controlled_player: Node3D) -> void:
+func initialize(selected_index: int, saved_positions: Array, home_positions: Array, visual_sources: Array, controlled_player: Node3D, saved_relationships: Dictionary = {}) -> void:
+	relationship_scores = saved_relationships.duplicate(true)
 	active_index = clampi(selected_index, 0, 2)
 	player_ref = controlled_player
 	positions.clear()
@@ -284,6 +286,11 @@ func _physics_process(delta: float) -> void:
 					data["activity"] = "socializing"
 					data["wait"] = 2.5
 					data["social_cooldown"] = 18.0
+					var pair_key := "%d-%d" % [mini(index, other_index), maxi(index, other_index)]
+					relationship_scores[pair_key] = mini(100, int(relationship_scores.get(pair_key, 0)) + 1)
+					social_partner["activity"] = "socializing"
+					social_partner["wait"] = 2.5
+					social_partner["social_cooldown"] = 18.0
 					data["activity_timer"] = 2.5
 					var phone_social := data.get("phone") as MeshInstance3D
 					if is_instance_valid(phone_social):
@@ -460,6 +467,10 @@ func get_actor_activity(index: int) -> String:
 		return "player_controlled" if index == active_index else "inactive"
 	var data: Dictionary = actors[index]
 	return String(data.get("activity", "idle"))
+
+
+func get_relationship_save_data() -> Dictionary:
+	return relationship_scores.duplicate(true)
 
 
 func get_social_encounter_count() -> int:
