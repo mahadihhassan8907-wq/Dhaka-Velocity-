@@ -1762,9 +1762,21 @@ func _run_smoke_checks() -> void:
 		_check(int(life_director.call("get_actor_count")) == 2, "exactly two non-selected protagonists must be simulated independently")
 		_check(int(life_director.call("get_actor_model_count")) == 2, "both autonomous protagonists must have their own instantiated 3D models")
 		_check(int(life_director.call("get_active_index")) == starting_character, "life director must know which protagonist is player-controlled")
+		_check(life_director.call("get_relationship_save_data") is Dictionary, "protagonist social relationship scores must expose persistent save data")
+		_check(String(life_director.call("get_actor_activity", (starting_character + 1) % 3)).length() > 3, "each inactive protagonist must expose a meaningful daily activity state")
+		var autonomous_actors: Dictionary = life_director.get("actors")
+		_check(autonomous_actors.size() == 2, "two independent protagonist actor records must be maintained")
+		for actor_data_variant in autonomous_actors.values():
+			var actor_data: Dictionary = actor_data_variant
+			var phone_prop := actor_data.get("phone") as MeshInstance3D
+			_check(is_instance_valid(phone_prop) and phone_prop.mesh != null, "autonomous protagonists must have a separate 3D phone prop for idle activities")
+			var commuter_vehicle := actor_data.get("vehicle") as Node3D
+			_check(is_instance_valid(commuter_vehicle) and commuter_vehicle.find_children("*", "MeshInstance3D", true, false).size() >= 6, "autonomous protagonists must have a separate commuter vehicle visual")
 		for switch_step in range(3):
 			game.call("_cycle_character")
+			_check(float(game.get("character_switch_timer")) > 0.0, "character switch must start the cinematic camera transition")
 			_check(int(life_director.call("get_actor_count")) == 2, "character switching must preserve two autonomous protagonists")
+			await create_timer(2.9).timeout
 			_check(int(life_director.call("get_active_index")) == int(game.get("character_index")), "life director active character must follow player switching")
 		_check(int(game.get("character_index")) == starting_character, "three-character switching cycle must return to its original protagonist")
 		var life_positions: Array = life_director.call("get_character_positions")

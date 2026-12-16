@@ -372,6 +372,12 @@ var headlight_nodes: Array[SpotLight3D] = []
 var headlamp_meshes: Array[MeshInstance3D] = []
 var headlights_enabled := true
 var camera_base_fov := 70.0
+var character_switch_timer := 0.0
+var character_switch_duration := 2.8
+var character_switch_start_camera := Vector3.ZERO
+var character_switch_peak_camera := Vector3.ZERO
+var character_switch_end_camera := Vector3.ZERO
+var character_switch_focus := Vector3.ZERO
 var drift_intensity := 0.0
 var collision_feedback_timer := 0.0
 var steering_visual := 0.0
@@ -396,6 +402,7 @@ var character_index := 0
 var character_names: Array[String] = ["MARCUS", "FELIX", "DAMIAN"]
 var character_visuals: Array[Node3D] = []
 var protagonist_life_director: Node
+var protagonist_relationship_scores: Dictionary = {}
 var character_idle_clock := 0.0
 # Animation selection is state-driven; refresh at 8 Hz instead of traversing rig nodes every rendered frame.
 var character_animation_refresh := 0.0
@@ -652,6 +659,7 @@ func _load_saved_settings() -> void:
 	master_volume_linear = clampf(float(config.get_value("audio", "master_volume", master_volume_linear)), 0.0, 1.0)
 	first_person_mode = bool(config.get_value("camera", "first_person", first_person_mode))
 	character_index = clampi(int(config.get_value("characters", "selected", character_index)), 0, 2)
+	protagonist_relationship_scores = config.get_value("characters", "protagonist_relationships", {})
 	cash_balance = maxi(0, int(config.get_value("economy", "cash", cash_balance)))
 	if config.has_section_key("characters", "cash_balances"):
 		var saved_cash: Array = config.get_value("characters", "cash_balances", [])
@@ -733,6 +741,9 @@ func _save_game_settings() -> void:
 		for position_index in range(mini(character_world_positions.size(), life_positions.size())):
 			character_world_positions[position_index] = life_positions[position_index]
 	config.set_value("characters", "world_positions", character_world_positions)
+	if is_instance_valid(protagonist_life_director):
+		protagonist_relationship_scores = protagonist_life_director.call("get_relationship_save_data")
+	config.set_value("characters", "protagonist_relationships", protagonist_relationship_scores)
 	character_cash[character_index] = cash_balance
 	config.set_value("characters", "cash_balances", character_cash)
 	config.set_value("economy", "cash", cash_balance)
@@ -4151,7 +4162,7 @@ func _build_protagonist_life_director() -> void:
 	protagonist_life_director = director_script.new()
 	protagonist_life_director.name = "Protagonist_Life_Director"
 	add_child(protagonist_life_director)
-	protagonist_life_director.call("initialize", character_index, character_world_positions, character_home_positions, character_visuals, player)
+	protagonist_life_director.call("initialize", character_index, character_world_positions, character_home_positions, character_visuals, player, protagonist_relationship_scores)
 
 
 func _load_protagonist_model(index: int) -> Node3D:
@@ -9364,8 +9375,9 @@ func _cycle_character_outfit() -> void:
 
 
 func _cycle_character() -> void:
-	if driving:
+	if driving or character_switch_timer > 0.0 or active_property_interior_index >= 0:
 		return
+	var previous_camera_position := camera.global_position if is_instance_valid(camera) else player.global_position + Vector3(0.0, 7.0, 11.0)
 	var previous_index := character_index
 	character_world_positions[previous_index] = player.global_position
 	character_cash[previous_index] = cash_balance
@@ -9381,10 +9393,17 @@ func _cycle_character() -> void:
 	character_world_positions[character_index] = next_position
 	player.velocity = Vector3.ZERO
 	camera_yaw = 0.0
+	character_switch_timer = character_switch_duration
+	first_person_mode = false
+	character_switch_start_camera = previous_camera_position
+	character_switch_focus = player.global_position + Vector3(0.0, 1.0, 0.0)
+	character_switch_end_camera = player.global_position + Vector3(0.0, 5.2, 8.5)
+	var switch_midpoint := (character_switch_start_camera + character_switch_end_camera) * 0.5
+	character_switch_peak_camera = Vector3(switch_midpoint.x, maxf(character_switch_start_camera.y, character_switch_end_camera.y) + 34.0, switch_midpoint.z + 3.0)
 	for index in range(character_visuals.size()):
 		character_visuals[index].visible = index == character_index and not first_person_mode
 	character_button.text = "CHAR: " + character_names[character_index]
-	status_label.text = "Switched to %s  •  The other protagonists continue their daily lives" % character_names[character_index]
+	status_label.text = "CHARACTER SWITCH  •  %s  •  Other lives continue" % character_names[character_index]
 	mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[character_index]
 	_update_life_menu()
 	if character_mission_active[character_index]:
@@ -9598,6 +9617,7 @@ func _process(delta: float) -> void:
 			speed_camera_flash_lights[active_speed_camera_flash].visible = false
 			active_speed_camera_flash = -1
 	_update_character_idle_poses(delta)
+	character_switch_timer = maxf(0.0, character_switch_timer - delta)
 	_update_character_animation_state(delta)
 	_update_imported_sedan_wheels(delta)
 	time_of_day = fposmod(time_of_day + delta / 2880.0, 1.0)
@@ -10363,6 +10383,9 @@ func _physics_process(delta: float) -> void:
 		camera_right.y = 0.0
 		camera_right = camera_right.normalized()
 		var direction := camera_right * move_dir.x + camera_forward * -move_dir.y
+		if character_switch_timer > 0.0:
+			direction = Vector3.ZERO
+			run_pressed = false
 		if direction.length_squared() > 1.0:
 			direction = direction.normalized()
 		if run_pressed and move_dir.length() > 0.1 and stamina > 0.0:
@@ -10408,3 +10431,15 @@ func _physics_process(delta: float) -> void:
 			orbit_offset = orbit_offset.rotated(Vector3.UP, car.global_rotation.y)
 		camera.global_position = camera.global_position.lerp(target + orbit_offset, 5.0 * delta)
 		camera.look_at(target + Vector3(0, 0.85 if bike_selected else (1.0 if driving else 1.2), 0), Vector3.UP)
+		if character_switch_timer > 0.0 and not driving:
+			var progress := 1.0 - character_switch_timer / character_switch_duration
+			var eased := progress * progress * (3.0 - 2.0 * progress)
+			var switch_camera_position: Vector3
+			if progress < 0.52:
+				var rise_t := eased / 0.52
+				switch_camera_position = character_switch_start_camera.lerp(character_switch_peak_camera, rise_t)
+			else:
+				var descend_t := (eased - 0.52) / 0.48
+				switch_camera_position = character_switch_peak_camera.lerp(character_switch_end_camera, clampf(descend_t, 0.0, 1.0))
+			camera.global_position = switch_camera_position
+			camera.look_at(character_switch_focus, Vector3.UP)
