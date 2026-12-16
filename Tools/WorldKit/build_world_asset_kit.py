@@ -913,6 +913,97 @@ def street_furniture_kit():
         sphere("Street_planter_shrub",(x,.98,z),(scale,scale*.72,scale),leaf,16,10)
     export("Dhaka_Street_Furniture_Kit")
 
+
+def home_interior_kit(name, style):
+    reset()
+    timber = mat("Interior warm timber",(.25,.13,.065),.04,.72)
+    dark_wood = mat("Interior dark joinery",(.075,.045,.028),.08,.58)
+    ceramic = mat("Interior ceramic and porcelain",(.68,.69,.64),.02,.32)
+    steel = mat("Interior brushed steel",(.38,.43,.44),.78,.28)
+    fabric = mat("Interior woven upholstery",(.34,.20,.14),0,.94)
+    accent = mat("Interior accent fabric",(.10,.28,.34),0,.92)
+    cream = mat("Interior warm wall fabric",(.78,.70,.56),0,.88)
+    brass = mat("Interior warm brass",(.62,.42,.16),.72,.25)
+    lamp = mat("Interior warm lamp diffuser",(.95,.76,.42),.05,.24,(.95,.58,.20))
+    rug = mat("Interior woven rug",(.16,.22,.20),0,.98)
+    screen = mat("Interior television glass",(.008,.018,.025),.24,.12)
+    # Every kit fits inside the existing 10 x 8 metre open-front character homes.
+    if style == "bedroom":
+        cube("Bedroom rug",(0,.035,-.95),(4.4,.07,2.8),rug,.08)
+        cube("Bedroom bed frame",(-2.0,.34,1.25),(2.75,.48,3.25),dark_wood,.12)
+        cube("Bedroom mattress",(-2.0,.66,1.20),(2.62,.28,3.05),ceramic,.12)
+        cube("Bedroom duvet",(-2.0,.84,.55),(2.55,.16,1.65),accent,.10)
+        cube("Bedroom blanket fold",(-2.0,.94,1.52),(2.56,.12,.55),fabric,.06)
+        cube("Bedroom headboard",(-2.0,1.08,2.82),(2.9,1.35,.18),timber,.08)
+        for x in (-2.78,-1.22):
+            cube("Bedroom pillow",(x,.91,2.25),(.88,.20,.62),cream,.12)
+        for x in (-3.75,-.25):
+            cube("Bedroom bedside cabinet",(x,.52,1.75),(.62,1.0,.68),timber,.06)
+            cube("Bedroom bedside drawer",(x,.68,1.39),(.48,.22,.035),dark_wood,.02)
+            sphere("Bedroom bedside lamp base",(x,.99,1.75),(.16,.10,.16),brass,16,10)
+            cylinder("Bedroom bedside lamp shade",(x,1.20,1.75),.22,.28,lamp,vertices=20)
+        cube("Bedroom wardrobe body",(3.55,1.18,2.05),(1.15,2.36,1.55),dark_wood,.10)
+        for x in (3.27,3.83):
+            cube("Bedroom wardrobe door",(x,1.18,1.255),(.52,2.18,.055),timber,.04)
+            cylinder("Bedroom wardrobe handle",(x+.18,1.18,1.20),.035,.12,brass,(math.pi/2,0,0),12)
+        cube("Bedroom dresser",(3.45,.58,-2.35),(1.55,1.16,.75),timber,.08)
+        cube("Bedroom dresser mirror",(3.45,1.65,-2.70),(1.05,.95,.08),steel,.04)
+    elif style == "living":
+        cube("Living room rug",(-1.65,.035,.25),(4.6,.07,3.0),rug,.08)
+        cube("Living room sofa base",(-1.9,.42,1.55),(3.55,.78,1.18),dark_wood,.16)
+        cube("Living room sofa back",(-1.9,1.03,2.02),(3.55,1.18,.32),fabric,.12)
+        for x in (-3.42,-.38):
+            cube("Living room sofa arm",(x,.88,1.52),(.48,.90,1.18),accent,.14)
+        for x in (-2.88,-1.90,-.92):
+            cube("Living room seat cushion",(x,.91,1.35),(.90,.20,.92),accent,.10)
+            cube("Living room back cushion",(x,1.45,1.88),(.88,.78,.22),fabric,.10)
+        cube("Living room coffee table",(-1.85,.48,-.15),(1.85,.16,1.05),timber,.08)
+        for x in (-2.55,-1.15):
+            for z in (-.48,.18):
+                cube("Living room coffee table leg",(x,.24,z),(.10,.48,.10),dark_wood,.025)
+        cube("Living room television console",(2.70,.46,-2.75),(2.15,.88,.72),timber,.08)
+        cube("Living room television bezel",(2.70,1.55,-3.08),(2.15,1.30,.12),dark_wood,.07)
+        cube("Living room television screen",(2.70,1.55,-3.15),(1.94,1.08,.035),screen,.025)
+        cube("Living room bookcase",(3.72,1.28,1.35),(.62,2.55,1.55),dark_wood,.06)
+        for y in (.58,1.18,1.78,2.38):
+            cube("Living room bookcase shelf",(3.72,y,1.35),(.72,.07,1.62),timber,.02)
+        for i in range(4):
+            cube("Living room book spine",(3.55+i*.10,.90,1.25),(.075,.38,.34),[accent,cream,fabric,rug][i],.012)
+    else:
+        cube("Dining room rug",(-1.25,.035,.55),(4.1,.07,3.1),rug,.08)
+        cube("Kitchen counter base",(3.05,.58,1.30),(1.35,1.16,4.1),dark_wood,.08)
+        cube("Kitchen stone worktop",(3.05,1.20,1.30),(1.48,.16,4.25),ceramic,.05)
+        cube("Kitchen backsplash",(3.05,1.78,-.72),(1.40,.92,.08),accent,.025)
+        cube("Kitchen sink",(3.05,1.31,.30),(.76,.08,.92),steel,.05)
+        cylinder("Kitchen tap",(3.05,1.58,-.10),.045,.52,steel,vertices=16)
+        cube("Kitchen refrigerator",(3.62,1.08,-2.40),(.92,2.16,1.05),ceramic,.10)
+        cube("Kitchen refrigerator door",(3.62,1.10,-2.96),(.82,1.98,.055),cream,.05)
+        cube("Kitchen refrigerator handle",(3.28,1.12,-3.02),(.045,.62,.045),steel,.02)
+        cube("Dining table top",(-1.30,.98,.75),(2.55,.16,1.55),timber,.08)
+        for x in (-2.35,-.25):
+            for z in (.15,1.35):
+                cube("Dining table leg",(x,.48,z),(.13,.92,.13),dark_wood,.035)
+        for x in (-2.35,-.25):
+            for z in (-.30,1.80):
+                cube("Dining chair seat",(x,.58,z),(.78,.16,.72),accent,.07)
+                cube("Dining chair back",(x,1.05,z+.30),(.78,.90,.14),timber,.06)
+                for leg_x in (-.28,.28):
+                    for leg_z in (-.24,.24):
+                        cube("Dining chair leg",(x+leg_x,.28,z+leg_z),(.075,.56,.075),dark_wood,.02)
+        cube("Kitchen wall shelf",(3.55,2.25,.55),(.42,.12,1.75),timber,.03)
+        for x in (3.42,3.58,3.74):
+            cylinder("Kitchen storage jar",(x,2.48,.55),.07,.34,ceramic,vertices=16)
+    # Shared ceiling fan, flush-mount lamp and wall clock add domestic scale and detail.
+    cylinder("Interior ceiling fan downrod",(0,2.88,0),.035,.28,steel,vertices=12)
+    cylinder("Interior ceiling fan hub",(0,2.72,0),.16,.18,brass,vertices=20)
+    for angle in (0.0,2.094,4.188):
+        blade=cube("Interior ceiling fan blade",(math.cos(angle)*.66,2.72,math.sin(angle)*.66),(.98,.055,.24),timber,.035)
+        blade.rotation_euler[1]=-angle
+    cylinder("Interior ceiling lamp",(0,3.05,-1.75),.30,.12,lamp,vertices=24)
+    cube("Interior wall clock",(0,2.38,3.68),(.56,.56,.08),brass,.06)
+    cylinder("Interior wall clock face",(0,2.38,3.62),.22,.035,cream,(math.pi/2,0,0),24)
+    export(name)
+
 street_furniture_kit()
 rural_community_hall()
 community_clinic()
