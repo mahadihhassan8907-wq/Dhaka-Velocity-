@@ -1760,6 +1760,7 @@ func _run_smoke_checks() -> void:
 	if is_instance_valid(life_director):
 		var starting_character := int(game.get("character_index"))
 		_check(int(life_director.call("get_actor_count")) == 2, "exactly two non-selected protagonists must be simulated independently")
+		_check(int(life_director.call("get_actor_model_count")) == 2, "both autonomous protagonists must have their own instantiated 3D models")
 		_check(int(life_director.call("get_active_index")) == starting_character, "life director must know which protagonist is player-controlled")
 		for switch_step in range(3):
 			game.call("_cycle_character")
