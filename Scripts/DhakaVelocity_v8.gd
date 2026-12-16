@@ -3658,6 +3658,7 @@ func _add_home_furniture_collision(home: Node3D, home_index: int) -> void:
 	for record in collision_records:
 		var furniture_body := StaticBody3D.new()
 		furniture_body.name = "Interior_Furniture_Collision"
+		furniture_body.add_to_group("home_interior_furniture_collision")
 		furniture_body.position = record["position"]
 		home.add_child(furniture_body)
 		var furniture_shape := CollisionShape3D.new()
