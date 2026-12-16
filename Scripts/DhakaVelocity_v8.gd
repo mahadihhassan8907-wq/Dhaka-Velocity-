@@ -3579,6 +3579,7 @@ func _build_character_homes() -> void:
 	# Three persistent personal homes. Open front entrances let the player walk inside.
 	var facade_colors: Array[Color] = [Color(0.64, 0.48, 0.36), Color(0.36, 0.48, 0.60), Color(0.48, 0.56, 0.40)]
 	var trim_colors: Array[Color] = [Color(0.22, 0.13, 0.09), Color(0.12, 0.18, 0.25), Color(0.17, 0.22, 0.14)]
+	var home_interior_assets: Array[String] = ["Dhaka_Home_Interior_Bedroom", "Dhaka_Home_Interior_Living", "Dhaka_Home_Interior_Dining"]
 	for i in range(3):
 		var home := Node3D.new()
 		home.name = "Home_" + character_names[i]
@@ -3601,9 +3602,16 @@ func _build_character_homes() -> void:
 			_box(home, Vector3(1.35, 1.15, 0.10), Vector3(side * 3.1, 2.0, -4.04), Color(0.30, 0.58, 0.72))
 			_box(home, Vector3(1.48, 0.12, 0.16), Vector3(side * 3.1, 2.0, -4.12), trim)
 			_box(home, Vector3(0.12, 1.28, 0.16), Vector3(side * 3.1, 2.0, -4.12), trim)
-		_box(home, Vector3(2.3, 0.48, 1.2), Vector3(-2.7, 0.42, 1.9), Color(0.25, 0.20, 0.17) if i == 0 else Color(0.18, 0.22, 0.28))
-		_box(home, Vector3(2.0, 0.18, 1.0), Vector3(2.5, 0.72, 1.6), Color(0.46, 0.34, 0.22))
-		_box(home, Vector3(1.35, 0.18, 0.75), Vector3(2.5, 0.9, 1.6), Color(0.72, 0.66, 0.54))
+		var legacy_bed := _box(home, Vector3(2.3, 0.48, 1.2), Vector3(-2.7, 0.42, 1.9), Color(0.25, 0.20, 0.17) if i == 0 else Color(0.18, 0.22, 0.28))
+		var legacy_table := _box(home, Vector3(2.0, 0.18, 1.0), Vector3(2.5, 0.72, 1.6), Color(0.46, 0.34, 0.22))
+		var legacy_table_top := _box(home, Vector3(1.35, 0.18, 0.75), Vector3(2.5, 0.9, 1.6), Color(0.72, 0.66, 0.54))
+		var interior_asset := _instantiate_world_asset(home_interior_assets[i], home)
+		if interior_asset != null:
+			interior_asset.name = "Home_Interior_" + character_names[i]
+			legacy_bed.visible = false
+			legacy_table.visible = false
+			legacy_table_top.visible = false
+			_add_home_furniture_collision(home, i)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0, 2.8, 0)
 		lamp.light_color = Color(1.0, 0.78, 0.52) if i != 1 else Color(0.70, 0.82, 1.0)
@@ -3627,6 +3635,37 @@ func _build_character_homes() -> void:
 		marker.position = Vector3(0, 0.04, -7.0)
 		marker.material_override = _mat(Color(0.12, 0.78, 0.55, 0.65))
 		home.add_child(marker)
+
+
+func _add_home_furniture_collision(home: Node3D, home_index: int) -> void:
+	# Low-cost invisible proxies keep the detailed imported furniture physically solid.
+	var collision_records: Array[Dictionary] = []
+	if home_index == 0:
+		collision_records = [
+			{"size": Vector3(2.8, 1.0, 3.2), "position": Vector3(-2.0, 0.55, 1.25)},
+			{"size": Vector3(1.25, 2.4, 1.65), "position": Vector3(3.55, 1.2, 2.05)}
+		]
+	elif home_index == 1:
+		collision_records = [
+			{"size": Vector3(3.7, 1.5, 1.3), "position": Vector3(-1.9, 0.8, 1.55)},
+			{"size": Vector3(2.2, 1.8, 0.8), "position": Vector3(2.7, 0.9, -2.75)}
+		]
+	else:
+		collision_records = [
+			{"size": Vector3(2.7, 1.0, 1.7), "position": Vector3(-1.3, 0.55, 0.75)},
+			{"size": Vector3(1.5, 1.3, 4.2), "position": Vector3(3.05, 0.65, 1.3)}
+		]
+	for record in collision_records:
+		var furniture_body := StaticBody3D.new()
+		furniture_body.name = "Interior_Furniture_Collision"
+		furniture_body.add_to_group("home_interior_furniture_collision")
+		furniture_body.position = record["position"]
+		home.add_child(furniture_body)
+		var furniture_shape := CollisionShape3D.new()
+		var furniture_box := BoxShape3D.new()
+		furniture_box.size = record["size"]
+		furniture_shape.shape = furniture_box
+		furniture_body.add_child(furniture_shape)
 
 
 func _build_city_streetlight(world_position: Vector3) -> void:

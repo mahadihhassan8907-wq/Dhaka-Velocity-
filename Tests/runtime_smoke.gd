@@ -72,7 +72,7 @@ func _run_smoke_checks() -> void:
 
 	# Every authored WorldKit GLB must import as a usable PackedScene, not merely exist by filename.
 	var asset_report: Dictionary = WorldSystemsAudit.inspect_world_asset_catalog()
-	_check(int(asset_report.get("files", 0)) >= 33, "complete Dhaka WorldKit must contain at least 33 authored GLB assets")
+	_check(int(asset_report.get("files", 0)) >= 36, "complete Dhaka WorldKit must contain at least 36 authored GLB assets")
 	_check(int(asset_report.get("loadable", 0)) == int(asset_report.get("files", 0)), "every WorldKit GLB must import as a loadable scene")
 	_check((asset_report.get("failed", []) as Array).is_empty(), "no authored world GLB may fail to load")
 	_check((asset_report.get("missing", []) as Array).is_empty(), "WorldKit asset directory must be present")
@@ -898,6 +898,19 @@ func _run_smoke_checks() -> void:
 	_check(not ayan_crossing.is_empty() and not mira_crossing.is_empty(), "Ayan and Mira must be assigned to the marked central zebra crossings")
 	var homes: Array = game.get("character_home_nodes")
 	_check(homes.size() == 3, "all three protagonist homes must be created")
+	_check(_count_world_asset_instances(game, "Dhaka_Home_Interior_Bedroom") == 1, "first protagonist home must use its authored bedroom interior kit")
+	_check(_count_world_asset_instances(game, "Dhaka_Home_Interior_Living") == 1, "second protagonist home must use its authored living-room interior kit")
+	_check(_count_world_asset_instances(game, "Dhaka_Home_Interior_Dining") == 1, "third protagonist home must use its authored kitchen and dining interior kit")
+	for home_node in homes:
+		var home_root := home_node as Node3D
+		var home_suffix := String(home_root.name).trim_prefix("Home_")
+		var detailed_interior := home_root.find_child("Home_Interior_" + home_suffix, true, false) as Node3D
+		_check(is_instance_valid(detailed_interior) and detailed_interior.find_children("*", "MeshInstance3D", true, false).size() >= 4, "each protagonist home must expose multiple detailed imported furniture meshes")
+		var furniture_collision_count := 0
+		for furniture_body in home_root.get_tree().get_nodes_in_group("home_interior_furniture_collision"):
+			if home_root.is_ancestor_of(furniture_body) and not furniture_body.find_children("*", "CollisionShape3D", true, false).is_empty():
+				furniture_collision_count += 1
+		_check(furniture_collision_count >= 2, "each detailed home interior must include furniture collision proxies")
 	_check(game.get_node_or_null("Metro_Core_Grand_City_Mall") != null, "Grand City Mall landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Stadium") != null, "Metro City Stadium landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Starlight_Cinema") != null, "Starlight Cinema landmark blockout must be present")

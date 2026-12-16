@@ -9,7 +9,7 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] City streets, rural roads, markings, sidewalks and crossings
 - [x] Forest belts, grassland, shrubs and authored tropical tree asset
 - [x] PBR shader set for terrain, asphalt, architecture, sand, foliage, sea and river
-- [x] 33 authored WorldKit GLB assets generated and import-checked
+- [x] 36 authored WorldKit GLB assets generated and import-checked
 
 ## City, rural and public infrastructure
 - [x] Apartments, office tower, warehouse, townhouse and rural house
@@ -17,7 +17,8 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Fuel station, bus stops, street kiosk, market stall and tea stall
 - [x] Streetlights, traffic signals, speed cameras, utility poles and transit street-furniture kits (bins, bollards, planters)
 - [x] Lakeside pavilion, cargo launch and commercial airliner asset
-- [ ] Full bespoke enterable interiors and high-detail unique architecture pass
+- [x] Three distinct furnished protagonist home interiors with imported PBR furniture kits and collision proxies
+- [ ] Full bespoke enterable multi-storey interiors and high-detail unique architecture pass
 - [ ] More varied signage, decals, district-specific clutter and fully bespoke enterable architecture
 
 ## Vehicles, people and ambient life
@@ -26,7 +27,7 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Three protagonist story characters and rigged character GLBs
 - [x] Pedestrian/NPC routines and interaction dialogue
 - [x] Vehicle damage, deformation, doors, lighting, fuel and repair loops
-- [ ] Deeper vehicle animation, interior cockpit detail and expanded pedestrian animation library
+- [ ] Deeper vehicle animation, additional vehicle interior detail and expanded pedestrian animation library
 
 ## Open-world gameplay systems
 - [x] Police pursuit and emergency response systems
