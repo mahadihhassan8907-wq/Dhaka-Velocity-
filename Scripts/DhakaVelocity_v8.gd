@@ -2230,6 +2230,10 @@ func _build_city_bus_stops() -> void:
 			for old_stop_visual in stop.get_children():
 				if old_stop_visual is MeshInstance3D:
 					old_stop_visual.visible = false
+		# Add a compact civic detail cluster at every transit hub: litter bin, reflective bollards and planted edge.
+		var street_furniture := _instantiate_world_asset("Dhaka_Street_Furniture_Kit", stop, Vector3(2.55, 0.0, 1.45), Vector3.ONE * 0.62)
+		if street_furniture != null:
+			street_furniture.name = "Transit_Street_Furniture_Kit"
 		# A small Dhaka-style street kiosk gives selected transit stops a real landmark.
 		if index == 0 or index == 4:
 			_instantiate_world_asset("Dhaka_Street_Kiosk", stop, Vector3(2.75, 0.0, -0.25), Vector3.ONE * 0.62)
