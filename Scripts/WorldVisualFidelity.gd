@@ -1,6 +1,10 @@
 extends RefCounted
 class_name WorldVisualFidelity
 
+# Reuse one tuned material variant per source resource and quality preset.
+# This preserves intentional shared-material batching (notably city and airport glass).
+static var _material_variant_cache: Dictionary = {}
+
 # Runtime-wide material response pass for the complete authored world.
 # It preserves source assets and gameplay colliders; only render materials are
 # duplicated and tuned. This keeps quality presets reversible and Android-safe.
@@ -102,6 +106,10 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 static func _tune_material(source: Material, hint: String, quality: int) -> Material:
 	if not source is StandardMaterial3D:
 		return source
+	var cache_key := "%d:%d" % [source.get_instance_id(), quality]
+	var cached_material: Variant = _material_variant_cache.get(cache_key)
+	if cached_material is StandardMaterial3D and is_instance_valid(cached_material):
+		return cached_material
 	var material := (source as StandardMaterial3D).duplicate(true) as StandardMaterial3D
 	var key := hint + " " + material.resource_name.to_lower()
 
@@ -131,6 +139,7 @@ static func _tune_material(source: Material, hint: String, quality: int) -> Mate
 		material.clearcoat_roughness = [0.38, 0.26, 0.18][quality]
 	else:
 		material.roughness = clampf(material.roughness, 0.18, 0.92)
+	_material_variant_cache[cache_key] = material
 	return material
 
 
