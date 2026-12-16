@@ -72,7 +72,7 @@ func _run_smoke_checks() -> void:
 
 	# Every authored WorldKit GLB must import as a usable PackedScene, not merely exist by filename.
 	var asset_report: Dictionary = WorldSystemsAudit.inspect_world_asset_catalog()
-	_check(int(asset_report.get("files", 0)) >= 32, "complete Dhaka WorldKit must contain at least 32 authored GLB assets")
+	_check(int(asset_report.get("files", 0)) >= 33, "complete Dhaka WorldKit must contain at least 33 authored GLB assets")
 	_check(int(asset_report.get("loadable", 0)) == int(asset_report.get("files", 0)), "every WorldKit GLB must import as a loadable scene")
 	_check((asset_report.get("failed", []) as Array).is_empty(), "no authored world GLB may fail to load")
 	_check((asset_report.get("missing", []) as Array).is_empty(), "WorldKit asset directory must be present")
@@ -188,6 +188,7 @@ func _run_smoke_checks() -> void:
 	_check(_count_world_asset_instances(game, "Dhaka_Traffic_Signal") == 2, "both junction traffic signals must use authored signal hardware")
 	_check(_count_world_asset_instances(game, "Dhaka_Speed_Camera") > 0, "speed enforcement cameras must use authored camera hardware")
 	_check(_count_world_asset_instances(game, "Dhaka_Bus_Stop") >= 6, "all transit stops must use authored shelter and bench geometry")
+	_check(_count_world_asset_instances(game, "Dhaka_Street_Furniture_Kit") >= 6, "every transit stop must include authored litter-bin, bollard and planter details")
 	_check(game.get_tree().get_nodes_in_group("mainland_rural_settlement").size() == 4, "the expanded mainland must retain four separate rural settlements")
 	_check(_count_world_asset_instances(game, "Dhaka_Rural_Community_Hall") == 1, "north river village must use its dedicated community hall asset")
 	_check(_count_world_asset_instances(game, "Dhaka_Community_Clinic") == 1, "east field village must use its dedicated community clinic asset")
