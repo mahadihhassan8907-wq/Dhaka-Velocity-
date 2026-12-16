@@ -402,6 +402,7 @@ var character_index := 0
 var character_names: Array[String] = ["MARCUS", "FELIX", "DAMIAN"]
 var character_visuals: Array[Node3D] = []
 var protagonist_life_director: Node
+var protagonist_relationship_scores: Dictionary = {}
 var character_idle_clock := 0.0
 # Animation selection is state-driven; refresh at 8 Hz instead of traversing rig nodes every rendered frame.
 var character_animation_refresh := 0.0
@@ -658,6 +659,7 @@ func _load_saved_settings() -> void:
 	master_volume_linear = clampf(float(config.get_value("audio", "master_volume", master_volume_linear)), 0.0, 1.0)
 	first_person_mode = bool(config.get_value("camera", "first_person", first_person_mode))
 	character_index = clampi(int(config.get_value("characters", "selected", character_index)), 0, 2)
+	protagonist_relationship_scores = config.get_value("characters", "protagonist_relationships", {})
 	cash_balance = maxi(0, int(config.get_value("economy", "cash", cash_balance)))
 	if config.has_section_key("characters", "cash_balances"):
 		var saved_cash: Array = config.get_value("characters", "cash_balances", [])
@@ -739,6 +741,9 @@ func _save_game_settings() -> void:
 		for position_index in range(mini(character_world_positions.size(), life_positions.size())):
 			character_world_positions[position_index] = life_positions[position_index]
 	config.set_value("characters", "world_positions", character_world_positions)
+	if is_instance_valid(protagonist_life_director):
+		protagonist_relationship_scores = protagonist_life_director.call("get_relationship_save_data")
+	config.set_value("characters", "protagonist_relationships", protagonist_relationship_scores)
 	character_cash[character_index] = cash_balance
 	config.set_value("characters", "cash_balances", character_cash)
 	config.set_value("economy", "cash", cash_balance)
@@ -4157,7 +4162,7 @@ func _build_protagonist_life_director() -> void:
 	protagonist_life_director = director_script.new()
 	protagonist_life_director.name = "Protagonist_Life_Director"
 	add_child(protagonist_life_director)
-	protagonist_life_director.call("initialize", character_index, character_world_positions, character_home_positions, character_visuals, player)
+	protagonist_life_director.call("initialize", character_index, character_world_positions, character_home_positions, character_visuals, player, protagonist_relationship_scores)
 
 
 func _load_protagonist_model(index: int) -> Node3D:
