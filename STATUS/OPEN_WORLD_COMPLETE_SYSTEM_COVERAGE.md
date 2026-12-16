@@ -9,16 +9,16 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] City streets, rural roads, markings, sidewalks and crossings
 - [x] Forest belts, grassland, shrubs and authored tropical tree asset
 - [x] PBR shader set for terrain, asphalt, architecture, sand, foliage, sea and river
-- [x] 32 authored WorldKit GLB assets generated and import-checked
+- [x] 33 authored WorldKit GLB assets generated and import-checked
 
 ## City, rural and public infrastructure
 - [x] Apartments, office tower, warehouse, townhouse and rural house
 - [x] Mosque, school, clinic, community hall and rural police post
 - [x] Fuel station, bus stops, street kiosk, market stall and tea stall
-- [x] Streetlights, traffic signals, speed cameras and utility poles
+- [x] Streetlights, traffic signals, speed cameras, utility poles and transit street-furniture kits (bins, bollards, planters)
 - [x] Lakeside pavilion, cargo launch and commercial airliner asset
 - [ ] Full bespoke enterable interiors and high-detail unique architecture pass
-- [ ] More varied street furniture, signage, decals and district-specific clutter
+- [ ] More varied signage, decals, district-specific clutter and fully bespoke enterable architecture
 
 ## Vehicles, people and ambient life
 - [x] Player vehicle, SUV and motorcycle systems
