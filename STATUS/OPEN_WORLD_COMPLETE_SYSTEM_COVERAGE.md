@@ -30,8 +30,10 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Pedestrian/NPC routines and interaction dialogue
 - [x] Vehicle damage, deformation, doors, lighting, fuel and repair loops
 - [x] Four-corner spring travel for cars, front/rear spring travel for motorcycles, tire lateral-slip response and wet-surface grip integration in the player vehicle controller
-- [x] Spatial 3D engine and horn audio attached to the player vehicle with distance attenuation
-- [ ] Road-aware autonomous driving, production-grade suspension/rigid-body tire physics, bespoke engine/transmission audio, deeper vehicle interior animation and expanded pedestrian animation library
+- [x] Spatial 3D engine, exhaust and horn audio attached to the player vehicle with distance attenuation
+- [x] Six-ratio speed-band transmission state and RPM-linked engine/exhaust pitch response
+- [x] Smooth same-lane traffic following and braking behind slower vehicles
+- [ ] Road-graph-aware autonomous driving, production-grade rigid-body tire/contact physics, recorded multi-layer engine/transmission/exhaust audio, deeper vehicle interior animation and expanded pedestrian animation library
 - [ ] Expand protagonist daily-life simulation with vehicle commutes, activity-specific interactions, social encounters, and deeper schedule persistence
 
 ## Open-world gameplay systems
