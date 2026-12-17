@@ -29,7 +29,8 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Independent daily-life simulation for the two protagonists not currently player-controlled, with world-clock routines and persistent positions
 - [x] Pedestrian/NPC routines and interaction dialogue
 - [x] Vehicle damage, deformation, doors, lighting, fuel and repair loops
-- [ ] Deeper vehicle animation, additional vehicle interior detail and expanded pedestrian animation library
+- [x] Four-corner spring travel, tire lateral-slip response and wet-surface grip integration in the player vehicle controller
+- [ ] Road-aware autonomous driving, production-grade suspension/rigid-body tire physics, bespoke engine/transmission audio, deeper vehicle interior animation and expanded pedestrian animation library
 - [ ] Expand protagonist daily-life simulation with vehicle commutes, activity-specific interactions, social encounters, and deeper schedule persistence
 
 ## Open-world gameplay systems
