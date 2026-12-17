@@ -56,6 +56,9 @@ func _run_smoke_checks() -> void:
 		_check(absf(float(suspension_offset)) <= 0.12, "suspension travel must remain within the configured safe range")
 	var drift_state: Dictionary = handling_model.call("step", 0.016, 26.0, 0.8, 0.62, false, 0.7, true, true)
 	_check(float(drift_state.get("grip", 1.0)) < 1.0, "wet/low-traction driving must reduce available tire grip")
+	handling_model.call("reset")
+	var reverse_state: Dictionary = handling_model.call("step", 0.016, -16.0, 0.5, 1.0, false, 0.5, false, false)
+	_check(float(reverse_state.get("lateral_velocity", 0.0)) < 0.0, "reverse steering must invert the tire lateral response")
 	var engine_audio := game.get("engine_audio") as AudioStreamPlayer3D
 	var horn_audio := game.get("horn_audio") as AudioStreamPlayer3D
 	_check(is_instance_valid(engine_audio) and engine_audio.get_parent() == game.get("car"), "engine sound must be spatial and follow the player vehicle")
