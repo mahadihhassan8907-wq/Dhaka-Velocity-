@@ -5346,8 +5346,6 @@ func _update_imported_sedan_wheels(delta: float) -> void:
 		pivot.rotation.y = -steer_input * 0.35 if driving and wheel_index < 2 else 0.0
 		if wheel_index < suspension.size():
 			pivot.position.y = float(pivot.get_meta("base_y", pivot.position.y)) + float(suspension[wheel_index])
-		if wheel_index < suspension.size():
-			pivot.position.y = -0.25 + float(suspension[wheel_index])
 	var steering_wheel := sport_model.get_meta("cabin_steering_wheel") as Node3D
 	if steering_wheel != null:
 		steering_wheel.rotation.z = -steer_input * 0.62 if driving else 0.0
