@@ -6,6 +6,7 @@ const EmergencyResponseManager = preload("res://Scripts/EmergencyResponseSystem.
 const PolicePursuitManager = preload("res://Scripts/PolicePursuitSystem.gd")
 const TrafficLawSystem = preload("res://Scripts/TrafficLawSystem.gd")
 const VehicleFuelModel = preload("res://Scripts/VehicleFuelSystem.gd")
+const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
 const PropertyPortfolioModel = preload("res://Scripts/PropertyPortfolio.gd")
 const PassengerTripModel = preload("res://Scripts/PassengerTripSystem.gd")
 const CityInstitutionModel = preload("res://Scripts/CityInstitutionSystem.gd")
@@ -289,6 +290,7 @@ var water_bottles := 0
 var snack_bars := 0
 var fuel_level := 100.0
 var vehicle_fuel_model = VehicleFuelModel.new()
+var vehicle_dynamics_model = VehicleDynamicsModel.new()
 var fuel_grade_index := 0
 var fuel_grade_button: Button
 var refuel_button: Button
@@ -5187,6 +5189,7 @@ func _prepare_imported_sedan_wheels(model: Node3D) -> void:
 		var pivot := Node3D.new()
 		pivot.name = ["GLB_Wheel_Pivot_FL", "GLB_Wheel_Pivot_FR", "GLB_Wheel_Pivot_RL", "GLB_Wheel_Pivot_RR"][wheel_index]
 		pivot.position = wheel_centers[wheel_index]
+		pivot.set_meta("base_y", pivot.position.y)
 		model.add_child(pivot)
 		for source_index in range(sources.size()):
 			var wheel_mesh: MeshInstance3D
@@ -5336,10 +5339,15 @@ func _update_imported_sedan_wheels(delta: float) -> void:
 	if pivots.size() != 4:
 		return
 	var wheel_spin := -speed * delta / 0.39 if driving else 0.0
+	var suspension := vehicle_dynamics_model.call("get_suspension_offsets") as Array
 	for wheel_index in range(pivots.size()):
 		var pivot := pivots[wheel_index] as Node3D
 		pivot.rotation.x += wheel_spin
 		pivot.rotation.y = -steer_input * 0.35 if driving and wheel_index < 2 else 0.0
+		if wheel_index < suspension.size():
+			pivot.position.y = float(pivot.get_meta("base_y", pivot.position.y)) + float(suspension[wheel_index])
+		if wheel_index < suspension.size():
+			pivot.position.y = -0.25 + float(suspension[wheel_index])
 	var steering_wheel := sport_model.get_meta("cabin_steering_wheel") as Node3D
 	if steering_wheel != null:
 		steering_wheel.rotation.z = -steer_input * 0.62 if driving else 0.0
@@ -5529,8 +5537,10 @@ func _update_wheel_visuals(delta: float) -> void:
 		var pivot := pivots[index]
 		pivot.rotation.x = wheel_roll
 		pivot.rotation.y = steering_visual * 0.42 if pivot.position.z < 0.0 else 0.0
-		var spring := sin(wheel_roll * 0.5 + float(index % 2) * PI) * minf(absf(speed) / 30.0, 1.0) * 0.025
-		pivot.position.y = -0.25 + spring
+		var suspension := vehicle_dynamics_model.call("get_suspension_offsets") as Array
+		var suspension_offset := float(suspension[index]) if index < suspension.size() else 0.0
+		var road_bump := sin(wheel_roll * 0.5 + float(index % 2) * PI) * minf(absf(speed) / 30.0, 1.0) * 0.008
+		pivot.position.y = -0.25 + suspension_offset + road_bump
 
 func _build_player_vehicle_door() -> void:
 	# Driver-side front door: a lightweight hinged panel shared by both selectable car bodies.
@@ -10280,10 +10290,20 @@ func _physics_process(delta: float) -> void:
 			bike_lean_angle = move_toward(bike_lean_angle, -steering_visual * clampf(absf(speed) / 12.0, 0.0, 1.0) * 0.34, delta * 1.8)
 			bike_visual.rotation.z = bike_lean_angle
 		drift_intensity = move_toward(drift_intensity, 1.0 if (drift_pressed or handbrake_pressed) and absf(speed) > 5.0 and absf(steer_input) > 0.1 else 0.0, delta * 2.8)
+		var dynamics_state: Dictionary = vehicle_dynamics_model.call(
+			"step",
+			delta,
+			speed,
+			steer_input,
+			traction_multiplier,
+			brake_pressed,
+			throttle_input,
+			drift_pressed or handbrake_pressed,
+			handbrake_pressed
+		)
 		var forward_velocity := -car.global_basis.z * speed
-		var wet_slide_factor := 0.70 if handbrake_pressed else 0.34 + (1.0 - traction_multiplier) * 0.42
-		var drift_slide := car.global_basis.x * steer_input * absf(speed) * wet_slide_factor * drift_intensity
-		car.velocity = forward_velocity + drift_slide
+		var lateral_velocity := float(dynamics_state.get("lateral_velocity", 0.0))
+		car.velocity = forward_velocity + car.global_basis.x * lateral_velocity
 		var impact_velocity_before_move := car.velocity
 		car.move_and_slide()
 		if absf(speed) > 0.1 and fuel_level > 0.0:
