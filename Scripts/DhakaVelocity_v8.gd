@@ -6,6 +6,7 @@ const EmergencyResponseManager = preload("res://Scripts/EmergencyResponseSystem.
 const PolicePursuitManager = preload("res://Scripts/PolicePursuitSystem.gd")
 const TrafficLawSystem = preload("res://Scripts/TrafficLawSystem.gd")
 const VehicleFuelModel = preload("res://Scripts/VehicleFuelSystem.gd")
+const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
 const PropertyPortfolioModel = preload("res://Scripts/PropertyPortfolio.gd")
 const PassengerTripModel = preload("res://Scripts/PassengerTripSystem.gd")
 const CityInstitutionModel = preload("res://Scripts/CityInstitutionSystem.gd")
@@ -289,6 +290,7 @@ var water_bottles := 0
 var snack_bars := 0
 var fuel_level := 100.0
 var vehicle_fuel_model = VehicleFuelModel.new()
+var vehicle_dynamics_model = VehicleDynamicsModel.new()
 var fuel_grade_index := 0
 var fuel_grade_button: Button
 var refuel_button: Button
@@ -384,8 +386,13 @@ var steering_mode_button: Button
 var sport_wheel_pivots: Array[Node3D] = []
 var suv_wheel_pivots: Array[Node3D] = []
 var wheel_roll := 0.0
-var engine_audio: AudioStreamPlayer
-var horn_audio: AudioStreamPlayer
+var engine_audio: AudioStreamPlayer3D
+var exhaust_audio: AudioStreamPlayer3D
+var engine_gear := 1
+var engine_shift_cooldown := 0.0
+var engine_rpm := 900.0
+var gear_selector_visual: Node3D
+var horn_audio: AudioStreamPlayer3D
 var horn_pressed := false
 var move_joystick: VirtualMoveJoystick
 var on_foot_buttons: Array[Control] = []
@@ -5187,6 +5194,7 @@ func _prepare_imported_sedan_wheels(model: Node3D) -> void:
 		var pivot := Node3D.new()
 		pivot.name = ["GLB_Wheel_Pivot_FL", "GLB_Wheel_Pivot_FR", "GLB_Wheel_Pivot_RL", "GLB_Wheel_Pivot_RR"][wheel_index]
 		pivot.position = wheel_centers[wheel_index]
+		pivot.set_meta("base_y", pivot.position.y)
 		model.add_child(pivot)
 		for source_index in range(sources.size()):
 			var wheel_mesh: MeshInstance3D
@@ -5260,6 +5268,13 @@ func _setup_imported_sedan_cabin(model: Node3D) -> void:
 	steering_wheel.material_override = wheel_material
 	model.add_child(steering_wheel)
 	model.set_meta("cabin_steering_wheel", steering_wheel)
+	var gear_pivot := Node3D.new()
+	gear_pivot.name = "Cabin_Gear_Selector_Animated"
+	gear_pivot.position = Vector3(0.0, 0.86, -0.40)
+	model.add_child(gear_pivot)
+	_box(gear_pivot, Vector3(0.10, 0.20, 0.10), Vector3(0.0, 0.09, 0.0), Color(0.12, 0.13, 0.14))
+	_character_sphere(gear_pivot, 0.052, Vector3(0.0, 0.20, 0.0), Color(0.30, 0.32, 0.34))
+	gear_selector_visual = gear_pivot
 	var wheel_hub := _character_sphere(model, 0.045, Vector3(-0.43, 0.99, -0.78), Color(0.28, 0.30, 0.32))
 	wheel_hub.name = "Cabin_Steering_Wheel_Hub"
 	var screen := _box(model, Vector3(0.28, 0.11, 0.025), Vector3(0.0, 0.96, -0.745), Color(0.035, 0.13, 0.18))
@@ -5336,13 +5351,19 @@ func _update_imported_sedan_wheels(delta: float) -> void:
 	if pivots.size() != 4:
 		return
 	var wheel_spin := -speed * delta / 0.39 if driving else 0.0
+	var suspension := vehicle_dynamics_model.call("get_suspension_offsets")
 	for wheel_index in range(pivots.size()):
 		var pivot := pivots[wheel_index] as Node3D
 		pivot.rotation.x += wheel_spin
 		pivot.rotation.y = -steer_input * 0.35 if driving and wheel_index < 2 else 0.0
+		if wheel_index < suspension.size():
+			pivot.position.y = float(pivot.get_meta("base_y", pivot.position.y)) + float(suspension[wheel_index])
 	var steering_wheel := sport_model.get_meta("cabin_steering_wheel") as Node3D
 	if steering_wheel != null:
 		steering_wheel.rotation.z = -steer_input * 0.62 if driving else 0.0
+	if is_instance_valid(gear_selector_visual):
+		var gear_target := -0.20 if throttle_input < 0.0 else float(engine_gear - 1) * 0.035
+		gear_selector_visual.rotation.x = lerpf(gear_selector_visual.rotation.x, gear_target, 0.22) if driving else lerpf(gear_selector_visual.rotation.x, 0.0, 0.12)
 
 
 func _add_vehicle_interior_details(parent: Node3D, is_suv: bool) -> void:
@@ -5361,8 +5382,13 @@ func _add_vehicle_interior_details(parent: Node3D, is_suv: bool) -> void:
 	console.name = "Cabin_Center_Console"
 	var gear_base := _box(parent, Vector3(0.15, 0.035, 0.18), Vector3(0.0, 0.405, -0.25), Color(0.12, 0.13, 0.14))
 	gear_base.name = "Cabin_Gear_Selector_Base"
-	var gear_knob := _character_sphere(parent, 0.045, Vector3(0.0, 0.49, -0.25), Color(0.28, 0.30, 0.32))
+	var gear_knob_pivot := Node3D.new()
+	gear_knob_pivot.name = "Cabin_Gear_Selector_Animated"
+	gear_knob_pivot.position = Vector3(0.0, 0.405, -0.25)
+	parent.add_child(gear_knob_pivot)
+	var gear_knob := _character_sphere(gear_knob_pivot, 0.045, Vector3(0.0, 0.085, 0.0), Color(0.28, 0.30, 0.32))
 	gear_knob.name = "Cabin_Gear_Selector_Knob"
+	gear_selector_visual = gear_knob_pivot if not is_suv else gear_selector_visual
 	var steering_column := MeshInstance3D.new()
 	steering_column.name = "Cabin_Steering_Column"
 	var column_mesh := CylinderMesh.new()
@@ -5493,16 +5519,31 @@ func _make_tone_wav(frequency: float, duration: float, engine_tone: bool) -> Aud
 	return stream
 
 func _build_vehicle_audio() -> void:
-	engine_audio = AudioStreamPlayer.new()
-	engine_audio.name = "ProceduralEngineAudio"
+	# Keep the engine and horn attached to the vehicle so sound follows it through the city.
+	engine_audio = AudioStreamPlayer3D.new()
+	engine_audio.name = "Spatial_Procedural_Engine_Audio"
 	engine_audio.stream = _make_tone_wav(82.0, 0.5, true)
 	engine_audio.volume_db = -19.0
-	add_child(engine_audio)
-	horn_audio = AudioStreamPlayer.new()
-	horn_audio.name = "ProceduralHornAudio"
+	engine_audio.position = Vector3(0.0, 0.42, -0.78)
+	engine_audio.unit_size = 8.0
+	engine_audio.max_distance = 72.0
+	car.add_child(engine_audio)
+	exhaust_audio = AudioStreamPlayer3D.new()
+	exhaust_audio.name = "Spatial_Procedural_Exhaust_Audio"
+	exhaust_audio.stream = _make_tone_wav(48.0, 0.65, true)
+	exhaust_audio.volume_db = -25.0
+	exhaust_audio.position = Vector3(0.0, 0.22, 1.72)
+	exhaust_audio.unit_size = 7.0
+	exhaust_audio.max_distance = 54.0
+	car.add_child(exhaust_audio)
+	horn_audio = AudioStreamPlayer3D.new()
+	horn_audio.name = "Spatial_Procedural_Horn_Audio"
 	horn_audio.stream = _make_tone_wav(440.0, 0.32, false)
 	horn_audio.volume_db = -8.0
-	add_child(horn_audio)
+	horn_audio.position = Vector3(0.0, 0.52, -1.82)
+	horn_audio.unit_size = 7.0
+	horn_audio.max_distance = 95.0
+	car.add_child(horn_audio)
 
 func _press_horn() -> void:
 	if not driving:
@@ -5519,18 +5560,24 @@ func _release_horn() -> void:
 func _update_wheel_visuals(delta: float) -> void:
 	wheel_roll = fposmod(wheel_roll + speed * delta / 0.34, TAU)
 	if bike_selected:
+		var bike_suspension: Array = vehicle_dynamics_model.call("get_suspension_offsets")
 		for index in range(bike_wheel_pivots.size()):
 			var bp := bike_wheel_pivots[index]
 			bp.rotation.x = wheel_roll
 			bp.rotation.y = steering_visual * 0.18 if index == 0 else 0.0
+			var spring_index := 0 if index == 0 else 2
+			if spring_index < bike_suspension.size():
+				bp.position.y = -0.17 + float(bike_suspension[spring_index])
 		return
 	var pivots := sport_wheel_pivots if not selected_suv else suv_wheel_pivots
+	var suspension: Array = vehicle_dynamics_model.call("get_suspension_offsets")
 	for index in range(pivots.size()):
 		var pivot := pivots[index]
 		pivot.rotation.x = wheel_roll
 		pivot.rotation.y = steering_visual * 0.42 if pivot.position.z < 0.0 else 0.0
-		var spring := sin(wheel_roll * 0.5 + float(index % 2) * PI) * minf(absf(speed) / 30.0, 1.0) * 0.025
-		pivot.position.y = -0.25 + spring
+		var suspension_offset := float(suspension[index]) if index < suspension.size() else 0.0
+		var road_bump := sin(wheel_roll * 0.5 + float(index % 2) * PI) * minf(absf(speed) / 30.0, 1.0) * 0.008
+		pivot.position.y = -0.25 + suspension_offset + road_bump
 
 func _build_player_vehicle_door() -> void:
 	# Driver-side front door: a lightweight hinged panel shared by both selectable car bodies.
@@ -5875,6 +5922,8 @@ func _build_traffic() -> void:
 			brake_lamp.material_override = brake_material
 			car_brake_lamps.append(brake_lamp)
 		traffic_brake_lamps.append(car_brake_lamps)
+		traffic.set_meta("traffic_speed", 0.0)
+		traffic.set_meta("traffic_target_speed", 5.0 + float(i % 2) * 1.5)
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, -1.48), Color(0.08, 0.09, 0.10))
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, 1.48), Color(0.08, 0.09, 0.10))
 		# Replace the generic traffic shell with a purpose-built GLB class when available.
@@ -6331,7 +6380,8 @@ func _build_ui() -> void:
 	vehicle_status_label = Label.new()
 	vehicle_status_label.text = "FUEL 100%  •  CONDITION 100%"
 	vehicle_status_label.position = Vector2(12, 108)
-	vehicle_status_label.add_theme_font_size_override("font_size", 14)
+	vehicle_status_label.size = Vector2(440, 26)
+	vehicle_status_label.add_theme_font_size_override("font_size", 11)
 	vehicle_status_label.add_theme_color_override("font_color", Color(0.62, 0.86, 1.0))
 	layer.add_child(vehicle_status_label)
 	world_clock_label = Label.new()
@@ -10180,8 +10230,27 @@ func _move_traffic(delta: float) -> void:
 				var brake_material := brake_lamp.material_override as StandardMaterial3D
 				if brake_material:
 					brake_material.emission_energy_multiplier = 1.0 if should_stop else 0.18
-		if not should_stop:
-			traffic.position.z += (5.0 + float(i % 2) * 1.5) * traffic_pace * delta * direction
+		var desired_speed := (5.0 + float(i % 2) * 1.5) * traffic_pace
+		# Same-lane following: brake smoothly behind a slower vehicle instead of overlapping it.
+		for other_index in range(traffic_cars.size()):
+			if other_index == i:
+				continue
+			var other := traffic_cars[other_index]
+			if (other_index % 2) != (i % 2):
+				continue
+			var gap := (other.position.z - traffic.position.z) * direction
+			if gap < 0.0:
+				gap += 96.0
+			if gap > 0.0 and gap < 13.0:
+				desired_speed = minf(desired_speed, (5.0 + float(i % 2) * 1.5) * clampf((gap - 3.0) / 10.0, 0.0, 1.0))
+		if should_stop:
+			desired_speed = 0.0
+		var current_speed := float(traffic.get_meta("traffic_speed", 0.0))
+		var response := 4.8 if desired_speed < current_speed else 1.8
+		current_speed = move_toward(current_speed, desired_speed, response * delta)
+		traffic.set_meta("traffic_speed", current_speed)
+		traffic.set_meta("traffic_target_speed", desired_speed)
+		traffic.position.z += current_speed * delta * direction
 		if traffic.position.z > 48.0:
 			traffic.position.z = -48.0
 		elif traffic.position.z < -48.0:
@@ -10224,10 +10293,38 @@ func _physics_process(delta: float) -> void:
 			nitro_energy = minf(3.0, nitro_energy + delta * 0.22)
 		if engine_audio and not engine_audio.playing:
 			engine_audio.play()
+		if exhaust_audio and not exhaust_audio.playing:
+			exhaust_audio.play()
 		_update_brake_lights(brake_pressed or handbrake_pressed or (throttle_input < 0.0 and speed > 0.5))
 		_update_wheel_visuals(delta)
+		# Six forward ratios use speed bands with hysteresis to prevent gear hunting.
+		engine_shift_cooldown = maxf(0.0, engine_shift_cooldown - delta)
+		var absolute_speed := absf(speed)
+		var desired_gear := 1
+		if absolute_speed > 2.8:
+			desired_gear = 2
+		if absolute_speed > 5.4:
+			desired_gear = 3
+		if absolute_speed > 8.0:
+			desired_gear = 4
+		if absolute_speed > 10.8:
+			desired_gear = 5
+		if absolute_speed > 13.4:
+			desired_gear = 6
+		if desired_gear != engine_gear and engine_shift_cooldown <= 0.0:
+			engine_gear = desired_gear
+			engine_shift_cooldown = 0.32
+		var gear_lower := float(engine_gear - 1) * 2.7
+		var gear_upper := gear_lower + 3.5
+		var gear_load := clampf((absolute_speed - gear_lower) / maxf(gear_upper - gear_lower, 0.1), 0.0, 1.0)
+		var throttle_load := clampf(absf(throttle_input), 0.0, 1.0)
+		engine_rpm = lerpf(900.0, 6900.0, clampf(0.04 + gear_load * 0.58 + throttle_load * 0.24 + (0.12 if using_nitro else 0.0), 0.0, 1.0))
 		if engine_audio:
-			engine_audio.pitch_scale = 0.82 + clampf(absf(speed) / 22.0, 0.0, 1.0) * 0.95 + (0.18 if using_nitro else 0.0)
+			engine_audio.pitch_scale = clampf(engine_rpm / 2600.0, 0.55, 2.35)
+			engine_audio.volume_db = lerpf(-27.0, -17.0, throttle_load)
+		if exhaust_audio:
+			exhaust_audio.pitch_scale = clampf(engine_rpm / 3400.0, 0.5, 2.0)
+			exhaust_audio.volume_db = lerpf(-31.0, -21.0, throttle_load)
 		_update_turn_signals(delta)
 		_update_reverse_lights(throttle_input < 0.0 and absf(speed) < 5.0)
 		var bike_top_speed := 21.0 if using_nitro else 14.5
@@ -10245,9 +10342,14 @@ func _physics_process(delta: float) -> void:
 		var traction_multiplier := 1.0
 		if is_instance_valid(weather_controller):
 			traction_multiplier = float(weather_controller.call("get_traction_multiplier"))
+		var control_assist: Dictionary = vehicle_dynamics_model.call("get_control_assist", speed, traction_multiplier, brake_pressed, throttle_input, drift_pressed, handbrake_pressed)
 		var acceleration := (25.0 if handbrake_pressed else (24.0 if brake_pressed else (13.0 if using_nitro else 8.5) if throttle_input != 0.0 else 12.0)) if bike_selected else (32.0 if handbrake_pressed else (28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0))
 		acceleration *= 1.0 + float(driving_skill_level) * 0.035
 		acceleration *= traction_multiplier
+		if throttle_input > 0.0:
+			acceleration *= float(control_assist.get("engine_torque_factor", 1.0))
+		if brake_pressed:
+			acceleration *= float(control_assist.get("abs_brake_factor", 1.0))
 		if throttle_input > 0.0:
 			acceleration *= vehicle_fuel_model.get_power_multiplier(fuel_grade_index)
 			acceleration *= 1.0 + float(engine_upgrade_level) * 0.12
@@ -10280,16 +10382,27 @@ func _physics_process(delta: float) -> void:
 			bike_lean_angle = move_toward(bike_lean_angle, -steering_visual * clampf(absf(speed) / 12.0, 0.0, 1.0) * 0.34, delta * 1.8)
 			bike_visual.rotation.z = bike_lean_angle
 		drift_intensity = move_toward(drift_intensity, 1.0 if (drift_pressed or handbrake_pressed) and absf(speed) > 5.0 and absf(steer_input) > 0.1 else 0.0, delta * 2.8)
+		var dynamics_state: Dictionary = vehicle_dynamics_model.call(
+			"step",
+			delta,
+			speed,
+			steer_input,
+			traction_multiplier,
+			brake_pressed,
+			throttle_input,
+			drift_intensity > 0.1 or handbrake_pressed,
+			handbrake_pressed
+		)
 		var forward_velocity := -car.global_basis.z * speed
-		var wet_slide_factor := 0.70 if handbrake_pressed else 0.34 + (1.0 - traction_multiplier) * 0.42
-		var drift_slide := car.global_basis.x * steer_input * absf(speed) * wet_slide_factor * drift_intensity
-		car.velocity = forward_velocity + drift_slide
+		var lateral_velocity := float(dynamics_state.get("lateral_velocity", 0.0))
+		car.velocity = forward_velocity + car.global_basis.x * lateral_velocity
 		var impact_velocity_before_move := car.velocity
 		car.move_and_slide()
 		if absf(speed) > 0.1 and fuel_level > 0.0:
 			fuel_level = maxf(0.0, fuel_level - delta * (0.018 + absf(speed) * 0.0012) * (1.35 if using_nitro else 1.0) * (1.0 - float(fuel_efficiency_level) * 0.14) * vehicle_fuel_model.get_consumption_multiplier(fuel_grade_index))
 		if is_instance_valid(vehicle_status_label):
-			vehicle_status_label.text = "FUEL %d%%  •  CONDITION %d%%" % [int(fuel_level), int(vehicle_condition)]
+			var gear_display := "R" if throttle_input < 0.0 else str(engine_gear)
+			vehicle_status_label.text = "GEAR %s  •  RPM %d  •  FUEL %d%%  •  CONDITION %d%%" % [gear_display, int(engine_rpm), int(fuel_level), int(vehicle_condition)]
 		var impact_detected := false
 		var pedestrian_impact_detected := false
 		for collision_index in range(car.get_slide_collision_count()):

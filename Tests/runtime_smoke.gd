@@ -3,6 +3,7 @@ extends SceneTree
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
+const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
 
 var failed := false
 
@@ -44,6 +45,51 @@ func _run_smoke_checks() -> void:
 
 	var game := packed_scene.instantiate()
 	root.add_child(game)
+
+	# Vehicle handling model: tire slip remains bounded and all four springs expose travel.
+	var handling_model = VehicleDynamicsModel.new()
+	var handling_state: Dictionary = handling_model.call("step", 0.016, 24.0, 0.55, 0.92, false, 1.0, false, false)
+	_check(absf(float(handling_state.get("lateral_velocity", 0.0))) > 0.0, "steering input must produce a tire lateral response")
+	var suspension_state: Array = handling_state.get("suspension_offsets", [])
+	_check(suspension_state.size() == 4, "vehicle suspension must simulate four independent wheel corners")
+	for suspension_offset in suspension_state:
+		_check(absf(float(suspension_offset)) <= 0.12, "suspension travel must remain within the configured safe range")
+	var drift_state: Dictionary = handling_model.call("step", 0.016, 26.0, 0.8, 0.62, false, 0.7, true, true)
+	_check(float(drift_state.get("grip", 1.0)) < 1.0, "wet/low-traction driving must reduce available tire grip")
+	handling_model.call("reset")
+	var reverse_state: Dictionary = handling_model.call("step", 0.016, -16.0, 0.5, 1.0, false, 0.5, false, false)
+	_check(float(reverse_state.get("lateral_velocity", 0.0)) < 0.0, "reverse steering must invert the tire lateral response")
+	var dry_assist: Dictionary = handling_model.call("get_control_assist", 12.0, 1.0, false, 1.0, false, false)
+	var wet_assist: Dictionary = handling_model.call("get_control_assist", 12.0, 0.42, false, 1.0, false, false)
+	_check(float(wet_assist.get("engine_torque_factor", 1.0)) < float(dry_assist.get("engine_torque_factor", 1.0)), "traction control must reduce engine torque on low-grip surfaces")
+	var abs_assist: Dictionary = handling_model.call("get_control_assist", 12.0, 0.42, true, 0.0, false, false)
+	_check(float(abs_assist.get("abs_brake_factor", 1.0)) < 1.0, "ABS assistance must modulate braking on low-grip surfaces")
+	var engine_audio := game.get("engine_audio") as AudioStreamPlayer3D
+	var horn_audio := game.get("horn_audio") as AudioStreamPlayer3D
+	_check(is_instance_valid(engine_audio) and engine_audio.get_parent() == game.get("car"), "engine sound must be spatial and follow the player vehicle")
+	_check(is_instance_valid(horn_audio) and horn_audio.get_parent() == game.get("car"), "horn sound must be spatial and follow the player vehicle")
+	var exhaust_audio := game.get("exhaust_audio") as AudioStreamPlayer3D
+	_check(is_instance_valid(exhaust_audio) and exhaust_audio.get_parent() == game.get("car"), "exhaust sound must be spatial and mounted at the rear of the player vehicle")
+	_check(int(game.get("engine_gear")) >= 1 and int(game.get("engine_gear")) <= 6, "engine transmission state must remain inside its six forward ratios")
+	_check(is_instance_valid(game.get("gear_selector_visual")), "the cockpit gear selector must have an animated visual pivot")
+	var traffic_vehicles: Array = game.get("traffic_cars")
+	if traffic_vehicles.size() >= 3:
+		var follower := traffic_vehicles[0] as Node3D
+		var leader := traffic_vehicles[2] as Node3D
+		var follower_position := follower.position
+		var leader_position := leader.position
+		var follower_speed := float(follower.get_meta("traffic_speed", 0.0))
+		var leader_speed := float(leader.get_meta("traffic_speed", 0.0))
+		follower.position.z = 0.0
+		leader.position.z = 5.0
+		follower.set_meta("traffic_speed", 5.0)
+		leader.set_meta("traffic_speed", 0.0)
+		game.call("_move_traffic", 0.1)
+		_check(float(follower.get_meta("traffic_speed", 5.0)) < 5.0, "traffic must smoothly brake behind a slower same-lane vehicle")
+		follower.position = follower_position
+		leader.position = leader_position
+		follower.set_meta("traffic_speed", follower_speed)
+		leader.set_meta("traffic_speed", leader_speed)
 
 	# The world-wide visual pass must reach the live city, props, vegetation and vehicles.
 	var world_environment := game.get("city_environment") as Environment
