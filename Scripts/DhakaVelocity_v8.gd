@@ -5531,11 +5531,11 @@ func _update_wheel_visuals(delta: float) -> void:
 			bp.rotation.y = steering_visual * 0.18 if index == 0 else 0.0
 		return
 	var pivots := sport_wheel_pivots if not selected_suv else suv_wheel_pivots
+	var suspension: Array = vehicle_dynamics_model.call("get_suspension_offsets")
 	for index in range(pivots.size()):
 		var pivot := pivots[index]
 		pivot.rotation.x = wheel_roll
 		pivot.rotation.y = steering_visual * 0.42 if pivot.position.z < 0.0 else 0.0
-		var suspension := vehicle_dynamics_model.call("get_suspension_offsets")
 		var suspension_offset := float(suspension[index]) if index < suspension.size() else 0.0
 		var road_bump := sin(wheel_roll * 0.5 + float(index % 2) * PI) * minf(absf(speed) / 30.0, 1.0) * 0.008
 		pivot.position.y = -0.25 + suspension_offset + road_bump
