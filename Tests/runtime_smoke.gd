@@ -59,6 +59,11 @@ func _run_smoke_checks() -> void:
 	handling_model.call("reset")
 	var reverse_state: Dictionary = handling_model.call("step", 0.016, -16.0, 0.5, 1.0, false, 0.5, false, false)
 	_check(float(reverse_state.get("lateral_velocity", 0.0)) < 0.0, "reverse steering must invert the tire lateral response")
+	var dry_assist: Dictionary = handling_model.call("get_control_assist", 12.0, 1.0, false, 1.0, false, false)
+	var wet_assist: Dictionary = handling_model.call("get_control_assist", 12.0, 0.42, false, 1.0, false, false)
+	_check(float(wet_assist.get("engine_torque_factor", 1.0)) < float(dry_assist.get("engine_torque_factor", 1.0)), "traction control must reduce engine torque on low-grip surfaces")
+	var abs_assist: Dictionary = handling_model.call("get_control_assist", 12.0, 0.42, true, 0.0, false, false)
+	_check(float(abs_assist.get("abs_brake_factor", 1.0)) < 1.0, "ABS assistance must modulate braking on low-grip surfaces")
 	var engine_audio := game.get("engine_audio") as AudioStreamPlayer3D
 	var horn_audio := game.get("horn_audio") as AudioStreamPlayer3D
 	_check(is_instance_valid(engine_audio) and engine_audio.get_parent() == game.get("car"), "engine sound must be spatial and follow the player vehicle")
