@@ -3,6 +3,7 @@ extends SceneTree
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
+const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
 
 var failed := false
 
@@ -44,6 +45,17 @@ func _run_smoke_checks() -> void:
 
 	var game := packed_scene.instantiate()
 	root.add_child(game)
+
+	# Vehicle handling model: tire slip remains bounded and all four springs expose travel.
+	var handling_model = VehicleDynamicsModel.new()
+	var handling_state: Dictionary = handling_model.call("step", 0.016, 24.0, 0.55, 0.92, false, 1.0, false, false)
+	_check(absf(float(handling_state.get("lateral_velocity", 0.0))) > 0.0, "steering input must produce a tire lateral response")
+	var suspension_state: Array = handling_state.get("suspension_offsets", [])
+	_check(suspension_state.size() == 4, "vehicle suspension must simulate four independent wheel corners")
+	for suspension_offset in suspension_state:
+		_check(absf(float(suspension_offset)) <= 0.12, "suspension travel must remain within the configured safe range")
+	var drift_state: Dictionary = handling_model.call("step", 0.016, 26.0, 0.8, 0.62, false, 0.7, true, true)
+	_check(float(drift_state.get("grip", 1.0)) < 1.0, "wet/low-traction driving must reduce available tire grip")
 
 	# The world-wide visual pass must reach the live city, props, vegetation and vehicles.
 	var world_environment := game.get("city_environment") as Environment
