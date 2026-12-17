@@ -18,7 +18,7 @@ func step(delta: float, speed: float, steering: float, traction: float, braking:
 	var grip := clampf(traction, 0.35, 1.25)
 	var steer := clampf(steering, -1.0, 1.0)
 	var slip_scale := 0.58 if drifting else 0.16
-	var target_lateral := steer * absf(speed) * slip_scale * (1.0 + (1.0 - grip) * 0.65)
+	var target_lateral := steer * speed * slip_scale * (1.0 + (1.0 - grip) * 0.65)
 	if handbrake:
 		target_lateral *= 1.28
 	var lateral_response := (2.2 if drifting else 8.0) * grip
