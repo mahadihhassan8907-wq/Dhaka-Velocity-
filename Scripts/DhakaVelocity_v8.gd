@@ -19,6 +19,8 @@ const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
+const RoadGraphTrafficSystem = preload("res://Scripts/RoadGraphTrafficSystem.gd")
+const PerformanceTelemetry = preload("res://Scripts/PerformanceTelemetry.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -270,6 +272,8 @@ var mission_points: Array[Vector3] = [
 ]
 var mission_names: Array[String] = ["FIRST DRIVE", "NORTH GATE", "WEST AVENUE"]
 var traffic_cars: Array[Node3D] = []
+var road_graph_traffic_system = RoadGraphTrafficSystem.new()
+var performance_telemetry: Node
 var pedestrians: Array[Dictionary] = []
 var npc_talk_button: Button
 var nearest_pedestrian_index := -1
@@ -477,6 +481,9 @@ var settings_camera_button: Button
 var master_volume_label: Label
 
 func _ready() -> void:
+	performance_telemetry = PerformanceTelemetry.new()
+	performance_telemetry.name = "Device_Performance_Telemetry"
+	add_child(performance_telemetry)
 	_load_saved_settings()
 	_build_city()
 	_build_character_homes()
