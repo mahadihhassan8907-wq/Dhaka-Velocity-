@@ -111,7 +111,7 @@ func _run_smoke_checks() -> void:
 	_check(road_graph.validate_graph(), "mainland road graph must contain 25 connected intersections")
 	var route: Array[String] = road_graph.find_route("0:0", "4:4")
 	_check(route.size() == 9, "opposite mainland corners must have a shortest 9-node route")
-	_check(is_equal_approx(road_graph.route_distance(route), 192.0), "road graph route distance must match four 48m blocks on each axis")
+	_check(is_equal_approx(road_graph.route_distance(route), 384.0), "road graph route distance must match four 48m blocks on each axis")
 	_check(road_graph.nearest_node_id(Vector3(1.0, 0.0, -1.0)) == "2:2", "nearest road intersection must resolve from world coordinates")
 	_check(road_graph.find_route("invalid", "4:4").is_empty(), "invalid route endpoints must fail safely")
 	_check(is_instance_valid(game.get("performance_telemetry")), "live game must record on-device performance telemetry")
