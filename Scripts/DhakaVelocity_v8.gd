@@ -387,6 +387,10 @@ var sport_wheel_pivots: Array[Node3D] = []
 var suv_wheel_pivots: Array[Node3D] = []
 var wheel_roll := 0.0
 var engine_audio: AudioStreamPlayer3D
+var exhaust_audio: AudioStreamPlayer3D
+var engine_gear := 1
+var engine_shift_cooldown := 0.0
+var engine_rpm := 900.0
 var horn_audio: AudioStreamPlayer3D
 var horn_pressed := false
 var move_joystick: VirtualMoveJoystick
@@ -5508,6 +5512,14 @@ func _build_vehicle_audio() -> void:
 	engine_audio.unit_size = 8.0
 	engine_audio.max_distance = 72.0
 	car.add_child(engine_audio)
+	exhaust_audio = AudioStreamPlayer3D.new()
+	exhaust_audio.name = "Spatial_Procedural_Exhaust_Audio"
+	exhaust_audio.stream = _make_tone_wav(48.0, 0.65, true)
+	exhaust_audio.volume_db = -25.0
+	exhaust_audio.position = Vector3(0.0, 0.22, 1.72)
+	exhaust_audio.unit_size = 7.0
+	exhaust_audio.max_distance = 54.0
+	car.add_child(exhaust_audio)
 	horn_audio = AudioStreamPlayer3D.new()
 	horn_audio.name = "Spatial_Procedural_Horn_Audio"
 	horn_audio.stream = _make_tone_wav(440.0, 0.32, false)
@@ -5894,6 +5906,8 @@ func _build_traffic() -> void:
 			brake_lamp.material_override = brake_material
 			car_brake_lamps.append(brake_lamp)
 		traffic_brake_lamps.append(car_brake_lamps)
+		traffic.set_meta("traffic_speed", 0.0)
+		traffic.set_meta("traffic_target_speed", 5.0 + float(i % 2) * 1.5)
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, -1.48), Color(0.08, 0.09, 0.10))
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, 1.48), Color(0.08, 0.09, 0.10))
 		# Replace the generic traffic shell with a purpose-built GLB class when available.
@@ -10199,8 +10213,27 @@ func _move_traffic(delta: float) -> void:
 				var brake_material := brake_lamp.material_override as StandardMaterial3D
 				if brake_material:
 					brake_material.emission_energy_multiplier = 1.0 if should_stop else 0.18
-		if not should_stop:
-			traffic.position.z += (5.0 + float(i % 2) * 1.5) * traffic_pace * delta * direction
+		var desired_speed := (5.0 + float(i % 2) * 1.5) * traffic_pace
+		# Same-lane following: brake smoothly behind a slower vehicle instead of overlapping it.
+		for other_index in range(traffic_cars.size()):
+			if other_index == i:
+				continue
+			var other := traffic_cars[other_index]
+			if (other_index % 2) != (i % 2):
+				continue
+			var gap := (other.position.z - traffic.position.z) * direction
+			if gap < 0.0:
+				gap += 96.0
+			if gap > 0.0 and gap < 13.0:
+				desired_speed = minf(desired_speed, (5.0 + float(i % 2) * 1.5) * clampf((gap - 3.0) / 10.0, 0.0, 1.0))
+		if should_stop:
+			desired_speed = 0.0
+		var current_speed := float(traffic.get_meta("traffic_speed", 0.0))
+		var response := 4.8 if desired_speed < current_speed else 1.8
+		current_speed = move_toward(current_speed, desired_speed, response * delta)
+		traffic.set_meta("traffic_speed", current_speed)
+		traffic.set_meta("traffic_target_speed", desired_speed)
+		traffic.position.z += current_speed * delta * direction
 		if traffic.position.z > 48.0:
 			traffic.position.z = -48.0
 		elif traffic.position.z < -48.0:
@@ -10243,10 +10276,33 @@ func _physics_process(delta: float) -> void:
 			nitro_energy = minf(3.0, nitro_energy + delta * 0.22)
 		if engine_audio and not engine_audio.playing:
 			engine_audio.play()
+		if exhaust_audio and not exhaust_audio.playing:
+			exhaust_audio.play()
 		_update_brake_lights(brake_pressed or handbrake_pressed or (throttle_input < 0.0 and speed > 0.5))
 		_update_wheel_visuals(delta)
+		# Six forward ratios use speed bands with hysteresis to prevent gear hunting.
+		engine_shift_cooldown = maxf(0.0, engine_shift_cooldown - delta)
+		var absolute_speed := absf(speed)
+		var desired_gear := 1
+		if absolute_speed > 2.8: desired_gear = 2
+		if absolute_speed > 5.4: desired_gear = 3
+		if absolute_speed > 8.0: desired_gear = 4
+		if absolute_speed > 10.8: desired_gear = 5
+		if absolute_speed > 13.4: desired_gear = 6
+		if desired_gear != engine_gear and engine_shift_cooldown <= 0.0:
+			engine_gear = desired_gear
+			engine_shift_cooldown = 0.32
+		var gear_lower := float(engine_gear - 1) * 2.7
+		var gear_upper := gear_lower + 3.5
+		var gear_load := clampf((absolute_speed - gear_lower) / maxf(gear_upper - gear_lower, 0.1), 0.0, 1.0)
+		var throttle_load := clampf(absf(throttle_input), 0.0, 1.0)
+		engine_rpm = lerpf(900.0, 6900.0, clampf(0.18 + gear_load * 0.58 + throttle_load * 0.24 + (0.12 if using_nitro else 0.0), 0.0, 1.0))
 		if engine_audio:
-			engine_audio.pitch_scale = 0.82 + clampf(absf(speed) / 22.0, 0.0, 1.0) * 0.95 + (0.18 if using_nitro else 0.0)
+			engine_audio.pitch_scale = clampf(engine_rpm / 2600.0, 0.55, 2.35)
+			engine_audio.volume_db = lerpf(-27.0, -17.0, throttle_load)
+		if exhaust_audio:
+			exhaust_audio.pitch_scale = clampf(engine_rpm / 3400.0, 0.5, 2.0)
+			exhaust_audio.volume_db = lerpf(-31.0, -21.0, throttle_load)
 		_update_turn_signals(delta)
 		_update_reverse_lights(throttle_input < 0.0 and absf(speed) < 5.0)
 		var bike_top_speed := 21.0 if using_nitro else 14.5
