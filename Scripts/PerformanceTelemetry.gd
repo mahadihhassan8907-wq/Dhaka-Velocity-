@@ -1,0 +1,48 @@
+extends Node
+## Lightweight on-device profiling recorder for Android acceptance runs.
+## Records frame rate, frame time, memory and object counts. Android thermal
+## readings are not exposed by Godot's portable API and must be collected separately.
+
+const SAMPLE_INTERVAL := 2.0
+var elapsed := 0.0
+var sample_count := 0
+var output_path := "user://device_profile.csv"
+var output_file: FileAccess
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	output_file = FileAccess.open(output_path, FileAccess.WRITE)
+	if output_file != null:
+		output_file.store_line("elapsed_seconds,fps,frame_ms,static_memory_bytes,object_count,node_count")
+		output_file.flush()
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	if elapsed < SAMPLE_INTERVAL:
+		return
+	elapsed = 0.0
+	var fps := Engine.get_frames_per_second()
+	var frame_ms := 1000.0 / maxf(float(fps), 1.0)
+	var memory_bytes := int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	var object_count := int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	var node_count := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var line := "%d,%d,%.3f,%d,%d,%d" % [Time.get_ticks_msec() / 1000, fps, frame_ms, memory_bytes, object_count, node_count]
+	if output_file != null:
+		output_file.store_line(line)
+		output_file.flush()
+	sample_count += 1
+	if sample_count % 15 == 0:
+		print("DEVICE_PROFILE ", line)
+
+
+func get_profile_path() -> String:
+	return output_path
+
+
+func _exit_tree() -> void:
+	if output_file != null:
+		output_file.flush()
+		output_file.close()
