@@ -87,6 +87,7 @@ func _run_smoke_checks() -> void:
 		follower.set_meta("traffic_speed", 5.0)
 		leader.set_meta("traffic_speed", 0.0)
 		game.set("traffic_light_phase", 0)
+		_check(float(game.call("_get_traffic_following_speed", 0, 5.0, 1.0)) < 1.0, "same-lane following planner must lower target speed when a stopped leader is close")
 		game.call("_move_traffic", 0.5)
 		_check(float(follower.get_meta("traffic_speed", 5.0)) < 4.0, "traffic must smoothly brake behind a slower same-lane vehicle")
 		follower.position = follower_position
