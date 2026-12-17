@@ -10195,6 +10195,29 @@ func _talk_to_nearest_pedestrian() -> void:
 	status_label.text = message
 	_save_game_settings()
 
+func _get_traffic_following_speed(vehicle_index: int, base_speed: float, direction: float) -> float:
+	if vehicle_index < 0 or vehicle_index >= traffic_cars.size():
+		return base_speed
+	var vehicle := traffic_cars[vehicle_index]
+	var lane_id := int(vehicle.get_meta("traffic_lane_id", vehicle_index % 2))
+	for other_index in range(traffic_cars.size()):
+		if other_index == vehicle_index:
+			continue
+		var other := traffic_cars[other_index]
+		var other_lane_id := int(other.get_meta("traffic_lane_id", other_index % 2))
+		if other_lane_id != lane_id:
+			continue
+		if absf(other.position.x - vehicle.position.x) > 2.6:
+			continue
+		var gap := (other.position.z - vehicle.position.z) * direction
+		if gap < 0.0:
+			gap += 96.0
+		if gap > 0.0 and gap < 13.0:
+			var safe_follow_speed := maxf(0.0, (gap - 3.0) * 0.5)
+			base_speed = minf(base_speed, safe_follow_speed)
+	return base_speed
+
+
 func _move_traffic(delta: float) -> void:
 	var traffic_pace := 0.78 if time_of_day < 0.22 or time_of_day >= 0.78 else 1.0
 	# Morning and evening rush periods move city traffic more quickly.
@@ -10231,18 +10254,8 @@ func _move_traffic(delta: float) -> void:
 				if brake_material:
 					brake_material.emission_energy_multiplier = 1.0 if should_stop else 0.18
 		var desired_speed := (5.0 + float(i % 2) * 1.5) * traffic_pace
-		# Same-lane following: brake smoothly behind a slower vehicle instead of overlapping it.
-		for other_index in range(traffic_cars.size()):
-			if other_index == i:
-				continue
-			var other := traffic_cars[other_index]
-			if (other_index % 2) != (i % 2):
-				continue
-			var gap := (other.position.z - traffic.position.z) * direction
-			if gap < 0.0:
-				gap += 96.0
-			if gap > 0.0 and gap < 13.0:
-				desired_speed = minf(desired_speed, (5.0 + float(i % 2) * 1.5) * clampf((gap - 3.0) / 10.0, 0.0, 1.0))
+		# Same-lane following: use explicit lane identity and lateral separation before braking.
+		desired_speed = _get_traffic_following_speed(i, desired_speed, direction)
 		if should_stop:
 			desired_speed = 0.0
 		var current_speed := float(traffic.get_meta("traffic_speed", 0.0))
