@@ -56,6 +56,10 @@ func _run_smoke_checks() -> void:
 		_check(absf(float(suspension_offset)) <= 0.12, "suspension travel must remain within the configured safe range")
 	var drift_state: Dictionary = handling_model.call("step", 0.016, 26.0, 0.8, 0.62, false, 0.7, true, true)
 	_check(float(drift_state.get("grip", 1.0)) < 1.0, "wet/low-traction driving must reduce available tire grip")
+	var engine_audio := game.get("engine_audio") as AudioStreamPlayer3D
+	var horn_audio := game.get("horn_audio") as AudioStreamPlayer3D
+	_check(is_instance_valid(engine_audio) and engine_audio.get_parent() == game.get("car"), "engine sound must be spatial and follow the player vehicle")
+	_check(is_instance_valid(horn_audio) and horn_audio.get_parent() == game.get("car"), "horn sound must be spatial and follow the player vehicle")
 
 	# The world-wide visual pass must reach the live city, props, vegetation and vehicles.
 	var world_environment := game.get("city_environment") as Environment
