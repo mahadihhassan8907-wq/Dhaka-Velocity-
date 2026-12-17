@@ -22,7 +22,7 @@ func step(delta: float, speed: float, steering: float, traction: float, braking:
 	if handbrake:
 		target_lateral *= 1.28
 	var lateral_response := (2.2 if drifting else 8.0) * grip
-	lateral_velocity = move_toward(lateral_velocity, target_lateral, safe_delta * lateral_response * maxf(absf(speed), 2.0))
+	lateral_velocity = lerpf(lateral_velocity, target_lateral, 1.0 - exp(-lateral_response * safe_delta))
 	if absf(speed) < 0.25:
 		lateral_velocity = move_toward(lateral_velocity, 0.0, safe_delta * 8.0)
 
