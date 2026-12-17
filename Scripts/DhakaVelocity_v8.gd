@@ -386,8 +386,8 @@ var steering_mode_button: Button
 var sport_wheel_pivots: Array[Node3D] = []
 var suv_wheel_pivots: Array[Node3D] = []
 var wheel_roll := 0.0
-var engine_audio: AudioStreamPlayer
-var horn_audio: AudioStreamPlayer
+var engine_audio: AudioStreamPlayer3D
+var horn_audio: AudioStreamPlayer3D
 var horn_pressed := false
 var move_joystick: VirtualMoveJoystick
 var on_foot_buttons: Array[Control] = []
@@ -5499,16 +5499,23 @@ func _make_tone_wav(frequency: float, duration: float, engine_tone: bool) -> Aud
 	return stream
 
 func _build_vehicle_audio() -> void:
-	engine_audio = AudioStreamPlayer.new()
-	engine_audio.name = "ProceduralEngineAudio"
+	# Keep the engine and horn attached to the vehicle so sound follows it through the city.
+	engine_audio = AudioStreamPlayer3D.new()
+	engine_audio.name = "Spatial_Procedural_Engine_Audio"
 	engine_audio.stream = _make_tone_wav(82.0, 0.5, true)
 	engine_audio.volume_db = -19.0
-	add_child(engine_audio)
-	horn_audio = AudioStreamPlayer.new()
-	horn_audio.name = "ProceduralHornAudio"
+	engine_audio.position = Vector3(0.0, 0.42, -0.78)
+	engine_audio.unit_size = 8.0
+	engine_audio.max_distance = 72.0
+	car.add_child(engine_audio)
+	horn_audio = AudioStreamPlayer3D.new()
+	horn_audio.name = "Spatial_Procedural_Horn_Audio"
 	horn_audio.stream = _make_tone_wav(440.0, 0.32, false)
 	horn_audio.volume_db = -8.0
-	add_child(horn_audio)
+	horn_audio.position = Vector3(0.0, 0.52, -1.82)
+	horn_audio.unit_size = 7.0
+	horn_audio.max_distance = 95.0
+	car.add_child(horn_audio)
 
 func _press_horn() -> void:
 	if not driving:
