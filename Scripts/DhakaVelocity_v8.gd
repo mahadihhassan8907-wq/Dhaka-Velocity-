@@ -10336,9 +10336,14 @@ func _physics_process(delta: float) -> void:
 		var traction_multiplier := 1.0
 		if is_instance_valid(weather_controller):
 			traction_multiplier = float(weather_controller.call("get_traction_multiplier"))
+		var control_assist: Dictionary = vehicle_dynamics_model.call("get_control_assist", speed, traction_multiplier, brake_pressed, throttle_input, drift_pressed, handbrake_pressed)
 		var acceleration := (25.0 if handbrake_pressed else (24.0 if brake_pressed else (13.0 if using_nitro else 8.5) if throttle_input != 0.0 else 12.0)) if bike_selected else (32.0 if handbrake_pressed else (28.0 if brake_pressed else (16.0 if using_nitro else 10.0) if throttle_input != 0.0 else 15.0))
 		acceleration *= 1.0 + float(driving_skill_level) * 0.035
 		acceleration *= traction_multiplier
+		if throttle_input > 0.0:
+			acceleration *= float(control_assist.get("engine_torque_factor", 1.0))
+		if brake_pressed:
+			acceleration *= float(control_assist.get("abs_brake_factor", 1.0))
 		if throttle_input > 0.0:
 			acceleration *= vehicle_fuel_model.get_power_multiplier(fuel_grade_index)
 			acceleration *= 1.0 + float(engine_upgrade_level) * 0.12
