@@ -6380,7 +6380,8 @@ func _build_ui() -> void:
 	vehicle_status_label = Label.new()
 	vehicle_status_label.text = "FUEL 100%  •  CONDITION 100%"
 	vehicle_status_label.position = Vector2(12, 108)
-	vehicle_status_label.add_theme_font_size_override("font_size", 14)
+	vehicle_status_label.size = Vector2(440, 26)
+	vehicle_status_label.add_theme_font_size_override("font_size", 11)
 	vehicle_status_label.add_theme_color_override("font_color", Color(0.62, 0.86, 1.0))
 	layer.add_child(vehicle_status_label)
 	world_clock_label = Label.new()
@@ -10317,7 +10318,7 @@ func _physics_process(delta: float) -> void:
 		var gear_upper := gear_lower + 3.5
 		var gear_load := clampf((absolute_speed - gear_lower) / maxf(gear_upper - gear_lower, 0.1), 0.0, 1.0)
 		var throttle_load := clampf(absf(throttle_input), 0.0, 1.0)
-		engine_rpm = lerpf(900.0, 6900.0, clampf(0.18 + gear_load * 0.58 + throttle_load * 0.24 + (0.12 if using_nitro else 0.0), 0.0, 1.0))
+		engine_rpm = lerpf(900.0, 6900.0, clampf(0.04 + gear_load * 0.58 + throttle_load * 0.24 + (0.12 if using_nitro else 0.0), 0.0, 1.0))
 		if engine_audio:
 			engine_audio.pitch_scale = clampf(engine_rpm / 2600.0, 0.55, 2.35)
 			engine_audio.volume_db = lerpf(-27.0, -17.0, throttle_load)
