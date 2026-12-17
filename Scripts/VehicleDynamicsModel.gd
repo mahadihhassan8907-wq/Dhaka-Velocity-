@@ -62,3 +62,22 @@ func reset() -> void:
 	suspension_offsets = [0.0, 0.0, 0.0, 0.0]
 	suspension_velocities = [0.0, 0.0, 0.0, 0.0]
 	elapsed = 0.0
+
+
+func get_control_assist(speed: float, traction: float, braking: bool, throttle: float, drifting: bool, handbrake: bool) -> Dictionary:
+	# Lightweight electronic aids: reduce engine torque when driven wheels would spin,
+	# and pulse braking on low-grip surfaces instead of pretending the tires have infinite grip.
+	var speed_ratio := clampf(absf(speed) / 16.0, 0.0, 1.0)
+	var grip := clampf(traction, 0.25, 1.25)
+	var throttle_load := clampf(absf(throttle), 0.0, 1.0)
+	var wheel_spin_risk := clampf(throttle_load * speed_ratio * (1.0 - minf(grip, 1.0)) * 2.2, 0.0, 1.0)
+	var traction_cut := wheel_spin_risk * 0.34 if not drifting and not handbrake else 0.0
+	var abs_factor := 1.0
+	if braking and absf(speed) > 2.0 and grip < 0.92:
+		abs_factor = lerpf(1.0, 0.84, clampf((0.92 - grip) / 0.67, 0.0, 1.0))
+	return {
+		"traction_cut": traction_cut,
+		"engine_torque_factor": 1.0 - traction_cut,
+		"abs_brake_factor": abs_factor,
+		"wheel_spin_risk": wheel_spin_risk
+	}
