@@ -5532,10 +5532,14 @@ func _release_horn() -> void:
 func _update_wheel_visuals(delta: float) -> void:
 	wheel_roll = fposmod(wheel_roll + speed * delta / 0.34, TAU)
 	if bike_selected:
+		var bike_suspension: Array = vehicle_dynamics_model.call("get_suspension_offsets")
 		for index in range(bike_wheel_pivots.size()):
 			var bp := bike_wheel_pivots[index]
 			bp.rotation.x = wheel_roll
 			bp.rotation.y = steering_visual * 0.18 if index == 0 else 0.0
+			var spring_index := 0 if index == 0 else 2
+			if spring_index < bike_suspension.size():
+				bp.position.y = -0.17 + float(bike_suspension[spring_index])
 		return
 	var pivots := sport_wheel_pivots if not selected_suv else suv_wheel_pivots
 	var suspension: Array = vehicle_dynamics_model.call("get_suspension_offsets")
