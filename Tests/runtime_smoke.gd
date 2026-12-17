@@ -66,6 +66,7 @@ func _run_smoke_checks() -> void:
 	var exhaust_audio := game.get("exhaust_audio") as AudioStreamPlayer3D
 	_check(is_instance_valid(exhaust_audio) and exhaust_audio.get_parent() == game.get("car"), "exhaust sound must be spatial and mounted at the rear of the player vehicle")
 	_check(int(game.get("engine_gear")) >= 1 and int(game.get("engine_gear")) <= 6, "engine transmission state must remain inside its six forward ratios")
+	_check(is_instance_valid(game.get("gear_selector_visual")), "the cockpit gear selector must have an animated visual pivot")
 	var traffic_vehicles: Array = game.get("traffic_cars")
 	if traffic_vehicles.size() >= 3:
 		var follower := traffic_vehicles[0] as Node3D
