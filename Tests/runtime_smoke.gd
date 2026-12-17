@@ -63,6 +63,27 @@ func _run_smoke_checks() -> void:
 	var horn_audio := game.get("horn_audio") as AudioStreamPlayer3D
 	_check(is_instance_valid(engine_audio) and engine_audio.get_parent() == game.get("car"), "engine sound must be spatial and follow the player vehicle")
 	_check(is_instance_valid(horn_audio) and horn_audio.get_parent() == game.get("car"), "horn sound must be spatial and follow the player vehicle")
+	var exhaust_audio := game.get("exhaust_audio") as AudioStreamPlayer3D
+	_check(is_instance_valid(exhaust_audio) and exhaust_audio.get_parent() == game.get("car"), "exhaust sound must be spatial and mounted at the rear of the player vehicle")
+	_check(int(game.get("engine_gear")) >= 1 and int(game.get("engine_gear")) <= 6, "engine transmission state must remain inside its six forward ratios")
+	var traffic_vehicles: Array = game.get("traffic_cars")
+	if traffic_vehicles.size() >= 3:
+		var follower := traffic_vehicles[0] as Node3D
+		var leader := traffic_vehicles[2] as Node3D
+		var follower_position := follower.position
+		var leader_position := leader.position
+		var follower_speed := float(follower.get_meta("traffic_speed", 0.0))
+		var leader_speed := float(leader.get_meta("traffic_speed", 0.0))
+		follower.position.z = 0.0
+		leader.position.z = 5.0
+		follower.set_meta("traffic_speed", 5.0)
+		leader.set_meta("traffic_speed", 0.0)
+		game.call("_move_traffic", 0.1)
+		_check(float(follower.get_meta("traffic_speed", 5.0)) < 5.0, "traffic must smoothly brake behind a slower same-lane vehicle")
+		follower.position = follower_position
+		leader.position = leader_position
+		follower.set_meta("traffic_speed", follower_speed)
+		leader.set_meta("traffic_speed", leader_speed)
 
 	# The world-wide visual pass must reach the live city, props, vegetation and vehicles.
 	var world_environment := game.get("city_environment") as Environment
