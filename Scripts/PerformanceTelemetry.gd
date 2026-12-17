@@ -5,6 +5,7 @@ extends Node
 
 const SAMPLE_INTERVAL := 2.0
 var elapsed := 0.0
+var total_elapsed := 0.0
 var sample_count := 0
 var output_path := "user://device_profile.csv"
 var output_file: FileAccess
@@ -21,6 +22,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	total_elapsed += delta
 	if elapsed < SAMPLE_INTERVAL:
 		return
 	elapsed = 0.0
@@ -29,7 +31,7 @@ func _process(delta: float) -> void:
 	var memory_bytes := int(Performance.get_monitor(Performance.MEMORY_STATIC))
 	var object_count := int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	var node_count := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
-	var line := "%d,%d,%.3f,%d,%d,%d" % [Time.get_ticks_msec() / 1000, fps, frame_ms, memory_bytes, object_count, node_count]
+	var line := "%.1f,%d,%.3f,%d,%d,%d" % [total_elapsed, fps, frame_ms, memory_bytes, object_count, node_count]
 	if output_file != null:
 		output_file.store_line(line)
 		output_file.flush()
