@@ -10300,11 +10300,16 @@ func _physics_process(delta: float) -> void:
 		engine_shift_cooldown = maxf(0.0, engine_shift_cooldown - delta)
 		var absolute_speed := absf(speed)
 		var desired_gear := 1
-		if absolute_speed > 2.8: desired_gear = 2
-		if absolute_speed > 5.4: desired_gear = 3
-		if absolute_speed > 8.0: desired_gear = 4
-		if absolute_speed > 10.8: desired_gear = 5
-		if absolute_speed > 13.4: desired_gear = 6
+		if absolute_speed > 2.8:
+			desired_gear = 2
+		if absolute_speed > 5.4:
+			desired_gear = 3
+		if absolute_speed > 8.0:
+			desired_gear = 4
+		if absolute_speed > 10.8:
+			desired_gear = 5
+		if absolute_speed > 13.4:
+			desired_gear = 6
 		if desired_gear != engine_gear and engine_shift_cooldown <= 0.0:
 			engine_gear = desired_gear
 			engine_shift_cooldown = 0.32
