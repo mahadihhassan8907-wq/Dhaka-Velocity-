@@ -391,6 +391,7 @@ var exhaust_audio: AudioStreamPlayer3D
 var engine_gear := 1
 var engine_shift_cooldown := 0.0
 var engine_rpm := 900.0
+var gear_selector_visual: Node3D
 var horn_audio: AudioStreamPlayer3D
 var horn_pressed := false
 var move_joystick: VirtualMoveJoystick
@@ -5267,6 +5268,13 @@ func _setup_imported_sedan_cabin(model: Node3D) -> void:
 	steering_wheel.material_override = wheel_material
 	model.add_child(steering_wheel)
 	model.set_meta("cabin_steering_wheel", steering_wheel)
+	var gear_pivot := Node3D.new()
+	gear_pivot.name = "Cabin_Gear_Selector_Animated"
+	gear_pivot.position = Vector3(0.0, 0.86, -0.40)
+	model.add_child(gear_pivot)
+	_box(gear_pivot, Vector3(0.10, 0.20, 0.10), Vector3(0.0, 0.09, 0.0), Color(0.12, 0.13, 0.14))
+	_character_sphere(gear_pivot, 0.052, Vector3(0.0, 0.20, 0.0), Color(0.30, 0.32, 0.34))
+	gear_selector_visual = gear_pivot
 	var wheel_hub := _character_sphere(model, 0.045, Vector3(-0.43, 0.99, -0.78), Color(0.28, 0.30, 0.32))
 	wheel_hub.name = "Cabin_Steering_Wheel_Hub"
 	var screen := _box(model, Vector3(0.28, 0.11, 0.025), Vector3(0.0, 0.96, -0.745), Color(0.035, 0.13, 0.18))
@@ -5353,6 +5361,9 @@ func _update_imported_sedan_wheels(delta: float) -> void:
 	var steering_wheel := sport_model.get_meta("cabin_steering_wheel") as Node3D
 	if steering_wheel != null:
 		steering_wheel.rotation.z = -steer_input * 0.62 if driving else 0.0
+	if is_instance_valid(gear_selector_visual):
+		var gear_target := -0.20 if throttle_input < 0.0 else float(engine_gear - 1) * 0.035
+		gear_selector_visual.rotation.x = lerpf(gear_selector_visual.rotation.x, gear_target, 0.22) if driving else lerpf(gear_selector_visual.rotation.x, 0.0, 0.12)
 
 
 func _add_vehicle_interior_details(parent: Node3D, is_suv: bool) -> void:
@@ -5371,8 +5382,13 @@ func _add_vehicle_interior_details(parent: Node3D, is_suv: bool) -> void:
 	console.name = "Cabin_Center_Console"
 	var gear_base := _box(parent, Vector3(0.15, 0.035, 0.18), Vector3(0.0, 0.405, -0.25), Color(0.12, 0.13, 0.14))
 	gear_base.name = "Cabin_Gear_Selector_Base"
-	var gear_knob := _character_sphere(parent, 0.045, Vector3(0.0, 0.49, -0.25), Color(0.28, 0.30, 0.32))
+	var gear_knob_pivot := Node3D.new()
+	gear_knob_pivot.name = "Cabin_Gear_Selector_Animated"
+	gear_knob_pivot.position = Vector3(0.0, 0.405, -0.25)
+	parent.add_child(gear_knob_pivot)
+	var gear_knob := _character_sphere(gear_knob_pivot, 0.045, Vector3(0.0, 0.085, 0.0), Color(0.28, 0.30, 0.32))
 	gear_knob.name = "Cabin_Gear_Selector_Knob"
+	gear_selector_visual = gear_knob_pivot if not is_suv else gear_selector_visual
 	var steering_column := MeshInstance3D.new()
 	steering_column.name = "Cabin_Steering_Column"
 	var column_mesh := CylinderMesh.new()
@@ -10374,7 +10390,8 @@ func _physics_process(delta: float) -> void:
 		if absf(speed) > 0.1 and fuel_level > 0.0:
 			fuel_level = maxf(0.0, fuel_level - delta * (0.018 + absf(speed) * 0.0012) * (1.35 if using_nitro else 1.0) * (1.0 - float(fuel_efficiency_level) * 0.14) * vehicle_fuel_model.get_consumption_multiplier(fuel_grade_index))
 		if is_instance_valid(vehicle_status_label):
-			vehicle_status_label.text = "FUEL %d%%  •  CONDITION %d%%" % [int(fuel_level), int(vehicle_condition)]
+			var gear_display := "R" if throttle_input < 0.0 else str(engine_gear)
+			vehicle_status_label.text = "GEAR %s  •  RPM %d  •  FUEL %d%%  •  CONDITION %d%%" % [gear_display, int(engine_rpm), int(fuel_level), int(vehicle_condition)]
 		var impact_detected := false
 		var pedestrian_impact_detected := false
 		for collision_index in range(car.get_slide_collision_count()):
