@@ -2,6 +2,8 @@
 
 Last reviewed: 2026-12-17
 
+Status: audit baseline added to the project repository; feature rows below are not marked complete unless backed by existing implementation evidence.
+
 This is a feature-coverage plan for the existing mainland only. It is a reference and production checklist, not a claim that every listed feature is already implemented. Dhaka Velocity must use original Dhaka-inspired designs, names, audio and story content; it must not copy Rockstar game assets or branding.
 
 ## Reference basis
