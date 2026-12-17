@@ -57,7 +57,7 @@ func find_route(start_id: String, destination_id: String) -> Array[String]:
 	var frontier: Array[String] = [start_id]
 	var came_from: Dictionary = {start_id: ""}
 	while not frontier.is_empty():
-		var current := frontier.pop_front()
+		var current: String = frontier.pop_front()
 		if current == destination_id:
 			break
 		for neighbour_value in adjacency.get(current, []):
