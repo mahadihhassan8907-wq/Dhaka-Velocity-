@@ -33,6 +33,20 @@ This is a feature-coverage plan for the existing mainland only. It is a referenc
 | Rendering | Runtime PBR tuning, GLB assets, embedded albedo/normal detail, shadow policy and MultiMesh tuning | High-quality LODs, occlusion, texture streaming, impostors, baked lighting where suitable, GPU/CPU profiling and quality tiers for Android |
 | Device performance | New CSV recorder samples FPS, frame time, static memory, object and node counts | Moto G67 Power 5G test sessions, input latency, thermal readings, battery draw, memory peaks, long-session stability and graphics preset acceptance |
 
+## GTA V free-roam feature catalogue to adapt
+
+The official GTA V manual documents these world-facing feature families. They are reference categories to reinterpret for Dhaka, not a requirement to copy Rockstar's exact content or fictional brands.
+
+- **Character identity and progression:** three-character switching, separate daily lives, player skills, stamina, driving and flying progression, first-person and third-person cameras.
+- **Vehicle life:** vehicle entry/exit, horns, camera modes, customization garages, paint, wheels, body upgrades, car wash and varied land/air/water transport.
+- **Retail and services:** clothing, barber/hair styling, tattoos, convenience stores, fuel stations, police stations, hospitals, public transport and commercial property.
+- **Activities:** street/off-road/water races, flight school, parachuting, darts, golf, shooting-range challenges, tennis, triathlon, yoga, hunting, boating and underwater exploration.
+- **Entertainment and media:** in-world phone/internet, radio stations, television, cinema and location-specific ambient audio.
+- **Economy and dynamic events:** personal bank/cash, stock-market-like investments, purchasable businesses with recurring income, store robberies, armored transport events, heists and police escalation.
+- **World variety:** dense city blocks, suburbs, industrial zones, rural settlements, coast/water, open countryside, wildlife and distinct local services.
+
+For Dhaka Velocity, the adaptation should prioritize culturally plausible Bangladeshi equivalents: rickshaw/CNG/taxi/bus/launch transport, markets, tea stalls, repair garages, fuel stations, river terminals, local sports and festivals, police/fire/medical services, neighborhood businesses and story-linked side activities.
+
 ## Production gates
 
 1. **Correctness gate:** Godot import, parse, scene launch and gameplay smoke checks must pass before a change is merged.
