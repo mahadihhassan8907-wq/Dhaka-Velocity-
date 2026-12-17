@@ -5339,7 +5339,7 @@ func _update_imported_sedan_wheels(delta: float) -> void:
 	if pivots.size() != 4:
 		return
 	var wheel_spin := -speed * delta / 0.39 if driving else 0.0
-	var suspension := vehicle_dynamics_model.call("get_suspension_offsets") as Array
+	var suspension := vehicle_dynamics_model.call("get_suspension_offsets")
 	for wheel_index in range(pivots.size()):
 		var pivot := pivots[wheel_index] as Node3D
 		pivot.rotation.x += wheel_spin
@@ -10296,7 +10296,7 @@ func _physics_process(delta: float) -> void:
 			traction_multiplier,
 			brake_pressed,
 			throttle_input,
-			drift_pressed or handbrake_pressed,
+			drift_intensity > 0.1 or handbrake_pressed,
 			handbrake_pressed
 		)
 		var forward_velocity := -car.global_basis.z * speed
