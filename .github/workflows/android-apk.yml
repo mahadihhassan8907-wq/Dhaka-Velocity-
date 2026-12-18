@@ -7,7 +7,6 @@ on:
     paths:
       - "Scripts/**"
       - "Scenes/**"
-      - "Assets/**"
       - "Tools/**"
       - "export_presets.cfg"
       - ".github/workflows/android-apk.yml"
