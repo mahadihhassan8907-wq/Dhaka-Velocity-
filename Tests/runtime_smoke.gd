@@ -115,14 +115,22 @@ func _run_smoke_checks() -> void:
 	_check(int(visual_report.get("multimeshes", 0)) >= 2, "the world visual pass must include instanced forest and vegetation meshes")
 	_check(int(visual_report.get("shadow_casters", 0)) > 50, "high quality must apply a consistent shadow policy across world geometry")
 
-	# The mainland road network must expose a connected, routable 5x5 intersection graph.
+	# The mainland road graph includes the Metro Core grid and connected outer-district arterials.
 	var road_graph = RoadGraphTrafficSystem.new()
-	_check(road_graph.validate_graph(), "mainland road graph must contain 25 connected intersections")
+	_check(road_graph.validate_graph(), "mainland road graph must be fully connected across the authored arterials")
+	_check(road_graph.get_intersection_count() >= 40, "road graph must include core intersections and outer district connector nodes")
+	_check(road_graph.get_reachable_count() == road_graph.get_intersection_count(), "every authored road node must be reachable from Metro Core")
 	var route: Array[String] = road_graph.find_route("0:0", "4:4")
-	_check(route.size() == 9, "opposite mainland corners must have a shortest 9-node route")
-	_check(is_equal_approx(road_graph.route_distance(route), 384.0), "road graph route distance must match four 48m blocks on each axis")
+	_check(route.size() == 9, "opposite Metro Core corners must have a shortest 9-node route")
+	_check(is_equal_approx(road_graph.route_distance(route), 384.0), "core grid route distance must match four 48m blocks on each axis")
 	_check(road_graph.nearest_node_id(Vector3(1.0, 0.0, -1.0)) == "2:2", "nearest road intersection must resolve from world coordinates")
+	_check(road_graph.find_route("2:2", "airport:terminal").size() > 5, "Metro Core traffic must be able to route to the airport")
+	_check(road_graph.find_route("2:2", "university:campus").size() > 5, "Metro Core traffic must be able to route to the northern university")
 	_check(road_graph.find_route("invalid", "4:4").is_empty(), "invalid route endpoints must fail safely")
+	_check(road_graph.get_lane_waypoint(route, 0).is_equal_approx(Vector3(-96.0, 0.0, -96.0)), "route origin must remain at its physical junction before lane offset")
+	_check(game.get("road_graph_traffic_system") != null, "live game must own the connected road graph")
+	var live_traffic: Array = game.get("traffic_cars")
+	_check(not live_traffic.is_empty() and live_traffic[0].get_meta("road_route", []).size() > 1, "ambient traffic must receive a road graph route at spawn")
 	_check(is_instance_valid(game.get("performance_telemetry")), "live game must record on-device performance telemetry")
 
 	# Audit the whole open-world runtime rather than checking only one showcase asset.
