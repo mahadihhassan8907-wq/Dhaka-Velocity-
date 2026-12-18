@@ -65,7 +65,8 @@ def download_sample(filename, queries, minimum, maximum):
         if len(data) > 8_000_000:
             raise RuntimeError("Audio sample exceeds 8 MB mobile asset limit: " + chosen.get("title", query_used))
         content_type = response.headers.get("Content-Type", "")
-        if not content_type.startswith("audio/") and not data[:4] in (b"RIFF", b"OggS", b"ID3", b"\xff\xfb"):
+        audio_signature_ok = data.startswith((b"RIFF", b"OggS", b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"))
+        if not content_type.startswith("audio/") and not audio_signature_ok:
             raise RuntimeError("Openverse media URL did not return an audio file: " + content_type)
     with open(source_path, "wb") as output:
         output.write(data)
