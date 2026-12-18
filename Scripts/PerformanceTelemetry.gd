@@ -36,6 +36,7 @@ func _build_debug_overlay() -> void:
 	add_child(canvas)
 	var panel := PanelContainer.new()
 	panel.name = "ProfilePanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.position = Vector2(12.0, 112.0)
 	panel.custom_minimum_size = Vector2(300.0, 94.0)
 	var panel_style := StyleBoxFlat.new()
@@ -49,6 +50,7 @@ func _build_debug_overlay() -> void:
 	canvas.add_child(panel)
 	overlay_label = Label.new()
 	overlay_label.name = "LiveProfile"
+	overlay_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay_label.add_theme_font_size_override("font_size", 12)
 	overlay_label.add_theme_color_override("font_color", Color(0.86, 0.94, 0.98))
 	overlay_label.text = "DEVICE PROFILE\nWaiting for first sample..."
