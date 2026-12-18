@@ -74,7 +74,7 @@ def download_sample(filename, queries, minimum, maximum):
         raise RuntimeError("Could not convert CC0 recording to Ogg Vorbis: " + conversion.stderr[-1000:])
     os.remove(source_path)
     if os.path.getsize(target) > 8_000_000:
-        raise RuntimeError("Converted audio sample exceeds 8 MB mobile asset limit: " + chosen.get("title", query))
+        raise RuntimeError("Converted audio sample exceeds 8 MB mobile asset limit: " + chosen.get("title", query_used))
     return {
         "file": os.path.basename(target),
         "title": chosen.get("title", ""),
