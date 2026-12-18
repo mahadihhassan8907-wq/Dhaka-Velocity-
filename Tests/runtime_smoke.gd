@@ -199,12 +199,24 @@ func _run_smoke_checks() -> void:
 	_check(not bool(game.get("story_dialogue_panel").visible), "story dialogue panel must close cleanly after continue")
 	_check(not bool(game.get("story_letterbox_top").visible) and not bool(game.get("story_letterbox_bottom").visible), "closing story dialogue must remove cinematic letterbox bars")
 	var story_mission_total := 0
+	var story_arc_names: Array[String] = []
 	for story_character_index in range(3):
 		var story_missions: Array[Dictionary] = StoryDirector.get_missions(story_character_index, Vector3.ZERO)
 		story_mission_total += story_missions.size()
+		var arc_name := StoryDirector.get_arc_name(story_character_index)
 		_check(story_missions.size() == 3, "each protagonist must have three connected story chapters")
-		_check(String(StoryDirector.get_arc_name(story_character_index)).length() > 3, "each protagonist must have a named story arc")
+		_check(arc_name.length() > 3, "each protagonist must have a named story arc")
+		_check(not story_arc_names.has(arc_name), "each protagonist must have a distinct story arc identity")
+		story_arc_names.append(arc_name)
+		var seen_titles: Array[String] = []
+		for chapter_index in range(story_missions.size()):
+			var chapter: Dictionary = story_missions[chapter_index]
+			_check(int(chapter.get("chapter", 0)) == chapter_index + 1, "personal story chapters must be sequential and start at chapter one")
+			_check(int(chapter.get("reward", 0)) > 0, "every personal story chapter must award a positive reward")
+			_check(not seen_titles.has(String(chapter.get("title", ""))), "chapter titles must be unique within each protagonist arc")
+			seen_titles.append(String(chapter.get("title", "")))
 	_check(story_mission_total == 9, "personal story mode must contain nine authored chapters")
+	_check(story_arc_names.size() == 3, "all three protagonists must have separate story arcs")
 	var shared_finale: Array[Dictionary] = StoryDirector.get_shared_finale(Vector3.ZERO)
 	_check(shared_finale.size() == 1, "all three completed arcs must unlock one shared finale chapter")
 	var incomplete_arcs: Array[int] = [3, 3, 2]
