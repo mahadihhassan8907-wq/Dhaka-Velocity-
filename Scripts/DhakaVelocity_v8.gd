@@ -2934,6 +2934,7 @@ func _build_outer_districts() -> void:
 	_build_region_connector("River_Port_Arterial", Vector3(0.0, 0.0, 175.0), 150.0, 10.0, true)
 	_build_region_connector("Industrial_North_Arterial", Vector3(0.0, 0.0, -175.0), 150.0, 10.0, true)
 	_build_region_connector("Industrial_University_Link", Vector3(0.0, 0.0, -290.0), 80.0, 10.0, true)
+	_build_region_connector("Industrial_University_Link", Vector3(0.0, 0.0, -290.0), 80.0, 10.0, true)
 	_build_region_connector("Airport_Lakeside_Parkway", Vector3(300.0, 0.0, 140.0), 130.0, 9.0, true)
 	_build_suburban_neighbourhood_belt()
 
