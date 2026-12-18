@@ -13,7 +13,7 @@ mass = 1450.0
 script = ExtResource("1_script")
 
 [node name="ChassisCollision" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.42, 0)
+position = Vector3(0, 0.72, 0)
 shape = SubResource("BoxShape3D_chassis")
 
 [node name="ChassisVisual" type="MeshInstance3D" parent="."]
