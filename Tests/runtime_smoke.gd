@@ -46,6 +46,21 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# A separate RigidBody scene provides a real four-corner ray-contact prototype
+	# without replacing the proven mobile player controller prematurely.
+	var rigid_body_scene := load("res://Scenes/VehicleRigidBodyPrototype.tscn") as PackedScene
+	_check(rigid_body_scene != null, "experimental rigid body vehicle scene must import")
+	if rigid_body_scene != null:
+		var rigid_body_vehicle := rigid_body_scene.instantiate()
+		rigid_body_vehicle.position = Vector3(0.0, 12.0, 0.0)
+		game.add_child(rigid_body_vehicle)
+		_check(rigid_body_vehicle is RigidBody3D, "experimental vehicle must use a real RigidBody3D")
+		_check(rigid_body_vehicle.get_node_or_null("WheelContact_0") is RayCast3D, "front-left tire must have an independent contact ray")
+		_check(rigid_body_vehicle.get_node_or_null("WheelContact_1") is RayCast3D, "front-right tire must have an independent contact ray")
+		_check(rigid_body_vehicle.get_node_or_null("WheelContact_2") is RayCast3D, "rear-left tire must have an independent contact ray")
+		_check(rigid_body_vehicle.get_node_or_null("WheelContact_3") is RayCast3D, "rear-right tire must have an independent contact ray")
+		rigid_body_vehicle.queue_free()
+
 	# Vehicle handling model: tire slip remains bounded and all four springs expose travel.
 	var handling_model = VehicleDynamicsModel.new()
 	var handling_state: Dictionary = handling_model.call("step", 0.016, 24.0, 0.55, 0.92, false, 1.0, false, false)
