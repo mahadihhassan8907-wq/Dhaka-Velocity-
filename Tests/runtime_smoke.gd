@@ -80,6 +80,10 @@ func _run_smoke_checks() -> void:
 		var leader_position := leader.position
 		var follower_speed := float(follower.get_meta("traffic_speed", 0.0))
 		var leader_speed := float(leader.get_meta("traffic_speed", 0.0))
+		var follower_lane_id := int(follower.get_meta("traffic_lane_id", -1))
+		var leader_lane_id := int(leader.get_meta("traffic_lane_id", -1))
+		follower.set_meta("traffic_lane_id", 77)
+		leader.set_meta("traffic_lane_id", 77)
 		var saved_signal_phase := int(game.get("traffic_light_phase"))
 		follower.position = Vector3(-2.0, follower.position.y, -10.0)
 		leader.position = Vector3(-2.0, leader.position.y, -8.0)
@@ -93,6 +97,10 @@ func _run_smoke_checks() -> void:
 		leader.position = leader_position
 		follower.set_meta("traffic_speed", follower_speed)
 		leader.set_meta("traffic_speed", leader_speed)
+		if follower_lane_id < 0: follower.remove_meta("traffic_lane_id")
+		else: follower.set_meta("traffic_lane_id", follower_lane_id)
+		if leader_lane_id < 0: leader.remove_meta("traffic_lane_id")
+		else: leader.set_meta("traffic_lane_id", leader_lane_id)
 		game.set("traffic_light_phase", saved_signal_phase)
 
 	# The world-wide visual pass must reach the live city, props, vegetation and vehicles.
