@@ -151,6 +151,10 @@ func _run_smoke_checks() -> void:
 	var live_traffic: Array = game.get("traffic_cars")
 	_check(not live_traffic.is_empty() and live_traffic[0].get_meta("road_route", []).size() > 1, "ambient traffic must receive a road graph route at spawn")
 	_check(is_instance_valid(game.get("performance_telemetry")), "live game must record on-device performance telemetry")
+	var telemetry_node: Node = game.get("performance_telemetry")
+	telemetry_node.call("record_control_input", "smoke_test_touch")
+	telemetry_node.call("record_control_response")
+	_check(float(telemetry_node.get("last_response_ms")) >= 0.0, "device telemetry must measure touch-to-physics response")
 
 	# Audit the whole open-world runtime rather than checking only one showcase asset.
 	var world_report: Dictionary = WorldSystemsAudit.inspect_world(game)
