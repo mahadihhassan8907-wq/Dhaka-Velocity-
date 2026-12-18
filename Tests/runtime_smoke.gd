@@ -5,6 +5,7 @@ const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 const RoadGraphTrafficSystem = preload("res://Scripts/RoadGraphTrafficSystem.gd")
 const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
+const VehiclePanelDeformation = preload("res://Scripts/VehiclePanelDeformation.gd")
 
 var failed := false
 
@@ -46,6 +47,18 @@ func _run_smoke_checks() -> void:
 
 	var game := packed_scene.instantiate()
 	root.add_child(game)
+
+	# A low-frequency impact must deform actual exterior mesh vertices, not only draw a dent decal.
+	var deformation_test_root := Node3D.new()
+	game.add_child(deformation_test_root)
+	var test_panel := MeshInstance3D.new()
+	test_panel.name = "TestVehicle_BodyPanel"
+	test_panel.mesh = BoxMesh.new()
+	deformation_test_root.add_child(test_panel)
+	var dent_report: Dictionary = VehiclePanelDeformation.deform_meshes(deformation_test_root, Vector3.ZERO, Vector3(0.0, 0.0, 1.0), 18.0, 1.2)
+	_check(int(dent_report.get("vertices", 0)) > 0, "collision deformation must displace real body mesh vertices")
+	_check(test_panel.mesh is ArrayMesh, "deformed body panel must be rebuilt as an editable ArrayMesh")
+	deformation_test_root.queue_free()
 
 	# Vehicle handling model: tire slip remains bounded and all four springs expose travel.
 	var handling_model = VehicleDynamicsModel.new()
