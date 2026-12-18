@@ -65,13 +65,18 @@ func _run_smoke_checks() -> void:
 	_check(rigid_body_scene != null, "experimental rigid body vehicle scene must import")
 	if rigid_body_scene != null:
 		var rigid_body_vehicle := rigid_body_scene.instantiate()
-		rigid_body_vehicle.position = Vector3(0.0, 12.0, 0.0)
+		rigid_body_vehicle.position = Vector3(0.0, 0.0, 40.0)
 		game.add_child(rigid_body_vehicle)
 		_check(rigid_body_vehicle is RigidBody3D, "experimental vehicle must use a real RigidBody3D")
 		_check(rigid_body_vehicle.get_node_or_null("WheelContact_0") is RayCast3D, "front-left tire must have an independent contact ray")
 		_check(rigid_body_vehicle.get_node_or_null("WheelContact_1") is RayCast3D, "front-right tire must have an independent contact ray")
 		_check(rigid_body_vehicle.get_node_or_null("WheelContact_2") is RayCast3D, "rear-left tire must have an independent contact ray")
 		_check(rigid_body_vehicle.get_node_or_null("WheelContact_3") is RayCast3D, "rear-right tire must have an independent contact ray")
+		await physics_frame
+		for wheel_index in range(4):
+			var contact_ray := rigid_body_vehicle.get_node("WheelContact_%d" % wheel_index) as RayCast3D
+			contact_ray.force_raycast_update()
+			_check(contact_ray.is_colliding(), "each rigid body tire ray must detect the actual road surface")
 		rigid_body_vehicle.queue_free()
 
 	# Vehicle handling model: tire slip remains bounded and all four springs expose travel.
