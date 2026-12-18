@@ -130,12 +130,12 @@ jobs:
           content = path.read_text()
           marker = 'package/signed=true'
           assert marker in content, "Android signing preset marker not found"
-          signing = "\\n".join([
+          signing = "\n".join([
               "keystore/debug=" + json.dumps(os.path.join(os.environ["HOME"], ".android/debug.keystore")),
               "keystore/debug_user=" + json.dumps("androiddebugkey"),
               "keystore/debug_password=" + json.dumps("android"),
           ])
-          content = content.replace(marker, marker + "\\n" + signing, 1)
+          content = content.replace(marker, marker + "\n" + signing, 1)
           path.write_text(content)
           PY
 
