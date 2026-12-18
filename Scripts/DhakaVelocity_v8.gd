@@ -7,6 +7,7 @@ const PolicePursuitManager = preload("res://Scripts/PolicePursuitSystem.gd")
 const TrafficLawSystem = preload("res://Scripts/TrafficLawSystem.gd")
 const VehicleFuelModel = preload("res://Scripts/VehicleFuelSystem.gd")
 const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
+const VehiclePanelDeformation = preload("res://Scripts/VehiclePanelDeformation.gd")
 const PropertyPortfolioModel = preload("res://Scripts/PropertyPortfolio.gd")
 const PassengerTripModel = preload("res://Scripts/PassengerTripSystem.gd")
 const CityInstitutionModel = preload("res://Scripts/CityInstitutionSystem.gd")
@@ -10438,6 +10439,10 @@ func _physics_process(delta: float) -> void:
 				var local_normal := car.global_basis.inverse() * hit.get_normal()
 				var damage_result: Dictionary = vehicle_damage_model.apply_impact(local_contact, relative_velocity, local_normal)
 				if not damage_result.is_empty():
+					# Apply a real localized mesh dent to the struck body panel, separate from the damage-state overlay.
+					var deformation_result: Dictionary = VehiclePanelDeformation.deform_meshes(car, hit.get_position(), hit.get_normal(), float(damage_result.get("impact_speed", 0.0)), 0.95)
+					if OS.is_debug_build() and int(deformation_result.get("vertices", 0)) > 0:
+						print("VEHICLE_PANEL_DEFORMATION ", deformation_result)
 					if collider is AnimatableBody3D and is_instance_valid(police_pursuit_system):
 						police_pursuit_system.call("report_crime", 1.0)
 					_spawn_vehicle_collision_feedback(local_contact, local_normal, damage_result)
