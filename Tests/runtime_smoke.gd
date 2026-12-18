@@ -48,6 +48,20 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Keep a four-wheel RigidBody vehicle as a separately tested physics prototype.
+	var rigid_body_scene := load("res://Scenes/VehicleRigidBodyPrototype.tscn") as PackedScene
+	_check(rigid_body_scene != null, "experimental rigid body vehicle scene must import")
+	if rigid_body_scene != null:
+		var rigid_body_vehicle := rigid_body_scene.instantiate()
+		rigid_body_vehicle.position = Vector3(0.0, 12.0, 0.0)
+		game.add_child(rigid_body_vehicle)
+		_check(rigid_body_vehicle is RigidBody3D, "experimental vehicle must use a real RigidBody3D")
+		for wheel_index in range(4):
+			_check(rigid_body_vehicle.get_node_or_null("WheelContact_%d" % wheel_index) is RayCast3D, "each tire must have an independent road contact ray")
+		rigid_body_vehicle.call("set_vehicle_controls", 0.5, 0.0, 0.25, 0.0)
+		_check(is_equal_approx(float(rigid_body_vehicle.get("throttle_input")), 0.5), "rigid body prototype must accept mobile control values")
+		rigid_body_vehicle.queue_free()
+
 	# A low-frequency impact must deform actual exterior mesh vertices, not only draw a dent decal.
 	var deformation_test_root := Node3D.new()
 	game.add_child(deformation_test_root)
