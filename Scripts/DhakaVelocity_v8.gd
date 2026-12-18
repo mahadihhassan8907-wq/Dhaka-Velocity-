@@ -4529,7 +4529,7 @@ func _build_car() -> void:
 	_add_performance_wheel_details(suv_wheel_pivots)
 	_add_performance_wheel_details(sport_wheel_pivots)
 	# Use the authored, optimized SUV body while retaining the existing animated wheel pivots.
-	suv_model = _instantiate_world_asset("Traffic_SUV", car, Vector3(0.0, -0.23, 0.0))
+	suv_model = _instantiate_world_asset("Dhaka_Hero_SUV", car, Vector3(0.0, -0.23, 0.0), Vector3(0.82, 0.82, 0.82))
 	if is_instance_valid(suv_model):
 		suv_model.name = "Player_Authored_SUV"
 		for suv_child in suv_visual.get_children():
@@ -5971,7 +5971,7 @@ func _build_traffic() -> void:
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, 1.48), Color(0.08, 0.09, 0.10))
 		# Replace the generic traffic shell with a purpose-built GLB class when available.
 		var traffic_asset_names := ["Traffic_Sedan", "Dhaka_Hero_SUV", "Traffic_Microbus", "Traffic_CNG", "Traffic_Pickup", "Traffic_MPV"]
-		var authored_traffic := _instantiate_world_asset(traffic_asset_names[i], traffic)
+		var authored_traffic := _instantiate_world_asset(traffic_asset_names[i], traffic, Vector3.ZERO, Vector3(0.82, 0.82, 0.82)) if i == 1 else _instantiate_world_asset(traffic_asset_names[i], traffic)
 		if authored_traffic != null:
 			for old_visual in traffic.get_children():
 				if old_visual is MeshInstance3D and not car_brake_lamps.has(old_visual):
