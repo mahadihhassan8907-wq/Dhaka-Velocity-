@@ -5544,6 +5544,26 @@ func _make_tone_wav(frequency: float, duration: float, engine_tone: bool) -> Aud
 		stream.loop_end = frames
 	return stream
 
+func _load_recorded_vehicle_audio(sample_id: String) -> AudioStream:
+	var manifest_path := "res://Assets/Audio/vehicle_audio_licenses.json"
+	if not FileAccess.file_exists(manifest_path):
+		return null
+	var parsed_manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	if not parsed_manifest is Dictionary:
+		return null
+	var samples: Array = parsed_manifest.get("samples", [])
+	for sample in samples:
+		if not sample is Dictionary or String(sample.get("id", "")) != sample_id:
+			continue
+		var file_name := String(sample.get("file", ""))
+		if file_name.is_empty():
+			return null
+		var audio_path := "res://Assets/Audio/" + file_name
+		if ResourceLoader.exists(audio_path):
+			return load(audio_path) as AudioStream
+	return null
+
+
 func _build_vehicle_audio() -> void:
 	# Keep the engine and horn attached to the vehicle so sound follows it through the city.
 	engine_audio = AudioStreamPlayer3D.new()
@@ -5573,22 +5593,23 @@ func _build_vehicle_audio() -> void:
 
 	# CC0 field recordings are preferred when the generated asset pack is present;
 	# procedural tones remain as a safe fallback for editor-only runs.
-	var recorded_engine_path := "res://Assets/Audio/vehicle_engine_cc0.ogg"
-	if ResourceLoader.exists(recorded_engine_path):
-		var recorded_engine := load(recorded_engine_path) as AudioStreamOggVorbis
-		if recorded_engine != null:
-			recorded_engine.loop = true
-			engine_audio.stream = recorded_engine
-			engine_audio.name = "Spatial_Recorded_CC0_Engine_Audio"
+	var recorded_engine := _load_recorded_vehicle_audio("vehicle_engine_cc0")
+	if recorded_engine != null:
+		if recorded_engine is AudioStreamOggVorbis:
+			(recorded_engine as AudioStreamOggVorbis).loop = true
+		elif recorded_engine is AudioStreamMP3:
+			(recorded_engine as AudioStreamMP3).loop = true
+		elif recorded_engine is AudioStreamWAV:
+			(recorded_engine as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		engine_audio.stream = recorded_engine
+		engine_audio.name = "Spatial_Recorded_CC0_Engine_Audio"
 	gear_shift_audio = AudioStreamPlayer3D.new()
 	gear_shift_audio.name = "Spatial_Recorded_Gear_Shift_Audio"
 	gear_shift_audio.position = Vector3(0.0, 0.55, 0.10)
 	gear_shift_audio.volume_db = -12.0
 	gear_shift_audio.unit_size = 4.0
 	gear_shift_audio.max_distance = 18.0
-	var gear_stream_path := "res://Assets/Audio/vehicle_gear_shift_cc0.ogg"
-	if ResourceLoader.exists(gear_stream_path):
-		gear_shift_audio.stream = load(gear_stream_path) as AudioStream
+	gear_shift_audio.stream = _load_recorded_vehicle_audio("vehicle_gear_shift_cc0")
 	car.add_child(gear_shift_audio)
 	recorded_exhaust_audio = AudioStreamPlayer3D.new()
 	recorded_exhaust_audio.name = "Spatial_Recorded_Exhaust_Rev_Audio"
@@ -5596,9 +5617,7 @@ func _build_vehicle_audio() -> void:
 	recorded_exhaust_audio.volume_db = -18.0
 	recorded_exhaust_audio.unit_size = 7.0
 	recorded_exhaust_audio.max_distance = 58.0
-	var exhaust_stream_path := "res://Assets/Audio/vehicle_exhaust_cc0.ogg"
-	if ResourceLoader.exists(exhaust_stream_path):
-		recorded_exhaust_audio.stream = load(exhaust_stream_path) as AudioStream
+	recorded_exhaust_audio.stream = _load_recorded_vehicle_audio("vehicle_exhaust_cc0")
 	car.add_child(recorded_exhaust_audio)
 
 func _press_horn() -> void:
