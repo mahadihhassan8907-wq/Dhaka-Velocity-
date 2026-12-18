@@ -6,6 +6,7 @@ on:
     paths:
       - 'Tools/WorldKit/**'
       - 'Tools/Characters/**'
+      - 'Tools/Audio/**'
       - '.github/workflows/world-assets.yml'
   workflow_dispatch:
 
@@ -29,6 +30,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy libegl1 libgl1
           blender --version
+
+      - name: Fetch CC0 recorded vehicle audio
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/Audio/fetch_cc0_vehicle_audio.py
+          python3 Tools/Audio/fetch_cc0_vehicle_audio.py 2>&1 | tee vehicle-audio-build.log
+          grep -q "CC0_VEHICLE_AUDIO_COMPLETE" vehicle-audio-build.log
+          test "$(find Assets/Audio -maxdepth 1 -type f \\( -name '*.mp3' -o -name '*.wav' -o -name '*.ogg' \\) | wc -l)" -ge 3
 
       - name: Generate world asset kit
         run: |
@@ -93,7 +102,7 @@ jobs:
           # Only publish asset files that do not yet exist on the remote branch.
           # Blender may produce byte-level differences when regenerating an
           # already-published GLB; those should not create binary merge conflicts.
-          for asset in Assets/WorldKit/*.glb Assets/Characters/*_Original.glb; do
+          for asset in Assets/WorldKit/*.glb Assets/Characters/*_Original.glb Assets/Audio/*; do
             if ! git cat-file -e "origin/godot-cloud-build:$asset" 2>/dev/null; then
               git add "$asset"
             fi
@@ -126,3 +135,4 @@ jobs:
           path: |
             world-assets-build.log
             character-assets-build.log
+            vehicle-audio-build.log
