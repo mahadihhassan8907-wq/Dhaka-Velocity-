@@ -47,6 +47,26 @@ The official GTA V manual documents these world-facing feature families. They ar
 
 For Dhaka Velocity, the adaptation should prioritize culturally plausible Bangladeshi equivalents: rickshaw/CNG/taxi/bus/launch transport, markets, tea stalls, repair garages, fuel stations, river terminals, local sports and festivals, police/fire/medical services, neighborhood businesses and story-linked side activities.
 
+## Update — 2026-12-18 implementation work
+
+The following new systems have been added to the current development branches. They remain subject to the current Godot CI runs and, where applicable, real Android testing.
+
+- **Rigid-body physics prototype:** a separate four-wheel `RigidBody3D` scene now has independent wheel-contact raycasts, spring/damper suspension, steering, combined longitudinal/lateral tire forces, braking and a mobile-control setter. It is intentionally not the live player vehicle until handling and Android performance are accepted.
+- **Vehicle models:** the Blender asset pipeline now generates an original detailed Dhaka Velocity SUV with a cabin, dashboard, seats, glass, lighting, trim and mechanical details, plus an original motorcycle with frame, engine fins, tank, seat, forks, brakes, wheels, mirrors and exhaust. Runtime animated wheel rigs are retained for the SUV.
+- **Recorded audio acquisition:** a build script searches Openverse for CC0 engine-idle, gear-shift and exhaust recordings, downloads them, converts them to Ogg Vorbis and writes a source/license manifest. Runtime players are wired for engine loop, gear changes and exhaust bursts, with procedural fallbacks. Actual recordings are not confirmed in the repository until the asset build workflow succeeds.
+- **Body deformation:** collision impacts now call a MeshDataTool-based localized vertex deformation pass on named exterior body meshes and recalculate normals. It is visual geometry deformation; collision shapes are not reshaped and need separate validation.
+- **Traffic routing:** the graph now connects the Metro Core grid to airport, defence, river-port, industrial, university and lakeside arterial nodes. Ambient traffic has route assignment, lane-offset waypoints, heading-based following/braking, junction phase handling and emergency-vehicle yielding. Neighbourhood local roads, adaptive lane changes, congestion-aware rerouting and complete citywide signal coordination remain.
+- **Device profiling and APK path:** telemetry records FPS, frame time, physics time, static memory, renderer memory, object count and node count. The Android APK workflow now builds the world assets and CC0 audio before exporting an ARM64 debug APK. The Moto G67 Power 5G still needs hands-on acceptance; thermal state, touch latency, battery drain and sustained performance cannot be verified from CI.
+
+## Updated remaining acceptance work
+
+1. Godot import/parse and gameplay smoke tests must pass on the latest PR heads, including the four-wheel ray-contact and mesh-deformation tests.
+2. Asset generation must produce and validate both new GLBs and all three CC0 audio recordings; verify the manifest and in-game playback.
+3. Test the separate RigidBody prototype on wet/dry roads, braking, turning, collision recovery and mobile control response before considering a player-controller migration.
+4. Extend the road graph from major arterials into all neighbourhood/service roads, add safe lane changes, parking, obstacle avoidance and coordinated per-junction signal states.
+5. Export the ARM64 APK and run it on the Moto G67 Power 5G. Record sustained FPS, frame-time spikes, memory, battery and thermal state over a long session, plus touch-control response.
+6. Review in-game screenshots and captured gameplay at the target phone resolution. Do not infer GTA VI-level visual quality from asset names, mesh counts or code alone.
+
 ## Production gates
 
 1. **Correctness gate:** Godot import, parse, scene launch and gameplay smoke checks must pass before a change is merged.
