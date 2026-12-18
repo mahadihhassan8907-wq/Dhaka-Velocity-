@@ -12,9 +12,9 @@ OUT = os.path.join(ROOT, "Assets", "Audio")
 os.makedirs(OUT, exist_ok=True)
 
 SAMPLES = [
-    ("vehicle_engine_cc0", "car engine idle recording", 6.0, 90.0),
-    ("vehicle_gear_shift_cc0", "car gear shift transmission", 0.2, 12.0),
-    ("vehicle_exhaust_cc0", "car exhaust engine revving", 2.0, 35.0),
+    ("vehicle_engine_cc0", ["car engine idle recording", "car engine idling", "vehicle engine running"], 6.0, 90.0),
+    ("vehicle_gear_shift_cc0", ["car gear shift transmission", "gear shift sound", "manual car changing gears"], 0.2, 12.0),
+    ("vehicle_exhaust_cc0", ["car exhaust engine revving", "car exhaust accelerating", "motorcycle exhaust rev"], 2.0, 35.0),
 ]
 
 
@@ -43,13 +43,19 @@ def choose_result(results, minimum, maximum):
     return eligible[0] if eligible else None
 
 
-def download_sample(filename, query, minimum, maximum):
-    params = urllib.parse.urlencode({"q": query, "license": "cc0", "page_size": 30, "mature": "false"})
-    api_url = "https://api.openverse.org/v1/audio/?" + params
-    payload = request_json(api_url)
-    chosen = choose_result(payload.get("results", []), minimum, maximum)
+def download_sample(filename, queries, minimum, maximum):
+    chosen = None
+    query_used = ""
+    for query in queries:
+        params = urllib.parse.urlencode({"q": query, "license": "cc0", "page_size": 30, "mature": "false"})
+        api_url = "https://api.openverse.org/v1/audio/?" + params
+        payload = request_json(api_url)
+        chosen = choose_result(payload.get("results", []), minimum, maximum)
+        if chosen is not None:
+            query_used = query
+            break
     if chosen is None:
-        raise RuntimeError("No suitable CC0 recording found for query: " + query)
+        raise RuntimeError("No suitable CC0 recording found for queries: " + "; ".join(queries))
     extension = str(chosen.get("filetype", "mp3")).lower()
     source_path = os.path.join(OUT, filename + "_source." + extension)
     target = os.path.join(OUT, filename + ".ogg")
@@ -57,7 +63,7 @@ def download_sample(filename, query, minimum, maximum):
     with urllib.request.urlopen(request, timeout=60) as response:
         data = response.read(8_000_001)
         if len(data) > 8_000_000:
-            raise RuntimeError("Audio sample exceeds 8 MB mobile asset limit: " + chosen.get("title", query))
+            raise RuntimeError("Audio sample exceeds 8 MB mobile asset limit: " + chosen.get("title", query_used))
         content_type = response.headers.get("Content-Type", "")
         if not content_type.startswith("audio/") and not data[:4] in (b"RIFF", b"OggS", b"ID3", b"\xff\xfb"):
             raise RuntimeError("Openverse media URL did not return an audio file: " + content_type)
@@ -83,8 +89,8 @@ def download_sample(filename, query, minimum, maximum):
 
 def main():
     manifest = {"source": "Openverse public API", "license_policy": "CC0 only", "samples": []}
-    for filename, query, minimum, maximum in SAMPLES:
-        manifest["samples"].append(download_sample(filename, query, minimum, maximum))
+    for filename, queries, minimum, maximum in SAMPLES:
+        manifest["samples"].append(download_sample(filename, queries, minimum, maximum))
         time.sleep(1.0)
     with open(os.path.join(OUT, "vehicle_audio_licenses.json"), "w", encoding="utf-8") as output:
         json.dump(manifest, output, indent=2, ensure_ascii=False)
