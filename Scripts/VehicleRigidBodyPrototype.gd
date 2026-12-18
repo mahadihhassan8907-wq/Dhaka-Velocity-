@@ -16,10 +16,10 @@ extends RigidBody3D
 @export var steering_response := 4.5
 
 const WHEEL_OFFSETS: Array[Vector3] = [
-	Vector3(-0.82, 0.08, -1.34),
-	Vector3(0.82, 0.08, -1.34),
-	Vector3(-0.82, 0.08, 1.34),
-	Vector3(0.82, 0.08, 1.34)
+	Vector3(-0.82, 0.76, -1.34),
+	Vector3(0.82, 0.76, -1.34),
+	Vector3(-0.82, 0.76, 1.34),
+	Vector3(0.82, 0.76, 1.34)
 ]
 
 var throttle_input := 0.0
