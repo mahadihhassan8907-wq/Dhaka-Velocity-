@@ -10252,7 +10252,7 @@ func _get_traffic_following_speed(vehicle_index: int, base_speed: float, directi
 	var active_traffic: Array = traffic_list if not traffic_list.is_empty() else traffic_cars
 	if vehicle_index < 0 or vehicle_index >= active_traffic.size():
 		return base_speed
-	var vehicle := active_traffic[vehicle_index]
+	var vehicle: Node3D = active_traffic[vehicle_index] as Node3D
 	var forward := Vector3(0.0, 0.0, 1.0)
 	if direction is Vector3:
 		forward = direction
@@ -10267,14 +10267,14 @@ func _get_traffic_following_speed(vehicle_index: int, base_speed: float, directi
 	for other_index in range(active_traffic.size()):
 		if other_index == vehicle_index:
 			continue
-		var other := active_traffic[other_index]
+		var other: Node3D = active_traffic[other_index] as Node3D
 		var other_lane_id := int(other.get_meta("traffic_lane_id", other_index % 2))
 		if other_lane_id != lane_id:
 			continue
 		var relative_position: Vector3 = other.position - vehicle.position
 		if absf(relative_position.dot(right)) > 2.8:
 			continue
-		var gap := relative_position.dot(forward)
+		var gap: float = relative_position.dot(forward)
 		if gap > 0.0 and gap < 15.0:
 			var safe_follow_speed := maxf(0.0, (gap - 3.0) * 0.58)
 			base_speed = minf(base_speed, safe_follow_speed)
