@@ -8133,6 +8133,12 @@ func _update_day_night_visuals() -> void:
 		city_sky_material.ground_horizon_color = Color(0.09, 0.12, 0.19).lerp(Color(0.48, 0.50, 0.48), daylight)
 		var daylight_fog := Color(0.12, 0.16, 0.25).lerp(Color(0.62, 0.69, 0.74), daylight)
 		city_environment.fog_light_color = daylight_fog.lerp(Color(0.43, 0.51, 0.59), 0.42) if rain_enabled else daylight_fog
+		# Weather-aware atmospheric depth: rain lowers distant contrast while keeping
+		# the density bounded for the Android GL Compatibility renderer.
+		var preset_fog_density: float = [0.0008, 0.0011, 0.00135][graphics_quality]
+		var rain_haze := 1.0 + (0.65 if rain_enabled else 0.0) + night_factor * 0.08
+		city_environment.fog_density = preset_fog_density * rain_haze
+		city_environment.fog_sky_affect = 0.22 + (0.08 if rain_enabled else 0.0)
 	# Time-aware filmic grading: warm dawn/dusk, neutral daylight and restrained cool nights.
 	if city_environment.adjustment_enabled:
 		var twilight := clampf(1.0 - absf(daylight - 0.42) / 0.42, 0.0, 1.0)
