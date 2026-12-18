@@ -96,6 +96,8 @@ func get_lane_waypoint(route: Array[String], route_index: int, lane_width: float
 	var safe_index := clampi(route_index, 0, route.size() - 1)
 	var node_id := route[safe_index]
 	var point: Vector3 = nodes.get(node_id, Vector3.ZERO)
+	if safe_index == 0:
+		return point
 	var segment_direction := Vector3.ZERO
 	if safe_index < route.size() - 1:
 		segment_direction = (nodes[route[safe_index + 1]] - point).normalized()
