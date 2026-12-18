@@ -1,4 +1,5 @@
 name: Dhaka Velocity - Android APK Build
+# The story regression suite is required before every ARM64 export.
 
 on:
   push:
