@@ -393,6 +393,9 @@ var suv_wheel_pivots: Array[Node3D] = []
 var wheel_roll := 0.0
 var engine_audio: AudioStreamPlayer3D
 var exhaust_audio: AudioStreamPlayer3D
+var gear_shift_audio: AudioStreamPlayer3D
+var recorded_exhaust_audio: AudioStreamPlayer3D
+var recorded_exhaust_cooldown := 0.0
 var engine_gear := 1
 var engine_shift_cooldown := 0.0
 var engine_rpm := 900.0
@@ -5553,6 +5556,36 @@ func _build_vehicle_audio() -> void:
 	horn_audio.max_distance = 95.0
 	car.add_child(horn_audio)
 
+	# CC0 field recordings are preferred when the generated asset pack is present;
+	# procedural tones remain as a safe fallback for editor-only runs.
+	var recorded_engine_path := "res://Assets/Audio/vehicle_engine_cc0.ogg"
+	if ResourceLoader.exists(recorded_engine_path):
+		var recorded_engine := load(recorded_engine_path) as AudioStreamOggVorbis
+		if recorded_engine != null:
+			recorded_engine.loop = true
+			engine_audio.stream = recorded_engine
+			engine_audio.name = "Spatial_Recorded_CC0_Engine_Audio"
+	gear_shift_audio = AudioStreamPlayer3D.new()
+	gear_shift_audio.name = "Spatial_Recorded_Gear_Shift_Audio"
+	gear_shift_audio.position = Vector3(0.0, 0.55, 0.10)
+	gear_shift_audio.volume_db = -12.0
+	gear_shift_audio.unit_size = 4.0
+	gear_shift_audio.max_distance = 18.0
+	var gear_stream_path := "res://Assets/Audio/vehicle_gear_shift_cc0.ogg"
+	if ResourceLoader.exists(gear_stream_path):
+		gear_shift_audio.stream = load(gear_stream_path) as AudioStream
+	car.add_child(gear_shift_audio)
+	recorded_exhaust_audio = AudioStreamPlayer3D.new()
+	recorded_exhaust_audio.name = "Spatial_Recorded_Exhaust_Rev_Audio"
+	recorded_exhaust_audio.position = Vector3(0.0, 0.22, 1.72)
+	recorded_exhaust_audio.volume_db = -18.0
+	recorded_exhaust_audio.unit_size = 7.0
+	recorded_exhaust_audio.max_distance = 58.0
+	var exhaust_stream_path := "res://Assets/Audio/vehicle_exhaust_cc0.ogg"
+	if ResourceLoader.exists(exhaust_stream_path):
+		recorded_exhaust_audio.stream = load(exhaust_stream_path) as AudioStream
+	car.add_child(recorded_exhaust_audio)
+
 func _press_horn() -> void:
 	if not driving:
 		return
@@ -10339,10 +10372,16 @@ func _physics_process(delta: float) -> void:
 		if desired_gear != engine_gear and engine_shift_cooldown <= 0.0:
 			engine_gear = desired_gear
 			engine_shift_cooldown = 0.32
+			if is_instance_valid(gear_shift_audio) and gear_shift_audio.stream != null:
+				gear_shift_audio.play()
 		var gear_lower := float(engine_gear - 1) * 2.7
 		var gear_upper := gear_lower + 3.5
 		var gear_load := clampf((absolute_speed - gear_lower) / maxf(gear_upper - gear_lower, 0.1), 0.0, 1.0)
 		var throttle_load := clampf(absf(throttle_input), 0.0, 1.0)
+		recorded_exhaust_cooldown = maxf(0.0, recorded_exhaust_cooldown - delta)
+		if throttle_load > 0.82 and recorded_exhaust_cooldown <= 0.0 and is_instance_valid(recorded_exhaust_audio) and recorded_exhaust_audio.stream != null and not recorded_exhaust_audio.playing:
+			recorded_exhaust_audio.play()
+			recorded_exhaust_cooldown = 2.4
 		engine_rpm = lerpf(900.0, 6900.0, clampf(0.04 + gear_load * 0.58 + throttle_load * 0.24 + (0.12 if using_nitro else 0.0), 0.0, 1.0))
 		if engine_audio:
 			engine_audio.pitch_scale = clampf(engine_rpm / 2600.0, 0.55, 2.35)
