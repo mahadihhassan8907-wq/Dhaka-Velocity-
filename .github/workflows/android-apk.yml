@@ -1,14 +1,29 @@
 name: Dhaka Velocity - Android APK Build
 
 on:
+  push:
+    branches: [story-android-release-hardening]
+    paths:
+      - '**.gd'
+      - '**.tscn'
+      - '**.tres'
+      - '**.godot'
+      - '**.cfg'
+      - 'Assets/**'
+      - 'Tools/**'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: dhaka-velocity-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
-    name: Export debug APK (arm64)
+    name: Validate story and export Android ARM64 debug APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout project
@@ -36,17 +51,36 @@ jobs:
           python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
           blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee build/world-assets-build.log
           grep -q "WORLD_ASSET_KIT_COMPLETE" build/world-assets-build.log
-          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 24
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 36
+
+      - name: Verify embedded PBR textures across generated world
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, struct
+          paths = glob.glob("Assets/WorldKit/*.glb")
+          assert len(paths) >= 36, f"Expected at least 36 world assets, got {len(paths)}"
+          for path in paths:
+              data = open(path, "rb").read()
+              assert data[:4] == b"glTF", path
+              json_length = struct.unpack_from("<I", data, 12)[0]
+              doc = json.loads(data[20:20 + json_length].decode("utf-8"))
+              images = doc.get("images", [])
+              textures = doc.get("textures", [])
+              materials = doc.get("materials", [])
+              assert images and textures and materials, f"Missing PBR texture data: {path}"
+              assert any("baseColorTexture" in m.get("pbrMetallicRoughness", {}) for m in materials), f"Missing albedo binding: {path}"
+              assert any("bufferView" in image for image in images), f"Texture not embedded: {path}"
+              print(f"EMBEDDED_PBR_OK {os.path.basename(path)}")
+          PY
 
       - name: Generate rigged protagonist GLBs
         run: |
           set -o pipefail
           mkdir -p build
-          blender --background --factory-startup --python Tools/Characters/build_protagonists.py \
-            2>&1 | tee build/character-build.log
+          blender --background --factory-startup --python Tools/Characters/build_protagonists.py 2>&1 | tee build/character-build.log
           test "$(find Assets/Characters -maxdepth 1 -name '*_Original.glb' | wc -l)" -ge 11
 
-      - name: Install Java 17
+      - name: Install Java 17 and Android SDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -60,23 +94,14 @@ jobs:
       - name: Install Godot Android SDK dependencies
         run: |
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "cmake;3.10.2.4988404" \
-            "ndk;23.2.8568313"
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
 
       - name: Download Godot 4.4.1 and Android export templates
         run: |
-          curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
-            -o godot.zip
+          curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o godot.zip
           unzip -q godot.zip -d godot-bin
           chmod +x godot-bin/Godot_v4.4.1-stable_linux.x86_64
-          curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz \
-            -o templates.tpz
+          curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o templates.tpz
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
           unzip -q templates.tpz -d template-unpack
           cp -a template-unpack/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
@@ -84,14 +109,9 @@ jobs:
       - name: Configure Godot Android paths and debug signing
         run: |
           mkdir -p "$HOME/.config/godot" "$HOME/.android" build
-          keytool -genkeypair -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android -alias androiddebugkey -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
-
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
@@ -99,29 +119,47 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-          # Supply debug signing explicitly to the exporter as well as EditorSettings.
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
-          sed -i '/^package\/signed=/a keystore/debug="'$HOME'/.android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"' export_presets.cfg
+          sed -i '/^package\/signed=/a keystore/debug="'$HOME'/.android/debug.keystore\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"' export_presets.cfg
 
-      - name: Import and export Android APK
+      - name: Import project and validate scripts
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --import --quit 2>&1 | tee build/godot-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' build/godot-import.log; then exit 1; fi
+
+      - name: Launch game and run story/gameplay regression tests
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --quit-after 120 2>&1 | tee build/godot-startup.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' build/godot-startup.log; then exit 1; fi
+          timeout 300s godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script res://Tests/runtime_smoke.gd 2>&1 | tee build/gameplay-smoke-test.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|GAMEPLAY SMOKE CHECK FAILED|ERROR: Failed to load script' build/gameplay-smoke-test.log; then exit 1; fi
+          grep -Fq 'Dhaka Velocity gameplay regression smoke checks passed.' build/gameplay-smoke-test.log
+
+      - name: Export Android ARM64 APK
         run: |
           set -o pipefail
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
-          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --import --quit
-          godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
-            --headless --verbose --path . --export-debug "Android" build/DhakaVelocity-debug.apk \
-            2>&1 | tee build/android-export.log
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path . --export-debug "Android" build/DhakaVelocity-debug.apk 2>&1 | tee build/android-export.log
           test -s build/DhakaVelocity-debug.apk
+          file build/DhakaVelocity-debug.apk | tee build/apk-file-info.txt
+          stat -c 'APK_SIZE_BYTES=%s' build/DhakaVelocity-debug.apk | tee build/apk-size.txt
+          sha256sum build/DhakaVelocity-debug.apk | tee build/apk-sha256.txt
 
-      - name: Upload APK and build log
+      - name: Upload APK and validation reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: DhakaVelocity-Android-debug
+          name: DhakaVelocity-Android-ARM64-debug
+          if-no-files-found: warn
           path: |
             build/DhakaVelocity-debug.apk
-            build/android-export.log
+            build/*.log
+            build/apk-file-info.txt
+            build/apk-size.txt
+            build/apk-sha256.txt
