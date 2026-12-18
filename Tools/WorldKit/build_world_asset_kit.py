@@ -210,6 +210,141 @@ def vehicle(name, kind, paint_color, dims):
         cube(name+"_front_fender",(0,body_y-h*.14,-length*.35),(w*.55,.10,.35),paint,.06)
     export(name)
 
+def rod_between(name, start, end, radius, material, vertices=16):
+    a = Vector(start)
+    b = Vector(end)
+    direction = b - a
+    midpoint = (a + b) * 0.5
+    obj = cylinder(name, midpoint, radius, direction.length, material,
+                   direction.to_track_quat("Z", "Y").to_euler(), vertices)
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
+    return obj
+
+
+def hero_suv():
+    reset()
+    paint = mat("Hero SUV deep metallic enamel", (.055,.19,.27), .78, .22)
+    glass = mat("Hero SUV acoustic smoked glass", (.012,.045,.060), .30, .14)
+    trim = mat("Hero SUV satin graphite trim", (.018,.024,.030), .46, .30)
+    alloy = mat("Hero SUV forged alloy", (.52,.59,.65), .88, .20)
+    rubber = mat("Hero SUV performance rubber", (.012,.014,.016), 0, .88)
+    lamp = mat("Hero SUV adaptive LED", (.68,.82,.98), .12, .18, (.45,.66,.95))
+    tail = mat("Hero SUV red LED", (.65,.018,.012), .18, .22, (.8,.006,.003))
+    leather = mat("Hero SUV cabin leather", (.075,.055,.042), .04, .78)
+    dash = mat("Hero SUV dashboard soft touch", (.025,.035,.042), .12, .52)
+    chrome = mat("Hero SUV brightwork", (.48,.56,.60), .86, .22)
+    cube("SUV_unibody_lower_shell",(0,.74,0),(2.04,.76,4.62),paint,.28)
+    cube("SUV_sculpted_hood",(0,1.13,-1.48),(1.94,.24,1.48),paint,.18)
+    cube("SUV_rear_quarter",(0,1.16,1.55),(1.98,.34,1.40),paint,.20)
+    cube("SUV_front_bumper",(0,.60,-2.28),(2.02,.32,.24),trim,.10)
+    cube("SUV_rear_bumper",(0,.62,2.28),(2.00,.30,.24),trim,.10)
+    cube("SUV_cabin_shell",(0,1.70,.12),(1.76,1.12,2.82),paint,.24)
+    cube("SUV_floating_roof",(0,2.28,.12),(1.68,.12,2.62),paint,.09)
+    cube("SUV_front_windshield",(0,1.91,-1.29),(1.52,.72,.055),glass,.06)
+    cube("SUV_rear_windshield",(0,1.91,1.52),(1.48,.65,.055),glass,.06)
+    for side in (-1,1):
+        cube("SUV_front_door_glass",(side*.895,1.83,-.48),(.045,.66,.92),glass,.035)
+        cube("SUV_rear_door_glass",(side*.895,1.83,.55),(.045,.62,.84),glass,.035)
+        cube("SUV_quarter_glass",(side*.895,1.85,1.18),(.045,.56,.35),glass,.025)
+        cube("SUV_window_beltline",(side*.91,1.47,.10),(.065,.10,2.50),chrome,.025)
+        cube("SUV_door_handle_front",(side*1.035,1.48,-.52),(.035,.075,.24),chrome,.025)
+        cube("SUV_door_handle_rear",(side*1.035,1.48,.57),(.035,.075,.24),chrome,.025)
+        cube("SUV_mirror_stalk",(side*1.02,1.88,-1.02),(.12,.12,.22),trim,.04)
+        cube("SUV_mirror_cap",(side*1.10,1.93,-1.05),(.22,.16,.34),paint,.07)
+        cube("SUV_running_board",(side*1.0,.48,.08),(.18,.12,2.20),trim,.06)
+        for z in (-1.55,1.55):
+            cube("SUV_wheel_arch_flare",(side*1.00,.64,z),(.13,.62,1.12),trim,.10)
+    cube("SUV_front_grille_frame",(0,.93,-2.34),(1.02,.42,.06),chrome,.09)
+    cube("SUV_front_grille_mesh",(0,.93,-2.385),(.88,.29,.025),trim,.05)
+    for x in (-.72,.72):
+        cube("SUV_matrix_headlamp",(x,1.14,-2.34),(.43,.24,.075),lamp,.07)
+        cube("SUV_rear_led",(x,1.19,2.34),(.36,.34,.075),tail,.08)
+        cube("SUV_fog_lamp",(x,.66,-2.35),(.20,.12,.06),lamp,.04)
+    cube("SUV_underbody_guard",(0,.39,-1.98),(1.50,.12,.36),alloy,.05)
+    cube("SUV_roof_rail_left",(-.63,2.39,.12),(.07,.07,2.18),chrome,.03)
+    cube("SUV_roof_rail_right",(.63,2.39,.12),(.07,.07,2.18),chrome,.03)
+    for x in (-1.02,1.02):
+        for z in (-1.55,1.55):
+            cylinder("SUV_tire",(x,.57,z),.43,.26,rubber,(0,math.pi/2,0),40)
+            cylinder("SUV_alloy_outer",(x*1.01,.57,z),.285,.275,alloy,(0,math.pi/2,0),32)
+            cylinder("SUV_alloy_hub",(x*1.02,.57,z),.105,.29,trim,(0,math.pi/2,0),24)
+            cylinder("SUV_brake_disc",(x*.88,.57,z),.235,.035,chrome,(0,math.pi/2,0),32)
+            cube("SUV_brake_caliper",(x*.89,.70,z-.04),(.08,.23,.12),tail,.035)
+            for spoke in range(10):
+                angle = math.tau * spoke / 10.0
+                rod_between("SUV_alloy_spoke",(x*1.03,.57,z),(x*1.03,.57+math.sin(angle)*.24,z+math.cos(angle)*.24),.018,trim,10)
+    cube("SUV_dashboard",(0,1.34,-.92),(1.60,.28,.46),dash,.08)
+    cube("SUV_instrument_cluster",(0,1.52,-1.08),(.62,.18,.12),trim,.04)
+    cube("SUV_centre_display",(0,1.55,-.72),(.46,.36,.08),glass,.04)
+    cube("SUV_centre_console",(0,1.08,-.10),(.44,.28,1.15),dash,.07)
+    for x in (-.43,.43):
+        cube("SUV_front_seat_cushion",(x,.93,-.30),(.66,.20,.70),leather,.10)
+        cube("SUV_front_seat_back",(x,1.35,.02),(.66,.88,.22),leather,.12)
+        cube("SUV_front_headrest",(x,1.88,.02),(.38,.28,.24),leather,.08)
+        cube("SUV_rear_headrest",(x,1.67,1.12),(.34,.26,.20),leather,.07)
+    cube("SUV_rear_bench",(0,.94,1.10),(1.46,.22,.70),leather,.10)
+    cube("SUV_rear_backrest",(0,1.35,1.45),(1.48,.78,.22),leather,.10)
+    rod_between("SUV_steering_column",(-.48,1.43,-.78),(-.48,1.30,-.40),.045,trim)
+    cylinder("SUV_steering_wheel",(-.48,1.45,-.36),.22,.045,leather,(math.pi/2,0,0),32)
+    cube("SUV_pedal_brake",(-.58,.70,-.82),(.10,.18,.06),alloy,.02)
+    cube("SUV_pedal_accelerator",(-.38,.70,-.82),(.08,.18,.06),alloy,.02)
+    cube("SUV_floor_console",(0,.68,.15),(.72,.12,1.55),trim,.05)
+    for z in (-.30,.30):
+        cube("SUV_console_trim",(0,1.23,z),(.52,.035,.06),chrome,.02)
+    export("Dhaka_Hero_SUV")
+
+
+def hero_motorcycle():
+    reset()
+    paint = mat("Motorcycle pearl teal paint",(.025,.24,.22),.68,.22)
+    rubber = mat("Motorcycle road rubber",(.012,.014,.016),0,.9)
+    alloy = mat("Motorcycle machined alloy",(.48,.54,.58),.88,.20)
+    steel = mat("Motorcycle satin steel",(.20,.24,.26),.82,.28)
+    black = mat("Motorcycle engine graphite",(.025,.032,.036),.38,.42)
+    glass = mat("Motorcycle instrument glass",(.008,.025,.032),.2,.12)
+    lamp = mat("Motorcycle projector LED",(.78,.88,1.0),.1,.16,(.55,.72,1.0))
+    red = mat("Motorcycle tail LED",(.72,.015,.012),.1,.2,(.8,.006,.003))
+    seat = mat("Motorcycle textured seat",(.025,.032,.036),0,.92)
+    for z in (-1.02,1.00):
+        cylinder("Motorcycle_tire",(0,.43,z),.42,.16,rubber,(0,math.pi/2,0),40)
+        cylinder("Motorcycle_rim",(0,.43,z),.30,.18,alloy,(0,math.pi/2,0),36)
+        cylinder("Motorcycle_hub",(0,.43,z),.075,.20,steel,(0,math.pi/2,0),24)
+        for spoke in range(16):
+            angle=math.tau*spoke/16.0
+            rod_between("Motorcycle_spoke",(0,.43,z),(0,.43+math.sin(angle)*.285,z+math.cos(angle)*.285),.009,alloy,8)
+        cylinder("Motorcycle_brake_disc",(-.095,.43,z),.22,.025,alloy,(0,math.pi/2,0),32)
+    for x in (-.12,.12):
+        rod_between("Motorcycle_front_fork",(x,.50,-.98),(x,1.38,-.18),.045,alloy)
+        rod_between("Motorcycle_fork_lower",(x,.55,-.88),(x,1.10,-.35),.065,steel)
+    rod_between("Motorcycle_swingarm",(-.12,.43,1.0),(-.18,.72,.18),.075,steel)
+    rod_between("Motorcycle_swingarm_right",(.12,.43,1.0),(.18,.72,.18),.075,steel)
+    for side in (-1,1):
+        rod_between("Motorcycle_frame_main",(side*.12,.62,.35),(side*.20,1.05,-.15),.055,steel)
+        rod_between("Motorcycle_frame_upper",(side*.12,.72,.62),(side*.22,1.20,.02),.045,steel)
+        rod_between("Motorcycle_frame_down",(side*.22,1.20,.02),(side*.15,.65,-.50),.05,steel)
+        rod_between("Motorcycle_handlebar",(side*.12,1.48,-.18),(side*.43,1.52,-.26),.035,steel)
+        rod_between("Motorcycle_mirror_stem",(side*.28,1.52,-.25),(side*.40,1.86,-.18),.018,steel)
+        sphere("Motorcycle_mirror",(side*.40,1.90,-.18),(.11,.07,.15),alloy,20,12)
+    cube("Motorcycle_engine_block",(0,.83,.05),(.48,.62,.58),black,.12)
+    for y in (.66,.77,.88,.99):
+        cube("Motorcycle_cooling_fin",(0,y,-.18),(.56,.045,.42),alloy,.015)
+    sphere("Motorcycle_fuel_tank",(0,1.35,-.38),(.48,.42,.70),paint,32,20)
+    cube("Motorcycle_fuel_cap",(0,1.75,-.40),(.16,.035,.16),alloy,.04)
+    cube("Motorcycle_seat_base",(0,1.12,.43),(.56,.18,.92),black,.09)
+    cube("Motorcycle_seat_pad",(0,1.23,.42),(.54,.16,.88),seat,.10)
+    cube("Motorcycle_rear_cowl",(0,1.22,1.02),(.52,.28,.62),paint,.12)
+    sphere("Motorcycle_headlamp",(0,1.38,-.72),(.25,.25,.14),lamp,28,18)
+    cube("Motorcycle_front_fender",(0,.94,-1.02),(.40,.10,.68),paint,.12)
+    cube("Motorcycle_tail_lamp",(0,1.34,1.34),(.20,.12,.10),red,.05)
+    rod_between("Motorcycle_exhaust_header",(.18,.68,.30),(.25,.42,.82),.075,steel)
+    cylinder("Motorcycle_exhaust_muffler",(.25,.48,.92),.11,.70,steel,(math.pi/2,0,0),24)
+    cube("Motorcycle_instrument_cluster",(0,1.56,-.25),(.28,.18,.16),glass,.06)
+    cube("Motorcycle_number_plate",(0,.90,1.42),(.30,.24,.035),alloy,.025)
+    rod_between("Motorcycle_side_stand",(.20,.48,.42),(.38,.08,.58),.025,steel)
+    export("Dhaka_Street_Motorcycle")
+
+
 def tree():
     reset()
     bark=mat("Warm textured bark",(.19,.105,.055),0,.9)
@@ -1026,6 +1161,8 @@ story_evidence_case()
 
 vehicle("Traffic_Sedan","sedan",(.055,.20,.43),(1.65,.62,3.0))
 vehicle("Traffic_SUV","suv",(.13,.34,.19),(1.78,.76,3.35))
+hero_suv()
+hero_motorcycle()
 vehicle("Traffic_Microbus","microbus",(.76,.76,.69),(1.82,1.02,4.35))
 vehicle("Traffic_CNG","rickshaw",(.05,.40,.24),(1.42,.56,1.95))
 vehicle("Traffic_Pickup","pickup",(.68,.56,.35),(1.72,.82,3.85))
