@@ -2,6 +2,7 @@
 """Fetch small CC0 vehicle recordings from the Openverse public API."""
 import json
 import os
+import subprocess
 import time
 import urllib.parse
 import urllib.request
@@ -50,7 +51,8 @@ def download_sample(filename, query, minimum, maximum):
     if chosen is None:
         raise RuntimeError("No suitable CC0 recording found for query: " + query)
     extension = str(chosen.get("filetype", "mp3")).lower()
-    target = os.path.join(OUT, filename + "." + extension)
+    source_path = os.path.join(OUT, filename + "_source." + extension)
+    target = os.path.join(OUT, filename + ".ogg")
     request = urllib.request.Request(chosen["url"], headers={"User-Agent": "DhakaVelocityGameAssetBuilder/1.0"})
     with urllib.request.urlopen(request, timeout=60) as response:
         data = response.read(8_000_001)
@@ -59,8 +61,14 @@ def download_sample(filename, query, minimum, maximum):
         content_type = response.headers.get("Content-Type", "")
         if not content_type.startswith("audio/") and not data[:4] in (b"RIFF", b"OggS", b"ID3", b"\xff\xfb"):
             raise RuntimeError("Openverse media URL did not return an audio file: " + content_type)
-    with open(target, "wb") as output:
+    with open(source_path, "wb") as output:
         output.write(data)
+    conversion = subprocess.run(["ffmpeg", "-y", "-i", source_path, "-c:a", "libvorbis", "-q:a", "5", target], capture_output=True, text=True)
+    if conversion.returncode != 0 or not os.path.exists(target):
+        raise RuntimeError("Could not convert CC0 recording to Ogg Vorbis: " + conversion.stderr[-1000:])
+    os.remove(source_path)
+    if os.path.getsize(target) > 8_000_000:
+        raise RuntimeError("Converted audio sample exceeds 8 MB mobile asset limit: " + chosen.get("title", query))
     return {
         "file": os.path.basename(target),
         "title": chosen.get("title", ""),
@@ -69,7 +77,7 @@ def download_sample(filename, query, minimum, maximum):
         "license_url": chosen.get("license_url", ""),
         "source_page": chosen.get("foreign_landing_url", ""),
         "duration_seconds": chosen.get("duration", 0),
-        "file_size_bytes": len(data),
+        "file_size_bytes": os.path.getsize(target),
     }
 
 
