@@ -123,7 +123,21 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
-          sed -i '/^package\/signed=/a keystore/debug="'$HOME'/.android/debug.keystore\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"' export_presets.cfg
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path("export_presets.cfg")
+          content = path.read_text()
+          marker = 'package/signed=true'
+          assert marker in content, "Android signing preset marker not found"
+          signing = "\\n".join([
+              "keystore/debug=" + json.dumps(os.path.join(os.environ["HOME"], ".android/debug.keystore")),
+              "keystore/debug_user=" + json.dumps("androiddebugkey"),
+              "keystore/debug_password=" + json.dumps("android"),
+          ])
+          content = content.replace(marker, marker + "\\n" + signing, 1)
+          path.write_text(content)
+          PY
 
       - name: Import project and validate scripts
         run: |
