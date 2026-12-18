@@ -5980,7 +5980,7 @@ func _build_traffic() -> void:
 		var traffic_start_node := road_graph_traffic_system.nearest_node_id(traffic.position)
 		var traffic_route := road_graph_traffic_system.find_route(traffic_start_node, traffic_destinations[i])
 		traffic.set_meta("road_route", traffic_route)
-		traffic.set_meta("road_route_index", 1)
+		traffic.set_meta("road_route_index", 0)
 		traffic.set_meta("traffic_lane_id", i % 2)
 		traffic.set_meta("traffic_trip_count", 0)
 
@@ -10252,7 +10252,11 @@ func _get_traffic_following_speed(vehicle_index: int, base_speed: float, directi
 	if vehicle_index < 0 or vehicle_index >= active_traffic.size():
 		return base_speed
 	var vehicle := active_traffic[vehicle_index]
-	var forward := direction as Vector3 if direction is Vector3 else Vector3(0.0, 0.0, float(direction))
+	var forward := Vector3(0.0, 0.0, 1.0)
+	if direction is Vector3:
+		forward = direction
+	else:
+		forward.z = float(direction)
 	forward.y = 0.0
 	forward = forward.normalized()
 	if forward.length_squared() < 0.01:
@@ -10283,8 +10287,8 @@ func _move_traffic(delta: float) -> void:
 	var destinations: Array[String] = ["2:4", "2:0", "4:4", "0:0", "0:4", "4:0", "airport:terminal", "river:port", "defence:district", "university:campus", "lakeside:park"]
 	for i in range(traffic_cars.size()):
 		var traffic := traffic_cars[i]
-		var route: Array = traffic.get_meta("road_route", [])
-		var route_index := int(traffic.get_meta("road_route_index", 1))
+		var route: Array[String] = traffic.get_meta("road_route", [])
+		var route_index := int(traffic.get_meta("road_route_index", 0))
 		if route.size() < 2 or route_index >= route.size():
 			var start_node := road_graph_traffic_system.nearest_node_id(traffic.position)
 			var trip_count := int(traffic.get_meta("traffic_trip_count", 0))
@@ -10292,7 +10296,7 @@ func _move_traffic(delta: float) -> void:
 			if start_node == destination:
 				destination = destinations[posmod(i + trip_count + 1, destinations.size())]
 			route = road_graph_traffic_system.find_route(start_node, destination)
-			route_index = 1
+			route_index = 0
 			traffic.set_meta("road_route", route)
 			traffic.set_meta("road_route_index", route_index)
 			traffic.set_meta("traffic_trip_count", trip_count + 1)
@@ -10314,7 +10318,11 @@ func _move_traffic(delta: float) -> void:
 		var traffic_direction := to_waypoint.normalized()
 		if traffic_direction.length_squared() < 0.01:
 			traffic_direction = Vector3(0.0, 0.0, 1.0)
-		var lane_id := 0 if absf(traffic_direction.z) > absf(traffic_direction.x) and traffic_direction.z > 0.0 else 1 if absf(traffic_direction.z) > absf(traffic_direction.x) else 2 if traffic_direction.x > 0.0 else 3
+		var lane_id := 0
+		if absf(traffic_direction.z) > absf(traffic_direction.x):
+			lane_id = 0 if traffic_direction.z > 0.0 else 1
+		else:
+			lane_id = 2 if traffic_direction.x > 0.0 else 3
 		traffic.set_meta("traffic_forward", traffic_direction)
 		traffic.set_meta("traffic_lane_id", lane_id)
 		var approaching_signal := to_waypoint.length() < 8.0
