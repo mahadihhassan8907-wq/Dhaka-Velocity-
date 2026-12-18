@@ -5934,13 +5934,16 @@ func _build_traffic() -> void:
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, -1.48), Color(0.08, 0.09, 0.10))
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, 1.48), Color(0.08, 0.09, 0.10))
 		# Replace the generic traffic shell with a purpose-built GLB class when available.
-		var traffic_asset_names := ["Traffic_Sedan", "Traffic_SUV", "Traffic_Microbus", "Traffic_CNG", "Traffic_Pickup", "Traffic_MPV"]
+		var traffic_asset_names := ["Traffic_Sedan", "Dhaka_Hero_SUV", "Traffic_Microbus", "Traffic_CNG", "Traffic_Pickup", "Traffic_MPV"]
 		var authored_traffic := _instantiate_world_asset(traffic_asset_names[i], traffic)
 		if authored_traffic != null:
 			for old_visual in traffic.get_children():
 				if old_visual is MeshInstance3D and not car_brake_lamps.has(old_visual):
 					old_visual.visible = false
 		traffic_cars.append(traffic)
+
+	# A detailed original Dhaka Velocity motorcycle adds a parked two-wheeler prop near the curb.
+	_instantiate_world_asset("Dhaka_Street_Motorcycle", self, Vector3(4.4, 0.0, -24.0), Vector3(0.88, 0.88, 0.88))
 
 
 func _build_checkpoint() -> void:
