@@ -3,6 +3,7 @@ extends SceneTree
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
+const RoadGraphTrafficSystem = preload("res://Scripts/RoadGraphTrafficSystem.gd")
 const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
 const VehiclePanelDeformation = preload("res://Scripts/VehiclePanelDeformation.gd")
 
@@ -47,6 +48,25 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Keep a four-wheel RigidBody vehicle as a separately tested physics prototype.
+	var rigid_body_scene := load("res://Scenes/VehicleRigidBodyPrototype.tscn") as PackedScene
+	_check(rigid_body_scene != null, "experimental rigid body vehicle scene must import")
+	if rigid_body_scene != null:
+		var rigid_body_vehicle := rigid_body_scene.instantiate()
+		rigid_body_vehicle.position = Vector3(0.0, 0.0, 40.0)
+		game.add_child(rigid_body_vehicle)
+		_check(rigid_body_vehicle is RigidBody3D, "experimental vehicle must use a real RigidBody3D")
+		for wheel_index in range(4):
+			_check(rigid_body_vehicle.get_node_or_null("WheelContact_%d" % wheel_index) is RayCast3D, "each tire must have an independent road contact ray")
+		rigid_body_vehicle.call("set_vehicle_controls", 0.5, 0.0, 0.25, 0.0)
+		_check(is_equal_approx(float(rigid_body_vehicle.get("throttle_input")), 0.5), "rigid body prototype must accept mobile control values")
+		await physics_frame
+		for wheel_index in range(4):
+			var contact_ray := rigid_body_vehicle.get_node("WheelContact_%d" % wheel_index) as RayCast3D
+			contact_ray.force_raycast_update()
+			_check(contact_ray.is_colliding(), "each rigid body tire ray must detect the actual road surface")
+		rigid_body_vehicle.queue_free()
+
 	# A low-frequency impact must deform actual exterior mesh vertices, not only draw a dent decal.
 	var deformation_test_root := Node3D.new()
 	game.add_child(deformation_test_root)
@@ -58,26 +78,6 @@ func _run_smoke_checks() -> void:
 	_check(int(dent_report.get("vertices", 0)) > 0, "collision deformation must displace real body mesh vertices")
 	_check(test_panel.mesh is ArrayMesh, "deformed body panel must be rebuilt as an editable ArrayMesh")
 	deformation_test_root.queue_free()
-
-	# A separate RigidBody scene provides a real four-corner ray-contact prototype
-	# without replacing the proven mobile player controller prematurely.
-	var rigid_body_scene := load("res://Scenes/VehicleRigidBodyPrototype.tscn") as PackedScene
-	_check(rigid_body_scene != null, "experimental rigid body vehicle scene must import")
-	if rigid_body_scene != null:
-		var rigid_body_vehicle := rigid_body_scene.instantiate()
-		rigid_body_vehicle.position = Vector3(0.0, 0.0, 40.0)
-		game.add_child(rigid_body_vehicle)
-		_check(rigid_body_vehicle is RigidBody3D, "experimental vehicle must use a real RigidBody3D")
-		_check(rigid_body_vehicle.get_node_or_null("WheelContact_0") is RayCast3D, "front-left tire must have an independent contact ray")
-		_check(rigid_body_vehicle.get_node_or_null("WheelContact_1") is RayCast3D, "front-right tire must have an independent contact ray")
-		_check(rigid_body_vehicle.get_node_or_null("WheelContact_2") is RayCast3D, "rear-left tire must have an independent contact ray")
-		_check(rigid_body_vehicle.get_node_or_null("WheelContact_3") is RayCast3D, "rear-right tire must have an independent contact ray")
-		await physics_frame
-		for wheel_index in range(4):
-			var contact_ray := rigid_body_vehicle.get_node("WheelContact_%d" % wheel_index) as RayCast3D
-			contact_ray.force_raycast_update()
-			_check(contact_ray.is_colliding(), "each rigid body tire ray must detect the actual road surface")
-		rigid_body_vehicle.queue_free()
 
 	# Vehicle handling model: tire slip remains bounded and all four springs expose travel.
 	var handling_model = VehicleDynamicsModel.new()
@@ -105,6 +105,12 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(game.get("gear_shift_audio")), "recorded gear-shift player must be mounted for transmission events")
 	_check(is_instance_valid(game.get("recorded_exhaust_audio")), "recorded exhaust player must be mounted for throttle bursts")
 	_check(is_instance_valid(exhaust_audio) and exhaust_audio.get_parent() == game.get("car"), "exhaust sound must be spatial and mounted at the rear of the player vehicle")
+	var gear_shift_player := game.get("gear_shift_audio") as AudioStreamPlayer3D
+	var recorded_exhaust_player := game.get("recorded_exhaust_audio") as AudioStreamPlayer3D
+	if FileAccess.file_exists("res://Assets/Audio/vehicle_audio_licenses.json"):
+		_check(engine_audio.stream != null, "recorded CC0 engine idle must replace the procedural fallback when available")
+		_check(gear_shift_player.stream != null, "recorded CC0 gear-shift clip must load")
+		_check(recorded_exhaust_player.stream != null, "recorded CC0 exhaust clip must load")
 	_check(int(game.get("engine_gear")) >= 1 and int(game.get("engine_gear")) <= 6, "engine transmission state must remain inside its six forward ratios")
 	_check(is_instance_valid(game.get("gear_selector_visual")), "the cockpit gear selector must have an animated visual pivot")
 	# Unit-test the following planner with two isolated same-lane vehicles.
@@ -133,6 +139,28 @@ func _run_smoke_checks() -> void:
 	WorldVisualFidelity.apply_world(game, world_environment, world_sun, 2)
 	_check(int(visual_report.get("multimeshes", 0)) >= 2, "the world visual pass must include instanced forest and vegetation meshes")
 	_check(int(visual_report.get("shadow_casters", 0)) > 50, "high quality must apply a consistent shadow policy across world geometry")
+
+	# The mainland road graph includes the Metro Core grid and connected outer-district arterials.
+	var road_graph = RoadGraphTrafficSystem.new()
+	_check(road_graph.validate_graph(), "mainland road graph must be fully connected across the authored arterials")
+	_check(road_graph.get_intersection_count() >= 40, "road graph must include core intersections and outer district connector nodes")
+	_check(road_graph.get_reachable_count() == road_graph.get_intersection_count(), "every authored road node must be reachable from Metro Core")
+	var route: Array[String] = road_graph.find_route("0:0", "4:4")
+	_check(route.size() == 9, "opposite Metro Core corners must have a shortest 9-node route")
+	_check(is_equal_approx(road_graph.route_distance(route), 384.0), "core grid route distance must match four 48m blocks on each axis")
+	_check(road_graph.nearest_node_id(Vector3(1.0, 0.0, -1.0)) == "2:2", "nearest road intersection must resolve from world coordinates")
+	_check(road_graph.find_route("2:2", "airport:terminal").size() > 5, "Metro Core traffic must be able to route to the airport")
+	_check(road_graph.find_route("2:2", "university:campus").size() > 5, "Metro Core traffic must be able to route to the northern university")
+	_check(road_graph.find_route("invalid", "4:4").is_empty(), "invalid route endpoints must fail safely")
+	_check(road_graph.get_lane_waypoint(route, 0).is_equal_approx(Vector3(-96.0, 0.0, -96.0)), "route origin must remain at its physical junction before lane offset")
+	_check(game.get("road_graph_traffic_system") != null, "live game must own the connected road graph")
+	var live_traffic: Array = game.get("traffic_cars")
+	_check(not live_traffic.is_empty() and live_traffic[0].get_meta("road_route", []).size() > 1, "ambient traffic must receive a road graph route at spawn")
+	_check(is_instance_valid(game.get("performance_telemetry")), "live game must record on-device performance telemetry")
+	var telemetry_node: Node = game.get("performance_telemetry")
+	telemetry_node.call("record_control_input", "smoke_test_touch")
+	telemetry_node.call("record_control_response")
+	_check(float(telemetry_node.get("last_response_ms")) >= 0.0, "device telemetry must measure touch-to-physics response")
 
 	# Audit the whole open-world runtime rather than checking only one showcase asset.
 	var world_report: Dictionary = WorldSystemsAudit.inspect_world(game)

@@ -27,6 +27,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy libegl1 libgl1
           blender --version
+          python3 -m py_compile Tools/Audio/fetch_cc0_vehicle_audio.py
+
+      - name: Fetch and validate CC0 recorded vehicle audio
+        run: |
+          mkdir -p build
+          set -o pipefail
+          python3 Tools/Audio/fetch_cc0_vehicle_audio.py 2>&1 | tee build/vehicle-audio-build.log
+          grep -q "CC0_VEHICLE_AUDIO_COMPLETE" build/vehicle-audio-build.log
+          test "$(find Assets/Audio -maxdepth 1 -type f | grep -E "\\.(mp3|wav|ogg)$" | wc -l)" -ge 3
+          test -s Assets/Audio/vehicle_audio_licenses.json
 
       - name: Generate detailed in-game sport sedan GLB
         run: |
@@ -44,14 +54,19 @@ jobs:
           python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
           blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee build/world-assets-build.log
           grep -q "WORLD_ASSET_KIT_COMPLETE" build/world-assets-build.log
-          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 32
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 38
+          test -s Assets/WorldKit/Dhaka_Hero_SUV.glb
+          test -s Assets/WorldKit/Dhaka_Street_Motorcycle.glb
 
       - name: Verify embedded PBR textures across the generated world
         run: |
           python3 - <<'PY'
           import glob, json, os, struct
           paths = glob.glob("Assets/WorldKit/*.glb")
-          assert len(paths) >= 32, f"Expected at least 32 world assets, got {len(paths)}"
+          assert len(paths) >= 38, f"Expected at least 38 world assets, got {len(paths)}"
+          required = {"Dhaka_Hero_SUV.glb", "Dhaka_Street_Motorcycle.glb"}
+          actual = {os.path.basename(path) for path in paths}
+          assert required.issubset(actual), f"Missing vehicle models: {required - actual}"
           for path in paths:
               data = open(path, "rb").read()
               assert data[:4] == b"glTF", path
@@ -138,3 +153,4 @@ jobs:
             Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
             Assets/WorldKit/*.glb
             build/world-assets-build.log
+            build/vehicle-audio-build.log
