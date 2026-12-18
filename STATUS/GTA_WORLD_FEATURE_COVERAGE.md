@@ -58,6 +58,19 @@ The following new systems have been added to the current development branches. T
 - **Traffic routing:** the graph now connects the Metro Core grid to airport, defence, river-port, industrial, university and lakeside arterial nodes. Ambient traffic has route assignment, lane-offset waypoints, heading-based following/braking, junction phase handling and emergency-vehicle yielding. Neighbourhood local roads, adaptive lane changes, congestion-aware rerouting and complete citywide signal coordination remain.
 - **Device profiling and APK path:** telemetry records FPS, frame time, physics time, static memory, renderer memory, object count and node count. The Android APK workflow now builds the world assets and CC0 audio before exporting an ARM64 debug APK. The Moto G67 Power 5G still needs hands-on acceptance; thermal state, touch latency, battery drain and sustained performance cannot be verified from CI.
 
+## Moto G67 Power 5G manual acceptance procedure
+
+The debug APK workflow produces an ARM64 APK. After a successful run, download the artifact from the corresponding GitHub Actions run on the phone, extract the APK and install it. Android may ask permission for the browser/file manager to install apps.
+
+1. Open the game and confirm the debug overlay appears. It reports FPS, frame time, physics time, static memory, renderer memory and the latest touch-to-physics response.
+2. Drive the same route for at least 10 minutes, including turns, braking, traffic junctions, weather changes and the airport/university arterials. Note average FPS and visible stutters.
+3. Test throttle, brake, handbrake, steering buttons, virtual steering wheel, character switching, camera and pause/menu touch response.
+4. Check the phone's battery/thermal information during the run and immediately afterward. Godot's portable performance API does not expose a reliable device temperature sensor, so temperature must be recorded from the handset's own diagnostics or a trusted device-info utility.
+5. Repeat after the phone cools. Compare FPS, memory and touch response; stop if the phone becomes uncomfortably hot or the game becomes unstable.
+6. Check engine idle/rev, gear shift and exhaust playback, and trigger low-speed and higher-speed body impacts to review the panel dents.
+
+The CSV is stored at `user://device_profile.csv` inside the app's private data area. The on-screen debug overlay is the immediate phone-side readout; the CSV is available for later extraction when an authorized app-data export route is added.
+
 ## Updated remaining acceptance work
 
 1. Godot import/parse and gameplay smoke tests must pass on the latest PR heads, including the four-wheel ray-contact and mesh-deformation tests.
