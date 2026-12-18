@@ -10195,15 +10195,16 @@ func _talk_to_nearest_pedestrian() -> void:
 	status_label.text = message
 	_save_game_settings()
 
-func _get_traffic_following_speed(vehicle_index: int, base_speed: float, direction: float) -> float:
-	if vehicle_index < 0 or vehicle_index >= traffic_cars.size():
+func _get_traffic_following_speed(vehicle_index: int, base_speed: float, direction: float, traffic_list: Array = []) -> float:
+	var active_traffic: Array = traffic_list if not traffic_list.is_empty() else traffic_cars
+	if vehicle_index < 0 or vehicle_index >= active_traffic.size():
 		return base_speed
-	var vehicle := traffic_cars[vehicle_index]
+	var vehicle := active_traffic[vehicle_index]
 	var lane_id := int(vehicle.get_meta("traffic_lane_id", vehicle_index % 2))
-	for other_index in range(traffic_cars.size()):
+	for other_index in range(active_traffic.size()):
 		if other_index == vehicle_index:
 			continue
-		var other := traffic_cars[other_index]
+		var other := active_traffic[other_index]
 		var other_lane_id := int(other.get_meta("traffic_lane_id", other_index % 2))
 		if other_lane_id != lane_id:
 			continue
