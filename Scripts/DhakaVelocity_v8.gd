@@ -2605,7 +2605,7 @@ func _build_region_connector(connector_name: String, center: Vector3, length: fl
 
 
 	# Oversized route boards stand beside the carriageway without narrowing the drivable lane.
-	var destination_name := "AIRPORT" if connector_name.contains("Airport_Expressway") else "DEFENCE AREA" if connector_name.contains("Defence") else "RIVER PORT" if connector_name.contains("River_Port") else "INDUSTRIAL ESTATE" if connector_name.contains("Industrial") else "LAKESIDE PARK"
+	var destination_name := "AIRPORT" if connector_name.contains("Airport") else "DEFENCE AREA" if connector_name.contains("Defence") else "RIVER PORT" if connector_name.contains("River_Port") else "INDUSTRIAL ESTATE" if connector_name.contains("Industrial") else "LAKESIDE PARK"
 	var sign_position := Vector3(width * 0.5 + 3.8, 0.0, -length * 0.5 + 13.0) if north_south else Vector3(-length * 0.5 + 13.0, 0.0, width * 0.5 + 3.8)
 	var wayfinding := Node3D.new()
 	wayfinding.name = "Wayfinding_Sign"
@@ -2930,8 +2930,15 @@ func _build_outer_districts() -> void:
 	_build_university_district()
 	_build_region_connector("University_North_Connector", Vector3(0.0, 0.0, -405.0), 150.0, 12.0, true)
 	_build_region_connector("Airport_Expressway_Connector", Vector3(162.5, 0.0, 0.0), 65.0, 10.0, false)
+	_build_region_connector("Airport_Core_Link", Vector3(113.0, 0.0, 0.0), 34.0, 10.0, false)
+	_build_region_connector("Airport_Terminal_Access", Vector3(247.5, 0.0, 0.0), 105.0, 9.0, false)
+	_build_region_connector("Airport_Lakeside_Access", Vector3(300.0, 0.0, 37.5), 75.0, 9.0, true)
+	_build_region_connector("Airport_Lakeside_Park_Access", Vector3(300.0, 0.0, 227.5), 45.0, 9.0, true)
 	_build_region_connector("Defence_Access_Road", Vector3(-177.5, 0.0, 0.0), 95.0, 10.0, false)
+	_build_region_connector("Defence_Core_Link", Vector3(-113.0, 0.0, 0.0), 34.0, 10.0, false)
+	_build_region_connector("Defence_District_Access", Vector3(-242.5, 0.0, 0.0), 35.0, 10.0, false)
 	_build_region_connector("River_Port_Arterial", Vector3(0.0, 0.0, 175.0), 150.0, 10.0, true)
+	_build_region_connector("River_Port_Terminal_Access", Vector3(0.0, 0.0, 275.0), 50.0, 10.0, true)
 	_build_region_connector("Industrial_North_Arterial", Vector3(0.0, 0.0, -175.0), 150.0, 10.0, true)
 	_build_region_connector("Industrial_University_Link", Vector3(0.0, 0.0, -290.0), 80.0, 10.0, true)
 	_build_region_connector("Industrial_University_Link", Vector3(0.0, 0.0, -290.0), 80.0, 10.0, true)
