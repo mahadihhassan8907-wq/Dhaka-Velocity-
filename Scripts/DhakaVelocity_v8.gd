@@ -2933,6 +2933,7 @@ func _build_outer_districts() -> void:
 	_build_region_connector("Defence_Access_Road", Vector3(-177.5, 0.0, 0.0), 95.0, 10.0, false)
 	_build_region_connector("River_Port_Arterial", Vector3(0.0, 0.0, 175.0), 150.0, 10.0, true)
 	_build_region_connector("Industrial_North_Arterial", Vector3(0.0, 0.0, -175.0), 150.0, 10.0, true)
+	_build_region_connector("Industrial_University_Link", Vector3(0.0, 0.0, -290.0), 80.0, 10.0, true)
 	_build_region_connector("Airport_Lakeside_Parkway", Vector3(300.0, 0.0, 140.0), 130.0, 9.0, true)
 	_build_suburban_neighbourhood_belt()
 
@@ -5975,6 +5976,13 @@ func _build_traffic() -> void:
 				if old_visual is MeshInstance3D and not car_brake_lamps.has(old_visual):
 					old_visual.visible = false
 		traffic_cars.append(traffic)
+		var traffic_destinations: Array[String] = ["2:4", "2:0", "4:4", "0:0", "0:4", "4:0"]
+		var traffic_start_node := road_graph_traffic_system.nearest_node_id(traffic.position)
+		var traffic_route := road_graph_traffic_system.find_route(traffic_start_node, traffic_destinations[i])
+		traffic.set_meta("road_route", traffic_route)
+		traffic.set_meta("road_route_index", 1)
+		traffic.set_meta("traffic_lane_id", i % 2)
+		traffic.set_meta("traffic_trip_count", 0)
 
 	# A detailed original Dhaka Velocity motorcycle adds a parked two-wheeler prop near the curb.
 	_instantiate_world_asset("Dhaka_Street_Motorcycle", self, Vector3(4.4, 0.0, -24.0), Vector3(0.88, 0.88, 0.88))
@@ -10239,11 +10247,17 @@ func _talk_to_nearest_pedestrian() -> void:
 	status_label.text = message
 	_save_game_settings()
 
-func _get_traffic_following_speed(vehicle_index: int, base_speed: float, direction: float, traffic_list: Array = []) -> float:
+func _get_traffic_following_speed(vehicle_index: int, base_speed: float, direction: Variant, traffic_list: Array = []) -> float:
 	var active_traffic: Array = traffic_list if not traffic_list.is_empty() else traffic_cars
 	if vehicle_index < 0 or vehicle_index >= active_traffic.size():
 		return base_speed
 	var vehicle := active_traffic[vehicle_index]
+	var forward := direction as Vector3 if direction is Vector3 else Vector3(0.0, 0.0, float(direction))
+	forward.y = 0.0
+	forward = forward.normalized()
+	if forward.length_squared() < 0.01:
+		forward = Vector3(0.0, 0.0, 1.0)
+	var right := Vector3(-forward.z, 0.0, forward.x)
 	var lane_id := int(vehicle.get_meta("traffic_lane_id", vehicle_index % 2))
 	for other_index in range(active_traffic.size()):
 		if other_index == vehicle_index:
@@ -10252,31 +10266,61 @@ func _get_traffic_following_speed(vehicle_index: int, base_speed: float, directi
 		var other_lane_id := int(other.get_meta("traffic_lane_id", other_index % 2))
 		if other_lane_id != lane_id:
 			continue
-		if absf(other.position.x - vehicle.position.x) > 2.6:
+		var relative_position: Vector3 = other.position - vehicle.position
+		if absf(relative_position.dot(right)) > 2.8:
 			continue
-		var gap := (other.position.z - vehicle.position.z) * direction
-		if gap < 0.0:
-			gap += 96.0
-		if gap > 0.0 and gap < 13.0:
-			var safe_follow_speed := maxf(0.0, (gap - 3.0) * 0.5)
+		var gap := relative_position.dot(forward)
+		if gap > 0.0 and gap < 15.0:
+			var safe_follow_speed := maxf(0.0, (gap - 3.0) * 0.58)
 			base_speed = minf(base_speed, safe_follow_speed)
 	return base_speed
 
 
 func _move_traffic(delta: float) -> void:
 	var traffic_pace := 0.78 if time_of_day < 0.22 or time_of_day >= 0.78 else 1.0
-	# Morning and evening rush periods move city traffic more quickly.
 	if (time_of_day >= 0.28 and time_of_day <= 0.38) or (time_of_day >= 0.66 and time_of_day <= 0.76):
 		traffic_pace = 1.18
+	var destinations: Array[String] = ["2:4", "2:0", "4:4", "0:0", "0:4", "4:0", "airport:terminal", "river:port", "defence:district", "university:campus", "lakeside:park"]
 	for i in range(traffic_cars.size()):
 		var traffic := traffic_cars[i]
-		var direction := 1.0 if i % 2 == 0 else -1.0
-		var approaching_signal := (i % 2 == 0 and traffic.position.z >= -13.0 and traffic.position.z <= -5.0) or (i % 2 == 1 and traffic.position.z >= 5.0 and traffic.position.z <= 13.0)
-		var green_for_lane := traffic_light_phase == 0 if i % 2 == 0 else traffic_light_phase == 2
-		# The protected pedestrian phase is an all-red clearance for every vehicle in the junction.
+		var route: Array = traffic.get_meta("road_route", [])
+		var route_index := int(traffic.get_meta("road_route_index", 1))
+		if route.size() < 2 or route_index >= route.size():
+			var start_node := road_graph_traffic_system.nearest_node_id(traffic.position)
+			var trip_count := int(traffic.get_meta("traffic_trip_count", 0))
+			var destination := destinations[posmod(i + trip_count, destinations.size())]
+			if start_node == destination:
+				destination = destinations[posmod(i + trip_count + 1, destinations.size())]
+			route = road_graph_traffic_system.find_route(start_node, destination)
+			route_index = 1
+			traffic.set_meta("road_route", route)
+			traffic.set_meta("road_route_index", route_index)
+			traffic.set_meta("traffic_trip_count", trip_count + 1)
+		if route.size() < 2:
+			continue
+		var target_waypoint: Vector3 = road_graph_traffic_system.get_lane_waypoint(route, route_index, 2.1)
+		var to_waypoint := target_waypoint - traffic.position
+		to_waypoint.y = 0.0
+		if to_waypoint.length() < 3.8:
+			if route_index < route.size() - 1:
+				route_index += 1
+			else:
+				route_index = route.size()
+			traffic.set_meta("road_route_index", route_index)
+			if route_index < route.size():
+				target_waypoint = road_graph_traffic_system.get_lane_waypoint(route, route_index, 2.1)
+				to_waypoint = target_waypoint - traffic.position
+				to_waypoint.y = 0.0
+		var traffic_direction := to_waypoint.normalized()
+		if traffic_direction.length_squared() < 0.01:
+			traffic_direction = Vector3(0.0, 0.0, 1.0)
+		var lane_id := 0 if absf(traffic_direction.z) > absf(traffic_direction.x) and traffic_direction.z > 0.0 else 1 if absf(traffic_direction.z) > absf(traffic_direction.x) else 2 if traffic_direction.x > 0.0 else 3
+		traffic.set_meta("traffic_forward", traffic_direction)
+		traffic.set_meta("traffic_lane_id", lane_id)
+		var approaching_signal := to_waypoint.length() < 8.0
+		var horizontal_road := absf(traffic_direction.x) > absf(traffic_direction.z)
+		var green_for_lane := traffic_light_phase == 0 if horizontal_road else traffic_light_phase == 2
 		var should_stop := traffic_light_phase == 4 or (approaching_signal and not green_for_lane)
-		# Give dispatched ambulances a clear corridor: nearby traffic brakes while an
-		# emergency unit is travelling through the street, then resumes normally.
 		if is_instance_valid(emergency_response_system):
 			var active_emergency_units: Array = emergency_response_system.get("active_units")
 			for emergency_unit in active_emergency_units:
@@ -10289,8 +10333,6 @@ func _move_traffic(delta: float) -> void:
 				if traffic_xz.distance_to(emergency_xz) < 10.5:
 					should_stop = true
 					break
-		# Brake lamps only need a material update when this vehicle changes stop state.
-		# Avoid rewriting the same material values on every physics tick.
 		var was_stopped := bool(traffic.get_meta("traffic_stopped", false))
 		if was_stopped != should_stop:
 			traffic.set_meta("traffic_stopped", should_stop)
@@ -10299,8 +10341,7 @@ func _move_traffic(delta: float) -> void:
 				if brake_material:
 					brake_material.emission_energy_multiplier = 1.0 if should_stop else 0.18
 		var desired_speed := (5.0 + float(i % 2) * 1.5) * traffic_pace
-		# Same-lane following: use explicit lane identity and lateral separation before braking.
-		desired_speed = _get_traffic_following_speed(i, desired_speed, direction)
+		desired_speed = _get_traffic_following_speed(i, desired_speed, traffic_direction)
 		if should_stop:
 			desired_speed = 0.0
 		var current_speed := float(traffic.get_meta("traffic_speed", 0.0))
@@ -10308,11 +10349,8 @@ func _move_traffic(delta: float) -> void:
 		current_speed = move_toward(current_speed, desired_speed, response * delta)
 		traffic.set_meta("traffic_speed", current_speed)
 		traffic.set_meta("traffic_target_speed", desired_speed)
-		traffic.position.z += current_speed * delta * direction
-		if traffic.position.z > 48.0:
-			traffic.position.z = -48.0
-		elif traffic.position.z < -48.0:
-			traffic.position.z = 48.0
+		traffic.position += traffic_direction * current_speed * delta
+		traffic.rotation.y = lerp_angle(traffic.rotation.y, atan2(traffic_direction.x, -traffic_direction.z), clampf(delta * 3.2, 0.0, 1.0))
 	for wheel_pivot in traffic_wheel_pivots:
 		var wheel_parent := wheel_pivot.get_parent()
 		if wheel_parent != null and not bool(wheel_parent.get_meta("traffic_stopped", false)):
