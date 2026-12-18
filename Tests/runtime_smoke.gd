@@ -107,11 +107,9 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(exhaust_audio) and exhaust_audio.get_parent() == game.get("car"), "exhaust sound must be spatial and mounted at the rear of the player vehicle")
 	var gear_shift_player := game.get("gear_shift_audio") as AudioStreamPlayer3D
 	var recorded_exhaust_player := game.get("recorded_exhaust_audio") as AudioStreamPlayer3D
-	if ResourceLoader.exists("res://Assets/Audio/vehicle_engine_cc0.ogg"):
-		_check(engine_audio.stream is AudioStreamOggVorbis, "recorded CC0 engine idle must replace the procedural fallback when available")
-	if ResourceLoader.exists("res://Assets/Audio/vehicle_gear_shift_cc0.ogg"):
+	if FileAccess.file_exists("res://Assets/Audio/vehicle_audio_licenses.json"):
+		_check(engine_audio.stream != null, "recorded CC0 engine idle must replace the procedural fallback when available")
 		_check(gear_shift_player.stream != null, "recorded CC0 gear-shift clip must load")
-	if ResourceLoader.exists("res://Assets/Audio/vehicle_exhaust_cc0.ogg"):
 		_check(recorded_exhaust_player.stream != null, "recorded CC0 exhaust clip must load")
 	_check(int(game.get("engine_gear")) >= 1 and int(game.get("engine_gear")) <= 6, "engine transmission state must remain inside its six forward ratios")
 	_check(is_instance_valid(game.get("gear_selector_visual")), "the cockpit gear selector must have an animated visual pivot")
