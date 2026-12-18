@@ -37,7 +37,7 @@ jobs:
           python3 -m py_compile Tools/Audio/fetch_cc0_vehicle_audio.py
           python3 Tools/Audio/fetch_cc0_vehicle_audio.py 2>&1 | tee vehicle-audio-build.log
           grep -q "CC0_VEHICLE_AUDIO_COMPLETE" vehicle-audio-build.log
-          test "$(find Assets/Audio -maxdepth 1 -type f \\( -name '*.mp3' -o -name '*.wav' -o -name '*.ogg' \\) | wc -l)" -ge 3
+          test "$(find Assets/Audio -maxdepth 1 -type f \( -name '*.mp3' -o -name '*.wav' -o -name '*.ogg' \) | wc -l)" -ge 3
 
       - name: Generate world asset kit
         run: |
@@ -45,7 +45,7 @@ jobs:
           python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
           blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee world-assets-build.log
           grep -q "WORLD_ASSET_KIT_COMPLETE" world-assets-build.log
-          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 36
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 38
 
       - name: Generate original rigged character GLBs
         run: |
