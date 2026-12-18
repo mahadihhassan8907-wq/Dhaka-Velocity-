@@ -3,6 +3,8 @@ extends SceneTree
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
+const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
+const VehiclePanelDeformation = preload("res://Scripts/VehiclePanelDeformation.gd")
 
 var failed := false
 
@@ -44,6 +46,79 @@ func _run_smoke_checks() -> void:
 
 	var game := packed_scene.instantiate()
 	root.add_child(game)
+
+	# A low-frequency impact must deform actual exterior mesh vertices, not only draw a dent decal.
+	var deformation_test_root := Node3D.new()
+	game.add_child(deformation_test_root)
+	var test_panel := MeshInstance3D.new()
+	test_panel.name = "TestVehicle_BodyPanel"
+	test_panel.mesh = BoxMesh.new()
+	deformation_test_root.add_child(test_panel)
+	var dent_report: Dictionary = VehiclePanelDeformation.deform_meshes(deformation_test_root, Vector3.ZERO, Vector3(0.0, 0.0, 1.0), 18.0, 1.2)
+	_check(int(dent_report.get("vertices", 0)) > 0, "collision deformation must displace real body mesh vertices")
+	_check(test_panel.mesh is ArrayMesh, "deformed body panel must be rebuilt as an editable ArrayMesh")
+	deformation_test_root.queue_free()
+
+	# A separate RigidBody scene provides a real four-corner ray-contact prototype
+	# without replacing the proven mobile player controller prematurely.
+	var rigid_body_scene := load("res://Scenes/VehicleRigidBodyPrototype.tscn") as PackedScene
+	_check(rigid_body_scene != null, "experimental rigid body vehicle scene must import")
+	if rigid_body_scene != null:
+		var rigid_body_vehicle := rigid_body_scene.instantiate()
+		rigid_body_vehicle.position = Vector3(0.0, 0.0, 40.0)
+		game.add_child(rigid_body_vehicle)
+		_check(rigid_body_vehicle is RigidBody3D, "experimental vehicle must use a real RigidBody3D")
+		_check(rigid_body_vehicle.get_node_or_null("WheelContact_0") is RayCast3D, "front-left tire must have an independent contact ray")
+		_check(rigid_body_vehicle.get_node_or_null("WheelContact_1") is RayCast3D, "front-right tire must have an independent contact ray")
+		_check(rigid_body_vehicle.get_node_or_null("WheelContact_2") is RayCast3D, "rear-left tire must have an independent contact ray")
+		_check(rigid_body_vehicle.get_node_or_null("WheelContact_3") is RayCast3D, "rear-right tire must have an independent contact ray")
+		await physics_frame
+		for wheel_index in range(4):
+			var contact_ray := rigid_body_vehicle.get_node("WheelContact_%d" % wheel_index) as RayCast3D
+			contact_ray.force_raycast_update()
+			_check(contact_ray.is_colliding(), "each rigid body tire ray must detect the actual road surface")
+		rigid_body_vehicle.queue_free()
+
+	# Vehicle handling model: tire slip remains bounded and all four springs expose travel.
+	var handling_model = VehicleDynamicsModel.new()
+	var handling_state: Dictionary = handling_model.call("step", 0.016, 24.0, 0.55, 0.92, false, 1.0, false, false)
+	_check(absf(float(handling_state.get("lateral_velocity", 0.0))) > 0.0, "steering input must produce a tire lateral response")
+	var suspension_state: Array = handling_state.get("suspension_offsets", [])
+	_check(suspension_state.size() == 4, "vehicle suspension must simulate four independent wheel corners")
+	for suspension_offset in suspension_state:
+		_check(absf(float(suspension_offset)) <= 0.12, "suspension travel must remain within the configured safe range")
+	var drift_state: Dictionary = handling_model.call("step", 0.016, 26.0, 0.8, 0.62, false, 0.7, true, true)
+	_check(float(drift_state.get("grip", 1.0)) < 1.0, "wet/low-traction driving must reduce available tire grip")
+	handling_model.call("reset")
+	var reverse_state: Dictionary = handling_model.call("step", 0.016, -16.0, 0.5, 1.0, false, 0.5, false, false)
+	_check(float(reverse_state.get("lateral_velocity", 0.0)) < 0.0, "reverse steering must invert the tire lateral response")
+	var dry_assist: Dictionary = handling_model.call("get_control_assist", 12.0, 1.0, false, 1.0, false, false)
+	var wet_assist: Dictionary = handling_model.call("get_control_assist", 12.0, 0.42, false, 1.0, false, false)
+	_check(float(wet_assist.get("engine_torque_factor", 1.0)) < float(dry_assist.get("engine_torque_factor", 1.0)), "traction control must reduce engine torque on low-grip surfaces")
+	var abs_assist: Dictionary = handling_model.call("get_control_assist", 12.0, 0.42, true, 0.0, false, false)
+	_check(float(abs_assist.get("abs_brake_factor", 1.0)) < 1.0, "ABS assistance must modulate braking on low-grip surfaces")
+	var engine_audio := game.get("engine_audio") as AudioStreamPlayer3D
+	var horn_audio := game.get("horn_audio") as AudioStreamPlayer3D
+	_check(is_instance_valid(engine_audio) and engine_audio.get_parent() == game.get("car"), "engine sound must be spatial and follow the player vehicle")
+	_check(is_instance_valid(horn_audio) and horn_audio.get_parent() == game.get("car"), "horn sound must be spatial and follow the player vehicle")
+	var exhaust_audio := game.get("exhaust_audio") as AudioStreamPlayer3D
+	_check(is_instance_valid(game.get("gear_shift_audio")), "recorded gear-shift player must be mounted for transmission events")
+	_check(is_instance_valid(game.get("recorded_exhaust_audio")), "recorded exhaust player must be mounted for throttle bursts")
+	_check(is_instance_valid(exhaust_audio) and exhaust_audio.get_parent() == game.get("car"), "exhaust sound must be spatial and mounted at the rear of the player vehicle")
+	_check(int(game.get("engine_gear")) >= 1 and int(game.get("engine_gear")) <= 6, "engine transmission state must remain inside its six forward ratios")
+	_check(is_instance_valid(game.get("gear_selector_visual")), "the cockpit gear selector must have an animated visual pivot")
+	# Unit-test the following planner with two isolated same-lane vehicles.
+	var follower_test := Node3D.new()
+	var leader_test := Node3D.new()
+	follower_test.position = Vector3(-2.0, 0.0, -10.0)
+	leader_test.position = Vector3(-2.0, 0.0, -8.0)
+	follower_test.set_meta("traffic_lane_id", 77)
+	leader_test.set_meta("traffic_lane_id", 77)
+	var isolated_traffic: Array[Node3D] = [follower_test, leader_test]
+	var safe_speed := float(game.call("_get_traffic_following_speed", 0, 5.0, 1.0, isolated_traffic))
+	_check(safe_speed < 1.0, "same-lane following planner must lower target speed when a stopped leader is close")
+	follower_test.free()
+	leader_test.free()
 
 	# The world-wide visual pass must reach the live city, props, vegetation and vehicles.
 	var world_environment := game.get("city_environment") as Environment
