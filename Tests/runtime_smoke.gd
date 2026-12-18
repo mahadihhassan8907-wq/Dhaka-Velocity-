@@ -97,6 +97,8 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(engine_audio) and engine_audio.get_parent() == game.get("car"), "engine sound must be spatial and follow the player vehicle")
 	_check(is_instance_valid(horn_audio) and horn_audio.get_parent() == game.get("car"), "horn sound must be spatial and follow the player vehicle")
 	var exhaust_audio := game.get("exhaust_audio") as AudioStreamPlayer3D
+	_check(is_instance_valid(game.get("gear_shift_audio")), "recorded gear-shift player must be mounted for transmission events")
+	_check(is_instance_valid(game.get("recorded_exhaust_audio")), "recorded exhaust player must be mounted for throttle bursts")
 	_check(is_instance_valid(exhaust_audio) and exhaust_audio.get_parent() == game.get("car"), "exhaust sound must be spatial and mounted at the rear of the player vehicle")
 	_check(int(game.get("engine_gear")) >= 1 and int(game.get("engine_gear")) <= 6, "engine transmission state must remain inside its six forward ratios")
 	_check(is_instance_valid(game.get("gear_selector_visual")), "the cockpit gear selector must have an animated visual pivot")
