@@ -48,6 +48,9 @@ class MultiTouchButton extends Button:
 			# One finger can own this button at a time. Other fingers may still use other controls.
 			if inside and active_touch_id == -1:
 				active_touch_id = touch_id
+				var telemetry := get_tree().get_first_node_in_group("device_telemetry")
+				if telemetry != null:
+					telemetry.call("record_control_input", String(name))
 				set_pressed_no_signal(true)
 				emit_signal("button_down")
 		elif touch_id == active_touch_id:
@@ -83,6 +86,9 @@ class VirtualSteeringWheel extends Control:
 
 	func _update_steering(pointer_x: float) -> void:
 		steering_value = clampf((pointer_x / maxf(size.x, 1.0) - 0.5) * 2.0, -1.0, 1.0)
+		var telemetry := get_tree().get_first_node_in_group("device_telemetry")
+		if telemetry != null:
+			telemetry.call("record_control_input", "steering_wheel")
 		steering_changed.emit(steering_value)
 		queue_redraw()
 
