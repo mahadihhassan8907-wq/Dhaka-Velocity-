@@ -28,7 +28,7 @@ jobs:
       - name: Install free Blender toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy libegl1 libgl1 ffmpeg
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1
           blender --version
 
       - name: Fetch CC0 recorded vehicle audio
