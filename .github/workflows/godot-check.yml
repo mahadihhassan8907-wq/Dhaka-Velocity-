@@ -56,7 +56,8 @@ jobs:
           paths = glob.glob("Assets/WorldKit/*.glb")
           assert len(paths) >= 38, f"Expected at least 38 world assets, got {len(paths)}"
           required = {"Dhaka_Hero_SUV.glb", "Dhaka_Street_Motorcycle.glb"}
-          assert required.issubset({os.path.basename(path) for path in paths}), f"Missing vehicle models: {required - {os.path.basename(path) for path in paths}} "
+          actual = {os.path.basename(path) for path in paths}
+          assert required.issubset(actual), f"Missing vehicle models: {required - actual}"
           for path in paths:
               data = open(path, "rb").read()
               assert data[:4] == b"glTF", path
