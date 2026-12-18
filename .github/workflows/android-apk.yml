@@ -25,7 +25,7 @@ jobs:
       - name: Install free Blender toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy ffmpeg
+          sudo apt-get install -y blender python3-numpy
           blender --version
 
       - name: Generate detailed in-game sport sedan GLB
@@ -44,7 +44,7 @@ jobs:
           python3 -m py_compile Tools/Audio/fetch_cc0_vehicle_audio.py
           python3 Tools/Audio/fetch_cc0_vehicle_audio.py 2>&1 | tee build/vehicle-audio-build.log
           grep -q "CC0_VEHICLE_AUDIO_COMPLETE" build/vehicle-audio-build.log
-          test "$(find Assets/Audio -maxdepth 1 -type f -name '*.ogg' | wc -l)" -ge 3
+          test "$(find Assets/Audio -maxdepth 1 -type f | grep -E "\\.(mp3|wav|ogg)$" | wc -l)" -ge 3
 
       - name: Generate original Dhaka world asset kit
         run: |
