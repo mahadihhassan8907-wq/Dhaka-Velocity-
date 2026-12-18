@@ -25,9 +25,18 @@ jobs:
       - name: Install free Blender toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy libegl1 libgl1
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1 ffmpeg
           blender --version
           python3 -m py_compile Tools/Audio/fetch_cc0_vehicle_audio.py
+
+      - name: Fetch and validate CC0 recorded vehicle audio
+        run: |
+          mkdir -p build
+          set -o pipefail
+          python3 Tools/Audio/fetch_cc0_vehicle_audio.py 2>&1 | tee build/vehicle-audio-build.log
+          grep -q "CC0_VEHICLE_AUDIO_COMPLETE" build/vehicle-audio-build.log
+          test "$(find Assets/Audio -maxdepth 1 -type f -name '*.ogg' | wc -l)" -ge 3
+          test -s Assets/Audio/vehicle_audio_licenses.json
 
       - name: Generate detailed in-game sport sedan GLB
         run: |
@@ -144,3 +153,4 @@ jobs:
             Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
             Assets/WorldKit/*.glb
             build/world-assets-build.log
+            build/vehicle-audio-build.log
