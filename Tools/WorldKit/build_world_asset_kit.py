@@ -264,16 +264,7 @@ def hero_suv():
     cube("SUV_underbody_guard",(0,.39,-1.98),(1.50,.12,.36),alloy,.05)
     cube("SUV_roof_rail_left",(-.63,2.39,.12),(.07,.07,2.18),chrome,.03)
     cube("SUV_roof_rail_right",(.63,2.39,.12),(.07,.07,2.18),chrome,.03)
-    for x in (-1.02,1.02):
-        for z in (-1.55,1.55):
-            cylinder("SUV_tire",(x,.57,z),.43,.26,rubber,(0,math.pi/2,0),40)
-            cylinder("SUV_alloy_outer",(x*1.01,.57,z),.285,.275,alloy,(0,math.pi/2,0),32)
-            cylinder("SUV_alloy_hub",(x*1.02,.57,z),.105,.29,trim,(0,math.pi/2,0),24)
-            cylinder("SUV_brake_disc",(x*.88,.57,z),.235,.035,chrome,(0,math.pi/2,0),32)
-            cube("SUV_brake_caliper",(x*.89,.70,z-.04),(.08,.23,.12),tail,.035)
-            for spoke in range(10):
-                angle = math.tau * spoke / 10.0
-                rod_between("SUV_alloy_spoke",(x*1.03,.57,z),(x*1.03,.57+math.sin(angle)*.24,z+math.cos(angle)*.24),.018,trim,10)
+    # Wheels are supplied by the runtime's animated wheel rigs to avoid duplicate static tires.
     cube("SUV_dashboard",(0,1.34,-.92),(1.60,.28,.46),dash,.08)
     cube("SUV_instrument_cluster",(0,1.52,-1.08),(.62,.18,.12),trim,.04)
     cube("SUV_centre_display",(0,1.55,-.72),(.46,.36,.08),glass,.04)
