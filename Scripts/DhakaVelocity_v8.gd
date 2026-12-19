@@ -568,6 +568,14 @@ func _apply_road_weather_visuals() -> void:
 	if is_instance_valid(terrain_instance) and terrain_instance.material_override is ShaderMaterial:
 		var terrain_material := terrain_instance.material_override as ShaderMaterial
 		terrain_material.set_shader_parameter("wetness", 0.62 if rain_enabled else 0.08)
+	# Rain also roughens and disturbs both the open sea and the shared river/pool surface.
+	var rain_level := 1.0 if rain_enabled else 0.0
+	var sea_surface := find_child("Open_Water_Sea_Surface", true, false) as MeshInstance3D
+	if is_instance_valid(sea_surface) and sea_surface.material_override is ShaderMaterial:
+		(sea_surface.material_override as ShaderMaterial).set_shader_parameter("rain_intensity", rain_level)
+	var river_surface := find_child("Mainland_Meandering_River", true, false) as MeshInstance3D
+	if is_instance_valid(river_surface) and river_surface.material_override is ShaderMaterial:
+		(river_surface.material_override as ShaderMaterial).set_shader_parameter("rain_intensity", rain_level)
 
 
 func _toggle_weather() -> void:
