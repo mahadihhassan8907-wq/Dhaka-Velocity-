@@ -1845,6 +1845,7 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(terrain_instance) and terrain_instance.material_override is ShaderMaterial, "mainland heightfield must use the weather-aware terrain shader")
 	var terrain_material: ShaderMaterial = terrain_instance.material_override as ShaderMaterial if is_instance_valid(terrain_instance) else null
 	var dry_terrain_wetness := float(terrain_material.get_shader_parameter("wetness")) if terrain_material != null else -1.0
+	var dry_canopy_wind := float((canopy.material_override as ShaderMaterial).get_shader_parameter("wind_strength")) if is_instance_valid(canopy) and canopy.material_override is ShaderMaterial else -1.0
 	game.set("rain_enabled", true)
 	game.call("_update_day_night_visuals")
 	game.call("_apply_road_weather_visuals")
@@ -1861,6 +1862,8 @@ func _run_smoke_checks() -> void:
 	_check(is_equal_approx(river_rain_intensity, 1.0), "rain must add visible ripple response to the river and wetland pools")
 	var canopy_rain_wetness := float((canopy.material_override as ShaderMaterial).get_shader_parameter("rain_wetness")) if is_instance_valid(canopy) and canopy.material_override is ShaderMaterial else -1.0
 	_check(is_equal_approx(canopy_rain_wetness, 1.0), "rain must darken and wet the mainland forest canopy material")
+	var rainy_canopy_wind := float((canopy.material_override as ShaderMaterial).get_shader_parameter("wind_strength")) if is_instance_valid(canopy) and canopy.material_override is ShaderMaterial else -1.0
+	_check(rainy_canopy_wind > dry_canopy_wind, "rain must increase wind sway across the mainland forest canopy")
 	var wet_facade_found := false
 	for candidate in game.find_children("*", "MeshInstance3D", true, false):
 		var facade_mesh := candidate as MeshInstance3D
