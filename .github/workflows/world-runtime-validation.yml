@@ -1,0 +1,60 @@
+name: Dhaka Velocity - World Runtime Validation
+
+on:
+  push:
+    branches: [story-android-release-hardening]
+    paths:
+      - '**.gd'
+      - '**.tscn'
+      - '**.tres'
+      - '**.godot'
+      - '**.cfg'
+      - 'Assets/**'
+      - 'Tests/**'
+      - '.github/workflows/world-runtime-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dhaka-velocity-world-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  world-regression:
+    name: Import and test the open-world runtime (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.4.1
+        run: |
+          curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Import project and validate scripts
+        run: |
+          mkdir -p build
+          set -o pipefail
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --import --quit 2>&1 | tee build/world-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' build/world-import.log; then exit 1; fi
+
+      - name: Run world startup and gameplay regression suite
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --quit-after 120 2>&1 | tee build/world-startup.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' build/world-startup.log; then exit 1; fi
+          timeout 300s godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script res://Tests/runtime_smoke.gd 2>&1 | tee build/world-regression.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|GAMEPLAY SMOKE CHECK FAILED|ERROR: Failed to load script' build/world-regression.log; then exit 1; fi
+          grep -Fq 'Dhaka Velocity gameplay regression smoke checks passed.' build/world-regression.log
+
+      - name: Upload world validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DhakaVelocity-World-Validation-Logs
+          if-no-files-found: warn
+          path: build/*.log
