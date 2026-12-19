@@ -1841,9 +1841,16 @@ func _run_smoke_checks() -> void:
 	game.call("_update_day_night_visuals")
 	var day_brightness: float = game.get("city_environment").adjustment_brightness
 	_check(night_brightness < day_brightness, "night colour grade must be subtly darker than daytime")
+	var terrain_instance := game.find_child("Mainland_Hills_And_Valleys", true, false) as MeshInstance3D
+	_check(is_instance_valid(terrain_instance) and terrain_instance.material_override is ShaderMaterial, "mainland heightfield must use the weather-aware terrain shader")
+	var terrain_material := terrain_instance.material_override as ShaderMaterial if is_instance_valid(terrain_instance) else null
+	var dry_terrain_wetness := float(terrain_material.get_shader_parameter("wetness")) if terrain_material != null else -1.0
 	game.set("rain_enabled", true)
 	game.call("_update_day_night_visuals")
+	game.call("_apply_road_weather_visuals")
 	_check(is_equal_approx(game.get("city_sun").light_indirect_energy, 0.72), "rain must reduce indirect sunlight energy")
+	var rainy_terrain_wetness := float(terrain_material.get_shader_parameter("wetness")) if terrain_material != null else -1.0
+	_check(rainy_terrain_wetness > dry_terrain_wetness, "rain must make the whole mainland terrain visibly wetter and more reflective")
 	game.set("rain_enabled", saved_rain_enabled)
 	game.set("time_of_day", saved_time_of_day)
 	game.call("_update_day_night_visuals")
