@@ -1859,9 +1859,35 @@ func _run_smoke_checks() -> void:
 	var river_rain_intensity := float((rainy_river_surface.material_override as ShaderMaterial).get_shader_parameter("rain_intensity")) if is_instance_valid(rainy_river_surface) else -1.0
 	_check(is_equal_approx(sea_rain_intensity, 1.0), "rain must add visible ripple response to the open sea")
 	_check(is_equal_approx(river_rain_intensity, 1.0), "rain must add visible ripple response to the river and wetland pools")
+	var canopy_rain_wetness := float((canopy.material_override as ShaderMaterial).get_shader_parameter("rain_wetness")) if is_instance_valid(canopy) and canopy.material_override is ShaderMaterial else -1.0
+	_check(is_equal_approx(canopy_rain_wetness, 1.0), "rain must darken and wet the mainland forest canopy material")
+	var wet_facade_found := false
+	for candidate in game.find_children("*", "MeshInstance3D", true, false):
+		var facade_mesh := candidate as MeshInstance3D
+		var facade_candidates: Array[Material] = []
+		if facade_mesh.material_override != null:
+			facade_candidates.append(facade_mesh.material_override)
+		if facade_mesh.mesh != null:
+			for surface_index in range(facade_mesh.mesh.get_surface_count()):
+				var facade_surface := facade_mesh.get_surface_override_material(surface_index)
+				if facade_surface == null:
+					facade_surface = facade_mesh.mesh.surface_get_material(surface_index)
+				if facade_surface != null:
+					facade_candidates.append(facade_surface)
+		for material_candidate in facade_candidates:
+			if material_candidate is ShaderMaterial:
+				var facade_shader_material := material_candidate as ShaderMaterial
+				if facade_shader_material.shader != null and facade_shader_material.shader.resource_path.ends_with("architecture_facade.gdshader"):
+					wet_facade_found = is_equal_approx(float(facade_shader_material.get_shader_parameter("rain_wetness")), 1.0)
+					if wet_facade_found:
+						break
+		if wet_facade_found:
+			break
+	_check(wet_facade_found, "rain must darken and wet at least one detailed building facade material")
 	game.set("rain_enabled", saved_rain_enabled)
 	game.set("time_of_day", saved_time_of_day)
 	game.call("_update_day_night_visuals")
+	game.call("_apply_road_weather_visuals")
 
 	# The two unselected protagonists must keep autonomous daily-life actors,
 	# and switching control must transfer the old player position into their AI.
