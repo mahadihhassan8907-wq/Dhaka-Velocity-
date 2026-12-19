@@ -10,6 +10,7 @@ const ROUTE_OFFSETS: Array = [
 	[Vector3(14.0, 0.0, -11.0), Vector3(21.0, 0.0, 8.0), Vector3(-15.0, 0.0, 18.0), Vector3(0.0, 0.0, -7.0)]
 ]
 const WALK_SPEEDS: Array[float] = [1.85, 2.05, 1.72]
+const SCHEDULE_ACTIVITY_NAMES: Array[String] = ["morning_routine", "work_and_errands", "social_time", "rest_at_home"]
 const GRAVITY: float = 20.0
 
 var active_index: int = 0
@@ -90,6 +91,7 @@ func _spawn_actor(index: int, spawn_position: Vector3, visual_sources: Array) ->
 		"animator": animator,
 		"rng": rng,
 		"slot": slot,
+		"activity": _get_schedule_activity(slot),
 		"anchor": target,
 		"target": target,
 		"wait": rng.randf_range(1.0, 4.0),
@@ -142,6 +144,7 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(body):
 			continue
 		var slot := _get_schedule_slot(world_hour)
+		data["activity"] = _get_schedule_activity(slot)
 		if slot != int(data.get("slot", -1)):
 			data["slot"] = slot
 			var new_anchor := _get_schedule_target(index, slot)
@@ -175,6 +178,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				var direction := to_target.normalized()
 				if is_instance_valid(player_ref) and body.global_position.distance_to(player_ref.global_position) < 3.2:
+					data["activity"] = "evading_player"
 					var away := body.global_position - player_ref.global_position
 					away.y = 0.0
 					if away.length_squared() > 0.01:
@@ -239,6 +243,10 @@ func _get_schedule_target(index: int, slot: int) -> Vector3:
 	var target: Vector3 = homes[index] + offset
 	target.y = 1.0
 	return target
+
+
+func _get_schedule_activity(slot: int) -> String:
+	return SCHEDULE_ACTIVITY_NAMES[clampi(slot, 0, SCHEDULE_ACTIVITY_NAMES.size() - 1)]
 
 
 func _set_actor_animation(data: Dictionary, state: String) -> void:
@@ -333,6 +341,14 @@ func get_actor_state(index: int) -> String:
 	if not actors.has(index):
 		return "player_controlled" if index == active_index else "inactive"
 	var data: Dictionary = actors[index]
+	if String(data.get("activity", "")) == "evading_player":
+		return "evading_player"
 	if float(data.get("wait", 0.0)) > 0.0:
 		return "idle"
 	return "walking"
+
+
+func get_actor_activity(index: int) -> String:
+	if not actors.has(index):
+		return "player_controlled" if index == active_index else "inactive"
+	return String(actors[index].get("activity", "unassigned"))
