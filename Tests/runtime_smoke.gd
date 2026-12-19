@@ -1851,6 +1851,14 @@ func _run_smoke_checks() -> void:
 	_check(is_equal_approx(game.get("city_sun").light_indirect_energy, 0.72), "rain must reduce indirect sunlight energy")
 	var rainy_terrain_wetness := float(terrain_material.get_shader_parameter("wetness")) if terrain_material != null else -1.0
 	_check(rainy_terrain_wetness > dry_terrain_wetness, "rain must make the whole mainland terrain visibly wetter and more reflective")
+	var sea_surface := game.find_child("Open_Water_Sea_Surface", true, false) as MeshInstance3D
+	var river_surface := game.find_child("Mainland_Meandering_River", true, false) as MeshInstance3D
+	_check(is_instance_valid(sea_surface) and sea_surface.material_override is ShaderMaterial, "open sea must expose its dynamic water material")
+	_check(is_instance_valid(river_surface) and river_surface.material_override is ShaderMaterial, "mainland river must expose its dynamic water material")
+	var sea_rain_intensity := float((sea_surface.material_override as ShaderMaterial).get_shader_parameter("rain_intensity")) if is_instance_valid(sea_surface) else -1.0
+	var river_rain_intensity := float((river_surface.material_override as ShaderMaterial).get_shader_parameter("rain_intensity")) if is_instance_valid(river_surface) else -1.0
+	_check(is_equal_approx(sea_rain_intensity, 1.0), "rain must add visible ripple response to the open sea")
+	_check(is_equal_approx(river_rain_intensity, 1.0), "rain must add visible ripple response to the river and wetland pools")
 	game.set("rain_enabled", saved_rain_enabled)
 	game.set("time_of_day", saved_time_of_day)
 	game.call("_update_day_night_visuals")
