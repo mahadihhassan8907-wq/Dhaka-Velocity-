@@ -1843,7 +1843,7 @@ func _run_smoke_checks() -> void:
 	_check(night_brightness < day_brightness, "night colour grade must be subtly darker than daytime")
 	var terrain_instance := game.find_child("Mainland_Hills_And_Valleys", true, false) as MeshInstance3D
 	_check(is_instance_valid(terrain_instance) and terrain_instance.material_override is ShaderMaterial, "mainland heightfield must use the weather-aware terrain shader")
-	var terrain_material := terrain_instance.material_override as ShaderMaterial if is_instance_valid(terrain_instance) else null
+	var terrain_material: ShaderMaterial = terrain_instance.material_override as ShaderMaterial if is_instance_valid(terrain_instance) else null
 	var dry_terrain_wetness := float(terrain_material.get_shader_parameter("wetness")) if terrain_material != null else -1.0
 	game.set("rain_enabled", true)
 	game.call("_update_day_night_visuals")
