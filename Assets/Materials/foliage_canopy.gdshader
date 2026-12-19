@@ -3,6 +3,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform vec4 foliage_tint : source_color = vec4(0.12, 0.29, 0.16, 1.0);
 uniform float wind_strength : hint_range(0.0, 0.08) = 0.032;
+uniform float rain_wetness : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 world_position;
 varying vec3 local_position;
@@ -29,6 +30,8 @@ void fragment() {
 	vec3 shadow_green = foliage_tint.rgb * 0.62;
 	vec3 sun_green = foliage_tint.rgb * 1.22;
 	vec3 colour = mix(shadow_green, sun_green, height_gradient * 0.72 + variation * 0.18);
+	colour = mix(colour, colour * vec3(0.68, 0.75, 0.72), rain_wetness * 0.28);
 	ALBEDO = colour;
-	ROUGHNESS = 0.94;
+	ROUGHNESS = mix(0.94, 0.48, rain_wetness * 0.62);
+	SPECULAR = mix(0.18, 0.42, rain_wetness);
 }
