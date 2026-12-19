@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
+uniform float wetness : hint_range(0.0, 1.0) = 0.08;
+
 varying vec3 world_position;
 varying vec3 world_normal;
 
@@ -37,6 +39,7 @@ void fragment() {
 	float height_band = smoothstep(15.0, 31.0, world_position.y);
 	float damp_lowland = (1.0 - smoothstep(0.4, 5.5, world_position.y)) * (0.45 + patch * 0.35);
 	float exposed_ridge = smoothstep(0.36, 0.78, slope) * smoothstep(8.0, 24.0, world_position.y);
+	float wet_patch = smoothstep(0.48, 0.82, noise2d(p * 1.65 + vec2(53.0, 19.0))) * wetness;
 
 	vec3 lush_grass = vec3(0.12, 0.29, 0.13);
 	vec3 field_grass = vec3(0.24, 0.37, 0.17);
@@ -53,7 +56,9 @@ void fragment() {
 	colour = mix(colour, vec3(0.34, 0.33, 0.29), exposed_ridge * 0.30);
 	colour *= 0.93 + fine * 0.12;
 	colour += (micro_grain - 0.5) * 0.045 + (pebble_grain - 0.5) * 0.018;
+	colour = mix(colour, colour * vec3(0.56, 0.64, 0.68), wet_patch * 0.42);
 
 	ALBEDO = colour;
-	ROUGHNESS = mix(0.99, 0.88, exposed_ridge * 0.45);
+	ROUGHNESS = mix(0.99, 0.30, wetness * (0.38 + wet_patch * 0.62));
+	SPECULAR = mix(0.18, 0.62, wetness);
 }
