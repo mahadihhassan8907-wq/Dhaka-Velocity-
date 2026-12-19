@@ -563,6 +563,11 @@ func _apply_road_weather_visuals() -> void:
 	# The shared asphalt shader shifts from dry grain to wet reflective patches with rain.
 	if city_road_material != null:
 		city_road_material.set_shader_parameter("wetness", 0.74 if rain_enabled else 0.16)
+	# The complete mainland heightfield shares the same weather state as the roads.
+	var terrain_instance := find_child("Mainland_Hills_And_Valleys", true, false) as MeshInstance3D
+	if is_instance_valid(terrain_instance) and terrain_instance.material_override is ShaderMaterial:
+		var terrain_material := terrain_instance.material_override as ShaderMaterial
+		terrain_material.set_shader_parameter("wetness", 0.62 if rain_enabled else 0.08)
 
 
 func _toggle_weather() -> void:
