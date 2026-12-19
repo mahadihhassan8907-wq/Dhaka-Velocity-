@@ -576,6 +576,31 @@ func _apply_road_weather_visuals() -> void:
 	var river_surface := find_child("Mainland_Meandering_River", true, false) as MeshInstance3D
 	if is_instance_valid(river_surface) and river_surface.material_override is ShaderMaterial:
 		(river_surface.material_override as ShaderMaterial).set_shader_parameter("rain_intensity", rain_level)
+	# Rain darkens foliage and facade concrete subtly, while preserving their authored albedo.
+	for candidate in find_children("*", "MultiMeshInstance3D", true, false):
+		var foliage_batch := candidate as MultiMeshInstance3D
+		if is_instance_valid(foliage_batch):
+			_set_world_weather_shader_parameter(foliage_batch.material_override, "foliage_canopy.gdshader", "rain_wetness", rain_level)
+	for candidate in find_children("*", "MeshInstance3D", true, false):
+		var world_mesh := candidate as MeshInstance3D
+		if not is_instance_valid(world_mesh):
+			continue
+		_set_world_weather_shader_parameter(world_mesh.material_override, "architecture_facade.gdshader", "rain_wetness", rain_level)
+		if world_mesh.mesh != null:
+			for surface_index in range(world_mesh.mesh.get_surface_count()):
+				var surface_material := world_mesh.get_surface_override_material(surface_index)
+				if surface_material == null:
+					surface_material = world_mesh.mesh.surface_get_material(surface_index)
+				_set_world_weather_shader_parameter(surface_material, "architecture_facade.gdshader", "rain_wetness", rain_level)
+
+
+func _set_world_weather_shader_parameter(material: Material, shader_filename: String, parameter: StringName, value: Variant) -> void:
+	if not material is ShaderMaterial:
+		return
+	var shader_material := material as ShaderMaterial
+	if shader_material.shader == null or not shader_material.shader.resource_path.ends_with(shader_filename):
+		return
+	shader_material.set_shader_parameter(parameter, value)
 
 
 func _toggle_weather() -> void:
