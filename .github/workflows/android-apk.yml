@@ -1,18 +1,7 @@
-name: Dhaka Velocity - Android APK Build
-# The story regression suite is required before every ARM64 export.
+name: Dhaka Velocity - Manual Android APK Build
+# APK export is manual-only; world iteration does not generate APKs.
 
 on:
-  push:
-    branches: [story-android-release-hardening]
-    paths:
-      - '**.gd'
-      - '**.tscn'
-      - '**.tres'
-      - '**.godot'
-      - '**.cfg'
-      - 'Assets/**'
-      - 'Tools/**'
-      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
 permissions:
