@@ -581,6 +581,7 @@ func _apply_road_weather_visuals() -> void:
 		var foliage_batch := candidate as MultiMeshInstance3D
 		if is_instance_valid(foliage_batch):
 			_set_world_weather_shader_parameter(foliage_batch.material_override, "foliage_canopy.gdshader", "rain_wetness", rain_level)
+			_set_world_weather_shader_parameter(foliage_batch.material_override, "foliage_canopy.gdshader", "wind_strength", 0.052 if rain_enabled else 0.028)
 	for candidate in find_children("*", "MeshInstance3D", true, false):
 		var world_mesh := candidate as MeshInstance3D
 		if not is_instance_valid(world_mesh):
