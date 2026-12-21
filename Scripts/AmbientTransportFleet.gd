@@ -338,7 +338,7 @@ func _build_road_vehicle_geometry(root: Node3D, kind: String, paint: Color) -> v
 		_box(root,"Fire_Engine_Ladder_Rack",Vector3(width*0.58,0.12,length*0.66),Vector3(0,2.85,0.1),fire_yellow)
 		for side in [-1.0,1.0]:
 			_box(root,"Fire_Engine_Ladder_Rail",Vector3(0.09,0.10,length*0.68),Vector3(side*width*0.28,2.93,0.1),metal)
-			var hose_reel := _cylinder(root,"Fire_Engine_Hose_Reel",0.38,0.14,Vector3(side*width*0.36,2.05,length*0.20),dark,Vector3(PI*0.5,0,0))
+			_cylinder(root,"Fire_Engine_Hose_Reel",0.38,0.14,Vector3(side*width*0.36,2.05,length*0.20),dark,Vector3(PI*0.5,0,0))
 			_cylinder(root,"Fire_Engine_Reel_Hub",0.13,0.16,Vector3(side*width*0.36,2.05,length*0.20),fire_yellow,Vector3(PI*0.5,0,0))
 	if kind == "taxi":
 		_box(root,"Taxi_Roof_Sign",Vector3(0.65,0.18,0.25),Vector3(0,2.12,0.05),light)
