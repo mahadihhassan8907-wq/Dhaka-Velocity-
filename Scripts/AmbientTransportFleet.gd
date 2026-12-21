@@ -18,6 +18,12 @@ var transport_speed := 0.0
 var transport_throttle := 0.0
 var transport_steer := 0.0
 var transport_lift := 0.0
+var emergency_beacons: Array[Dictionary] = []
+var water_wakes: Array[MeshInstance3D] = []
+var aircraft_vertical_speed := 0.0
+var aircraft_pitch := 0.0
+var aircraft_bank := 0.0
+var watercraft_collision_count := 0
 
 
 func _ready() -> void:
@@ -62,6 +68,8 @@ func _process(delta: float) -> void:
 		var phase := elapsed * _boat_speed * (0.72 if index == 1 else 1.0) + float(index) * 2.1
 		boat.position = Vector3(610.0 + sin(phase * 0.16) * (8.0 + float(index) * 2.0), 1.15 + sin(phase * 0.8) * 0.07, -650.0 + fposmod(phase * 15.0, 1300.0))
 		boat.rotation.y = sin(phase * 0.16) * 0.16
+	_update_emergency_beacons()
+	_update_water_wakes()
 
 
 func get_transport_counts() -> Dictionary:
@@ -230,6 +238,20 @@ func _build_watercraft() -> void:
 		var glass := _material(Color(0.025, 0.12, 0.17), 0.58, 0.2)
 		var size := Vector3(3.2, 0.7, 8.0) if index == 1 else Vector3(2.1, 0.62, 5.6)
 		_box(boat, "Watercraft_Hull", size, Vector3(0.0, 0.0, 0.0), hull)
+		var wake := MeshInstance3D.new()
+		wake.name = "Dynamic_Water_Wake"
+		var wake_mesh := PlaneMesh.new()
+		wake_mesh.size = Vector2(size.x * 2.5, size.z * 2.4)
+		wake.mesh = wake_mesh
+		wake.rotation.x = -PI * 0.5
+		wake.position = Vector3(0.0, -0.42, size.z * 0.68)
+		var wake_material := StandardMaterial3D.new()
+		wake_material.albedo_color = Color(0.72, 0.88, 0.94, 0.20)
+		wake_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wake_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		wake.material_override = wake_material
+		boat.add_child(wake)
+		water_wakes.append(wake)
 		_box(boat, "Deck_Surface", Vector3(size.x * 0.86, 0.16, size.z * 0.82), Vector3(0.0, 0.42, -0.12), deck)
 		var cabin_size := Vector3(2.3, 1.15, 2.2) if index == 1 else Vector3(1.25, 0.9, 1.5)
 		_box(boat, "Cabin_Structure", cabin_size, Vector3(0.0, 1.0, -0.35), deck)
@@ -352,6 +374,15 @@ func _build_road_vehicle_geometry(root: Node3D, kind: String, paint: Color) -> v
 			beacon_mat.emission_energy_multiplier = 1.35
 	if kind == "fire":
 		_box(root,"Fire_Engine_Equipment",Vector3(width*0.9,0.7,length*0.42),Vector3(0,2.2,1.2),metal)
+		_box(root,"Fire_Engine_Front_Grille",Vector3(width*0.54,0.38,0.06),Vector3(0,1.12,-length*0.46),metal)
+		for side in [-1.0,1.0]:
+			_box(root,"Fire_Engine_Compartment_Handle",Vector3(0.06,0.10,0.35),Vector3(side*width*0.52,1.75,0.65),light)
+	# Emergency lightbars are animated with alternating red/blue phases.
+	if kind == "ambulance" or kind == "fire":
+		var red_light := root.find_child("Emergency_Red_Light", true, false) as MeshInstance3D
+		var blue_light := root.find_child("Emergency_Blue_Light", true, false) as MeshInstance3D
+		if is_instance_valid(red_light) and is_instance_valid(blue_light):
+			emergency_beacons.append({"red":red_light,"blue":blue_light,"phase":float(emergency_beacons.size())*0.55})
 
 
 
@@ -429,3 +460,37 @@ func _update_controlled_transport(delta: float) -> void:
 	else:
 		controlled_transport.global_position.y = maxf(1.0, controlled_transport.global_position.y + sin(elapsed * 2.2) * delta * 0.08)
 		controlled_transport.rotation.z = lerpf(controlled_transport.rotation.z, -transport_steer * 0.08, delta * 2.0)
+
+
+func _update_emergency_beacons() -> void:
+	for entry in emergency_beacons:
+		var red := entry.get("red") as MeshInstance3D
+		var blue := entry.get("blue") as MeshInstance3D
+		if not is_instance_valid(red) or not is_instance_valid(blue):
+			continue
+		var phase := fposmod(elapsed * 7.5 + float(entry.get("phase", 0.0)), TAU)
+		var red_on := sin(phase) > 0.12
+		var red_mat := red.material_override as StandardMaterial3D
+		var blue_mat := blue.material_override as StandardMaterial3D
+		red_mat.emission_energy_multiplier = 3.2 if red_on else 0.08
+		blue_mat.emission_energy_multiplier = 3.2 if not red_on else 0.08
+		red.scale = Vector3.ONE if red_on else Vector3.ONE * 0.82
+		blue.scale = Vector3.ONE if not red_on else Vector3.ONE * 0.82
+
+
+func _update_water_wakes() -> void:
+	for index in range(mini(water_wakes.size(), boat_roots.size())):
+		var wake := water_wakes[index]
+		if not is_instance_valid(wake):
+			continue
+		var boat := boat_roots[index]
+		var speed_factor := clampf(absf(transport_speed) / 22.0, 0.0, 1.0) if boat == controlled_transport else 0.38
+		wake.visible = speed_factor > 0.025
+		wake.scale = Vector3(0.35 + speed_factor * 0.9, 1.0, 0.45 + speed_factor * 1.25)
+		var mat := wake.material_override as StandardMaterial3D
+		if mat != null:
+			mat.albedo_color.a = 0.08 + speed_factor * 0.22
+
+
+func get_transport_physics_audit() -> Dictionary:
+	return {"watercraft_collision_count": watercraft_collision_count, "aircraft_vertical_speed": aircraft_vertical_speed, "aircraft_pitch": aircraft_pitch, "aircraft_bank": aircraft_bank, "emergency_beacons": emergency_beacons.size(), "water_wakes": water_wakes.size()}
