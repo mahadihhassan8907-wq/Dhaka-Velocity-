@@ -1882,8 +1882,10 @@ func _run_smoke_checks() -> void:
 				var facade_shader_material := material_candidate as ShaderMaterial
 				if facade_shader_material.shader != null and facade_shader_material.shader.resource_path.ends_with("architecture_facade.gdshader"):
 					wet_facade_found = is_equal_approx(float(facade_shader_material.get_shader_parameter("rain_wetness")), 1.0)
-					if wet_facade_found:
-						break
+			elif material_candidate is StandardMaterial3D and material_candidate.has_meta("dv_rain_wetness"):
+				wet_facade_found = is_equal_approx(float(material_candidate.get_meta("dv_rain_wetness")), 1.0)
+			if wet_facade_found:
+				break
 		if wet_facade_found:
 			break
 	_check(wet_facade_found, "rain must darken and wet at least one detailed building facade material")
