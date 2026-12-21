@@ -479,6 +479,9 @@ func _update_controlled_transport(delta: float) -> void:
 		if space != null:
 			var query := PhysicsRayQueryParameters3D.create(controlled_transport.global_position + Vector3.UP * 0.30, proposed + forward * 2.6 + Vector3.UP * 0.30)
 			query.collide_with_areas = false
+			var own_hull := controlled_transport.get_node_or_null("Watercraft_Hull_Collision") as AnimatableBody3D
+			if is_instance_valid(own_hull):
+				query.exclude = [own_hull.get_rid()]
 			var collision := space.intersect_ray(query)
 			if not collision.is_empty():
 				transport_speed = move_toward(transport_speed, 0.0, 26.0 * delta)
