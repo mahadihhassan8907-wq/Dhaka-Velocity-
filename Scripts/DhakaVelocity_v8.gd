@@ -20,6 +20,7 @@ const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
+const RandomEncounterDirector = preload("res://Scripts/RandomEncounterDirector.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -197,6 +198,8 @@ var interaction_proximity_refresh := 0.0
 var player: CharacterBody3D
 var car: CharacterBody3D
 var wildlife_director: Node3D
+var random_encounter_director: Node3D
+var nearest_random_encounter := false
 var enter_exit_button: Button
 var vehicle_door_pivot: Node3D
 var vehicle_action_busy := false
@@ -492,6 +495,7 @@ func _ready() -> void:
 	_apply_selected_vehicle_visual()
 	_build_traffic()
 	_build_pedestrians()
+	_build_random_encounter_director()
 	_build_protagonist_life_director()
 	_build_emergency_response_system()
 	police_pursuit_system = PolicePursuitManager.new()
@@ -516,6 +520,13 @@ func _ready() -> void:
 			lamp_material.emission_energy_multiplier = 0.7 if headlights_enabled else 0.0
 	_update_control_visibility()
 	call_deferred("_refresh_world_systems_audit")
+
+
+func _build_random_encounter_director() -> void:
+	random_encounter_director = RandomEncounterDirector.new()
+	random_encounter_director.name = "Random_World_Encounter_Director"
+	add_child(random_encounter_director)
+	random_encounter_director.call("configure", player)
 
 
 func _build_wildlife_director() -> void:
@@ -9885,6 +9896,7 @@ func _refresh_interaction_proximity() -> void:
 	_update_collectible_proximity()
 	_update_business_proximity()
 	_update_facility_proximity()
+	nearest_random_encounter = not driving and is_instance_valid(random_encounter_director) and bool(random_encounter_director.call("can_interact", 5.0))
 	nearest_pedestrian_index = -1
 	var nearest_pedestrian_distance := 4.2
 	if not driving:
@@ -9895,8 +9907,10 @@ func _refresh_interaction_proximity() -> void:
 				nearest_pedestrian_distance = distance_to_pedestrian
 				nearest_pedestrian_index = i
 	if is_instance_valid(npc_talk_button):
-		npc_talk_button.visible = nearest_pedestrian_index >= 0 and not driving
-		if nearest_pedestrian_index >= 0:
+		npc_talk_button.visible = (nearest_random_encounter or nearest_pedestrian_index >= 0) and not driving
+		if nearest_random_encounter:
+			npc_talk_button.text = "HELP MOTORIST"
+		elif nearest_pedestrian_index >= 0:
 			npc_talk_button.text = "TALK • " + String(pedestrians[nearest_pedestrian_index]["name"])
 	_update_personal_life()
 
@@ -10294,7 +10308,18 @@ func _interact_with_city_facility() -> void:
 
 
 func _talk_to_nearest_pedestrian() -> void:
-	if driving or nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
+	if driving:
+		return
+	if nearest_random_encounter and is_instance_valid(random_encounter_director):
+		var encounter_result: Dictionary = random_encounter_director.call("interact", "help")
+		cash_balance += int(encounter_result.get("reward", 0))
+		_refresh_wallet()
+		status_label.text = String(encounter_result.get("message", "Roadside encounter resolved."))
+		nearest_random_encounter = false
+		_refresh_interaction_proximity()
+		_save_game_settings()
+		return
+	if nearest_pedestrian_index < 0 or nearest_pedestrian_index >= pedestrians.size():
 		return
 	var npc_index := nearest_pedestrian_index
 	var pedestrian: Dictionary = pedestrians[npc_index]
