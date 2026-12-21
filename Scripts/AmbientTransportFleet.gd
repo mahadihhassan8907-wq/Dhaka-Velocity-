@@ -134,16 +134,116 @@ func _cylinder(parent: Node3D, node_name: String, radius: float, height: float, 
 
 func _build_rail_corridor() -> void:
 	var rails := Node3D.new()
-	rails.name = "Ambient_Rail_Corridor"
+	rails.name = "Dhaka_Regional_Rail_Network"
 	add_child(rails)
 	var ballast := _material(Color(0.23, 0.22, 0.19))
 	var sleeper := _material(Color(0.19, 0.15, 0.12))
 	var steel := _material(Color(0.34, 0.39, 0.42), 0.82, 0.3)
-	var bed := _box(rails, "Rail_Ballast_Bed", Vector3(7.0, 0.24, 910.0), Vector3(-510.0, 0.35, 0.0), ballast)
+	var rail_lines := [
+		{"name":"Western_Mainline","a":Vector3(-510.0,0.0,-455.0),"b":Vector3(-510.0,0.0,455.0)},
+		{"name":"Western_Express","a":Vector3(-503.0,0.0,-455.0),"b":Vector3(-503.0,0.0,455.0)},
+		{"name":"Western_Local","a":Vector3(-496.0,0.0,-455.0),"b":Vector3(-496.0,0.0,455.0)},
+		{"name":"Airport_Connector","a":Vector3(-496.0,0.0,0.0),"b":Vector3(-330.0,0.0,166.0)}
+	]
+	for line in rail_lines:
+		_build_track_segment(rails, String(line.name), line.a, line.b, ballast, sleeper, steel)
+	_build_rail_stations(rails)
+	_build_rail_signals_and_crossings(rails)
+	rails.set_meta("rail_line_count", rail_lines.size())
+	rails.set_meta("rail_station_count", 3)
+	rails.set_meta("rail_crossing_count", 2)
+
+
+func _build_track_segment(parent: Node3D, line_name: String, start: Vector3, finish: Vector3, ballast: Material, sleeper: Material, steel: Material) -> void:
+	var delta := finish - start
+	var length := delta.length()
+	if length < 1.0:
+		return
+	var centre := (start + finish) * 0.5
+	var yaw := atan2(delta.x, delta.z)
+	var bed := _box(parent, line_name + "_Ballast", Vector3(5.4, 0.24, length), centre + Vector3(0.0,0.35,0.0), ballast)
+	bed.rotation.y = yaw
 	for side in [-1.0, 1.0]:
-		_box(rails, "Rail_Steel_%s" % side, Vector3(0.16, 0.18, 910.0), Vector3(-510.0 + side * 0.72, 0.58, 0.0), steel)
-	for sleeper_index in range(91):
-		_box(rails, "Rail_Sleeper_%02d" % sleeper_index, Vector3(3.2, 0.16, 0.42), Vector3(-510.0, 0.49, -450.0 + float(sleeper_index) * 10.0), sleeper)
+		var rail := _box(parent, line_name + "_Steel_Rail", Vector3(0.16,0.18,length), centre + Vector3(0.0,0.58,0.0), steel)
+		rail.rotation.y = yaw
+	var sleeper_count := int(length / 8.0)
+	for index in range(sleeper_count + 1):
+		var distance := minf(float(index) * 8.0, length)
+		var sleeper_node := _box(parent, line_name + "_Sleeper", Vector3(3.2,0.16,0.42), start.lerp(finish,distance/length) + Vector3(0.0,0.49,0.0), sleeper)
+		sleeper_node.rotation.y = yaw
+
+
+func _build_rail_stations(parent: Node3D) -> void:
+	var platform_mat := _material(Color(0.38,0.40,0.40),0.12,0.82)
+	var canopy_mat := _material(Color(0.10,0.18,0.23),0.48,0.36)
+	var safety_mat := _material(Color(0.94,0.68,0.12),0.15,0.5)
+	var glass_mat := _material(Color(0.06,0.22,0.29),0.35,0.25)
+	var station_data := [
+		{"name":"Buriganga_Gateway","z":-300.0,"label":"BURIGANGA GATEWAY"},
+		{"name":"Central_Dhaka_Interchange","z":0.0,"label":"CENTRAL DHAKA"},
+		{"name":"Airport_Road_Terminal","z":300.0,"label":"AIRPORT ROAD"}
+	]
+	for item in station_data:
+		var station := Node3D.new()
+		station.name = "Rail_Station_" + String(item.name)
+		station.position = Vector3(-486.0,0.0,float(item.z))
+		parent.add_child(station)
+		for side in [-1.0,1.0]:
+			_city_station_platform(station, side, platform_mat, canopy_mat, safety_mat, glass_mat)
+		var sign := Label3D.new()
+		sign.name = "Station_Nameboard"
+		sign.text = String(item.label)
+		sign.font_size = 30
+		sign.pixel_size = 0.009
+		sign.position = Vector3(0.0,5.3,0.0)
+		sign.modulate = Color(0.82,0.95,1.0)
+		station.add_child(sign)
+		station.add_to_group("rail_station")
+
+
+func _city_station_platform(station: Node3D, side: float, platform_mat: Material, canopy_mat: Material, safety_mat: Material, glass_mat: Material) -> void:
+	var platform := _box(station,"Platform",Vector3(5.8,0.42,52.0),Vector3(side*6.0,0.42,0.0),platform_mat)
+	var edge := _box(station,"Yellow_Safety_Edge",Vector3(0.20,0.06,51.0),Vector3(side*3.35,0.68,0.0),safety_mat)
+	_box(station,"Platform_Canopy",Vector3(6.2,0.16,32.0),Vector3(side*6.0,4.5,0.0),canopy_mat)
+	for z in [-14.0,0.0,14.0]:
+		_box(station,"Canopy_Column",Vector3(0.22,4.0,0.22),Vector3(side*8.7,2.45,z),canopy_mat)
+	_box(station,"Shelter_Glass",Vector3(0.08,1.5,8.0),Vector3(side*8.4,2.3,-8.0),glass_mat)
+	for z in [-21.0,-17.0,17.0,21.0]:
+		_box(station,"Platform_Tactile_Marker",Vector3(0.28,0.035,1.4),Vector3(side*3.45,0.66,z),safety_mat)
+
+
+func _build_rail_signals_and_crossings(parent: Node3D) -> void:
+	var mast_mat := _material(Color(0.12,0.15,0.17),0.55,0.36)
+	var red_mat := StandardMaterial3D.new()
+	red_mat.albedo_color = Color(0.9,0.025,0.015)
+	red_mat.emission_enabled = true
+	red_mat.emission = Color(1.0,0.015,0.005)
+	var green_mat := StandardMaterial3D.new()
+	green_mat.albedo_color = Color(0.02,0.8,0.22)
+	green_mat.emission_enabled = true
+	green_mat.emission = Color(0.01,0.9,0.12)
+	for z in [-390.0,-180.0,180.0,390.0]:
+		for side in [-1.0,1.0]:
+			var signal := Node3D.new()
+			signal.name = "Rail_Signal_Mast"
+			signal.position = Vector3(-510.0+side*4.5,0.0,z)
+			parent.add_child(signal)
+			_cylinder(signal,"Signal_Post",0.10,5.0,Vector3(0.0,2.5,0.0),mast_mat)
+			_box(signal,"Signal_Housing",Vector3(0.72,1.55,0.38),Vector3(0.0,4.5,0.0),mast_mat)
+			_sphere(signal,"Signal_Red_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.88,0.22),red_mat)
+			_sphere(signal,"Signal_Green_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.12,0.22),green_mat)
+	for z in [-150.0,150.0]:
+		var crossing := Node3D.new()
+		crossing.name = "Rail_Road_Level_Crossing"
+		crossing.position = Vector3(-510.0,0.0,z)
+		parent.add_child(crossing)
+		_box(crossing,"Road_Crossing_Deck",Vector3(15.0,0.12,12.0),Vector3(0.0,0.22,0.0),_material(Color(0.12,0.13,0.14)))
+		for side in [-1.0,1.0]:
+			_cylinder(crossing,"Barrier_Pivot",0.18,1.2,Vector3(side*8.0,1.2,0.0),mast_mat)
+			var arm := _box(crossing,"Animated_Crossing_Barrier",Vector3(0.16,0.16,7.0),Vector3(side*8.0,2.0,0.0),red_mat)
+			arm.rotation.x = -0.10
+			_box(crossing,"Crossing_Warning_Lamp",Vector3(0.28,0.45,0.28),Vector3(side*8.0,3.0,0.0),red_mat)
+		crossing.add_to_group("rail_crossing")
 
 
 func _build_train() -> void:
