@@ -186,7 +186,7 @@ func _build_rail_stations(parent: Node3D) -> void:
 	for item in station_data:
 		var station := Node3D.new()
 		station.name = "Rail_Station_" + String(item.name)
-		station.position = Vector3(-486.0,0.0,float(item.z))
+		station.position = Vector3(-510.0,0.0,float(item.z))
 		parent.add_child(station)
 		for side in [-1.0,1.0]:
 			_city_station_platform(station, side, platform_mat, canopy_mat, safety_mat, glass_mat)
@@ -202,12 +202,12 @@ func _build_rail_stations(parent: Node3D) -> void:
 
 
 func _city_station_platform(station: Node3D, side: float, platform_mat: Material, canopy_mat: Material, safety_mat: Material, glass_mat: Material) -> void:
-	var platform := _box(station,"Platform",Vector3(5.8,0.42,52.0),Vector3(side*6.0,0.42,0.0),platform_mat)
+	var platform := _box(station,"Platform",Vector3(5.8,0.42,52.0),Vector3(side*4.5,0.42,0.0),platform_mat)
 	var edge := _box(station,"Yellow_Safety_Edge",Vector3(0.20,0.06,51.0),Vector3(side*3.35,0.68,0.0),safety_mat)
 	_box(station,"Platform_Canopy",Vector3(6.2,0.16,32.0),Vector3(side*6.0,4.5,0.0),canopy_mat)
 	for z in [-14.0,0.0,14.0]:
-		_box(station,"Canopy_Column",Vector3(0.22,4.0,0.22),Vector3(side*8.7,2.45,z),canopy_mat)
-	_box(station,"Shelter_Glass",Vector3(0.08,1.5,8.0),Vector3(side*8.4,2.3,-8.0),glass_mat)
+		_box(station,"Canopy_Column",Vector3(0.22,4.0,0.22),Vector3(side*7.4,2.45,z),canopy_mat)
+	_box(station,"Shelter_Glass",Vector3(0.08,1.5,8.0),Vector3(side*7.2,2.3,-8.0),glass_mat)
 	for z in [-21.0,-17.0,17.0,21.0]:
 		_box(station,"Platform_Tactile_Marker",Vector3(0.28,0.035,1.4),Vector3(side*3.45,0.66,z),safety_mat)
 
