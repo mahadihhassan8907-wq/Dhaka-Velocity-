@@ -118,6 +118,15 @@ func _run_smoke_checks() -> void:
 		_check(fire_actor != null and fire_actor.find_child("Fire_Engine_Ladder_Rack", true, false) != null, "fire engine must carry a roof ladder and response equipment")
 		_check(truck_actor != null and truck_actor.find_child("Truck_Rear_Loading_Gate", true, false) != null, "cargo truck must include a dedicated freight loading body")
 		_check(van_actor != null and van_actor.find_child("Van_Sliding_Door_Rail", true, false) != null, "delivery van must include a dedicated sliding cargo door")
+		var transport_audit: Dictionary = transport_fleet.call("get_transport_physics_audit")
+		_check(int(transport_audit.get("water_wakes", 0)) == 3, "all three river craft must create dynamic wake surfaces")
+		_check(int(transport_audit.get("emergency_beacons", 0)) == 2, "ambulance and fire engine must register independent emergency lightbars")
+		_check(transport_fleet.find_child("Watercraft_Hull_Collision", true, false) is AnimatableBody3D, "river craft must include moving hull collision bodies")
+		_check(transport_fleet.find_child("Aircraft_Landing_Wheel", true, false) is MeshInstance3D, "regional aircraft must include landing gear and wheels")
+		transport_fleet.call("_update_emergency_beacons")
+		var ambulance_red := ambulance_actor.find_child("Emergency_Red_Light", true, false) as MeshInstance3D
+		var ambulance_red_material := ambulance_red.material_override as StandardMaterial3D if is_instance_valid(ambulance_red) else null
+		_check(ambulance_red_material != null and ambulance_red_material.emission_enabled, "emergency lightbar must use emissive lighting material")
 		_check(transport_fleet.find_child("Ambient_Police_Motorcycle_3D", true, false) != null, "police motorcycle must instantiate a patrol bike")
 
 	# Ambient wildlife must be present in the live world and obey scalable mobile quality presets.
