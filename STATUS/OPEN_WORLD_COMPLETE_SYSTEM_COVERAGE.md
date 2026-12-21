@@ -28,7 +28,7 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Reference-led protagonist outfit silhouettes and individual height proportions (Marcus, Felix, Damian)
 - [x] Independent daily-life simulation for the two protagonists not currently player-controlled, with world-clock routines and persistent positions
 - [x] Pedestrian/NPC routines and interaction dialogue
-- [~] Ambient wildlife: quality-scaled procedural crow/kite/egret-inspired bird silhouettes with orbit flight and wing-flap animation (automated runtime validation passed); bespoke rigged wildlife assets and ground/aquatic species remain open.
+- [~] Ambient wildlife: quality-scaled procedural crow/kite/egret-inspired bird silhouettes with orbit flight and wing-flap animation (Godot 4.4.1 runtime validation passed on commit `4de42c2c431dd4489c454bb66accd71a671e50cf`); bespoke rigged wildlife assets, ground/aquatic species, animal AI and wildlife photography remain open.
 - [x] Vehicle damage, deformation, doors, lighting, fuel and repair loops
 - [x] Four-corner spring travel for cars, front/rear spring travel for motorcycles, tire lateral-slip response, wet-surface grip, traction-control torque reduction and ABS brake modulation in the player vehicle controller
 - [x] Spatial 3D engine, exhaust and horn audio attached to the player vehicle with distance attenuation
@@ -72,3 +72,55 @@ The unchecked items are intentionally visible production work, not claims that t
 - Rain-responsive facade wetness is covered by the runtime regression test.
 - Godot 4.4.1 import, world startup, and gameplay regression suite passed on commit `5596dfcf2387cbe6f6f308c33bafd73c2408504b` (GitHub Actions run [50745675223](https://github.com/mahadihhassan8907-wq/Dhaka-Velocity-/actions/runs/50745675223)).
 - This is a verified incremental visual improvement, not a claim of GTA V/VI parity. Remaining production work is listed in the unchecked items above, especially bespoke enterable interiors, road-graph traffic AI, deeper protagonist commutes/social encounters, district art direction, richer spatial audio, and Android device profiling.
+
+## GTA V feature-scope cross-check — production backlog
+This is a feature-family checklist based on Rockstar's public GTAV feature descriptions and the game's completion/activity guides. It is a scope reference, not a promise to reproduce proprietary GTA assets or every GTA Online service.
+
+### Open-world activities and encounters
+- [ ] Random roadside encounters with branching help/ignore outcomes, rescue, breakdowns and police incidents
+- [ ] Strangers-and-Freaks-style multi-step character side stories
+- [ ] Sports: golf, tennis, darts, yoga and arm-wrestling-style activities
+- [ ] Races: street, off-road, water, triathlon and time-trial events
+- [ ] Flight school, stunt flying, parachute/base jumps and aerial challenges
+- [ ] Hunting, wildlife photography, animal ecology and water-life encounters
+- [ ] Tow truck, taxi fares, bail/recovery, delivery and property-management jobs
+- [ ] Collectibles, hidden caches, stunt jumps, bridge/flight challenges and exploration rewards
+- [ ] Public leisure venues, cinema/arcade/fairground activities and social hangouts
+
+### Character, story and progression
+- [x] Three switchable protagonists and individual story arcs
+- [ ] Character-specific side activities, schedules, commutes, social relationships and contextual dialogue
+- [ ] Expanded wardrobe, hair, tattoos, accessories and outfit presets
+- [ ] Heist-style planning board, crew selection, approach choices, prep tasks and branching execution
+- [ ] Character skills/stats, reputation and activity progression
+- [ ] In-world phone, contacts, messages, internet-like services and activity discovery
+- [ ] Economy depth: dynamic market/investment simulation, recurring income, expenses and business management
+
+### Vehicles, transport and customization
+- [x] Road vehicles, motorcycle, public transport, passenger trip and basic garage upgrades
+- [ ] Vehicle classes expanded across utility, emergency, heavy, off-road, aircraft and watercraft
+- [ ] Full visual customization: paint/liveries, rims, tint, body kits, bumpers, spoilers, lights and interior trim
+- [ ] Performance tuning: engine, gearbox, brakes, suspension, tires, turbo and handling setup
+- [ ] Functional garages, vehicle ownership/collections, storage, retrieval and damage persistence
+- [ ] Aircraft flight model, boats/watercraft handling, parachute deployment and vehicle-specific camera/audio
+- [ ] Road-graph traffic, lane changes, junction negotiation, overtaking, parking and incident avoidance
+
+### World simulation, interiors and services
+- [ ] Bespoke enterable multi-storey interiors with unique layouts, lighting, props and interactions
+- [ ] District-specific architecture, signage, storefronts, clutter, construction and environmental storytelling
+- [ ] Emergency services with dispatch, response routes, scene behavior and recovery
+- [ ] Wildlife ecosystem with species-specific movement, feeding, fleeing, habitat and day/night activity
+- [ ] Dynamic ambient events and NPC schedules beyond fixed patrol/walk loops
+- [ ] More complete weather effects: puddle accumulation, runoff, wind response, visibility and surface transitions
+- [ ] Layered pedestrian animation, contextual reactions, crowds, conversations and crosswalk behavior
+- [ ] Spatial audio: district ambience, interiors/exteriors, occlusion, vehicle layers, radio and environmental one-shots
+
+### Presentation and technical quality
+- [ ] Bespoke high-detail character/vehicle/animal models, production rigs, facial animation and authored motion sets
+- [ ] Cinematic camera language, cutscene transitions, motion capture-style locomotion and contextual interaction animation
+- [ ] Material variation, decals, grime, wear, wetness, glass, reflections, foliage density and LODs by district
+- [ ] World streaming, occlusion culling, instancing, memory budgets and scalable Android graphics profiles
+- [ ] On-device FPS, thermal, memory, battery, input-latency and long-session acceptance tests
+
+### Scope note
+GTA Online-only systems (30-player sessions, adversary modes, live service businesses and rotating events) are not treated as Story Roam requirements. They may be considered later after the offline Android world is stable.
