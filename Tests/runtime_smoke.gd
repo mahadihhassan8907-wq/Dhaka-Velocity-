@@ -47,6 +47,19 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Ambient wildlife must be present in the live world and obey scalable mobile quality presets.
+	var wildlife := game.get("wildlife_director") as Node3D
+	_check(is_instance_valid(wildlife), "ambient wildlife director must be attached to the open world")
+	if is_instance_valid(wildlife):
+		_check(int(wildlife.call("get_species_count")) == 3, "ambient birdlife must include three distinct local species silhouettes")
+		_check(int(wildlife.call("get_bird_count")) == 9, "balanced quality must spawn a bounded nine-bird ambient population")
+		wildlife.call("set_quality", 2)
+		_check(int(wildlife.call("get_bird_count")) == 15, "high quality must increase ambient wildlife detail population")
+		wildlife.call("set_quality", 0)
+		_check(int(wildlife.call("get_bird_count")) == 6, "performance quality must reduce wildlife population for mobile devices")
+		wildlife.call("set_quality", 1)
+		_check(int(wildlife.call("get_bird_count")) == 9, "wildlife quality changes must restore the balanced population cleanly")
+
 	# A low-frequency impact must deform actual exterior mesh vertices, not only draw a dent decal.
 	var deformation_test_root := Node3D.new()
 	game.add_child(deformation_test_root)
