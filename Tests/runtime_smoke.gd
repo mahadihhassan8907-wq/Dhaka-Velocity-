@@ -311,8 +311,8 @@ func _run_smoke_checks() -> void:
 
 	# Authored world GLBs must be instantiated by the live scene, not merely generated as CI artifacts.
 	var live_traffic: Array = game.get("traffic_cars")
-	_check(live_traffic.size() == 6, "six ambient traffic vehicles must spawn")
-	for traffic_index in range(live_traffic.size()):
+	_check(live_traffic.size() == 10, "ten ambient traffic vehicles must spawn, including service and freight classes")
+	for traffic_index in range(6):
 		var traffic_node := live_traffic[traffic_index] as Node3D
 		var has_authored_body := false
 		for traffic_child in traffic_node.get_children():
@@ -1043,8 +1043,8 @@ func _run_smoke_checks() -> void:
 	_check(is_zero_approx(float(game.get("interaction_proximity_refresh"))), "nearby interaction scans must refresh on the 0.15-second interval instead of every rendered frame")
 
 	var traffic: Array = game.get("traffic_cars")
-	_check(traffic.size() >= 6, "six ambient traffic vehicles must populate both directions with varied vehicle classes")
-	_check(traffic[4].name == "Traffic_4" and traffic[5].name == "Traffic_5", "delivery van and pickup traffic entries must be present")
+	_check(traffic.size() >= 10, "ten ambient traffic vehicles must populate both directions with varied vehicle classes")
+	_check(traffic[4].name == "Traffic_4" and traffic[5].name == "Traffic_5" and traffic[6].name == "Traffic_6" and traffic[7].name == "Traffic_7" and traffic[8].name == "Traffic_8" and traffic[9].name == "Traffic_9", "delivery van, pickup, ambulance, fire response and freight traffic entries must be present")
 	var pedestrians: Array = game.get("pedestrians")
 	_check(pedestrians.size() >= 8, "six ambient pedestrians and two crossing pedestrians must be created")
 	var ayan_crossing: Dictionary = {}
