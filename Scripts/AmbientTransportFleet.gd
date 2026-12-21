@@ -444,22 +444,60 @@ func get_control_state() -> Dictionary:
 
 
 func _update_controlled_transport(delta: float) -> void:
-	var is_air := controlled_transport_kind == "aircraft" or controlled_transport_kind == "helicopter"
-	var max_speed := 68.0 if controlled_transport_kind == "aircraft" else (34.0 if controlled_transport_kind == "helicopter" else (23.0 if controlled_transport_kind == "speedboat" else 12.0))
+	if not is_instance_valid(controlled_transport):
+		return
+	var is_plane := controlled_transport_kind == "aircraft"
+	var is_air := is_plane or controlled_transport_kind == "helicopter"
+	var max_speed := 68.0 if is_plane else (34.0 if is_air else (23.0 if controlled_transport_kind == "speedboat" else 12.0))
 	var acceleration := 10.0 if is_air else 7.0
 	transport_speed = move_toward(transport_speed, transport_throttle * max_speed, acceleration * delta)
+	var speed_ratio := clampf(absf(transport_speed) / max_speed, 0.0, 1.0)
 	controlled_transport.rotate_y(-transport_steer * delta * (0.42 if is_air else 0.68) * clampf(absf(transport_speed) / 8.0, 0.18, 1.0))
 	var forward := -controlled_transport.global_basis.z
-	controlled_transport.global_position += forward * transport_speed * delta
-	if is_air:
-		var target_lift := transport_lift * (10.0 if controlled_transport_kind == "helicopter" else 5.0)
-		controlled_transport.global_position.y = clampf(controlled_transport.global_position.y + target_lift * delta, 8.0, 150.0)
-		if controlled_transport_kind == "aircraft":
-			controlled_transport.rotation.z = lerpf(controlled_transport.rotation.z, -transport_steer * 0.24, delta * 1.8)
-			controlled_transport.rotation.x = lerpf(controlled_transport.rotation.x, -transport_throttle * 0.08, delta * 1.2)
+	var proposed := controlled_transport.global_position + forward * transport_speed * delta
+	if not is_air:
+		# Horizontal sweep prevents a driven vessel from passing through solid banks,
+		# piers and shoreline structures. Water remains traversable.
+		var space := get_world_3d().direct_space_state if get_world_3d() != null else null
+		if space != null:
+			var query := PhysicsRayQueryParameters3D.create(controlled_transport.global_position + Vector3.UP * 0.30, proposed + forward * 2.6 + Vector3.UP * 0.30)
+			query.collide_with_areas = false
+			var collision := space.intersect_ray(query)
+			if not collision.is_empty():
+				transport_speed = move_toward(transport_speed, 0.0, 26.0 * delta)
+				proposed = controlled_transport.global_position + forward * transport_speed * delta
+				watercraft_collision_count += 1
+		controlled_transport.global_position = proposed
+		controlled_transport.global_position.y = 1.12 + sin(elapsed * 2.2) * 0.055 + sin(elapsed * 3.7) * 0.018
+		controlled_transport.rotation.z = lerpf(controlled_transport.rotation.z, -transport_steer * 0.11 * speed_ratio, delta * 2.2)
+		controlled_transport.rotation.x = lerpf(controlled_transport.rotation.x, -transport_throttle * 0.035, delta * 1.5)
+	elif is_plane:
+		# Fixed-wing lift is airspeed-dependent. Below stall speed the aircraft sinks;
+		# lift input controls pitch/climb rather than directly teleporting altitude.
+		var lift_factor := clampf((absf(transport_speed) - 12.0) / 25.0, 0.0, 1.25)
+		var lift_acceleration := lift_factor * 8.2 - 9.81 + transport_lift * 8.0
+		aircraft_vertical_speed = clampf(aircraft_vertical_speed + lift_acceleration * delta, -18.0, 12.0)
+		if controlled_transport.global_position.y <= 2.2 and aircraft_vertical_speed < 0.0:
+			aircraft_vertical_speed = 0.0
+			transport_speed = move_toward(transport_speed, 0.0, 5.0 * delta)
+		controlled_transport.global_position = proposed
+		controlled_transport.global_position.y = clampf(controlled_transport.global_position.y + aircraft_vertical_speed * delta, 2.0, 180.0)
+		aircraft_pitch = lerpf(aircraft_pitch, clampf(transport_lift * 0.10 - (1.0 - lift_factor) * 0.08, -0.18, 0.18), delta * 1.8)
+		aircraft_bank = lerpf(aircraft_bank, -transport_steer * 0.42 * speed_ratio, delta * 2.2)
+		controlled_transport.rotation.x = aircraft_pitch
+		controlled_transport.rotation.z = aircraft_bank
 	else:
-		controlled_transport.global_position.y = maxf(1.0, controlled_transport.global_position.y + sin(elapsed * 2.2) * delta * 0.08)
-		controlled_transport.rotation.z = lerpf(controlled_transport.rotation.z, -transport_steer * 0.08, delta * 2.0)
+		# Helicopter collective controls vertical speed with inertia and a soft ground clamp.
+		aircraft_vertical_speed = move_toward(aircraft_vertical_speed, transport_lift * 7.5, delta * 5.0)
+		controlled_transport.global_position = proposed
+		controlled_transport.global_position.y = clampf(controlled_transport.global_position.y + aircraft_vertical_speed * delta, 2.8, 95.0)
+		controlled_transport.rotation.x = lerpf(controlled_transport.rotation.x, -transport_throttle * 0.06, delta * 1.4)
+		controlled_transport.rotation.z = lerpf(controlled_transport.rotation.z, -transport_steer * 0.22, delta * 2.0)
+	_update_water_wakes()
+
+
+func get_transport_physics_audit() -> Dictionary:
+	return {"watercraft_collision_count": watercraft_collision_count, "aircraft_vertical_speed": aircraft_vertical_speed, "aircraft_pitch": aircraft_pitch, "aircraft_bank": aircraft_bank, "emergency_beacons": emergency_beacons.size(), "water_wakes": water_wakes.size()}
 
 
 func _update_emergency_beacons() -> void:
