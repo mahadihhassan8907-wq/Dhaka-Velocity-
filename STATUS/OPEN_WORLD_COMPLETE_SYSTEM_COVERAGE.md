@@ -77,7 +77,7 @@ The unchecked items are intentionally visible production work, not claims that t
 This is a feature-family checklist based on Rockstar's public GTAV feature descriptions and the game's completion/activity guides. It is a scope reference, not a promise to reproduce proprietary GTA assets or every GTA Online service.
 
 ### Open-world activities and encounters
-- [ ] Random roadside encounters with branching help/ignore outcomes, rescue, breakdowns and police incidents
+- [~] First playable roadside rescue encounter (proximity prompt, stranded motorist visual, help outcome, one-time reward and repeat-reward protection); branching ignore/decline, breakdown variety, police incidents, richer NPC reactions and bespoke encounter assets remain open
 - [ ] Strangers-and-Freaks-style multi-step character side stories
 - [ ] Sports: golf, tennis, darts, yoga and arm-wrestling-style activities
 - [ ] Races: street, off-road, water, triathlon and time-trial events
@@ -124,3 +124,10 @@ This is a feature-family checklist based on Rockstar's public GTAV feature descr
 
 ### Scope note
 GTA Online-only systems (30-player sessions, adversary modes, live service businesses and rotating events) are not treated as Story Roam requirements. They may be considered later after the offline Android world is stable.
+
+
+## Incremental implementation — roadside encounter slice
+- Added `Scripts/RandomEncounterDirector.gd`: a deterministic stranded-motorist encounter with a disabled-car visual, human placeholder silhouette, proximity gating, help outcome and one-time reward protection.
+- Integrated the encounter with the existing on-foot interaction button as **HELP MOTORIST**; the player receives the encounter result and wallet update.
+- Added runtime smoke assertions for director presence, interaction range, successful rescue, reward amount and duplicate-reward prevention.
+- This is the first playable encounter slice, not the complete random-event ecosystem. Decline/ignore branching, multiple event archetypes, NPC state reactions, emergency dispatch integration, bespoke rigged characters and device-side playtesting remain open pending validation.
