@@ -28,6 +28,7 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Reference-led protagonist outfit silhouettes and individual height proportions (Marcus, Felix, Damian)
 - [x] Independent daily-life simulation for the two protagonists not currently player-controlled, with world-clock routines and persistent positions
 - [x] Pedestrian/NPC routines and interaction dialogue
+- [~] Ambient wildlife: quality-scaled procedural crow/kite/egret-inspired bird silhouettes with orbit flight and wing-flap animation (automated runtime validation passed); bespoke rigged wildlife assets and ground/aquatic species remain open.
 - [x] Vehicle damage, deformation, doors, lighting, fuel and repair loops
 - [x] Four-corner spring travel for cars, front/rear spring travel for motorcycles, tire lateral-slip response, wet-surface grip, traction-control torque reduction and ABS brake modulation in the player vehicle controller
 - [x] Spatial 3D engine, exhaust and horn audio attached to the player vehicle with distance attenuation
