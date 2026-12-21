@@ -91,9 +91,9 @@ func get_rail_network_audit() -> Dictionary:
 
 func _update_railway_signals() -> void:
 	var red_on := fposmod(elapsed,2.0) < 1.0
-	for signal in get_tree().get_nodes_in_group("rail_signal"):
-		var red_lens := signal.find_child("Signal_Red_Lens",true,false) as MeshInstance3D
-		var green_lens := signal.find_child("Signal_Green_Lens",true,false) as MeshInstance3D
+	for signal_node in get_tree().get_nodes_in_group("rail_signal"):
+		var red_lens := signal_node.find_child("Signal_Red_Lens",true,false) as MeshInstance3D
+		var green_lens := signal_node.find_child("Signal_Green_Lens",true,false) as MeshInstance3D
 		if is_instance_valid(red_lens) and is_instance_valid(green_lens):
 			red_lens.visible = red_on
 			green_lens.visible = not red_on
@@ -191,8 +191,9 @@ func _build_track_segment(parent: Node3D, line_name: String, start: Vector3, fin
 	var yaw := atan2(delta.x, delta.z)
 	var bed := _box(parent, line_name + "_Ballast", Vector3(5.4, 0.24, length), centre + Vector3(0.0,0.35,0.0), ballast)
 	bed.rotation.y = yaw
+	var lateral := Vector3(delta.z,0.0,-delta.x).normalized()
 	for side in [-1.0, 1.0]:
-		var rail := _box(parent, line_name + "_Steel_Rail", Vector3(0.16,0.18,length), centre + Vector3(0.0,0.58,0.0), steel)
+		var rail := _box(parent, line_name + "_Steel_Rail", Vector3(0.16,0.18,length), centre + lateral * side * 0.72 + Vector3(0.0,0.58,0.0), steel)
 		rail.rotation.y = yaw
 	var sleeper_count := int(length / 8.0)
 	for index in range(sleeper_count + 1):
@@ -252,15 +253,15 @@ func _build_rail_signals_and_crossings(parent: Node3D) -> void:
 	green_mat.emission = Color(0.01,0.9,0.12)
 	for z in [-390.0,-180.0,180.0,390.0]:
 		for side in [-1.0,1.0]:
-			var signal := Node3D.new()
-			signal.name = "Rail_Signal_Mast"
-			signal.add_to_group("rail_signal")
-			signal.position = Vector3(-510.0+side*4.5,0.0,z)
-			parent.add_child(signal)
-			_cylinder(signal,"Signal_Post",0.10,5.0,Vector3(0.0,2.5,0.0),mast_mat)
-			_box(signal,"Signal_Housing",Vector3(0.72,1.55,0.38),Vector3(0.0,4.5,0.0),mast_mat)
-			_sphere(signal,"Signal_Red_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.88,0.22),red_mat)
-			_sphere(signal,"Signal_Green_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.12,0.22),green_mat)
+			var signal_node := Node3D.new()
+			signal_node.name = "Rail_Signal_Mast"
+			signal_node.add_to_group("rail_signal")
+			signal_node.position = Vector3(-510.0+side*4.5,0.0,z)
+			parent.add_child(signal_node)
+			_cylinder(signal_node,"Signal_Post",0.10,5.0,Vector3(0.0,2.5,0.0),mast_mat)
+			_box(signal_node,"Signal_Housing",Vector3(0.72,1.55,0.38),Vector3(0.0,4.5,0.0),mast_mat)
+			_sphere(signal_node,"Signal_Red_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.88,0.22),red_mat)
+			_sphere(signal_node,"Signal_Green_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.12,0.22),green_mat)
 	for z in [-150.0,150.0]:
 		var crossing := Node3D.new()
 		crossing.name = "Rail_Road_Level_Crossing"
