@@ -547,7 +547,9 @@ func _update_water_wakes() -> void:
 		wake.scale = Vector3(0.35 + speed_factor * 0.9, 1.0, 0.45 + speed_factor * 1.25)
 		var mat := wake.material_override as StandardMaterial3D
 		if mat != null:
-			mat.albedo_color.a = 0.08 + speed_factor * 0.22
+			var wake_color := mat.albedo_color
+			wake_color.a = 0.08 + speed_factor * 0.22
+			mat.albedo_color = wake_color
 
 
 func get_transport_physics_audit() -> Dictionary:
