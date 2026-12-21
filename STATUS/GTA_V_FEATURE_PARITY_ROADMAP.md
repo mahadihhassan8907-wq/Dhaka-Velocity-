@@ -221,3 +221,12 @@ Reference: Rockstar's official GTAV manual documents land/bike, air and sea race
 - [ ] These six transport actors are ambient/set-piece world traffic only. They are not yet player-drivable, enterable or fully physics-controlled.
 - [ ] Next vehicle production batches: bicycle/cargo truck/delivery van/taxi; emergency response fleet; then controllable watercraft and flight systems.
 - [ ] Replace runtime procedural geometry with bespoke original high-detail GLB assets, UV/PBR texture sets, LODs and class-specific animation/audio. GTA VI is a visual target, not a parity claim.
+
+
+## Road fleet expansion — 21 December 2026
+
+- [x] Expand live ambient road traffic from 6 to 10 actors.
+- [x] Add distinct delivery van, ambulance, fire-response engine and heavy freight truck silhouettes, including emergency light bars and class-specific body proportions.
+- [x] Keep the original six authored GLB traffic actors intact; new service/freight silhouettes are procedural runtime models and are not misreported as authored GLB assets.
+- [x] Update runtime smoke tests to require ten traffic actors and verify the original six continue to use their production GLB bodies.
+- [ ] Emergency dispatch logic, siren/audio, fire/medical incidents and full player-driveable class implementations remain separate systems and are not implied by the traffic silhouettes.
