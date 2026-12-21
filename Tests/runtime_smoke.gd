@@ -59,6 +59,21 @@ func _run_smoke_checks() -> void:
 	_check(missing_vehicle_classes.has("bicycle") and missing_vehicle_classes.has("cargo_truck"), "bicycle and freight truck must appear in the missing vehicle backlog")
 	_check(int(vehicle_group_counts.get("land", 0)) >= 4 and int(vehicle_group_counts.get("water", 0)) >= 3 and int(vehicle_group_counts.get("air", 0)) >= 2, "vehicle expansion audit must cover land, water and air transport families")
 
+	# Ambient train, aircraft, helicopter and river craft are live moving 3D world actors.
+	var transport_fleet := game.get("transport_fleet_director") as Node3D
+	_check(is_instance_valid(transport_fleet), "ambient transport fleet must be attached to the live world")
+	if is_instance_valid(transport_fleet):
+		var transport_counts: Dictionary = transport_fleet.call("get_transport_counts")
+		var transport_names: Array = transport_fleet.call("get_transport_names")
+		_check(int(transport_counts.get("trains", 0)) == 1, "the mainland rail corridor must run one multi-car commuter train")
+		_check(int(transport_counts.get("aircraft", 0)) == 1 and int(transport_counts.get("helicopters", 0)) == 1, "the sky must include a moving regional aircraft and utility helicopter")
+		_check(int(transport_counts.get("watercraft", 0)) >= 3, "the river must include speedboat, passenger ferry and fishing boat actors")
+		_check(transport_names.has("commuter_train") and transport_names.has("passenger_ferry"), "transport audit must name rail and river services")
+		_check(transport_fleet.find_child("Ambient_Commuter_Train_3D", true, false) != null, "commuter train must instantiate detailed carriage geometry")
+		_check(transport_fleet.find_child("Ambient_Regional_Aircraft_3D", true, false) != null, "regional aircraft must instantiate fuselage, wings and cabin glazing")
+		_check(transport_fleet.find_child("Ambient_Utility_Helicopter_3D", true, false) != null, "helicopter must instantiate a body, tail boom and animated rotors")
+		_check(transport_fleet.find_child("Ambient_Passenger_Ferry_3D", true, false) != null, "passenger ferry must instantiate a distinct passenger vessel")
+
 	# Ambient wildlife must be present in the live world and obey scalable mobile quality presets.
 	var wildlife := game.get("wildlife_director") as Node3D
 	_check(is_instance_valid(wildlife), "ambient wildlife director must be attached to the open world")
