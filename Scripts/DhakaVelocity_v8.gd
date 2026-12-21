@@ -9651,7 +9651,7 @@ func _find_nearby_transport() -> Dictionary:
 	for index in range(transport_fleet_director.boat_roots.size()):
 		var boat: Node3D = transport_fleet_director.boat_roots[index]
 		if is_instance_valid(boat):
-			var kind := ["speedboat", "passenger_ferry", "fishing_boat"][index] if index < 3 else "speedboat"
+			var kind: String = ["speedboat", "passenger_ferry", "fishing_boat"][index] if index < 3 else "speedboat"
 			candidates.append({"kind": kind, "node": boat})
 	for item in [
 		{"kind": "aircraft", "node": transport_fleet_director.aircraft_root},
