@@ -60,6 +60,23 @@ func _run_smoke_checks() -> void:
 		wildlife.call("set_quality", 1)
 		_check(int(wildlife.call("get_bird_count")) == 9, "wildlife quality changes must restore the balanced population cleanly")
 
+	# Roadside encounter: proximity, rescue outcome, one-time reward and repeat protection.
+	var encounter_director := game.get("random_encounter_director") as Node3D
+	_check(is_instance_valid(encounter_director), "random encounter director must be attached to the live world")
+	if is_instance_valid(encounter_director):
+		var encounter_player := game.get("player") as Node3D
+		var original_player_position := encounter_player.global_position
+		var encounter_origin: Vector3 = encounter_director.get("encounter_position")
+		encounter_player.global_position = encounter_origin
+		_check(bool(encounter_director.call("can_interact", 5.0)), "stranded motorist encounter must activate inside interaction range")
+		var rescue_result: Dictionary = encounter_director.call("interact", "help")
+		_check(bool(rescue_result.get("success", false)), "rescue interaction must resolve successfully")
+		_check(int(rescue_result.get("reward", 0)) == 120, "successful rescue must award the documented one-time reward")
+		_check(bool(encounter_director.call("is_resolved")), "resolved roadside encounter must persist its completed state during the session")
+		var repeat_result: Dictionary = encounter_director.call("interact", "help")
+		_check(not bool(repeat_result.get("success", true)) and int(repeat_result.get("reward", -1)) == 0, "roadside encounter must prevent duplicate rewards")
+		encounter_player.global_position = original_player_position
+
 	# A low-frequency impact must deform actual exterior mesh vertices, not only draw a dent decal.
 	var deformation_test_root := Node3D.new()
 	game.add_child(deformation_test_root)
