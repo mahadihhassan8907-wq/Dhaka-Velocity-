@@ -65,6 +65,13 @@ func _run_smoke_checks() -> void:
 	if is_instance_valid(transport_fleet):
 		var transport_counts: Dictionary = transport_fleet.call("get_transport_counts")
 		var transport_names: Array = transport_fleet.call("get_transport_names")
+		var rail_audit: Dictionary = transport_fleet.call("get_rail_network_audit")
+		_check(int(rail_audit.get("lines",0)) >= 4, "regional rail network must include multiple main, express, local and connector lines")
+		_check(int(rail_audit.get("stations",0)) >= 3, "rail network must include three named passenger stations")
+		_check(int(rail_audit.get("signals",0)) >= 8, "rail network must include signal masts on both sides of the corridor")
+		_check(int(rail_audit.get("crossings",0)) >= 2, "rail network must include multiple road level crossings")
+		_check(transport_fleet.find_child("Rail_Station_Central_Dhaka_Interchange",true,false) != null, "central interchange must include a named station platform")
+		_check(transport_fleet.find_child("Rail_Road_Level_Crossing",true,false) != null, "rail network must include physical road crossing equipment")
 		_check(int(transport_counts.get("trains", 0)) == 1, "the mainland rail corridor must run one multi-car commuter train")
 		_check(int(transport_counts.get("aircraft", 0)) == 1 and int(transport_counts.get("helicopters", 0)) == 1, "the sky must include a moving regional aircraft and utility helicopter")
 		_check(int(transport_counts.get("watercraft", 0)) >= 3, "the river must include speedboat, passenger ferry and fishing boat actors")
