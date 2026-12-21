@@ -182,3 +182,30 @@ These are explicitly deferred; the current goal is a strong offline Android Stor
 
 ## Production rule
 A checkbox is only marked complete when the code/assets exist and the relevant automated or manual test supports the claim. A runtime smoke test does not prove visual parity, full content completeness, or target-device performance. GTA VI is the artistic quality direction, not a promise of technical equivalence. Build and phone acceptance remain deferred until explicitly requested.
+
+
+## Vehicle class audit — 21 December 2026
+
+Rockstar's GTAV vehicle reference spans land, sea and air transport, including bicycles, motorcycles, commercial vehicles, boats, helicopters and planes. Dhaka Velocity's current playable/traffic inventory is narrower: compact/sport sedan, SUV, motorcycle, microbus, CNG auto-rickshaw, pickup, MPV and city bus. The following classes are not yet implemented as usable player/traffic vehicles and must not be described as available:
+
+| Priority | Missing class | Dhaka Velocity use |
+|---|---|---|
+| 1 | Bicycle | commuting and cycle races |
+| 1 | Cargo truck | freight and industrial traffic |
+| 1 | Delivery van | parcel/service jobs |
+| 1 | Taxi | hire and passenger jobs |
+| 1 | Ambulance | medical response |
+| 1 | Fire engine | fire response |
+| 2 | Police motorcycle | traffic patrol |
+| 2 | Speedboat | river/coastal travel |
+| 2 | Passenger ferry | river transport |
+| 2 | Fishing boat | fishing activity |
+| 3 | Tractor | rural utility |
+| 3 | Jet ski | water recreation |
+| 3 | Helicopter | air travel and emergency missions |
+| 3 | Propeller plane | flight challenges |
+| 4 | Passenger aircraft | distant transport/set pieces |
+
+The runtime audit is implemented in `Scripts/VehicleExpansionCatalog.gd` and covered by `Tests/runtime_smoke.gd`. It is a coverage ledger only: it does not make these missing classes playable. Each vehicle still needs a bespoke original GLB, class-specific controller/physics, entry/exit, camera, audio, damage, traffic/mission integration and Android performance validation. Land service vehicles and bicycle come first; watercraft follow; aircraft are last because flight physics and controls are substantially more complex.
+
+Reference: Rockstar's official GTAV manual documents land/bike, air and sea race families and customization; its official preview describes vehicle customization and activities. See links above and https://dlassets-ssl.xboxlive.com/public/content/4f0a3089-ba2c-4f3d-9e38-102a41cbd885/GameManual/bffef18e-3f19-4190-a9b1-75402359b13b/en-US/index.html .
