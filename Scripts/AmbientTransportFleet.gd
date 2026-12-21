@@ -7,6 +7,7 @@ var train_root: Node3D
 var aircraft_root: Node3D
 var helicopter_root: Node3D
 var boat_roots: Array[Node3D] = []
+var road_fleet_roots: Array[Node3D] = []
 var _rotors: Array[Node3D] = []
 var _train_speed := 10.0
 var _air_speed := 0.22
@@ -19,6 +20,7 @@ func _ready() -> void:
 	_build_aircraft()
 	_build_helicopter()
 	_build_watercraft()
+	_build_road_fleet()
 
 
 func _process(delta: float) -> void:
@@ -38,6 +40,13 @@ func _process(delta: float) -> void:
 	for rotor in _rotors:
 		if is_instance_valid(rotor):
 			rotor.rotate_y(delta * 22.0)
+	for index in range(road_fleet_roots.size()):
+		var road_actor := road_fleet_roots[index]
+		if not is_instance_valid(road_actor):
+			continue
+		var road_phase := elapsed * (7.0 + float(index % 3) * 1.8) + float(index) * 21.0
+		road_actor.position = Vector3(-220.0 + fposmod(road_phase * 2.4, 440.0), 0.9, 215.0 + float(index % 2) * 5.0)
+		road_actor.rotation.y = PI * 0.5
 	for index in range(boat_roots.size()):
 		var boat := boat_roots[index]
 		if not is_instance_valid(boat):
@@ -48,7 +57,7 @@ func _process(delta: float) -> void:
 
 
 func get_transport_counts() -> Dictionary:
-	return {"trains": 1, "aircraft": 1, "helicopters": 1, "watercraft": boat_roots.size(), "total": 3 + boat_roots.size()}
+	return {"trains": 1, "aircraft": 1, "helicopters": 1, "watercraft": boat_roots.size(), "road_fleet": road_fleet_roots.size(), "total": 3 + boat_roots.size() + road_fleet_roots.size()}
 
 
 func get_transport_names() -> Array[String]:
@@ -224,3 +233,67 @@ func _build_watercraft() -> void:
 			for deck_side in [-1.0, 1.0]:
 				for window_index in range(5):
 					_box(boat, "Ferry_Passenger_Window", Vector3(0.06, 0.38, 0.55), Vector3(deck_side * 1.18, 1.45, -1.05 + float(window_index) * 0.48), glass)
+
+func _build_road_fleet() -> void:
+	var specs: Array[Dictionary] = [
+		{"id":"Bicycle","kind":"bike","color":Color(0.82,0.12,0.06),"scale":0.7},
+		{"id":"Cargo_Truck","kind":"truck","color":Color(0.20,0.28,0.36),"scale":1.55},
+		{"id":"Delivery_Van","kind":"van","color":Color(0.82,0.84,0.80),"scale":1.0},
+		{"id":"Dhaka_Taxi","kind":"taxi","color":Color(0.88,0.66,0.10),"scale":0.92},
+		{"id":"Ambulance","kind":"ambulance","color":Color(0.88,0.90,0.88),"scale":1.0},
+		{"id":"Fire_Engine","kind":"fire","color":Color(0.72,0.035,0.025),"scale":1.28},
+		{"id":"Police_Motorcycle","kind":"police_bike","color":Color(0.04,0.12,0.22),"scale":0.72}
+	]
+	for spec in specs:
+		var actor := Node3D.new()
+		actor.name = "Ambient_%s_3D" % spec.id
+		actor.scale = Vector3.ONE * float(spec.scale)
+		add_child(actor)
+		road_fleet_roots.append(actor)
+		_build_road_vehicle_geometry(actor, String(spec.kind), spec.color)
+
+
+func _build_road_vehicle_geometry(root: Node3D, kind: String, paint: Color) -> void:
+	var body_mat := _material(paint, 0.28, 0.38)
+	var dark := _material(Color(0.025,0.03,0.035))
+	var glass := _material(Color(0.025,0.12,0.17), 0.55, 0.2)
+	var metal := _material(Color(0.45,0.50,0.53), 0.75, 0.28)
+	var light := _material(Color(0.95,0.82,0.48), 0.1, 0.24)
+	if kind == "bike" or kind == "police_bike":
+		for z in [-1.0,1.0]:
+			_cylinder(root, "Bicycle_Rubber_Wheel", 0.48, 0.12, Vector3(0,0.58,z), dark, Vector3(0,0,PI*0.5))
+			_cylinder(root, "Wheel_Hub", 0.09, 0.14, Vector3(0,0.58,z), metal, Vector3(0,0,PI*0.5))
+		_box(root, "Bicycle_Frame_Top", Vector3(0.10,0.10,1.25), Vector3(0,1.0,0), body_mat)
+		_box(root, "Bicycle_Frame_Down", Vector3(0.10,0.10,1.0), Vector3(0,0.78,0.12), metal)
+		_box(root, "Bicycle_Handlebar", Vector3(0.85,0.08,0.08), Vector3(0,1.15,-0.85), metal)
+		_box(root, "Bicycle_Seat", Vector3(0.35,0.09,0.18), Vector3(0,1.15,0.35), dark)
+		_sphere(root, "Cyclist_Head", Vector3(0.22,0.25,0.22), Vector3(0,1.95,0.12), _material(Color(0.72,0.48,0.32)))
+		_box(root, "Cyclist_Torso", Vector3(0.42,0.55,0.28), Vector3(0,1.55,0.12), body_mat)
+		return
+	var length := 6.8 if kind == "truck" or kind == "fire" else (5.2 if kind == "van" or kind == "ambulance" else 4.2)
+	var width := 2.15 if kind == "truck" or kind == "fire" else 1.85
+	_box(root, "Chassis", Vector3(width,0.38,length), Vector3(0,0.58,0), dark)
+	_box(root, "Main_Body", Vector3(width,1.05,length*0.88), Vector3(0,1.18,0), body_mat)
+	_box(root, "Cabin_Glass", Vector3(width*0.88,0.65,0.06), Vector3(0,1.65,-length*0.35), glass)
+	_box(root, "Roof", Vector3(width*0.9,0.12,length*0.30), Vector3(0,2.0,-length*0.22), body_mat)
+	for z in [-length*0.32,length*0.32]:
+		for side in [-1.0,1.0]:
+			_cylinder(root,"Road_Tyre",0.48,0.22,Vector3(side*(width*0.5),0.52,z),dark,Vector3(0,0,PI*0.5))
+			_cylinder(root,"Alloy_Hub",0.19,0.24,Vector3(side*(width*0.5),0.52,z),metal,Vector3(0,0,PI*0.5))
+	if kind == "truck":
+		_box(root,"Freight_Container",Vector3(width*0.94,2.2,length*0.55),Vector3(0,2.65,length*0.13),body_mat)
+		for side in [-1.0,1.0]:
+			for rib in range(7):
+				_box(root,"Cargo_Rib",Vector3(0.06,2.0,0.07),Vector3(side*width*0.48,2.65,-1.3+float(rib)*0.48),metal)
+	if kind == "van":
+		_box(root,"Cargo_Roof",Vector3(width*0.94,0.95,length*0.48),Vector3(0,2.05,0.7),body_mat)
+	if kind == "taxi":
+		_box(root,"Taxi_Roof_Sign",Vector3(0.65,0.18,0.25),Vector3(0,2.12,0.05),light)
+	if kind == "ambulance" or kind == "fire":
+		var beacon := _box(root,"Emergency_Lightbar",Vector3(width*0.65,0.16,0.32),Vector3(0,2.16,-0.1),_material(Color(0.08,0.24,0.9),0.1,0.22))
+		var beacon_mat := beacon.material_override as StandardMaterial3D
+		beacon_mat.emission_enabled = true
+		beacon_mat.emission = Color(0.08,0.22,1.0)
+		beacon_mat.emission_energy_multiplier = 1.1
+	if kind == "fire":
+		_box(root,"Fire_Engine_Equipment",Vector3(width*0.9,0.7,length*0.42),Vector3(0,2.2,1.2),metal)
