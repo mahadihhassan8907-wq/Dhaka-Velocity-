@@ -39,7 +39,7 @@ func set_quality(quality: int) -> void:
 func _spawn_flocks() -> void:
 	if not birds.is_empty():
 		return
-	var birds_per_species := [2, 3, 5][quality_level]
+	var birds_per_species: int = [2, 3, 5][quality_level]
 	for species_index in range(SPECIES.size()):
 		for bird_index in range(birds_per_species):
 			var bird := _build_bird(SPECIES[species_index], species_index, bird_index)
