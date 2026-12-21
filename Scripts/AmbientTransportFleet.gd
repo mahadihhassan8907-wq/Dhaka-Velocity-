@@ -70,10 +70,38 @@ func _process(delta: float) -> void:
 		boat.rotation.y = sin(phase * 0.16) * 0.16
 	_update_emergency_beacons()
 	_update_water_wakes()
+	_update_railway_signals()
 
 
 func get_transport_counts() -> Dictionary:
 	return {"trains": 1, "aircraft": 1, "helicopters": 1, "watercraft": boat_roots.size(), "road_fleet": road_fleet_roots.size(), "total": 3 + boat_roots.size() + road_fleet_roots.size()}
+
+
+func get_rail_network_audit() -> Dictionary:
+	var network := find_child("Dhaka_Regional_Rail_Network", true, false)
+	if network == null:
+		return {"lines":0,"stations":0,"signals":0,"crossings":0}
+	return {
+		"lines": int(network.get_meta("rail_line_count",0)),
+		"stations": int(network.get_meta("rail_station_count",0)),
+		"signals": network.get_tree().get_nodes_in_group("rail_signal").size(),
+		"crossings": network.get_tree().get_nodes_in_group("rail_crossing").size()
+	}
+
+
+func _update_railway_signals() -> void:
+	var red_on := fposmod(elapsed,2.0) < 1.0
+	for signal in get_tree().get_nodes_in_group("rail_signal"):
+		var red_lens := signal.find_child("Signal_Red_Lens",true,false) as MeshInstance3D
+		var green_lens := signal.find_child("Signal_Green_Lens",true,false) as MeshInstance3D
+		if is_instance_valid(red_lens) and is_instance_valid(green_lens):
+			red_lens.visible = red_on
+			green_lens.visible = not red_on
+	for crossing in get_tree().get_nodes_in_group("rail_crossing"):
+		var arm_index := 0
+		for arm in crossing.find_children("Animated_Crossing_Barrier","MeshInstance3D",true,false):
+			arm.rotation.x = -0.10 - (0.78 if fposmod(elapsed + float(arm_index)*0.18,12.0) < 3.0 else 0.0)
+			arm_index += 1
 
 
 func get_transport_names() -> Array[String]:
@@ -226,6 +254,7 @@ func _build_rail_signals_and_crossings(parent: Node3D) -> void:
 		for side in [-1.0,1.0]:
 			var signal := Node3D.new()
 			signal.name = "Rail_Signal_Mast"
+			signal.add_to_group("rail_signal")
 			signal.position = Vector3(-510.0+side*4.5,0.0,z)
 			parent.add_child(signal)
 			_cylinder(signal,"Signal_Post",0.10,5.0,Vector3(0.0,2.5,0.0),mast_mat)
