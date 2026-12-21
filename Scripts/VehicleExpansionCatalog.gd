@@ -56,3 +56,8 @@ static func get_missing_group_counts() -> Dictionary:
 		if counts.has(group):
 			counts[group] = int(counts[group]) + 1
 	return counts
+
+
+## These classes exist as moving 3D world actors, not player-drivable vehicles.
+static func get_ambient_world_classes() -> Array[String]:
+	return ["commuter_train", "regional_aircraft", "utility_helicopter", "speedboat", "passenger_ferry", "fishing_boat"]
