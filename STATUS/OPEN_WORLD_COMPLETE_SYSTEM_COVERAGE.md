@@ -65,3 +65,9 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [ ] Android APK export and actual phone acceptance test
 
 The unchecked items are intentionally visible production work, not claims that they are already complete. “GTA VI quality” remains the target direction; the project is not represented as technically equivalent to GTA VI.
+
+## Verified update — 21 December 2026
+- Rain wetness now propagates to imported GLB building surfaces as well as procedural facade shader materials, without permanently tinting shared dry materials.
+- Rain-responsive facade wetness is covered by the runtime regression test.
+- Godot 4.4.1 import, world startup, and gameplay regression suite passed on commit `5596dfcf2387cbe6f6f308c33bafd73c2408504b` (GitHub Actions run [50745675223](https://github.com/mahadihhassan8907-wq/Dhaka-Velocity-/actions/runs/50745675223)).
+- This is a verified incremental visual improvement, not a claim of GTA V/VI parity. Remaining production work is listed in the unchecked items above, especially bespoke enterable interiors, road-graph traffic AI, deeper protagonist commutes/social encounters, district art direction, richer spatial audio, and Android device profiling.
