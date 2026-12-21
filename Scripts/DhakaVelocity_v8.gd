@@ -153,6 +153,9 @@ class VirtualMoveJoystick extends Control:
 
 var world_systems_audit: Dictionary = {}
 var transport_fleet_director: Node3D
+var transport_piloting := false
+var transport_pilot_kind := ""
+var transport_pilot_node: Node3D
 var city_material_cache: Dictionary = {}
 var city_road_material: ShaderMaterial
 var city_road_shape_cache: Dictionary = {}
@@ -9546,11 +9549,13 @@ func _cycle_vehicle_model() -> void:
 
 func _update_control_visibility() -> void:
 	for control in vehicle_buttons:
-		control.visible = driving
+		control.visible = driving or transport_piloting
 	for control in on_foot_buttons:
-		control.visible = not driving
+		control.visible = not driving and not transport_piloting
 	if enter_exit_button:
-		enter_exit_button.visible = driving or (not vehicle_action_busy and player.global_position.distance_to(car.global_position) <= vehicle_interaction_range)
+		enter_exit_button.visible = driving or transport_piloting or (not vehicle_action_busy and player.global_position.distance_to(car.global_position) <= vehicle_interaction_range) or _has_nearby_transport()
+		if transport_piloting:
+			enter_exit_button.text = "EXIT " + transport_pilot_kind.to_upper()
 	if steering_mode_button:
 		steering_mode_button.visible = driving
 	if character_button:
@@ -9637,6 +9642,87 @@ func _cycle_character() -> void:
 		personal_mission_marker.visible = false
 	_save_game_settings()
 
+func _find_nearby_transport() -> Dictionary:
+	if not is_instance_valid(transport_fleet_director):
+		return {}
+	var candidates: Array[Dictionary] = []
+	for index in range(transport_fleet_director.boat_roots.size()):
+		var boat: Node3D = transport_fleet_director.boat_roots[index]
+		if is_instance_valid(boat):
+			var kind := ["speedboat", "passenger_ferry", "fishing_boat"][index] if index < 3 else "speedboat"
+			candidates.append({"kind": kind, "node": boat})
+	for item in [
+		{"kind": "aircraft", "node": transport_fleet_director.aircraft_root},
+		{"kind": "helicopter", "node": transport_fleet_director.helicopter_root}
+	]:
+		if is_instance_valid(item["node"]):
+			candidates.append(item)
+	var best: Dictionary = {}
+	var best_distance := 1.0e9
+	for candidate in candidates:
+		var target: Node3D = candidate["node"]
+		var offset := target.global_position - player.global_position
+		var horizontal_distance := Vector2(offset.x, offset.z).length()
+		var kind_name := String(candidate["kind"])
+		var is_aircraft := kind_name == "aircraft" or kind_name == "helicopter"
+		var allowed := horizontal_distance <= (24.0 if is_aircraft else 14.0)
+		if not is_aircraft:
+			allowed = allowed and absf(offset.y) <= 5.5
+		if allowed and horizontal_distance < best_distance:
+			best_distance = horizontal_distance
+			best = candidate
+	return best
+
+
+func _has_nearby_transport() -> bool:
+	return not _find_nearby_transport().is_empty()
+
+
+func _toggle_transport_control() -> bool:
+	if not is_instance_valid(transport_fleet_director):
+		return false
+	if transport_piloting:
+		var released: Dictionary = transport_fleet_director.call("end_control")
+		if not bool(released.get("success", false)):
+			status_label.text = "Transport control could not be released"
+			return true
+		if is_instance_valid(transport_pilot_node):
+			player.global_position = transport_pilot_node.global_position + Vector3(2.2, 0.0, 1.8)
+		player.visible = true
+		player.velocity = Vector3.ZERO
+		transport_piloting = false
+		transport_pilot_kind = ""
+		transport_pilot_node = null
+		throttle_input = 0.0
+		steer_input = 0.0
+		move_dir = Vector2.ZERO
+		status_label.text = "Exited transport • On foot"
+		_update_control_visibility()
+		return true
+	var nearby := _find_nearby_transport()
+	if nearby.is_empty():
+		return false
+	var kind := String(nearby["kind"])
+	var target: Node3D = nearby["node"]
+	var start_position := player.global_position + Vector3(0.0, 2.0, 0.0)
+	var result: Dictionary = transport_fleet_director.call("begin_control", kind, start_position)
+	if not bool(result.get("success", false)):
+		status_label.text = "Cannot board %s: %s" % [kind, String(result.get("reason", "unavailable"))]
+		return true
+	transport_piloting = true
+	transport_pilot_kind = kind
+	transport_pilot_node = target
+	player.visible = false
+	player.velocity = Vector3.ZERO
+	throttle_input = 0.0
+	steer_input = 0.0
+	move_dir = Vector2.ZERO
+	camera_yaw = 0.0
+	status_label.text = "PILOTING %s • ▲ throttle • ◀ ▶ steer • NITRO/REV lift" % kind.to_upper()
+	_update_control_visibility()
+	return true
+
+
 func _toggle_vehicle() -> void:
 	if vehicle_action_busy:
 		return
@@ -9644,6 +9730,8 @@ func _toggle_vehicle() -> void:
 	if now_msec - last_vehicle_toggle_msec < 450:
 		return
 	last_vehicle_toggle_msec = now_msec
+	if _toggle_transport_control():
+		return
 
 	if driving:
 		vehicle_action_busy = true
@@ -10505,7 +10593,19 @@ func _physics_process(delta: float) -> void:
 	_move_traffic(delta)
 	_move_pedestrians(delta)
 	vehicle_damage_model.tick(delta)
-	if driving:
+	if transport_piloting:
+		var lift_input := (1.0 if nitro_pressed else 0.0) - (1.0 if brake_pressed else 0.0)
+		transport_fleet_director.call("set_transport_controls", throttle_input, steer_input, lift_input)
+		var control_state: Dictionary = transport_fleet_director.call("get_control_state")
+		if is_instance_valid(transport_pilot_node):
+			var transport_target := transport_pilot_node.global_position
+			var transport_offset := Vector3(sin(camera_yaw) * 13.0, 6.0, cos(camera_yaw) * 13.0)
+			camera.global_position = camera.global_position.lerp(transport_target + transport_offset, 4.0 * delta)
+			camera.look_at(transport_target + Vector3.UP * 1.5, Vector3.UP)
+		if is_instance_valid(vehicle_status_label):
+			vehicle_status_label.text = "%s  •  SPEED %d km/h" % [transport_pilot_kind.to_upper(), int(float(control_state.get("speed", 0.0)) * 3.6)]
+		status_label.text = "PILOTING %s  •  SPEED %d km/h" % [transport_pilot_kind.to_upper(), int(float(control_state.get("speed", 0.0)) * 3.6)]
+	elif driving:
 		var using_nitro := nitro_pressed and throttle_input > 0.0 and nitro_energy > 0.0 and not brake_pressed
 		if using_nitro:
 			nitro_energy = maxf(0.0, nitro_energy - delta)
