@@ -310,20 +310,46 @@ func _build_road_vehicle_geometry(root: Node3D, kind: String, paint: Color) -> v
 			_cylinder(root,"Road_Tyre",0.48,0.22,Vector3(side*(width*0.5),0.52,z),dark,Vector3(0,0,PI*0.5))
 			_cylinder(root,"Alloy_Hub",0.19,0.24,Vector3(side*(width*0.5),0.52,z),metal,Vector3(0,0,PI*0.5))
 	if kind == "truck":
+		# Dedicated freight body, cab separation, reinforced rails and rear loading hardware.
 		_box(root,"Freight_Container",Vector3(width*0.94,2.2,length*0.55),Vector3(0,2.65,length*0.13),body_mat)
+		_box(root,"Truck_Cab_Grille",Vector3(width*0.62,0.42,0.07),Vector3(0,1.05,-length*0.455),metal)
+		_box(root,"Truck_Cab_Bumper_Guard",Vector3(width*0.92,0.12,0.18),Vector3(0,0.92,-length*0.49),metal)
+		_box(root,"Truck_Rear_Loading_Gate",Vector3(width*0.78,1.75,0.10),Vector3(0,2.55,length*0.42),metal)
 		for side in [-1.0,1.0]:
+			_box(root,"Truck_Reflective_Safety_Stripe",Vector3(0.035,0.12,length*0.50),Vector3(side*width*0.485,1.72,0.13),_material(Color(0.92,0.68,0.10),0.15,0.35))
 			for rib in range(7):
 				_box(root,"Cargo_Rib",Vector3(0.06,2.0,0.07),Vector3(side*width*0.48,2.65,-1.3+float(rib)*0.48),metal)
 	if kind == "van":
 		_box(root,"Cargo_Roof",Vector3(width*0.94,0.95,length*0.48),Vector3(0,2.05,0.7),body_mat)
+		for side in [-1.0,1.0]:
+			_box(root,"Van_Sliding_Door_Rail",Vector3(0.035,0.045,length*0.38),Vector3(side*width*0.515,1.45,0.35),metal)
+			_box(root,"Van_Cargo_Door_Handle",Vector3(0.05,0.08,0.24),Vector3(side*width*0.525,1.18,0.35),metal)
+			_box(root,"Van_Service_Livery_Band",Vector3(0.035,0.22,length*0.52),Vector3(side*width*0.518,1.12,0.0),_material(Color(0.08,0.34,0.48),0.15,0.45))
+	if kind == "ambulance":
+		var medical_red := _material(Color(0.78,0.035,0.025),0.05,0.42)
+		for side in [-1.0,1.0]:
+			_box(root,"Ambulance_Red_Reflective_Band",Vector3(0.045,0.24,length*0.70),Vector3(side*width*0.52,1.08,0.0),medical_red)
+			_box(root,"Ambulance_Medical_Cross_Vertical",Vector3(0.06,0.58,0.16),Vector3(side*width*0.535,1.55,0.35),medical_red)
+			_box(root,"Ambulance_Medical_Cross_Horizontal",Vector3(0.06,0.16,0.58),Vector3(side*width*0.535,1.55,0.35),medical_red)
+			_box(root,"Ambulance_Equipment_Compartment",Vector3(0.05,0.40,0.72),Vector3(side*width*0.535,1.55,1.35),metal)
+	if kind == "fire":
+		var fire_yellow := _material(Color(0.92,0.68,0.08),0.28,0.34)
+		_box(root,"Fire_Engine_Pump_Panel",Vector3(width*0.70,0.62,0.08),Vector3(0,1.65,length*0.43),metal)
+		_box(root,"Fire_Engine_Ladder_Rack",Vector3(width*0.58,0.12,length*0.66),Vector3(0,2.85,0.1),fire_yellow)
+		for side in [-1.0,1.0]:
+			_box(root,"Fire_Engine_Ladder_Rail",Vector3(0.09,0.10,length*0.68),Vector3(side*width*0.28,2.93,0.1),metal)
+			var hose_reel := _cylinder(root,"Fire_Engine_Hose_Reel",0.38,0.14,Vector3(side*width*0.36,2.05,length*0.20),dark,Vector3(PI*0.5,0,0))
+			_cylinder(root,"Fire_Engine_Reel_Hub",0.13,0.16,Vector3(side*width*0.36,2.05,length*0.20),fire_yellow,Vector3(PI*0.5,0,0))
 	if kind == "taxi":
 		_box(root,"Taxi_Roof_Sign",Vector3(0.65,0.18,0.25),Vector3(0,2.12,0.05),light)
 	if kind == "ambulance" or kind == "fire":
-		var beacon := _box(root,"Emergency_Lightbar",Vector3(width*0.65,0.16,0.32),Vector3(0,2.16,-0.1),_material(Color(0.08,0.24,0.9),0.1,0.22))
-		var beacon_mat := beacon.material_override as StandardMaterial3D
-		beacon_mat.emission_enabled = true
-		beacon_mat.emission = Color(0.08,0.22,1.0)
-		beacon_mat.emission_energy_multiplier = 1.1
+		var red_beacon := _box(root,"Emergency_Red_Light",Vector3(width*0.30,0.16,0.32),Vector3(-width*0.17,2.16,-0.1),_material(Color(0.9,0.025,0.015),0.1,0.22))
+		var blue_beacon := _box(root,"Emergency_Blue_Light",Vector3(width*0.30,0.16,0.32),Vector3(width*0.17,2.16,-0.1),_material(Color(0.025,0.12,0.95),0.1,0.22))
+		for beacon in [red_beacon, blue_beacon]:
+			var beacon_mat := beacon.material_override as StandardMaterial3D
+			beacon_mat.emission_enabled = true
+			beacon_mat.emission = beacon_mat.albedo_color
+			beacon_mat.emission_energy_multiplier = 1.35
 	if kind == "fire":
 		_box(root,"Fire_Engine_Equipment",Vector3(width*0.9,0.7,length*0.42),Vector3(0,2.2,1.2),metal)
 
