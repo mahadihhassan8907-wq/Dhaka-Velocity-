@@ -5,6 +5,7 @@ const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
 const VehiclePanelDeformation = preload("res://Scripts/VehiclePanelDeformation.gd")
+const VehicleExpansionCatalog = preload("res://Scripts/VehicleExpansionCatalog.gd")
 
 var failed := false
 
@@ -46,6 +47,17 @@ func _run_smoke_checks() -> void:
 
 	var game := packed_scene.instantiate()
 	root.add_child(game)
+
+
+	# Vehicle class audit: planned GTA V-inspired transport is tracked separately from playable classes.
+	var implemented_vehicle_classes: Array[String] = VehicleExpansionCatalog.get_implemented_classes()
+	var missing_vehicle_classes: Array[String] = VehicleExpansionCatalog.get_missing_classes()
+	var vehicle_group_counts: Dictionary = VehicleExpansionCatalog.get_missing_group_counts()
+	_check(implemented_vehicle_classes.has("motorcycle") and implemented_vehicle_classes.has("city_bus"), "vehicle audit must recognize the existing motorcycle and city bus classes")
+	_check(not implemented_vehicle_classes.has("speedboat") and missing_vehicle_classes.has("speedboat"), "watercraft must remain explicitly unimplemented until a controllable boat is integrated")
+	_check(not implemented_vehicle_classes.has("helicopter") and missing_vehicle_classes.has("helicopter"), "aircraft must remain explicitly unimplemented until flight controls and physics are integrated")
+	_check(missing_vehicle_classes.has("bicycle") and missing_vehicle_classes.has("cargo_truck"), "bicycle and freight truck must appear in the missing vehicle backlog")
+	_check(int(vehicle_group_counts.get("land", 0)) >= 4 and int(vehicle_group_counts.get("water", 0)) >= 3 and int(vehicle_group_counts.get("air", 0)) >= 2, "vehicle expansion audit must cover land, water and air transport families")
 
 	# Ambient wildlife must be present in the live world and obey scalable mobile quality presets.
 	var wildlife := game.get("wildlife_director") as Node3D
