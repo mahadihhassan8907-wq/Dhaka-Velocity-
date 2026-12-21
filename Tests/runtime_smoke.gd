@@ -110,6 +110,14 @@ func _run_smoke_checks() -> void:
 		_check(transport_fleet.find_child("Ambient_Dhaka_Taxi_3D", true, false) != null, "Dhaka taxi must instantiate a roof sign")
 		_check(transport_fleet.find_child("Ambient_Ambulance_3D", true, false) != null, "ambulance must instantiate emergency light equipment")
 		_check(transport_fleet.find_child("Ambient_Fire_Engine_3D", true, false) != null, "fire engine must instantiate response equipment")
+		var ambulance_actor := transport_fleet.find_child("Ambient_Ambulance_3D", true, false)
+		var fire_actor := transport_fleet.find_child("Ambient_Fire_Engine_3D", true, false)
+		var truck_actor := transport_fleet.find_child("Ambient_Cargo_Truck_3D", true, false)
+		var van_actor := transport_fleet.find_child("Ambient_Delivery_Van_3D", true, false)
+		_check(ambulance_actor != null and ambulance_actor.find_child("Ambulance_Medical_Cross_Vertical", true, false) != null, "ambulance must carry visible medical cross markings")
+		_check(fire_actor != null and fire_actor.find_child("Fire_Engine_Ladder_Rack", true, false) != null, "fire engine must carry a roof ladder and response equipment")
+		_check(truck_actor != null and truck_actor.find_child("Truck_Rear_Loading_Gate", true, false) != null, "cargo truck must include a dedicated freight loading body")
+		_check(van_actor != null and van_actor.find_child("Van_Sliding_Door_Rail", true, false) != null, "delivery van must include a dedicated sliding cargo door")
 		_check(transport_fleet.find_child("Ambient_Police_Motorcycle_3D", true, false) != null, "police motorcycle must instantiate a patrol bike")
 
 	# Ambient wildlife must be present in the live world and obey scalable mobile quality presets.
