@@ -196,6 +196,7 @@ var interaction_proximity_refresh := 0.0
 
 var player: CharacterBody3D
 var car: CharacterBody3D
+var wildlife_director: Node3D
 var enter_exit_button: Button
 var vehicle_door_pivot: Node3D
 var vehicle_action_busy := false
@@ -486,6 +487,7 @@ func _ready() -> void:
 	_build_character_homes()
 	_build_player()
 	_build_car()
+	_build_wildlife_director()
 	_build_motorcycle_visual()
 	_apply_selected_vehicle_visual()
 	_build_traffic()
@@ -514,6 +516,18 @@ func _ready() -> void:
 			lamp_material.emission_energy_multiplier = 0.7 if headlights_enabled else 0.0
 	_update_control_visibility()
 	call_deferred("_refresh_world_systems_audit")
+
+
+func _build_wildlife_director() -> void:
+	var wildlife_script := load("res://Scripts/WildlifeDirector.gd") as Script
+	if wildlife_script == null:
+		push_warning("WildlifeDirector.gd could not be loaded")
+		return
+	wildlife_director = Node3D.new()
+	wildlife_director.name = "Ambient_Wildlife_Director"
+	wildlife_director.set_script(wildlife_script)
+	add_child(wildlife_director)
+	wildlife_director.call("configure", car if is_instance_valid(car) else player, graphics_quality)
 
 
 func _refresh_world_systems_audit() -> void:
@@ -9767,6 +9781,8 @@ func _process(delta: float) -> void:
 			active_speed_camera_flash = -1
 	_update_character_idle_poses(delta)
 	_update_character_animation_state(delta)
+	if is_instance_valid(wildlife_director):
+		wildlife_director.call("set_follow_target", car if driving and is_instance_valid(car) else player)
 	_update_imported_sedan_wheels(delta)
 	time_of_day = fposmod(time_of_day + delta / 2880.0, 1.0)
 	day_night_visual_refresh += delta
