@@ -593,6 +593,43 @@ func _apply_road_weather_visuals() -> void:
 				if surface_material == null:
 					surface_material = world_mesh.mesh.surface_get_material(surface_index)
 				_set_world_weather_shader_parameter(surface_material, "architecture_facade.gdshader", "rain_wetness", rain_level)
+				_set_building_material_wetness(surface_material, rain_level)
+		_set_building_material_wetness(world_mesh.material_override, rain_level)
+
+
+func _prepare_building_weather_materials(building_root: Node3D) -> void:
+	if building_root == null:
+		return
+	for candidate in building_root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := candidate as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		if mesh_instance.material_override is StandardMaterial3D:
+			mesh_instance.material_override = (mesh_instance.material_override as StandardMaterial3D).duplicate()
+			_set_building_material_wetness(mesh_instance.material_override, 1.0 if rain_enabled else 0.0)
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var surface_material := mesh_instance.get_surface_override_material(surface_index)
+			if surface_material == null:
+				surface_material = mesh_instance.mesh.surface_get_material(surface_index)
+			if surface_material is StandardMaterial3D:
+				var unique_material := (surface_material as StandardMaterial3D).duplicate()
+				mesh_instance.set_surface_override_material(surface_index, unique_material)
+				_set_building_material_wetness(unique_material, 1.0 if rain_enabled else 0.0)
+
+
+func _set_building_material_wetness(material: Material, wetness: float) -> void:
+	if not material is StandardMaterial3D:
+		return
+	var standard_material := material as StandardMaterial3D
+	if not standard_material.has_meta("dv_dry_albedo"):
+		standard_material.set_meta("dv_dry_albedo", standard_material.albedo_color)
+		standard_material.set_meta("dv_dry_roughness", standard_material.roughness)
+	var dry_albedo: Color = standard_material.get_meta("dv_dry_albedo")
+	var dry_roughness: float = float(standard_material.get_meta("dv_dry_roughness"))
+	var wet := clampf(wetness, 0.0, 1.0)
+	standard_material.albedo_color = dry_albedo.lerp(dry_albedo * Color(0.70, 0.77, 0.80), wet * 0.20)
+	standard_material.roughness = lerpf(dry_roughness, minf(dry_roughness, 0.48), wet * 0.72)
+	standard_material.set_meta("dv_rain_wetness", wet)
 
 
 func _set_world_weather_shader_parameter(material: Material, shader_filename: String, parameter: StringName, value: Variant) -> void:
@@ -3404,6 +3441,7 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 	if is_shop and not interactive_shop_created:
 		interactive_shop_created = true
 		_build_enterable_shop_structure(building, width, depth, height, facade_color)
+		_prepare_building_weather_materials(building)
 		return
 
 	var collision := CollisionShape3D.new()
@@ -3429,6 +3467,7 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 	var architecture_scale := Vector3(width / 14.0, height / 30.0, depth / 12.0) if architecture_asset == "Dhaka_Office_Tower" else Vector3(width / 12.0, height / 18.0, depth / 10.0)
 	var authored_building := _instantiate_world_asset(architecture_asset, building, Vector3.ZERO, architecture_scale)
 	if authored_building != null:
+		_prepare_building_weather_materials(authored_building)
 		return
 
 	var facade_mesh := _city_box(building, Vector3(width, height, depth), Vector3(0.0, height * 0.5, 0.0), facade_color)
