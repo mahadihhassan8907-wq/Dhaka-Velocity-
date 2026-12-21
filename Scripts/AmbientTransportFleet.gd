@@ -475,7 +475,7 @@ func _update_controlled_transport(delta: float) -> void:
 	if not is_air:
 		# Horizontal sweep prevents a driven vessel from passing through solid banks,
 		# piers and shoreline structures. Water remains traversable.
-		var space := get_world_3d().direct_space_state if get_world_3d() != null else null
+		var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state if get_world_3d() != null else null
 		if space != null:
 			var query := PhysicsRayQueryParameters3D.create(controlled_transport.global_position + Vector3.UP * 0.30, proposed + forward * 2.6 + Vector3.UP * 0.30)
 			query.collide_with_areas = false
