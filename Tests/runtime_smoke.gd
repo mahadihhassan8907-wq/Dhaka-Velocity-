@@ -54,8 +54,8 @@ func _run_smoke_checks() -> void:
 	var missing_vehicle_classes: Array[String] = VehicleExpansionCatalog.get_missing_classes()
 	var vehicle_group_counts: Dictionary = VehicleExpansionCatalog.get_missing_group_counts()
 	_check(implemented_vehicle_classes.has("motorcycle") and implemented_vehicle_classes.has("city_bus"), "vehicle audit must recognize the existing motorcycle and city bus classes")
-	_check(not implemented_vehicle_classes.has("speedboat") and missing_vehicle_classes.has("speedboat"), "watercraft must remain explicitly unimplemented until a controllable boat is integrated")
-	_check(not implemented_vehicle_classes.has("helicopter") and missing_vehicle_classes.has("helicopter"), "aircraft must remain explicitly unimplemented until flight controls and physics are integrated")
+	_check(implemented_vehicle_classes.has("speedboat") and implemented_vehicle_classes.has("passenger_ferry"), "player-controllable river craft must be tracked as implemented vehicle classes")
+	_check(implemented_vehicle_classes.has("helicopter") and implemented_vehicle_classes.has("passenger_aircraft"), "player-controllable helicopter and regional aircraft must be tracked as implemented vehicle classes")
 	_check(missing_vehicle_classes.has("bicycle") and missing_vehicle_classes.has("cargo_truck"), "bicycle and freight truck must appear in the missing vehicle backlog")
 	_check(int(vehicle_group_counts.get("land", 0)) >= 4 and int(vehicle_group_counts.get("water", 0)) >= 3 and int(vehicle_group_counts.get("air", 0)) >= 2, "vehicle expansion audit must cover land, water and air transport families")
 
@@ -87,6 +87,16 @@ func _run_smoke_checks() -> void:
 		_check(bool(helicopter_start.get("success", false)), "utility helicopter must enter controlled flight mode")
 		transport_fleet.call("set_transport_controls", 0.5, 0.2, 0.8)
 		transport_fleet.call("end_control")
+		# Exercise the real main-scene boarding, HUD state and dismount path.
+		var pilot_player := game.get("player") as CharacterBody3D
+		if is_instance_valid(pilot_player):
+			pilot_player.global_position = Vector3(610.0, 1.2, -620.0)
+			var boarded := bool(game.call("_toggle_transport_control"))
+			_check(boarded and bool(game.get("transport_piloting")) and not pilot_player.visible, "main player must board a nearby boat and hand over camera/HUD control")
+			var dismounted := bool(game.call("_toggle_transport_control"))
+			_check(dismounted and not bool(game.get("transport_piloting")) and pilot_player.visible, "main player must safely dismount and restore on-foot control")
+		else:
+			_check(false, "main player body must exist for transport interaction regression")
 		_check(transport_fleet.find_child("Ambient_Commuter_Train_3D", true, false) != null, "commuter train must instantiate detailed carriage geometry")
 		_check(transport_fleet.find_child("Ambient_Regional_Aircraft_3D", true, false) != null, "regional aircraft must instantiate fuselage, wings and cabin glazing")
 		_check(transport_fleet.find_child("Ambient_Utility_Helicopter_3D", true, false) != null, "helicopter must instantiate a body, tail boom and animated rotors")
