@@ -31,6 +31,10 @@ This inventory is based primarily on Rockstar's GTAV announcement and previews, 
 - [x] Pedestrian routines, dialogue, crossings, injury/emergency response and simple social relationships.
 - [x] Two non-player protagonists run lightweight daily schedules and retain world positions.
 - [~] Ambient wildlife first pass: quality-scaled procedural bird silhouettes (crow/kite/egret-inspired) with flock orbits and wing motion; these are not final rigged wildlife assets.
+  - [x] Live WildlifeDirector integrated into Main world and follows the active player/vehicle.
+  - [x] Three species silhouettes, procedural body/wings/tail, animated wing flaps and orbiting flight.
+  - [x] Graphics preset population scaling: 6 / 9 / 15 birds; regression test verifies all three tiers.
+  - [ ] Replace placeholder meshes with bespoke high-detail rigged wildlife GLBs and animation clips.
 - [ ] Bespoke high-detail rigged birds, dogs, cats, cattle, goats, water birds, fish and locally appropriate species; species-specific locomotion, feeding, fleeing, flocking, resting and habitat logic.
 - [ ] Roadside random events: breakdowns, flat tyres, stalled vehicles, traffic collisions, lost travellers, roadside vendors and stranded commuters.
 - [ ] Human random encounters: hitchhikers, arguments, street performances, lost people, small emergencies, assistance requests and branching outcomes.
@@ -170,6 +174,7 @@ These are explicitly deferred; the current goal is a strong offline Android Stor
 - [x] Spawn three bird silhouettes (crow/kite/egret-inspired) around the active player/vehicle.
 - [x] Animate independent wing flaps and orbit movement.
 - [x] Scale ambient population by graphics preset (6 / 9 / 15 birds for performance / balanced / quality).
+- [x] Godot import, startup and gameplay regression test passed on commit `4de42c2c431dd4489c454bb66accd71a671e50cf` (run [50747644300](https://github.com/mahadihhassan8907-wq/Dhaka-Velocity-/actions/runs/50747644300)).
 - [ ] Replace procedural placeholders with bespoke rigged high-detail wildlife GLBs and animation clips.
 - [ ] Add ground animals, river fish and species-specific behaviour.
 - [ ] Add wildlife sound, habitat density and day/night/weather response.
