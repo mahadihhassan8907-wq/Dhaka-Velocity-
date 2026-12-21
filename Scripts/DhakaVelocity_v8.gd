@@ -9679,6 +9679,8 @@ func _has_nearby_transport() -> bool:
 
 
 func _toggle_transport_control() -> bool:
+	if driving:
+		return false
 	if not is_instance_valid(transport_fleet_director):
 		return false
 	if transport_piloting:
@@ -10830,7 +10832,9 @@ func _physics_process(delta: float) -> void:
 	var target_fov := camera_base_fov + (clampf(absf(speed) / 24.0, 0.0, 1.0) * 7.0 if driving else 0.0) + (3.0 if driving and nitro_pressed and nitro_energy > 0.0 else 0.0)
 	target_fov += story_camera_fov_offset
 	camera.fov = lerpf(camera.fov, target_fov, 3.0 * delta)
-	if first_person_mode and not driving:
+	if transport_piloting:
+		pass
+	elif first_person_mode and not driving:
 		# Eye-height view. Movement is relative to this camera; the character body
 		# turns toward its movement direction in the on-foot controller.
 		var eye_position := player.global_position + Vector3(0.0, 1.58, 0.0)
