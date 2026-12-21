@@ -90,11 +90,13 @@ func _run_smoke_checks() -> void:
 		# Exercise the real main-scene boarding, HUD state and dismount path.
 		var pilot_player := game.get("player") as CharacterBody3D
 		if is_instance_valid(pilot_player):
+			var original_pilot_position := pilot_player.global_position
 			pilot_player.global_position = transport_fleet.boat_roots[0].global_position
 			var boarded := bool(game.call("_toggle_transport_control"))
 			_check(boarded and bool(game.get("transport_piloting")) and not pilot_player.visible, "main player must board a nearby boat and hand over camera/HUD control")
 			var dismounted := bool(game.call("_toggle_transport_control"))
 			_check(dismounted and not bool(game.get("transport_piloting")) and pilot_player.visible, "main player must safely dismount and restore on-foot control")
+			pilot_player.global_position = original_pilot_position
 		else:
 			_check(false, "main player body must exist for transport interaction regression")
 		_check(transport_fleet.find_child("Ambient_Commuter_Train_3D", true, false) != null, "commuter train must instantiate detailed carriage geometry")
