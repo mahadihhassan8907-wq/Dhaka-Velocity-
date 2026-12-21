@@ -5944,13 +5944,13 @@ func _build_traffic() -> void:
 	var traffic_glass_material := _city_material(Color(0.045, 0.11, 0.15))
 	traffic_glass_material.metallic = 0.24
 	traffic_glass_material.roughness = 0.22
-	for i in range(6):
+	for i in range(10):
 		var traffic := AnimatableBody3D.new()
 		traffic.name = "Traffic_%d" % i
 		traffic.position = Vector3(-2.0 if i % 2 == 0 else 2.0, 0.55, -42.0 + float(i) * 16.8)
 		traffic.rotation.y = PI if i % 2 == 0 else 0.0
 		add_child(traffic)
-		var traffic_palette: Array[Color] = [Color(0.12, 0.42, 0.82), Color(0.82, 0.72, 0.18), Color(0.82, 0.82, 0.78), Color(0.16, 0.58, 0.38), Color(0.72, 0.30, 0.12), Color(0.18, 0.32, 0.48)]
+		var traffic_palette: Array[Color] = [Color(0.12, 0.42, 0.82), Color(0.82, 0.72, 0.18), Color(0.82, 0.82, 0.78), Color(0.16, 0.58, 0.38), Color(0.72, 0.30, 0.12), Color(0.18, 0.32, 0.48), Color(0.78, 0.79, 0.76), Color(0.92, 0.91, 0.82), Color(0.86, 0.10, 0.055), Color(0.22, 0.28, 0.34)]
 		var paint: Color = traffic_palette[i]
 		var body_size := Vector3(1.65, 0.62, 3.0)
 		var cabin_size := Vector3(1.25, 0.48, 1.35)
@@ -5981,6 +5981,21 @@ func _build_traffic() -> void:
 			cabin_size = Vector3(1.48, 0.76, 1.72)
 			cabin_position = Vector3(0, 0.68, -0.62)
 			collision_size = Vector3(1.88, 0.92, 3.95)
+		elif i == 6 or i == 7:
+			body_size = Vector3(1.92, 0.86, 4.35)
+			cabin_size = Vector3(1.72, 1.02, 2.45)
+			cabin_position = Vector3(0, 0.92, -0.58)
+			collision_size = Vector3(2.0, 1.18, 4.45)
+		elif i == 8:
+			body_size = Vector3(2.05, 1.12, 5.25)
+			cabin_size = Vector3(1.84, 1.15, 2.05)
+			cabin_position = Vector3(0, 1.05, -1.18)
+			collision_size = Vector3(2.12, 1.38, 5.35)
+		elif i == 9:
+			body_size = Vector3(2.12, 1.18, 6.10)
+			cabin_size = Vector3(1.86, 1.10, 2.15)
+			cabin_position = Vector3(0, 1.10, -1.72)
+			collision_size = Vector3(2.20, 1.42, 6.20)
 		_city_box(traffic, body_size, Vector3.ZERO, paint)
 		var traffic_collision := CollisionShape3D.new()
 		var traffic_shape := BoxShape3D.new()
@@ -6007,6 +6022,12 @@ func _build_traffic() -> void:
 			wheel_positions = [Vector2(-0.53, 0.48), Vector2(0.53, 0.48), Vector2(0.0, -0.68)]
 		elif i == 4 or i == 5:
 			wheel_positions = [Vector2(-0.88, -1.18), Vector2(0.88, -1.18), Vector2(-0.88, 1.18), Vector2(0.88, 1.18)]
+		elif i == 6 or i == 7:
+			wheel_positions = [Vector2(-0.96, -1.30), Vector2(0.96, -1.30), Vector2(-0.96, 1.30), Vector2(0.96, 1.30)]
+		elif i == 8:
+			wheel_positions = [Vector2(-1.02, -1.90), Vector2(1.02, -1.90), Vector2(-1.02, 1.90), Vector2(1.02, 1.90)]
+		elif i == 9:
+			wheel_positions = [Vector2(-1.05, -2.20), Vector2(1.05, -2.20), Vector2(-1.05, 0.0), Vector2(1.05, 0.0), Vector2(-1.05, 2.20), Vector2(1.05, 2.20)]
 		for wheel_position in wheel_positions:
 			var wheel_x := wheel_position.x
 			var wheel_z := wheel_position.y
@@ -6048,10 +6069,25 @@ func _build_traffic() -> void:
 			_city_box(traffic, Vector3(1.58, 0.10, 2.30), Vector3(0.0, 1.16, 0.18), Color(0.88, 0.84, 0.72))
 			_city_box(traffic, Vector3(0.055, 0.42, 0.72), Vector3(-0.88, 0.78, 0.40), traffic_glass_material.albedo_color)
 			_city_box(traffic, Vector3(0.055, 0.42, 0.72), Vector3(0.88, 0.78, 0.40), traffic_glass_material.albedo_color)
-		else:
+		elif i == 5:
 			_city_box(traffic, Vector3(1.52, 0.12, 1.42), Vector3(0.0, 0.58, 1.12), Color(0.12, 0.15, 0.18))
 			for bed_side in [-1.0, 1.0]:
 				_city_box(traffic, Vector3(0.10, 0.42, 1.45), Vector3(bed_side * 0.78, 0.82, 1.10), paint.darkened(0.18))
+		elif i == 6:
+			_city_box(traffic, Vector3(1.58, 0.10, 2.10), Vector3(0.0, 1.40, -0.28), Color(0.92, 0.92, 0.86))
+			_city_box(traffic, Vector3(1.62, 0.16, 0.08), Vector3(0.0, 1.45, -0.28), Color(0.10, 0.32, 0.62))
+		elif i == 7:
+			_city_box(traffic, Vector3(1.72, 0.14, 0.10), Vector3(0.0, 1.48, -0.45), Color(0.92, 0.92, 0.86))
+			for side in [-1.0, 1.0]:
+				_city_box(traffic, Vector3(0.08, 0.18, 0.08), Vector3(side * 0.58, 1.52, -0.45), Color(0.92, 0.025, 0.02))
+		elif i == 8:
+			_city_box(traffic, Vector3(1.88, 0.12, 3.10), Vector3(0.0, 1.55, 0.78), Color(0.15, 0.17, 0.18))
+			for side in [-1.0, 1.0]:
+				_city_box(traffic, Vector3(0.10, 0.68, 3.0), Vector3(side * 0.94, 1.50, 0.78), Color(0.18, 0.20, 0.22))
+		elif i == 9:
+			_city_box(traffic, Vector3(1.96, 0.12, 3.65), Vector3(0.0, 1.66, 1.05), Color(0.16, 0.18, 0.20))
+			for side in [-1.0, 1.0]:
+				_city_box(traffic, Vector3(0.10, 0.78, 3.60), Vector3(side * 0.98, 1.60, 1.05), paint.darkened(0.12))
 		# Front lamps and individually controlled rear brake lamps.
 		var brake_material := _city_material(Color(0.72, 0.035, 0.025)).duplicate() as StandardMaterial3D
 		brake_material.emission_enabled = true
@@ -6070,7 +6106,13 @@ func _build_traffic() -> void:
 		_city_box(traffic, Vector3(1.58, 0.14, 0.16), Vector3(0.0, -0.22, 1.48), Color(0.08, 0.09, 0.10))
 		# Replace the generic traffic shell with a purpose-built GLB class when available.
 		var traffic_asset_names := ["Traffic_Sedan", "Traffic_SUV", "Traffic_Microbus", "Traffic_CNG", "Traffic_Pickup", "Traffic_MPV"]
-		var authored_traffic := _instantiate_world_asset(traffic_asset_names[i], traffic)
+		var authored_traffic: Node3D = _instantiate_world_asset(traffic_asset_names[i], traffic) if i < traffic_asset_names.size() else null
+		if i == 6 or i == 7:
+			_city_box(traffic, Vector3(0.92, 0.16, 0.28), Vector3(0.0, 1.58, -0.45), Color(0.95, 0.86, 0.22))
+			_city_box(traffic, Vector3(0.22, 0.055, 0.12), Vector3(-0.34, 1.68, -0.45), Color(0.95, 0.04, 0.02))
+			_city_box(traffic, Vector3(0.22, 0.055, 0.12), Vector3(0.34, 1.68, -0.45), Color(0.04, 0.18, 0.95))
+		if i == 8 or i == 9:
+			_city_box(traffic, Vector3(0.86, 0.16, 0.30), Vector3(0.0, 1.68, -1.55), Color(0.95, 0.84, 0.18))
 		if authored_traffic != null:
 			for old_visual in traffic.get_children():
 				if old_visual is MeshInstance3D and not car_brake_lamps.has(old_visual):
