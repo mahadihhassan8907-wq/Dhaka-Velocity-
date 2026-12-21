@@ -21,6 +21,7 @@ const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 const RandomEncounterDirector = preload("res://Scripts/RandomEncounterDirector.gd")
+const AmbientTransportFleet = preload("res://Scripts/AmbientTransportFleet.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -151,6 +152,7 @@ class VirtualMoveJoystick extends Control:
 		draw_circle(center + direction * radius * 0.58, radius * 0.34, Color(0.22, 0.72, 0.9, 0.82))
 
 var world_systems_audit: Dictionary = {}
+var transport_fleet_director: Node3D
 var city_material_cache: Dictionary = {}
 var city_road_material: ShaderMaterial
 var city_road_shape_cache: Dictionary = {}
@@ -508,6 +510,9 @@ func _ready() -> void:
 	_apply_master_volume()
 	_apply_graphics_upgrade()
 	_build_weather_system()
+	transport_fleet_director = AmbientTransportFleet.new()
+	transport_fleet_director.name = "Ambient_Transport_Fleet"
+	add_child(transport_fleet_director)
 	steering_mode_button.text = "STEER: WHEEL" if steering_mode == 1 else "STEER: BUTTONS"
 	steering_wheel.visible = steering_mode == 1
 	for button in steering_buttons:
