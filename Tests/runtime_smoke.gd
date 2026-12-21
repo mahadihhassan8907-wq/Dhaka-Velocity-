@@ -90,7 +90,7 @@ func _run_smoke_checks() -> void:
 		# Exercise the real main-scene boarding, HUD state and dismount path.
 		var pilot_player := game.get("player") as CharacterBody3D
 		if is_instance_valid(pilot_player):
-			pilot_player.global_position = Vector3(610.0, 1.2, -620.0)
+			pilot_player.global_position = transport_fleet.boat_roots[0].global_position
 			var boarded := bool(game.call("_toggle_transport_control"))
 			_check(boarded and bool(game.get("transport_piloting")) and not pilot_player.visible, "main player must board a nearby boat and hand over camera/HUD control")
 			var dismounted := bool(game.call("_toggle_transport_control"))
