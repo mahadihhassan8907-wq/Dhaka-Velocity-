@@ -209,3 +209,15 @@ Rockstar's GTAV vehicle reference spans land, sea and air transport, including b
 The runtime audit is implemented in `Scripts/VehicleExpansionCatalog.gd` and covered by `Tests/runtime_smoke.gd`. It is a coverage ledger only: it does not make these missing classes playable. Each vehicle still needs a bespoke original GLB, class-specific controller/physics, entry/exit, camera, audio, damage, traffic/mission integration and Android performance validation. Land service vehicles and bicycle come first; watercraft follow; aircraft are last because flight physics and controls are substantially more complex.
 
 Reference: Rockstar's official GTAV manual documents land/bike, air and sea race families and customization; its official preview describes vehicle customization and activities. See links above and https://dlassets-ssl.xboxlive.com/public/content/4f0a3089-ba2c-4f3d-9e38-102a41cbd885/GameManual/bffef18e-3f19-4190-a9b1-75402359b13b/en-US/index.html .
+
+
+## Ambient transport world pass — 21 December 2026
+
+- [x] Add a dedicated runtime fleet director with a multi-car commuter train and a modeled rail corridor.
+- [x] Add a moving regional aircraft with fuselage, main/tail wings, cockpit and cabin windows.
+- [x] Add a moving utility helicopter with cabin glazing, tail boom, landing skids and animated main/tail rotors.
+- [x] Add three distinct river craft actors: speedboat, passenger ferry and fishing boat, following a river-side route.
+- [x] Add smoke-test coverage for transport node presence, class counts and key 3D assemblies.
+- [ ] These six transport actors are ambient/set-piece world traffic only. They are not yet player-drivable, enterable or fully physics-controlled.
+- [ ] Next vehicle production batches: bicycle/cargo truck/delivery van/taxi; emergency response fleet; then controllable watercraft and flight systems.
+- [ ] Replace runtime procedural geometry with bespoke original high-detail GLB assets, UV/PBR texture sets, LODs and class-specific animation/audio. GTA VI is a visual target, not a parity claim.
