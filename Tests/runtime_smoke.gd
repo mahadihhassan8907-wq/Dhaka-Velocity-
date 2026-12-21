@@ -73,6 +73,14 @@ func _run_smoke_checks() -> void:
 		_check(transport_fleet.find_child("Ambient_Regional_Aircraft_3D", true, false) != null, "regional aircraft must instantiate fuselage, wings and cabin glazing")
 		_check(transport_fleet.find_child("Ambient_Utility_Helicopter_3D", true, false) != null, "helicopter must instantiate a body, tail boom and animated rotors")
 		_check(transport_fleet.find_child("Ambient_Passenger_Ferry_3D", true, false) != null, "passenger ferry must instantiate a distinct passenger vessel")
+		_check(int(transport_counts.get("road_fleet", 0)) == 7, "seven distinct road fleet actors must be instantiated")
+		_check(transport_fleet.find_child("Ambient_Bicycle_3D", true, false) != null, "bicycle with rider must instantiate as an ambient road actor")
+		_check(transport_fleet.find_child("Ambient_Cargo_Truck_3D", true, false) != null, "freight truck must instantiate its cargo body")
+		_check(transport_fleet.find_child("Ambient_Delivery_Van_3D", true, false) != null, "delivery van must instantiate its cargo body")
+		_check(transport_fleet.find_child("Ambient_Dhaka_Taxi_3D", true, false) != null, "Dhaka taxi must instantiate a roof sign")
+		_check(transport_fleet.find_child("Ambient_Ambulance_3D", true, false) != null, "ambulance must instantiate emergency light equipment")
+		_check(transport_fleet.find_child("Ambient_Fire_Engine_3D", true, false) != null, "fire engine must instantiate response equipment")
+		_check(transport_fleet.find_child("Ambient_Police_Motorcycle_3D", true, false) != null, "police motorcycle must instantiate a patrol bike")
 
 	# Ambient wildlife must be present in the live world and obey scalable mobile quality presets.
 	var wildlife := game.get("wildlife_director") as Node3D
