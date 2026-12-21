@@ -188,6 +188,14 @@ func _build_aircraft() -> void:
 	_box(aircraft_root, "Aircraft_Tail_Wing", Vector3(9.0, 0.26, 1.8), Vector3(0.0, 0.9, -7.0), wing)
 	_box(aircraft_root, "Aircraft_Vertical_Fin", Vector3(0.35, 3.2, 2.3), Vector3(0.0, 1.8, -7.0), accent)
 	_box(aircraft_root, "Aircraft_Cockpit_Glazing", Vector3(1.7, 0.85, 1.6), Vector3(0.0, 1.15, 7.3), glass)
+	_box(aircraft_root, "Aircraft_Nose_Cone", Vector3(1.65, 1.45, 2.0), Vector3(0.0, -0.02, 9.15), accent)
+	_box(aircraft_root, "Aircraft_Engine_Left", Vector3(1.35, 1.15, 3.5), Vector3(-7.0, -0.55, -0.65), accent)
+	_box(aircraft_root, "Aircraft_Engine_Right", Vector3(1.35, 1.15, 3.5), Vector3(7.0, -0.55, -0.65), accent)
+	for side in [-1.0, 1.0]:
+		_cylinder(aircraft_root, "Aircraft_Landing_Gear_Strut", 0.09, 1.25, Vector3(side * 4.0, -1.15, 1.2), wing)
+		_cylinder(aircraft_root, "Aircraft_Landing_Wheel", 0.42, 0.22, Vector3(side * 4.0, -1.72, 1.2), _material(Color(0.025,0.03,0.035)), Vector3(0,0,PI*0.5))
+	_cylinder(aircraft_root, "Aircraft_Nose_Gear", 0.07, 0.85, Vector3(0.0,-1.15,6.8), wing)
+	_cylinder(aircraft_root, "Aircraft_Nose_Wheel", 0.30, 0.18, Vector3(0.0,-1.55,6.8), _material(Color(0.025,0.03,0.035)), Vector3(0,0,PI*0.5))
 	for window_index in range(9):
 		var z := 4.6 - float(window_index) * 1.12
 		for side in [-1.0, 1.0]:
@@ -238,6 +246,15 @@ func _build_watercraft() -> void:
 		var glass := _material(Color(0.025, 0.12, 0.17), 0.58, 0.2)
 		var size := Vector3(3.2, 0.7, 8.0) if index == 1 else Vector3(2.1, 0.62, 5.6)
 		_box(boat, "Watercraft_Hull", size, Vector3(0.0, 0.0, 0.0), hull)
+		var collision_body := AnimatableBody3D.new()
+		collision_body.name = "Watercraft_Hull_Collision"
+		collision_body.sync_to_physics = true
+		boat.add_child(collision_body)
+		var collision_shape := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = Vector3(size.x * 0.88, size.y * 0.82, size.z * 0.90)
+		collision_shape.shape = collision_box
+		collision_body.add_child(collision_shape)
 		var wake := MeshInstance3D.new()
 		wake.name = "Dynamic_Water_Wake"
 		var wake_mesh := PlaneMesh.new()
