@@ -284,6 +284,27 @@ func _build_road_vehicle_geometry(root: Node3D, kind: String, paint: Color) -> v
 	_box(root, "Main_Body", Vector3(width,1.05,length*0.88), Vector3(0,1.18,0), body_mat)
 	_box(root, "Cabin_Glass", Vector3(width*0.88,0.65,0.06), Vector3(0,1.65,-length*0.35), glass)
 	_box(root, "Roof", Vector3(width*0.9,0.12,length*0.30), Vector3(0,2.0,-length*0.22), body_mat)
+	# Distinct glazing, door seams, mirrors, bumpers and lamp clusters improve the
+	# silhouettes while keeping the ambient fleet inexpensive on Android hardware.
+	_box(root, "Front_Windshield", Vector3(width*0.82,0.62,0.055), Vector3(0,1.72,-length*0.39), glass)
+	_box(root, "Rear_Window", Vector3(width*0.78,0.48,0.05), Vector3(0,1.68,length*0.39), glass)
+	for side in [-1.0,1.0]:
+		_box(root, "Side_Window_Front", Vector3(0.045,0.48,length*0.19), Vector3(side*width*0.505,1.70,-length*0.20), glass)
+		_box(root, "Side_Window_Rear", Vector3(0.045,0.42,length*0.16), Vector3(side*width*0.505,1.68,length*0.17), glass)
+		_box(root, "Door_Seam_Front", Vector3(0.025,0.88,0.035), Vector3(side*width*0.505,1.20,-length*0.08), metal)
+		_box(root, "Door_Seam_Rear", Vector3(0.025,0.88,0.035), Vector3(side*width*0.505,1.20,length*0.20), metal)
+		_box(root, "Side_Mirror", Vector3(0.20,0.13,0.24), Vector3(side*width*0.59,1.76,-length*0.30), metal)
+	_box(root, "Front_Bumper", Vector3(width*1.02,0.16,0.18), Vector3(0,0.76,-length*0.47), metal)
+	_box(root, "Rear_Bumper", Vector3(width*1.02,0.16,0.18), Vector3(0,0.76,length*0.47), metal)
+	for side in [-1.0,1.0]:
+		var headlamp := _box(root, "Headlamp", Vector3(0.28,0.18,0.07), Vector3(side*width*0.34,1.25,-length*0.445), light)
+		var headlamp_mat := headlamp.material_override as StandardMaterial3D
+		headlamp_mat.emission_enabled = true
+		headlamp_mat.emission = Color(1.0,0.82,0.52)
+		var tail_lamp := _box(root, "Tail_Lamp", Vector3(0.24,0.25,0.07), Vector3(side*width*0.36,1.25,length*0.445), _material(Color(0.72,0.025,0.015),0.05,0.3))
+		var tail_mat := tail_lamp.material_override as StandardMaterial3D
+		tail_mat.emission_enabled = true
+		tail_mat.emission = Color(0.8,0.015,0.008)
 	for z in [-length*0.32,length*0.32]:
 		for side in [-1.0,1.0]:
 			_cylinder(root,"Road_Tyre",0.48,0.22,Vector3(side*(width*0.5),0.52,z),dark,Vector3(0,0,PI*0.5))
