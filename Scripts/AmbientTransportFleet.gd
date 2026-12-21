@@ -12,6 +12,12 @@ var _rotors: Array[Node3D] = []
 var _train_speed := 10.0
 var _air_speed := 0.22
 var _boat_speed := 7.0
+var controlled_transport: Node3D
+var controlled_transport_kind := ""
+var transport_speed := 0.0
+var transport_throttle := 0.0
+var transport_steer := 0.0
+var transport_lift := 0.0
 
 
 func _ready() -> void:
@@ -25,15 +31,17 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if is_instance_valid(controlled_transport):
+		_update_controlled_transport(delta)
 	if is_instance_valid(train_root):
 		var rail_phase := fposmod(elapsed * _train_speed, 900.0)
 		train_root.position = Vector3(-510.0, 1.25, -450.0 + rail_phase)
 		train_root.visible = rail_phase < 880.0
-	if is_instance_valid(aircraft_root):
+	if is_instance_valid(aircraft_root) and aircraft_root != controlled_transport:
 		var flight_angle := elapsed * _air_speed
 		aircraft_root.position = Vector3(90.0 + cos(flight_angle) * 155.0, 78.0 + sin(flight_angle * 2.0) * 4.0, 40.0 + sin(flight_angle) * 120.0)
 		aircraft_root.rotation.y = -flight_angle
-	if is_instance_valid(helicopter_root):
+	if is_instance_valid(helicopter_root) and helicopter_root != controlled_transport:
 		var heli_angle := elapsed * 0.31 + 1.4
 		helicopter_root.position = Vector3(110.0 + cos(heli_angle) * 92.0, 48.0 + sin(elapsed * 0.8) * 3.0, 60.0 + sin(heli_angle) * 72.0)
 		helicopter_root.rotation.y = -heli_angle
@@ -49,7 +57,7 @@ func _process(delta: float) -> void:
 		road_actor.rotation.y = PI * 0.5
 	for index in range(boat_roots.size()):
 		var boat := boat_roots[index]
-		if not is_instance_valid(boat):
+		if not is_instance_valid(boat) or boat == controlled_transport:
 			continue
 		var phase := elapsed * _boat_speed * (0.72 if index == 1 else 1.0) + float(index) * 2.1
 		boat.position = Vector3(610.0 + sin(phase * 0.16) * (8.0 + float(index) * 2.0), 1.15 + sin(phase * 0.8) * 0.07, -650.0 + fposmod(phase * 15.0, 1300.0))
@@ -297,3 +305,80 @@ func _build_road_vehicle_geometry(root: Node3D, kind: String, paint: Color) -> v
 		beacon_mat.emission_energy_multiplier = 1.1
 	if kind == "fire":
 		_box(root,"Fire_Engine_Equipment",Vector3(width*0.9,0.7,length*0.42),Vector3(0,2.2,1.2),metal)
+
+
+
+## Start a player-controlled transport session. The caller owns player visibility,
+## camera hand-off and touch UI; this fleet owns vehicle motion and handling.
+func begin_control(kind: String, pilot_position: Vector3) -> Dictionary:
+	if is_instance_valid(controlled_transport):
+		return {"success": false, "reason": "another transport is already controlled"}
+	var target: Node3D
+	match kind:
+		"speedboat":
+			target = boat_roots[0] if boat_roots.size() > 0 else null
+		"passenger_ferry":
+			target = boat_roots[1] if boat_roots.size() > 1 else null
+		"fishing_boat":
+			target = boat_roots[2] if boat_roots.size() > 2 else null
+		"aircraft":
+			target = aircraft_root
+		"helicopter":
+			target = helicopter_root
+		_:
+			return {"success": false, "reason": "unsupported transport"}
+	if not is_instance_valid(target):
+		return {"success": false, "reason": "transport is not available"}
+	controlled_transport = target
+	controlled_transport_kind = kind
+	transport_speed = 0.0
+	transport_throttle = 0.0
+	transport_steer = 0.0
+	transport_lift = 0.0
+	target.global_position = pilot_position
+	target.visible = true
+	return {"success": true, "kind": kind, "vehicle": target}
+
+
+func set_transport_controls(throttle: float, steer: float, lift: float = 0.0) -> void:
+	if not is_instance_valid(controlled_transport):
+		return
+	transport_throttle = clampf(throttle, -1.0, 1.0)
+	transport_steer = clampf(steer, -1.0, 1.0)
+	transport_lift = clampf(lift, -1.0, 1.0)
+
+
+func end_control() -> Dictionary:
+	if not is_instance_valid(controlled_transport):
+		return {"success": false, "reason": "no active transport"}
+	var released_kind := controlled_transport_kind
+	controlled_transport = null
+	controlled_transport_kind = ""
+	transport_speed = 0.0
+	transport_throttle = 0.0
+	transport_steer = 0.0
+	transport_lift = 0.0
+	return {"success": true, "kind": released_kind}
+
+
+func get_control_state() -> Dictionary:
+	return {"active": is_instance_valid(controlled_transport), "kind": controlled_transport_kind, "speed": transport_speed}
+
+
+func _update_controlled_transport(delta: float) -> void:
+	var is_air := controlled_transport_kind == "aircraft" or controlled_transport_kind == "helicopter"
+	var max_speed := 68.0 if controlled_transport_kind == "aircraft" else (34.0 if controlled_transport_kind == "helicopter" else (23.0 if controlled_transport_kind == "speedboat" else 12.0))
+	var acceleration := 10.0 if is_air else 7.0
+	transport_speed = move_toward(transport_speed, transport_throttle * max_speed, acceleration * delta)
+	controlled_transport.rotate_y(-transport_steer * delta * (0.42 if is_air else 0.68) * clampf(absf(transport_speed) / 8.0, 0.18, 1.0))
+	var forward := -controlled_transport.global_basis.z
+	controlled_transport.global_position += forward * transport_speed * delta
+	if is_air:
+		var target_lift := transport_lift * (10.0 if controlled_transport_kind == "helicopter" else 5.0)
+		controlled_transport.global_position.y = clampf(controlled_transport.global_position.y + target_lift * delta, 8.0, 150.0)
+		if controlled_transport_kind == "aircraft":
+			controlled_transport.rotation.z = lerpf(controlled_transport.rotation.z, -transport_steer * 0.24, delta * 1.8)
+			controlled_transport.rotation.x = lerpf(controlled_transport.rotation.x, -transport_throttle * 0.08, delta * 1.2)
+	else:
+		controlled_transport.global_position.y = maxf(1.0, controlled_transport.global_position.y + sin(elapsed * 2.2) * delta * 0.08)
+		controlled_transport.rotation.z = lerpf(controlled_transport.rotation.z, -transport_steer * 0.08, delta * 2.0)
