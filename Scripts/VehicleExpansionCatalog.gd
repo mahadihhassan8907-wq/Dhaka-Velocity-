@@ -10,7 +10,12 @@ const IMPLEMENTED_CLASSES: Array[String] = [
 	"cng_auto_rickshaw",
 	"pickup",
 	"mpv",
-	"city_bus"
+	"city_bus",
+	"speedboat",
+	"passenger_ferry",
+	"fishing_boat",
+	"helicopter",
+	"passenger_aircraft"
 ]
 
 const EXPANSION_CLASSES: Array[Dictionary] = [
@@ -58,7 +63,7 @@ static func get_missing_group_counts() -> Dictionary:
 	return counts
 
 
-## These classes exist as moving 3D world actors, not player-drivable vehicles.
+## These classes have player-controlled transport sessions as well as ambient world actors.
 static func get_ambient_world_classes() -> Array[String]:
 	return ["commuter_train", "regional_aircraft", "utility_helicopter", "speedboat", "passenger_ferry", "fishing_boat"]
 
