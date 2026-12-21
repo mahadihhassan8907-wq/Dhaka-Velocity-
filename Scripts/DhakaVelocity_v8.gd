@@ -9556,6 +9556,8 @@ func _update_control_visibility() -> void:
 		enter_exit_button.visible = driving or transport_piloting or (not vehicle_action_busy and player.global_position.distance_to(car.global_position) <= vehicle_interaction_range) or _has_nearby_transport()
 		if transport_piloting:
 			enter_exit_button.text = "EXIT " + transport_pilot_kind.to_upper()
+		elif not driving:
+			enter_exit_button.text = "RIDE" if bike_selected else "ENTER"
 	if steering_mode_button:
 		steering_mode_button.visible = driving
 	if character_button:
@@ -9690,6 +9692,8 @@ func _toggle_transport_control() -> bool:
 			return true
 		if is_instance_valid(transport_pilot_node):
 			player.global_position = transport_pilot_node.global_position + Vector3(2.2, 0.0, 1.8)
+			if transport_pilot_kind == "aircraft" or transport_pilot_kind == "helicopter":
+				player.global_position.y = 1.0
 		player.visible = true
 		player.velocity = Vector3.ZERO
 		transport_piloting = false
@@ -10576,6 +10580,7 @@ func _physics_process(delta: float) -> void:
 	property_portfolio.advance(delta)
 	business_portfolio.advance(delta)
 	_update_active_race(delta)
+	_update_control_visibility()
 	for collectible_node in collectible_nodes:
 		if is_instance_valid(collectible_node) and collectible_node.visible:
 			collectible_node.rotate_y(delta * 1.35)
