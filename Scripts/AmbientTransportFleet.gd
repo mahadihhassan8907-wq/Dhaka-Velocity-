@@ -263,9 +263,13 @@ func _animate_train_doors(delta: float) -> void:
 	if not is_instance_valid(train_root):
 		return
 	for door in train_root.find_children("Passenger_Door_Left", "Node3D", true, false):
-		door.position.z = -0.62 * train_door_open_amount
+		if not door.has_meta("train_door_base_z"):
+			door.set_meta("train_door_base_z", door.position.z)
+		door.position.z = float(door.get_meta("train_door_base_z")) - 0.62 * train_door_open_amount
 	for door in train_root.find_children("Passenger_Door_Right", "Node3D", true, false):
-		door.position.z = -0.62 * train_door_open_amount
+		if not door.has_meta("train_door_base_z"):
+			door.set_meta("train_door_base_z", door.position.z)
+		door.position.z = float(door.get_meta("train_door_base_z")) - 0.62 * train_door_open_amount
 
 
 func _animate_train_passengers() -> void:
