@@ -33,18 +33,20 @@ seat=mat("Passenger seat fabric",(.045,.15,.18),.05,.82)
 interior=mat("Cabin warm interior",(.12,.14,.14),.05,.7)
 
 def cube(name,loc,dim,ma,bevel=.03):
- bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=name; o.dimensions=dim; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma)
+ loc=(loc[0],loc[1],loc[2]+active_offset); bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=name; o.dimensions=dim; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma)
  if bevel:
   b=o.modifiers.new("Manufactured edge radii","BEVEL"); b.width=bevel; b.segments=3; o.modifiers.new("Weighted corner normals","WEIGHTED_NORMAL")
  return o
 def cyl(name,loc,r,depth,ma,rot=(0,0,0),verts=32):
- bpy.ops.mesh.primitive_cylinder_add(vertices=verts,radius=r,depth=depth,location=loc,rotation=rot); o=bpy.context.object; o.name=name; o.data.materials.append(ma); b=o.modifiers.new("Machined rim edges","BEVEL"); b.width=.025; b.segments=2; o.modifiers.new("Weighted normals","WEIGHTED_NORMAL"); return o
+ loc=(loc[0],loc[1],loc[2]+active_offset); bpy.ops.mesh.primitive_cylinder_add(vertices=verts,radius=r,depth=depth,location=loc,rotation=rot); o=bpy.context.object; o.name=name; o.data.materials.append(ma); b=o.modifiers.new("Machined rim edges","BEVEL"); b.width=.025; b.segments=2; o.modifiers.new("Weighted normals","WEIGHTED_NORMAL"); return o
 def torus(name,loc,major,minor,ma,rot=(math.pi/2,0,0)):
- bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=10,major_radius=major,minor_radius=minor,location=loc,rotation=rot); o=bpy.context.object; o.name=name; o.data.materials.append(ma); return o
+ loc=(loc[0],loc[1],loc[2]+active_offset); bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=10,major_radius=major,minor_radius=minor,location=loc,rotation=rot); o=bpy.context.object; o.name=name; o.data.materials.append(ma); return o
 
 root=bpy.data.objects.new("DhakaVelocity_Regional_Train_Consist",None); bpy.context.collection.objects.link(root)
+active_offset=0.0
 for ci in range(4):
  z=-ci*17.0
+ active_offset=z
  car=bpy.data.objects.new("Train_Carriage_%02d"%ci,None); bpy.context.collection.objects.link(car); car.parent=root; car.location=(0,0,z)
  cube("Carriage_lower_shell",(0,1.35,0),(3.12,1.65,15.7),blue,.18)
  cube("Carriage_upper_shell",(0,2.72,0),(3.08,1.12,15.65),cream,.16)
