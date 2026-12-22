@@ -349,6 +349,8 @@ func _build_train() -> void:
 	var body := _material(Color(0.08, 0.28, 0.42), 0.38, 0.34)
 	var roof := _material(Color(0.17, 0.20, 0.23), 0.48, 0.32)
 	var glass := _material(Color(0.025, 0.12, 0.18), 0.58, 0.2)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color.a = 0.48
 	var trim := _material(Color(0.88, 0.66, 0.18), 0.55, 0.28)
 	var rubber := _material(Color(0.025, 0.028, 0.032))
 	for carriage_index in range(4):
