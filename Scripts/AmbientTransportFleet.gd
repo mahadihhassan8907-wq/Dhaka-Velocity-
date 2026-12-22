@@ -28,6 +28,7 @@ var watercraft_collision_count := 0
 var train_route_progress := 0.0
 var train_dwell_timer := 0.0
 var train_doors_open := false
+var train_door_open_amount := 0.0
 var train_station_stop_count := 0
 var train_passenger_count := 64
 
@@ -87,6 +88,8 @@ func _process(delta: float) -> void:
 		var phase := elapsed * _boat_speed * (0.72 if index == 1 else 1.0) + float(index) * 2.1
 		boat.position = Vector3(610.0 + sin(phase * 0.16) * (8.0 + float(index) * 2.0), 1.15 + sin(phase * 0.8) * 0.07, -650.0 + fposmod(phase * 15.0, 1300.0))
 		boat.rotation.y = sin(phase * 0.16) * 0.16
+	_animate_train_doors(delta)
+	_animate_train_passengers()
 	_update_emergency_beacons()
 	_update_water_wakes()
 	_update_railway_signals()
@@ -119,10 +122,27 @@ func _set_train_doors(open: bool) -> void:
 	train_doors_open = open
 	if not is_instance_valid(train_root):
 		return
+func _animate_train_doors(delta: float) -> void:
+	train_door_open_amount = move_toward(train_door_open_amount, 1.0 if train_doors_open else 0.0, delta * 2.4)
+	if not is_instance_valid(train_root):
+		return
 	for door in train_root.find_children("Passenger_Door_Left", "Node3D", true, false):
-		door.position.z = -0.62 if open else 0.0
+		door.position.z = -0.62 * train_door_open_amount
 	for door in train_root.find_children("Passenger_Door_Right", "Node3D", true, false):
-		door.position.z = -0.62 if open else 0.0
+		door.position.z = -0.62 * train_door_open_amount
+
+
+func _animate_train_passengers() -> void:
+	var train_roots: Array[Node3D] = [train_root]
+	for service in rail_service_roots:
+		if is_instance_valid(service):
+			train_roots.append(service)
+	for root in train_roots:
+		for passenger_node in root.find_children("Passenger_Visible_Silhouette", "Node3D", true, false):
+			var passenger := passenger_node as Node3D
+			var base_y := float(passenger.get_meta("base_y", passenger.position.y))
+			passenger.position.y = base_y + sin(elapsed * 1.8 + float(passenger.get_instance_id() % 13)) * 0.018
+			passenger.rotation.z = sin(elapsed * 1.1 + float(passenger.get_instance_id() % 7)) * 0.012
 
 
 func get_train_status() -> Dictionary:
@@ -430,11 +450,33 @@ func _build_train() -> void:
 			var passenger := Node3D.new()
 			passenger.name = "Passenger_Visible_Silhouette"
 			passenger.position = Vector3(-0.42 if passenger_index%2==0 else 0.42,1.10,-4.5+float(passenger_index)*3.0)
+			passenger.set_meta("base_y",1.10)
 			carriage.add_child(passenger)
 			_cylinder(passenger,"Passenger_Torso",0.20,0.62,Vector3(0.0,0.34,0.0),body)
 			_sphere(passenger,"Passenger_Head",Vector3(0.17,0.19,0.17),Vector3(0.0,0.78,0.0),trim)
 
 	_box(train_root, "Front_Headlight_Bar", Vector3(2.4, 0.22, 0.08), Vector3(0.0, 1.05, 7.95), trim)
+	var white_lamp := StandardMaterial3D.new()
+	white_lamp.albedo_color = Color(0.85,0.94,1.0)
+	white_lamp.emission_enabled = true
+	white_lamp.emission = Color(0.65,0.85,1.0)
+	white_lamp.emission_energy_multiplier = 2.2
+	var red_lamp := StandardMaterial3D.new()
+	red_lamp.albedo_color = Color(0.9,0.03,0.02)
+	red_lamp.emission_enabled = true
+	red_lamp.emission = Color(1.0,0.01,0.005)
+	red_lamp.emission_energy_multiplier = 1.8
+	for side in [-1.0,1.0]:
+		_sphere(train_root,"Train_Front_Headlamp",Vector3(0.20,0.18,0.10),Vector3(side*0.95,1.08,8.05),white_lamp)
+		_sphere(train_root,"Train_Rear_Tail_Lamp",Vector3(0.18,0.16,0.08),Vector3(side*0.95,1.08,-59.0),red_lamp)
+	var route_board := Label3D.new()
+	route_board.name = "Train_Route_Destination_Display"
+	route_board.text = "DHAKA  •  AIRPORT  •  CENTRAL"
+	route_board.font_size = 22
+	route_board.pixel_size = 0.008
+	route_board.position = Vector3(0.0,2.75,8.02)
+	route_board.modulate = Color(0.65,0.95,1.0)
+	train_root.add_child(route_board)
 
 
 func _build_additional_rail_services() -> void:
