@@ -95,6 +95,7 @@ func _process(delta: float) -> void:
 		var phase := elapsed * _boat_speed * (0.72 if index == 1 else 1.0) + float(index) * 2.1
 		boat.position = Vector3(610.0 + sin(phase * 0.16) * (8.0 + float(index) * 2.0), 1.15 + sin(phase * 0.8) * 0.07, -650.0 + fposmod(phase * 15.0, 1300.0))
 		boat.rotation.y = sin(phase * 0.16) * 0.16
+	_update_train_audio()
 	_animate_train_doors(delta)
 	_animate_train_passengers()
 	_update_emergency_beacons()
@@ -162,6 +163,14 @@ func _build_train_audio() -> void:
 		station.add_child(ambience)
 		ambience.play()
 		station_ambience_players.append(ambience)
+
+
+func _update_train_audio() -> void:
+	if not is_instance_valid(train_roll_player):
+		return
+	var current_speed := absf(transport_speed) if controlled_transport == train_root else absf(_train_speed)
+	var speed_mix := clampf(current_speed / 18.0, 0.0, 1.0)
+	train_roll_player.volume_db = lerpf(-27.0, -11.0, speed_mix)
 
 
 func _make_train_loop_stream(kind: String, duration: float) -> AudioStreamWAV:
