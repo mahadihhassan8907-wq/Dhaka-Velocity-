@@ -96,7 +96,7 @@ func _update_ambient_train(delta: float) -> void:
 		train_route_progress = 0.0
 	train_root.position = Vector3(-510.0, 1.25, -450.0 + train_route_progress)
 	for station_z in [-300.0, 0.0, 300.0]:
-		var stop_progress := station_z + 450.0
+		var stop_progress: float = float(station_z) + 450.0
 		if absf(train_route_progress - stop_progress) < _train_speed * delta + 0.08:
 			train_route_progress = stop_progress
 			train_root.position.z = station_z
