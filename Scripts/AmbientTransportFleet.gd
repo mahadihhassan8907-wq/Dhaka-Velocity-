@@ -112,9 +112,9 @@ func _set_train_doors(open: bool) -> void:
 	if not is_instance_valid(train_root):
 		return
 	for door in train_root.find_children("Passenger_Door_Left", "Node3D", true, false):
-		door.position.x = -1.72 if open else -1.53
+		door.position.z = -0.62 if open else 0.0
 	for door in train_root.find_children("Passenger_Door_Right", "Node3D", true, false):
-		door.position.x = 1.72 if open else 1.53
+		door.position.z = -0.62 if open else 0.0
 
 
 func get_train_status() -> Dictionary:
@@ -380,7 +380,16 @@ func _build_train() -> void:
 		carriage.position.z = -float(carriage_index) * 17.0
 		train_root.add_child(carriage)
 		_box(carriage, "Carriage_Underframe", Vector3(3.0, 0.55, 15.5), Vector3(0.0, 0.05, 0.0), roof)
-		_box(carriage, "Carriage_Main_Shell", Vector3(3.15, 3.05, 15.8), Vector3(0.0, 1.78, 0.0), body)
+		var shell := Node3D.new()
+		shell.name = "Carriage_Main_Shell"
+		carriage.add_child(shell)
+		for side in [-1.0,1.0]:
+			_box(shell,"Carriage_Side_Lower_Panel",Vector3(0.16,0.88,15.7),Vector3(side*1.55,0.88,0.0),body)
+			_box(shell,"Carriage_Side_Upper_Panel",Vector3(0.16,0.48,15.7),Vector3(side*1.55,3.03,0.0),body)
+			for post_z in [-7.1,-4.8,-2.4,0.0,2.4,4.8,7.1]:
+				_box(shell,"Carriage_Window_Pillar",Vector3(0.16,1.15,0.12),Vector3(side*1.55,2.12,post_z),body)
+		for end_side in [-1.0,1.0]:
+			_box(shell,"Carriage_End_Wall",Vector3(3.12,3.0,0.16),Vector3(0.0,1.78,end_side*7.86),body)
 		_box(carriage, "Carriage_Roof", Vector3(3.25, 0.22, 15.95), Vector3(0.0, 3.42, 0.0), roof)
 		_box(carriage, "Carriage_Waist_Accent", Vector3(3.18, 0.16, 15.85), Vector3(0.0, 0.82, 0.0), trim)
 		for window_index in range(6):
@@ -400,7 +409,10 @@ func _build_train() -> void:
 			door.position = Vector3(side*1.53,1.65,0.0)
 			carriage.add_child(door)
 			_box(door,"Door_Glass",Vector3(0.05,1.75,1.05),Vector3.ZERO,glass)
-			_box(door,"Door_Frame",Vector3(0.08,1.9,1.18),Vector3.ZERO,roof)
+			_box(door,"Door_Frame_Left",Vector3(0.08,1.9,0.10),Vector3(0.0,0.0,-0.54),roof)
+			_box(door,"Door_Frame_Right",Vector3(0.08,1.9,0.10),Vector3(0.0,0.0,0.54),roof)
+			_box(door,"Door_Frame_Top",Vector3(0.08,0.10,1.18),Vector3(0.0,0.90,0.0),roof)
+			_box(door,"Door_Frame_Bottom",Vector3(0.08,0.10,1.18),Vector3(0.0,-0.90,0.0),roof)
 			for seat_z in [-5.0,-2.0,2.0,5.0]:
 				_box(carriage,"Passenger_Seat",Vector3(0.68,0.16,0.78),Vector3(side*0.72,1.0,seat_z),trim)
 				_box(carriage,"Seat_Backrest",Vector3(0.12,0.72,0.78),Vector3(side*1.0,1.38,seat_z),trim)
