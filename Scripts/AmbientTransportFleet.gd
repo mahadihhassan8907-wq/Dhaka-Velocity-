@@ -50,10 +50,18 @@ func _process(delta: float) -> void:
 		_update_ambient_train(delta)
 	for service_index in range(rail_service_roots.size()):
 		var service := rail_service_roots[service_index]
-		if is_instance_valid(service):
+		if not is_instance_valid(service):
+			continue
+		if service_index == 2:
+			var airport_phase := fposmod(elapsed * 0.045, 2.0)
+			var airport_progress := airport_phase if airport_phase <= 1.0 else 2.0 - airport_phase
+			service.position = Vector3(-480.0,0.0,0.0).lerp(Vector3(-330.0,0.0,150.0),airport_progress) + Vector3(0.0,1.25,0.0)
+			service.rotation.y = PI*0.25 if airport_phase <= 1.0 else -PI*0.75
+		else:
 			var service_speed := 13.0 if service_index == 0 else 7.5
 			var service_phase := fposmod(elapsed * service_speed + float(service_index + 1) * 265.0, 900.0)
 			service.position = Vector3(-495.0 if service_index == 0 else -480.0, 1.25, -450.0 + service_phase)
+			service.rotation.y = 0.0
 	if is_instance_valid(aircraft_root) and aircraft_root != controlled_transport:
 		var flight_angle := elapsed * _air_speed
 		aircraft_root.position = Vector3(90.0 + cos(flight_angle) * 155.0, 78.0 + sin(flight_angle * 2.0) * 4.0, 40.0 + sin(flight_angle) * 120.0)
@@ -140,7 +148,7 @@ func leave_train() -> Dictionary:
 
 
 func get_transport_counts() -> Dictionary:
-	return {"trains": 3, "aircraft": 1, "helicopters": 1, "watercraft": boat_roots.size(), "road_fleet": road_fleet_roots.size(), "total": 5 + boat_roots.size() + road_fleet_roots.size()}
+	return {"trains": 4, "aircraft": 1, "helicopters": 1, "watercraft": boat_roots.size(), "road_fleet": road_fleet_roots.size(), "total": 6 + boat_roots.size() + road_fleet_roots.size()}
 
 
 func get_rail_network_audit() -> Dictionary:
@@ -258,7 +266,7 @@ func _build_rail_corridor() -> void:
 	_build_rail_stations(rails)
 	_build_rail_signals_and_crossings(rails)
 	rails.set_meta("rail_line_count", rail_lines.size())
-	rails.set_meta("rail_station_count", 3)
+	rails.set_meta("rail_station_count", 4)
 	rails.set_meta("rail_crossing_count", 2)
 
 
@@ -288,19 +296,21 @@ func _build_rail_stations(parent: Node3D) -> void:
 	var safety_mat := _material(Color(0.94,0.68,0.12),0.15,0.5)
 	var glass_mat := _material(Color(0.06,0.22,0.29),0.35,0.25)
 	var station_data := [
-		{"name":"Buriganga_Gateway","z":-300.0,"label":"BURIGANGA GATEWAY"},
-		{"name":"Central_Dhaka_Interchange","z":0.0,"label":"CENTRAL DHAKA"},
-		{"name":"Airport_Road_Terminal","z":300.0,"label":"AIRPORT ROAD"}
+		{"name":"Buriganga_Gateway","x":-510.0,"z":-300.0,"tracks":[-510.0,-495.0,-480.0],"label":"BURIGANGA GATEWAY"},
+		{"name":"Central_Dhaka_Interchange","x":-510.0,"z":0.0,"tracks":[-510.0,-495.0,-480.0],"label":"CENTRAL DHAKA INTERCHANGE"},
+		{"name":"Airport_Road_Terminal","x":-510.0,"z":300.0,"tracks":[-510.0,-495.0,-480.0],"label":"AIRPORT ROAD"},
+		{"name":"Airport_Connector_Terminal","x":-330.0,"z":150.0,"tracks":[-330.0],"label":"AIRPORT CONNECTOR"}
 	]
 	for item in station_data:
 		var station := Node3D.new()
 		station.name = "Rail_Station_" + String(item.name)
-		station.position = Vector3(-510.0,0.0,float(item.z))
+		station.position = Vector3(float(item.x),0.0,float(item.z))
 		parent.add_child(station)
-		for track_x in [-510.0,-495.0,-480.0]:
+		for track_value in item.tracks:
+			var track_x := float(track_value)
 			var platform_pair := Node3D.new()
 			platform_pair.name = "Platforms_For_Track_%d" % int(track_x)
-			platform_pair.position.x = track_x + 510.0
+			platform_pair.position.x = track_x - float(item.x)
 			station.add_child(platform_pair)
 			for side in [-1.0,1.0]:
 				_city_station_platform(platform_pair, side, platform_mat, canopy_mat, safety_mat, glass_mat)
@@ -428,10 +438,18 @@ func _build_train() -> void:
 
 
 func _build_additional_rail_services() -> void:
-	for service_index in range(2):
+	for service_index in range(3):
 		var service := train_root.duplicate() as Node3D
-		service.name = "Ambient_Express_Train_3D" if service_index == 0 else "Ambient_Local_Train_3D"
-		service.position = Vector3(-495.0 if service_index == 0 else -480.0,1.25,-450.0+float(service_index+1)*265.0)
+		if service_index == 0:
+			service.name = "Ambient_Express_Train_3D"
+			service.position = Vector3(-495.0,1.25,-185.0)
+		elif service_index == 1:
+			service.name = "Ambient_Local_Train_3D"
+			service.position = Vector3(-480.0,1.25,80.0)
+		else:
+			service.name = "Ambient_Airport_Shuttle_Train_3D"
+			service.position = Vector3(-480.0,1.25,0.0)
+			service.rotation.y = PI*0.25
 		add_child(service)
 		rail_service_roots.append(service)
 
