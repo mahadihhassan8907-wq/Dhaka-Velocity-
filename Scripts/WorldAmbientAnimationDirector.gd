@@ -49,7 +49,7 @@ func _scan_world() -> void:
 	_animated.clear()
 	var candidates := get_parent().find_children("*", "Node3D", true, false)
 	for candidate in candidates:
-		if candidate == self or candidate.has_meta("dv_ambient_animation"):
+		if candidate == self:
 			continue
 		var node := candidate as Node3D
 		var label := node.name.to_lower()
