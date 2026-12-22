@@ -24,6 +24,11 @@ var aircraft_vertical_speed := 0.0
 var aircraft_pitch := 0.0
 var aircraft_bank := 0.0
 var watercraft_collision_count := 0
+var train_route_progress := 0.0
+var train_dwell_timer := 0.0
+var train_doors_open := false
+var train_station_stop_count := 0
+var train_passenger_count := 48
 
 
 func _ready() -> void:
@@ -39,10 +44,8 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	if is_instance_valid(controlled_transport):
 		_update_controlled_transport(delta)
-	if is_instance_valid(train_root):
-		var rail_phase := fposmod(elapsed * _train_speed, 900.0)
-		train_root.position = Vector3(-510.0, 1.25, -450.0 + rail_phase)
-		train_root.visible = rail_phase < 880.0
+	if is_instance_valid(train_root) and controlled_transport != train_root:
+		_update_ambient_train(delta)
 	if is_instance_valid(aircraft_root) and aircraft_root != controlled_transport:
 		var flight_angle := elapsed * _air_speed
 		aircraft_root.position = Vector3(90.0 + cos(flight_angle) * 155.0, 78.0 + sin(flight_angle * 2.0) * 4.0, 40.0 + sin(flight_angle) * 120.0)
@@ -71,6 +74,61 @@ func _process(delta: float) -> void:
 	_update_emergency_beacons()
 	_update_water_wakes()
 	_update_railway_signals()
+
+
+func _update_ambient_train(delta: float) -> void:
+	if train_dwell_timer > 0.0:
+		train_dwell_timer = maxf(0.0, train_dwell_timer - delta)
+		_set_train_doors(train_dwell_timer > 0.0)
+		if train_dwell_timer <= 0.0:
+			_train_speed = 10.0
+		return
+	train_route_progress += _train_speed * delta
+	if train_route_progress >= 900.0:
+		train_route_progress = 0.0
+	train_root.position = Vector3(-510.0, 1.25, -450.0 + train_route_progress)
+	for station_z in [-300.0, 0.0, 300.0]:
+		var stop_progress := station_z + 450.0
+		if absf(train_route_progress - stop_progress) < _train_speed * delta + 0.08:
+			train_route_progress = stop_progress
+			train_root.position.z = station_z
+			_train_speed = 0.0
+			train_dwell_timer = 5.0
+			train_station_stop_count += 1
+			_set_train_doors(true)
+			break
+
+
+func _set_train_doors(open: bool) -> void:
+	train_doors_open = open
+	if not is_instance_valid(train_root):
+		return
+	for door in train_root.find_children("Passenger_Door_Left", "Node3D", true, false):
+		door.position.x = -1.72 if open else -1.53
+	for door in train_root.find_children("Passenger_Door_Right", "Node3D", true, false):
+		door.position.x = 1.72 if open else 1.53
+
+
+func get_train_status() -> Dictionary:
+	return {"speed": transport_speed if controlled_transport == train_root else _train_speed, "station_dwell": train_dwell_timer, "doors_open": train_doors_open, "passengers": train_passenger_count, "stops_completed": train_station_stop_count, "player_controlled": controlled_transport == train_root}
+
+
+func board_train(pilot_position: Vector3) -> Dictionary:
+	if not is_instance_valid(train_root):
+		return {"success":false,"reason":"train unavailable"}
+	if pilot_position.distance_to(train_root.global_position) > 9.0:
+		return {"success":false,"reason":"move closer to the train"}
+	if not train_doors_open:
+		return {"success":false,"reason":"wait until the train stops and opens its doors"}
+	return begin_control("train", train_root.global_position)
+
+
+func leave_train() -> Dictionary:
+	if controlled_transport != train_root:
+		return {"success":false,"reason":"not aboard the train"}
+	var exit_position := train_root.global_position + Vector3(4.0,0.0,0.0)
+	end_control()
+	return {"success":true,"exit_position":exit_position}
 
 
 func get_transport_counts() -> Dictionary:
@@ -550,6 +608,8 @@ func begin_control(kind: String, pilot_position: Vector3) -> Dictionary:
 			target = aircraft_root
 		"helicopter":
 			target = helicopter_root
+		"train":
+			target = train_root
 		_:
 			return {"success": false, "reason": "unsupported transport"}
 	if not is_instance_valid(target):
@@ -592,6 +652,17 @@ func get_control_state() -> Dictionary:
 
 func _update_controlled_transport(delta: float) -> void:
 	if not is_instance_valid(controlled_transport):
+		return
+	if controlled_transport_kind == "train":
+		transport_speed = move_toward(transport_speed, transport_throttle * 24.0, 4.5 * delta)
+		var next_z := controlled_transport.global_position.z + transport_speed * delta
+		if next_z > 450.0:
+			next_z = -450.0
+		elif next_z < -450.0:
+			next_z = 450.0
+		controlled_transport.global_position = Vector3(-510.0,1.25,next_z)
+		controlled_transport.rotation = Vector3.ZERO
+		_set_train_doors(absf(transport_speed) < 0.25)
 		return
 	var is_plane := controlled_transport_kind == "aircraft"
 	var is_air := is_plane or controlled_transport_kind == "helicopter"
@@ -682,5 +753,3 @@ func _update_water_wakes() -> void:
 			mat.albedo_color = wake_color
 
 
-func get_transport_physics_audit() -> Dictionary:
-	return {"watercraft_collision_count": watercraft_collision_count, "aircraft_vertical_speed": aircraft_vertical_speed, "aircraft_pitch": aircraft_pitch, "aircraft_bank": aircraft_bank, "emergency_beacons": emergency_beacons.size(), "water_wakes": water_wakes.size()}
