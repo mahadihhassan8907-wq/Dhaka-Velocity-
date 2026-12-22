@@ -35,6 +35,8 @@ func _process(delta: float) -> void:
 				node.rotation = base_rotation + Vector3(0.0, wave * 0.055, sin(_clock * 2.1 + phase) * 0.10)
 			"bob":
 				node.position = base_position + Vector3(0.0, 0.10 * wave, 0.0)
+			"water":
+				node.position = base_position + Vector3(0.0, 0.025 * wave, 0.0)
 			"spin":
 				node.rotation = base_rotation + Vector3(0.0, _clock * float(entry.get("speed", 1.0)), 0.0)
 			"sign":
@@ -61,7 +63,10 @@ func _scan_world() -> void:
 		elif _contains_any(label, ["flag", "banner", "pennant"]):
 			kind = "flag"
 			speed = 1.35
-		elif _contains_any(label, ["river_water_surface", "open_water_sea_surface"]):\n\t\t\tkind = "water"\n\t\t\tspeed = 0.9\n\t\telif _contains_any(label, ["collectible", "pickup", "mission_marker", "side_job_marker", "race_marker", "checkpoint_marker"]):
+		elif _contains_any(label, ["river_water_surface", "open_water_sea_surface"]):
+			kind = "water"
+			speed = 0.9
+		elif _contains_any(label, ["collectible", "pickup", "mission_marker", "side_job_marker", "race_marker", "checkpoint_marker"]):
 			kind = "bob"
 			speed = 1.4
 		elif _contains_any(label, ["wind_turbine", "windmill", "propeller", "rotor_blade"]):
