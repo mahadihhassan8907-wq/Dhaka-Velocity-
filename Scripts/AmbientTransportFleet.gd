@@ -32,7 +32,11 @@ var train_door_open_amount := 0.0
 var train_station_stop_count := 0
 var train_passenger_count := 64
 var train_horn_player: AudioStreamPlayer3D
+var train_roll_player: AudioStreamPlayer3D
+var train_door_player: AudioStreamPlayer3D
+var station_ambience_players: Array[AudioStreamPlayer3D] = []
 var train_audio_events := 0
+var train_glb_loaded := false
 
 
 func _ready() -> void:
@@ -131,9 +135,83 @@ func _build_train_audio() -> void:
 	train_horn_player.stream = _make_train_horn_stream()
 	train_root.add_child(train_horn_player)
 
+	train_roll_player = AudioStreamPlayer3D.new()
+	train_roll_player.name = "Train_Wheel_Rail_Rolling_Loop"
+	train_roll_player.unit_size = 18.0
+	train_roll_player.max_distance = 135.0
+	train_roll_player.volume_db = -13.0
+	train_roll_player.stream = _make_train_loop_stream("rolling", 2.0)
+	train_root.add_child(train_roll_player)
+	train_roll_player.play()
+
+	train_door_player = AudioStreamPlayer3D.new()
+	train_door_player.name = "Train_Pneumatic_Door_Release"
+	train_door_player.unit_size = 12.0
+	train_door_player.max_distance = 48.0
+	train_door_player.volume_db = -4.0
+	train_door_player.stream = _make_train_effect_stream("door", 0.72)
+	train_root.add_child(train_door_player)
+
+	for station in find_children("Rail_Station_*", "Node3D", true, false):
+		var ambience := AudioStreamPlayer3D.new()
+		ambience.name = "Station_Ambience_Loop"
+		ambience.unit_size = 14.0
+		ambience.max_distance = 95.0
+		ambience.volume_db = -17.0
+		ambience.stream = _make_train_loop_stream("station", 3.0)
+		station.add_child(ambience)
+		ambience.play()
+		station_ambience_players.append(ambience)
+
+
+func _make_train_loop_stream(kind: String, duration: float) -> AudioStreamWAV:
+	var sample_rate := 22050
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var wave := 0.0
+		if kind == "rolling":
+			wave = sin(TAU * 72.0 * t) * 0.20 + sin(TAU * 144.0 * t) * 0.12 + sin(TAU * 31.0 * t) * 0.10 + sin(TAU * 510.0 * t) * 0.035
+			wave *= 0.72 + 0.28 * sin(TAU * 2.1 * t)
+		else:
+			wave = sin(TAU * 118.0 * t) * 0.055 + sin(TAU * 176.0 * t) * 0.035 + sin(TAU * 640.0 * t) * 0.012
+		var sample := int(clampf(wave, -1.0, 1.0) * 32767.0)
+		pcm.encode_s16(i * 2, sample)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = pcm
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = sample_count
+	return stream
+
+
+func _make_train_effect_stream(kind: String, duration: float) -> AudioStreamWAV:
+	var sample_rate := 22050
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var fade := sin(PI * clampf(t / duration, 0.0, 1.0))
+		var wave := sin(TAU * 310.0 * t) * 0.10
+		if kind == "door":
+			wave += sin(TAU * 720.0 * t) * 0.035 + sin(TAU * 1180.0 * t) * 0.018
+		var sample := int(clampf(wave * fade, -1.0, 1.0) * 32767.0)
+		pcm.encode_s16(i * 2, sample)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = pcm
+	return stream
+
 
 func _make_train_horn_stream() -> AudioStreamWAV:
-	# Original synthesized three-tone rail horn; no external copyrighted audio.
 	var sample_rate := 22050
 	var duration := 1.15
 	var sample_count := int(sample_rate * duration)
@@ -162,10 +240,12 @@ func _play_train_horn() -> void:
 
 
 func get_train_audio_audit() -> Dictionary:
-	return {"horn_player":is_instance_valid(train_horn_player),"horn_stream":is_instance_valid(train_horn_player) and train_horn_player.stream != null,"horn_events":train_audio_events}
+	return {"horn_player":is_instance_valid(train_horn_player),"horn_stream":is_instance_valid(train_horn_player) and train_horn_player.stream != null,"horn_events":train_audio_events,"rolling_loop":is_instance_valid(train_roll_player) and train_roll_player.playing,"door_effect":is_instance_valid(train_door_player) and train_door_player.stream != null,"station_ambience_count":station_ambience_players.size(),"train_glb_loaded":train_glb_loaded}
 
 
 func _set_train_doors(open: bool) -> void:
+	if train_doors_open != open and is_instance_valid(train_door_player):
+		train_door_player.play()
 	train_doors_open = open
 	if not is_instance_valid(train_root):
 		return
@@ -441,6 +521,44 @@ func _build_rail_signals_and_crossings(parent: Node3D) -> void:
 
 
 func _build_train() -> void:
+	var train_asset := "res://Assets/Train/DhakaVelocity_Regional_Train.glb"
+	if ResourceLoader.exists(train_asset):
+		var packed_train := load(train_asset) as PackedScene
+		if packed_train != null:
+			train_root = packed_train.instantiate() as Node3D
+			if is_instance_valid(train_root):
+				train_root.name = "Ambient_Commuter_Train_3D"
+				train_root.position = Vector3(-510.0, 1.25, -450.0)
+				add_child(train_root)
+				train_glb_loaded = true
+				_add_train_passengers()
+				var route_board := Label3D.new()
+				route_board.name = "Train_Route_Destination_Display"
+				route_board.text = "DHAKA  •  AIRPORT  •  CENTRAL"
+				route_board.font_size = 22
+				route_board.pixel_size = 0.008
+				route_board.position = Vector3(0.0, 3.0, 8.05)
+				route_board.modulate = Color(0.65, 0.95, 1.0)
+				train_root.add_child(route_board)
+				return
+	_build_train_procedural_fallback()
+
+
+func _add_train_passengers() -> void:
+	for carriage in train_root.get_children():
+		if not carriage is Node3D or not String(carriage.name).begins_with("Train_Carriage_"):
+			continue
+		for passenger_index in range(4):
+			var passenger := Node3D.new()
+			passenger.name = "Passenger_Visible_Silhouette"
+			passenger.position = Vector3(-0.42 if passenger_index % 2 == 0 else 0.42, 1.10, -4.5 + float(passenger_index) * 3.0)
+			passenger.set_meta("base_y", 1.10)
+			carriage.add_child(passenger)
+			_cylinder(passenger, "Passenger_Torso", 0.20, 0.62, Vector3(0.0, 0.34, 0.0), _material(Color(0.08,0.19,0.25)))
+			_sphere(passenger, "Passenger_Head", Vector3(0.17,0.19,0.17), Vector3(0.0,0.78,0.0), _material(Color(0.48,0.32,0.22)))
+
+
+func _build_train_procedural_fallback() -> void:
 	train_root = Node3D.new()
 	train_root.name = "Ambient_Commuter_Train_3D"
 	add_child(train_root)
