@@ -32,6 +32,7 @@ jobs:
 
       - name: Build detailed train GLB with Blender
         run: |
+          mkdir -p build
           sudo apt-get update
           sudo apt-get install -y blender
           python3 -m py_compile Tools/Train/build_train_glb.py
