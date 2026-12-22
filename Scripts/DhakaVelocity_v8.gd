@@ -22,6 +22,7 @@ const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 const RandomEncounterDirector = preload("res://Scripts/RandomEncounterDirector.gd")
 const AmbientTransportFleet = preload("res://Scripts/AmbientTransportFleet.gd")
+const WorldAmbientAnimationDirector = preload("res://Scripts/WorldAmbientAnimationDirector.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -516,6 +517,9 @@ func _ready() -> void:
 	transport_fleet_director = AmbientTransportFleet.new()
 	transport_fleet_director.name = "Ambient_Transport_Fleet"
 	add_child(transport_fleet_director)
+	var world_animation_director := WorldAmbientAnimationDirector.new()
+	world_animation_director.name = "World_Ambient_Animation_Director"
+	add_child(world_animation_director)
 	steering_mode_button.text = "STEER: WHEEL" if steering_mode == 1 else "STEER: BUTTONS"
 	steering_wheel.visible = steering_mode == 1
 	for button in steering_buttons:
