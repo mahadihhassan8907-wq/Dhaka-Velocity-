@@ -140,7 +140,7 @@ func leave_train() -> Dictionary:
 
 
 func get_transport_counts() -> Dictionary:
-	return {"trains": 3, "aircraft": 1, "helicopters": 1, "watercraft": boat_roots.size(), "road_fleet": road_fleet_roots.size(), "total": 3 + boat_roots.size() + road_fleet_roots.size()}
+	return {"trains": 3, "aircraft": 1, "helicopters": 1, "watercraft": boat_roots.size(), "road_fleet": road_fleet_roots.size(), "total": 5 + boat_roots.size() + road_fleet_roots.size()}
 
 
 func get_rail_network_audit() -> Dictionary:
