@@ -4,6 +4,7 @@ extends Node3D
 
 var elapsed := 0.0
 var train_root: Node3D
+var rail_service_roots: Array[Node3D] = []
 var aircraft_root: Node3D
 var helicopter_root: Node3D
 var boat_roots: Array[Node3D] = []
@@ -34,6 +35,7 @@ var train_passenger_count := 48
 func _ready() -> void:
 	_build_rail_corridor()
 	_build_train()
+	_build_additional_rail_services()
 	_build_aircraft()
 	_build_helicopter()
 	_build_watercraft()
@@ -46,6 +48,12 @@ func _process(delta: float) -> void:
 		_update_controlled_transport(delta)
 	if is_instance_valid(train_root) and controlled_transport != train_root:
 		_update_ambient_train(delta)
+	for service_index in range(rail_service_roots.size()):
+		var service := rail_service_roots[service_index]
+		if is_instance_valid(service):
+			var service_speed := 13.0 if service_index == 0 else 7.5
+			var service_phase := fposmod(elapsed * service_speed + float(service_index + 1) * 265.0, 900.0)
+			service.position = Vector3(-503.0 if service_index == 0 else -496.0, 1.25, -450.0 + service_phase)
 	if is_instance_valid(aircraft_root) and aircraft_root != controlled_transport:
 		var flight_angle := elapsed * _air_speed
 		aircraft_root.position = Vector3(90.0 + cos(flight_angle) * 155.0, 78.0 + sin(flight_angle * 2.0) * 4.0, 40.0 + sin(flight_angle) * 120.0)
@@ -132,7 +140,7 @@ func leave_train() -> Dictionary:
 
 
 func get_transport_counts() -> Dictionary:
-	return {"trains": 1, "aircraft": 1, "helicopters": 1, "watercraft": boat_roots.size(), "road_fleet": road_fleet_roots.size(), "total": 3 + boat_roots.size() + road_fleet_roots.size()}
+	return {"trains": 3, "aircraft": 1, "helicopters": 1, "watercraft": boat_roots.size(), "road_fleet": road_fleet_roots.size(), "total": 3 + boat_roots.size() + road_fleet_roots.size()}
 
 
 func get_rail_network_audit() -> Dictionary:
@@ -360,7 +368,37 @@ func _build_train() -> void:
 			for side in [-1.0, 1.0]:
 				_cylinder(carriage, "Rail_Bogie_Wheel", 0.48, 0.22, Vector3(side * 1.55, -0.18, wheel_z), rubber, Vector3(0.0, 0.0, PI * 0.5))
 				_cylinder(carriage, "Bogie_Hub", 0.18, 0.24, Vector3(side * 1.55, -0.18, wheel_z), trim, Vector3(0.0, 0.0, PI * 0.5))
+	for carriage in train_root.get_children():
+		if not carriage is Node3D:
+			continue
+		for side in [-1.0,1.0]:
+			var door := Node3D.new()
+			door.name = "Passenger_Door_Left" if side < 0.0 else "Passenger_Door_Right"
+			door.position = Vector3(side*1.53,1.65,0.0)
+			carriage.add_child(door)
+			_box(door,"Door_Glass",Vector3(0.05,1.75,1.05),Vector3.ZERO,glass)
+			_box(door,"Door_Frame",Vector3(0.08,1.9,1.18),Vector3.ZERO,roof)
+			for seat_z in [-5.0,-2.0,2.0,5.0]:
+				_box(carriage,"Passenger_Seat",Vector3(0.68,0.16,0.78),Vector3(side*0.72,1.0,seat_z),trim)
+				_box(carriage,"Seat_Backrest",Vector3(0.12,0.72,0.78),Vector3(side*1.0,1.38,seat_z),trim)
+		for passenger_index in range(4):
+			var passenger := Node3D.new()
+			passenger.name = "Passenger_Visible_Silhouette"
+			passenger.position = Vector3(-0.42 if passenger_index%2==0 else 0.42,1.10,-4.5+float(passenger_index)*3.0)
+			carriage.add_child(passenger)
+			_cylinder(passenger,"Passenger_Torso",0.20,0.62,Vector3(0.0,0.34,0.0),body)
+			_sphere(passenger,"Passenger_Head",Vector3(0.17,0.19,0.17),Vector3(0.0,0.78,0.0),trim)
+
 	_box(train_root, "Front_Headlight_Bar", Vector3(2.4, 0.22, 0.08), Vector3(0.0, 1.05, 7.95), trim)
+
+
+func _build_additional_rail_services() -> void:
+	for service_index in range(2):
+		var service := train_root.duplicate() as Node3D
+		service.name = "Ambient_Express_Train_3D" if service_index == 0 else "Ambient_Local_Train_3D"
+		service.position = Vector3(-503.0 if service_index == 0 else -496.0,1.25,-450.0+float(service_index+1)*265.0)
+		add_child(service)
+		rail_service_roots.append(service)
 
 
 func _build_aircraft() -> void:
@@ -614,13 +652,16 @@ func begin_control(kind: String, pilot_position: Vector3) -> Dictionary:
 			return {"success": false, "reason": "unsupported transport"}
 	if not is_instance_valid(target):
 		return {"success": false, "reason": "transport is not available"}
+	if kind != "train":
+		target.global_position = pilot_position
 	controlled_transport = target
 	controlled_transport_kind = kind
 	transport_speed = 0.0
 	transport_throttle = 0.0
 	transport_steer = 0.0
 	transport_lift = 0.0
-	target.global_position = pilot_position
+	if kind != "train":
+		target.global_position = pilot_position
 	target.visible = true
 	return {"success": true, "kind": kind, "vehicle": target}
 
