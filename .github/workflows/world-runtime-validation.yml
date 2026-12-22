@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir -p build
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           python3 -m py_compile Tools/Train/build_train_glb.py
           set -o pipefail
           blender --background --factory-startup --python Tools/Train/build_train_glb.py 2>&1 | tee build/train-asset-build.log
