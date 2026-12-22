@@ -549,22 +549,31 @@ func _build_train() -> void:
 				route_board.position = Vector3(0.0, 3.0, 8.05)
 				route_board.modulate = Color(0.65, 0.95, 1.0)
 				train_root.add_child(route_board)
+				var headlamp_material := StandardMaterial3D.new()
+				headlamp_material.albedo_color = Color(0.82,0.93,1.0)
+				headlamp_material.emission_enabled = true
+				headlamp_material.emission = Color(0.62,0.82,1.0)
+				headlamp_material.emission_energy_multiplier = 2.4
+				for side in [-1.0, 1.0]:
+					_sphere(train_root, "Train_Front_Headlamp", Vector3(0.20,0.18,0.10), Vector3(side*0.95,1.08,8.10), headlamp_material)
 				return
 	_build_train_procedural_fallback()
 
 
 func _add_train_passengers() -> void:
-	for carriage in train_root.get_children():
-		if not carriage is Node3D or not String(carriage.name).begins_with("Train_Carriage_"):
-			continue
-		for passenger_index in range(4):
-			var passenger := Node3D.new()
-			passenger.name = "Passenger_Visible_Silhouette"
-			passenger.position = Vector3(-0.42 if passenger_index % 2 == 0 else 0.42, 1.10, -4.5 + float(passenger_index) * 3.0)
-			passenger.set_meta("base_y", 1.10)
-			carriage.add_child(passenger)
-			_cylinder(passenger, "Passenger_Torso", 0.20, 0.62, Vector3(0.0, 0.34, 0.0), _material(Color(0.08,0.19,0.25)))
-			_sphere(passenger, "Passenger_Head", Vector3(0.17,0.19,0.17), Vector3(0.0,0.78,0.0), _material(Color(0.48,0.32,0.22)))
+	# Passenger silhouettes are attached to the imported train root so the GLB
+	# importer cannot strip or flatten the carriage-local passenger hierarchy.
+	for passenger_index in range(16):
+		var passenger := Node3D.new()
+		passenger.name = "Passenger_Visible_Silhouette"
+		var carriage_index := int(passenger_index / 4)
+		passenger.position = Vector3(-0.42 if passenger_index % 2 == 0 else 0.42, 1.10, -4.5 + float(passenger_index % 4) * 3.0 - float(carriage_index) * 17.0)
+		passenger.set_meta("base_y", 1.10)
+		train_root.add_child(passenger)
+		_cylinder(passenger, "Passenger_Torso", 0.20, 0.62, Vector3(0.0, 0.34, 0.0), _material(Color(0.08,0.19,0.25)))
+		_sphere(passenger, "Passenger_Head", Vector3(0.17,0.19,0.17), Vector3(0.0,0.78,0.0), _material(Color(0.48,0.32,0.22)))
+
+
 
 
 func _build_train_procedural_fallback() -> void:
