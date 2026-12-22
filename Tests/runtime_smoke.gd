@@ -66,6 +66,8 @@ func _run_smoke_checks() -> void:
 		var transport_counts: Dictionary = transport_fleet.call("get_transport_counts")
 		var transport_names: Array = transport_fleet.call("get_transport_names")
 		var rail_audit: Dictionary = transport_fleet.call("get_rail_network_audit")
+		var train_audio_audit: Dictionary = transport_fleet.call("get_train_audio_audit")
+		_check(bool(train_audio_audit.get("horn_player",false)) and bool(train_audio_audit.get("horn_stream",false)), "train must have a spatial synthesized horn audio stream")
 		_check(int(rail_audit.get("lines",0)) >= 4, "regional rail network must include multiple main, express, local and connector lines")
 		_check(int(rail_audit.get("stations",0)) >= 4, "rail network must include three named passenger stations")
 		_check(int(rail_audit.get("signals",0)) >= 8, "rail network must include signal masts on both sides of the corridor")
@@ -115,6 +117,7 @@ func _run_smoke_checks() -> void:
 		transport_fleet.call("_update_ambient_train",0.1)
 		var train_status: Dictionary = transport_fleet.call("get_train_status")
 		_check(bool(train_status.get("doors_open",false)) and float(train_status.get("station_dwell",0.0)) > 0.0, "commuter train must stop and open its doors at a station")
+		_check(int(transport_fleet.call("get_train_audio_audit").get("horn_events",0)) >= 1, "train must sound its horn when arriving at a station")
 		var commuter_train := transport_fleet.get("train_root") as Node3D
 		var train_board: Dictionary = transport_fleet.call("board_train",commuter_train.global_position)
 		_check(bool(train_board.get("success",false)), "player must board the commuter train while its doors are open")
