@@ -156,19 +156,33 @@ func get_rail_network_audit() -> Dictionary:
 
 
 func _update_railway_signals() -> void:
-	var red_on := fposmod(elapsed,2.0) < 1.0
+	var active_trains: Array[Node3D] = []
+	if is_instance_valid(train_root):
+		active_trains.append(train_root)
+	for service in rail_service_roots:
+		if is_instance_valid(service):
+			active_trains.append(service)
 	for signal_node in get_tree().get_nodes_in_group("rail_signal"):
 		var red_lens := signal_node.find_child("Signal_Red_Lens",true,false) as MeshInstance3D
 		var green_lens := signal_node.find_child("Signal_Green_Lens",true,false) as MeshInstance3D
+		var train_near := false
+		for train in active_trains:
+			if absf(train.global_position.x-signal_node.global_position.x) < 18.0 and absf(train.global_position.z-signal_node.global_position.z) < 90.0:
+				train_near = true
+				break
 		if is_instance_valid(red_lens) and is_instance_valid(green_lens):
-			red_lens.visible = red_on
-			green_lens.visible = not red_on
+			red_lens.visible = train_near
+			green_lens.visible = not train_near
 	for crossing in get_tree().get_nodes_in_group("rail_crossing"):
-		var arm_index := 0
+		var train_near_crossing := false
+		for train in active_trains:
+			if absf(train.global_position.z-crossing.global_position.z) < 72.0:
+				train_near_crossing = true
+				break
 		for arm in crossing.find_children("Animated_Crossing_Barrier","MeshInstance3D",true,false):
-			arm.rotation.x = -0.10 - (0.78 if fposmod(elapsed + float(arm_index)*0.18,12.0) < 3.0 else 0.0)
-			arm_index += 1
-
+			arm.rotation.z = 0.0 if train_near_crossing else PI*0.5
+		for lamp in crossing.find_children("Crossing_Warning_Lamp","MeshInstance3D",true,false):
+			lamp.visible = train_near_crossing
 
 func get_transport_names() -> Array[String]:
 	return ["commuter_train", "regional_aircraft", "utility_helicopter", "speedboat", "passenger_ferry", "fishing_boat"]
@@ -405,7 +419,7 @@ func _build_additional_rail_services() -> void:
 	for service_index in range(2):
 		var service := train_root.duplicate() as Node3D
 		service.name = "Ambient_Express_Train_3D" if service_index == 0 else "Ambient_Local_Train_3D"
-		service.position = Vector3(-503.0 if service_index == 0 else -496.0,1.25,-450.0+float(service_index+1)*265.0)
+		service.position = Vector3(-495.0 if service_index == 0 else -480.0,1.25,-450.0+float(service_index+1)*265.0)
 		add_child(service)
 		rail_service_roots.append(service)
 
