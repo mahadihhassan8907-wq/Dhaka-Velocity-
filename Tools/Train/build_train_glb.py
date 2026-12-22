@@ -64,12 +64,14 @@ for ci in range(4):
    cube("Structural_window_pillar",(side*1.56,2.35,zz),(.13,1.18,.10),blue,.025)
   # Four sliding door bays per carriage, detailed leaf rails and glazing.
   for dz in (-5.0,5.0):
+   saved_offset=active_offset; active_offset=0.0
    pivot=bpy.data.objects.new("Passenger_Door_Left" if side<0 else "Passenger_Door_Right",None); bpy.context.collection.objects.link(pivot); pivot.parent=car; pivot.location=(side*1.57,1.72,dz)
    cube("Door_Glass",(0,.64,0),(.045,1.22,1.0),glass,.025).parent=pivot
    for x in (-.53,.53): cube("Door_frame",(0,.64,x),(.07,1.32,.07),steel,.012).parent=pivot
    cube("Door_top_rail",(0,1.31,0),(.08,.07,1.12),steel,.012).parent=pivot
    cube("Door_bottom_rail",(0,-.02,0),(.08,.07,1.12),steel,.012).parent=pivot
    cube("Door_warning_yellow",(side*-.012,.11,0),(.012,.06,1.0),gold,.008).parent=pivot
+   active_offset=saved_offset
  # Seats, grab rails, ceiling panels and passenger silhouettes.
  for side in (-1,1):
   for zz in (-5.2,-2.6,0,2.6,5.2):
@@ -105,7 +107,7 @@ for ci in range(4):
    cube("Side_reflector",(side*1.59,.94,float(zz)),(.035,.10,.22),gold,.015)
 # Join mesh parts by material while retaining door pivot empties for animation.
 for ma in list(bpy.data.materials):
- group=[o for o in bpy.context.scene.objects if o.type=="MESH" and ma in list(o.data.materials)]
+ group=[o for o in bpy.context.scene.objects if o.type=="MESH" and ma in list(o.data.materials) and not (o.parent and o.parent.name.startswith("Passenger_Door"))]
  if len(group)>1:
   bpy.ops.object.select_all(action="DESELECT")
   for o in group:o.select_set(True)
