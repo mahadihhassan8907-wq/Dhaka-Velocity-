@@ -121,6 +121,13 @@ func _run_smoke_checks() -> void:
 			_check(boarded and bool(game.get("transport_piloting")) and not pilot_player.visible, "main player must board a nearby boat and hand over camera/HUD control")
 			var dismounted := bool(game.call("_toggle_transport_control"))
 			_check(dismounted and not bool(game.get("transport_piloting")) and pilot_player.visible, "main player must safely dismount and restore on-foot control")
+			var commuter_train_for_player := transport_fleet.get("train_root") as Node3D
+			transport_fleet.set("train_doors_open", true)
+			pilot_player.global_position = commuter_train_for_player.global_position
+			var train_boarded_in_world := bool(game.call("_toggle_transport_control"))
+			_check(train_boarded_in_world and bool(game.get("transport_piloting")) and String(game.get("transport_pilot_kind")) == "train", "main world interaction must allow boarding the train at an open station")
+			var train_dismounted_in_world := bool(game.call("_toggle_transport_control"))
+			_check(train_dismounted_in_world and not bool(game.get("transport_piloting")) and pilot_player.visible, "main world interaction must restore the player after leaving the train")
 			pilot_player.global_position = original_pilot_position
 		else:
 			_check(false, "main player body must exist for transport interaction regression")
