@@ -9653,6 +9653,9 @@ func _find_nearby_transport() -> Dictionary:
 		if is_instance_valid(boat):
 			var kind: String = ["speedboat", "passenger_ferry", "fishing_boat"][index] if index < 3 else "speedboat"
 			candidates.append({"kind": kind, "node": boat})
+	var train_status: Dictionary = transport_fleet_director.call("get_train_status")
+	if bool(train_status.get("doors_open", false)) and is_instance_valid(transport_fleet_director.train_root):
+		candidates.append({"kind":"train","node":transport_fleet_director.train_root})
 	for item in [
 		{"kind": "aircraft", "node": transport_fleet_director.aircraft_root},
 		{"kind": "helicopter", "node": transport_fleet_director.helicopter_root}
@@ -9711,7 +9714,7 @@ func _toggle_transport_control() -> bool:
 	var kind := String(nearby["kind"])
 	var target: Node3D = nearby["node"]
 	var start_position := player.global_position + Vector3(0.0, 2.0, 0.0)
-	var result: Dictionary = transport_fleet_director.call("begin_control", kind, start_position)
+	var result: Dictionary = transport_fleet_director.call("board_train", player.global_position) if kind == "train" else transport_fleet_director.call("begin_control", kind, start_position)
 	if not bool(result.get("success", false)):
 		status_label.text = "Cannot board %s: %s" % [kind, String(result.get("reason", "unavailable"))]
 		return true
