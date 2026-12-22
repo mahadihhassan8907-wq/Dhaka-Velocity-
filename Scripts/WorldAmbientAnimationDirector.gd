@@ -61,16 +61,16 @@ func _scan_world() -> void:
 		elif _contains_any(label, ["flag", "banner", "pennant"]):
 			kind = "flag"
 			speed = 1.35
-		elif _contains_any(label, ["collectible", "pickup", "mission_marker", "side_job_marker", "race_marker"]):
+		elif _contains_any(label, ["river_water_surface", "open_water_sea_surface"]):\n\t\t\tkind = "water"\n\t\t\tspeed = 0.9\n\t\telif _contains_any(label, ["collectible", "pickup", "mission_marker", "side_job_marker", "race_marker", "checkpoint_marker"]):
 			kind = "bob"
 			speed = 1.4
 		elif _contains_any(label, ["wind_turbine", "windmill", "propeller", "rotor_blade"]):
 			kind = "spin"
 			speed = 1.8
-		elif _contains_any(label, ["hanging_sign", "shop_sign", "street_sign"]):
+		elif _contains_any(label, ["hanging_sign", "shop_sign", "street_sign", "wayfinding_sign"]):
 			kind = "sign"
 			speed = 0.65
-		elif node is MeshInstance3D and _contains_any(label, ["lamp_glow", "neon", "beacon_glow", "light_emitter"]):
+		elif node is MeshInstance3D and _contains_any(label, ["lamp_glow", "neon", "beacon_glow", "light_emitter", "emissive_lamp", "nightstreetlamp"]):
 			kind = "emissive"
 		if kind == "":
 			continue
@@ -93,7 +93,7 @@ func _contains_any(value: String, terms: Array) -> bool:
 	return false
 
 func get_animation_audit() -> Dictionary:
-	var counts := {"foliage": 0, "flag": 0, "bob": 0, "spin": 0, "sign": 0, "emissive": 0}
+	var counts := {"foliage": 0, "flag": 0, "bob": 0, "water": 0, "spin": 0, "sign": 0, "emissive": 0}
 	var alive := 0
 	for entry in _animated:
 		var node: Node3D = entry.get("node")
