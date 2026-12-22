@@ -113,7 +113,7 @@ func _run_smoke_checks() -> void:
 		transport_fleet.call("_set_train_doors",true)
 		transport_fleet.call("_animate_train_doors",0.5)
 		var sliding_door := transport_fleet.find_child("Passenger_Door_Left",true,false) as Node3D
-		_check(is_instance_valid(sliding_door) and sliding_door.position.z < -0.5, "train doors must slide open smoothly at a station")
+		_check(is_instance_valid(sliding_door) and sliding_door.position.z < -0.5 and absf(sliding_door.position.z) > 4.0, "train doors must slide smoothly without leaving their carriage doorway")
 		transport_fleet.call("_set_train_doors",false)
 		transport_fleet.call("_animate_train_doors",0.5)
 		_check(is_instance_valid(sliding_door) and absf(sliding_door.position.z) < 0.01, "train doors must close smoothly before departure")
