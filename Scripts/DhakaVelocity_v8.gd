@@ -2942,7 +2942,7 @@ func _build_outer_districts() -> void:
 	river_surface.name = "River_Water_Surface"
 	river_surface.mesh = river_plane
 	river_surface.material_override = river_material
-	river_surface.position.y = 0.035
+	river_surface.position.y = 0.12
 	river_water.add_child(river_surface)
 
 	# Authored river cargo launch replaces the earlier low-detail box assembly.
