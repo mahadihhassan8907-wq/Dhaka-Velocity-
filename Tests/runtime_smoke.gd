@@ -72,7 +72,7 @@ func _run_smoke_checks() -> void:
 		_check(int(rail_audit.get("crossings",0)) >= 2, "rail network must include multiple road level crossings")
 		_check(transport_fleet.find_child("Rail_Station_Central_Dhaka_Interchange",true,false) != null, "central interchange must include a named station platform")
 		_check(transport_fleet.find_child("Rail_Road_Level_Crossing",true,false) != null, "rail network must include physical road crossing equipment")
-		_check(int(transport_counts.get("trains", 0)) == 1, "the mainland rail corridor must run one multi-car commuter train")
+		_check(int(transport_counts.get("trains", 0)) == 3, "the mainland rail corridor must run one multi-car commuter train")
 		_check(int(transport_counts.get("aircraft", 0)) == 1 and int(transport_counts.get("helicopters", 0)) == 1, "the sky must include a moving regional aircraft and utility helicopter")
 		_check(int(transport_counts.get("watercraft", 0)) >= 3, "the river must include speedboat, passenger ferry and fishing boat actors")
 		_check(transport_names.has("commuter_train") and transport_names.has("passenger_ferry"), "transport audit must name rail and river services")
@@ -94,6 +94,24 @@ func _run_smoke_checks() -> void:
 		_check(bool(helicopter_start.get("success", false)), "utility helicopter must enter controlled flight mode")
 		transport_fleet.call("set_transport_controls", 0.5, 0.2, 0.8)
 		transport_fleet.call("end_control")
+		# Train service regression: station dwell, doors, passengers and player control.
+		_check(transport_fleet.find_child("Ambient_Express_Train_3D",true,false) != null, "express train must run on its own dedicated track")
+		_check(transport_fleet.find_child("Ambient_Local_Train_3D",true,false) != null, "local train must run on its own dedicated track")
+		_check(transport_fleet.find_child("Passenger_Visible_Silhouette",true,false) != null, "commuter carriages must contain visible passenger silhouettes")
+		_check(transport_fleet.find_child("Passenger_Door_Left",true,false) != null, "commuter train must include sliding passenger doors")
+		transport_fleet.set("train_route_progress",149.0)
+		transport_fleet.set("_train_speed",10.0)
+		transport_fleet.call("_update_ambient_train",0.1)
+		var train_status: Dictionary = transport_fleet.call("get_train_status")
+		_check(bool(train_status.get("doors_open",false)) and float(train_status.get("station_dwell",0.0)) > 0.0, "commuter train must stop and open its doors at a station")
+		var commuter_train := transport_fleet.get("train_root") as Node3D
+		var train_board: Dictionary = transport_fleet.call("board_train",commuter_train.global_position)
+		_check(bool(train_board.get("success",false)), "player must board the commuter train while its doors are open")
+		transport_fleet.call("set_transport_controls",0.7,0.0,0.0)
+		transport_fleet.call("_update_controlled_transport",0.5)
+		_check(bool(transport_fleet.call("get_control_state").get("active",false)) and String(transport_fleet.call("get_control_state").get("kind","")) == "train", "player must be able to drive the train along its track")
+		var train_exit: Dictionary = transport_fleet.call("leave_train")
+		_check(bool(train_exit.get("success",false)) and train_exit.has("exit_position"), "player must safely leave the train at a platform-side exit")
 		# Exercise the real main-scene boarding, HUD state and dismount path.
 		var pilot_player := game.get("player") as CharacterBody3D
 		if is_instance_valid(pilot_player):
