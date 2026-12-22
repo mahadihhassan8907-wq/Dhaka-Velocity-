@@ -31,6 +31,8 @@ var train_doors_open := false
 var train_door_open_amount := 0.0
 var train_station_stop_count := 0
 var train_passenger_count := 64
+var train_horn_player: AudioStreamPlayer3D
+var train_audio_events := 0
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func _ready() -> void:
 	_build_helicopter()
 	_build_watercraft()
 	_build_road_fleet()
+	_build_train_audio()
 
 
 func _process(delta: float) -> void:
@@ -115,7 +118,51 @@ func _update_ambient_train(delta: float) -> void:
 			train_dwell_timer = 5.0
 			train_station_stop_count += 1
 			_set_train_doors(true)
+			_play_train_horn()
 			break
+
+
+func _build_train_audio() -> void:
+	train_horn_player = AudioStreamPlayer3D.new()
+	train_horn_player.name = "Train_Three_Tone_Horn"
+	train_horn_player.unit_size = 22.0
+	train_horn_player.max_distance = 190.0
+	train_horn_player.volume_db = -5.0
+	train_horn_player.stream = _make_train_horn_stream()
+	train_root.add_child(train_horn_player)
+
+
+func _make_train_horn_stream() -> AudioStreamWAV:
+	# Original synthesized three-tone rail horn; no external copyrighted audio.
+	var sample_rate := 22050
+	var duration := 1.15
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var fade_in := minf(1.0, t / 0.08)
+		var fade_out := minf(1.0, (duration - t) / 0.18)
+		var envelope := clampf(minf(fade_in, fade_out), 0.0, 1.0)
+		var wave := sin(TAU * 370.0 * t) * 0.42 + sin(TAU * 440.0 * t) * 0.34 + sin(TAU * 554.0 * t) * 0.24
+		var sample := int(clampf(wave * envelope * 0.72, -1.0, 1.0) * 32767.0)
+		pcm.encode_s16(i * 2, sample)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = pcm
+	return stream
+
+
+func _play_train_horn() -> void:
+	if is_instance_valid(train_horn_player) and not train_horn_player.playing:
+		train_horn_player.play()
+		train_audio_events += 1
+
+
+func get_train_audio_audit() -> Dictionary:
+	return {"horn_player":is_instance_valid(train_horn_player),"horn_stream":is_instance_valid(train_horn_player) and train_horn_player.stream != null,"horn_events":train_audio_events}
 
 
 func _set_train_doors(open: bool) -> void:
