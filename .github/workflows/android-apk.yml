@@ -35,6 +35,14 @@ jobs:
           grep -q "GENERATED_HIGH_DETAIL_VELOCITY_SEDAN" build/sedan-build.log
           test -s Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
 
+      - name: Generate detailed regional train GLB
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/Train/build_train_glb.py
+          blender --background --factory-startup --python Tools/Train/build_train_glb.py 2>&1 | tee build/train-asset-build.log
+          grep -q 'GENERATED_DHAKA_VELOCITY_TRAIN_GLb' build/train-asset-build.log
+          test -s Assets/Train/DhakaVelocity_Regional_Train.glb
+
       - name: Generate original Dhaka world asset kit
         run: |
           set -o pipefail
