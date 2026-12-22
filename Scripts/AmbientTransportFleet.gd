@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(service):
 			var service_speed := 13.0 if service_index == 0 else 7.5
 			var service_phase := fposmod(elapsed * service_speed + float(service_index + 1) * 265.0, 900.0)
-			service.position = Vector3(-503.0 if service_index == 0 else -496.0, 1.25, -450.0 + service_phase)
+			service.position = Vector3(-495.0 if service_index == 0 else -480.0, 1.25, -450.0 + service_phase)
 	if is_instance_valid(aircraft_root) and aircraft_root != controlled_transport:
 		var flight_angle := elapsed * _air_speed
 		aircraft_root.position = Vector3(90.0 + cos(flight_angle) * 155.0, 78.0 + sin(flight_angle * 2.0) * 4.0, 40.0 + sin(flight_angle) * 120.0)
@@ -235,9 +235,9 @@ func _build_rail_corridor() -> void:
 	var steel := _material(Color(0.34, 0.39, 0.42), 0.82, 0.3)
 	var rail_lines := [
 		{"name":"Western_Mainline","a":Vector3(-510.0,0.0,-455.0),"b":Vector3(-510.0,0.0,455.0)},
-		{"name":"Western_Express","a":Vector3(-503.0,0.0,-455.0),"b":Vector3(-503.0,0.0,455.0)},
-		{"name":"Western_Local","a":Vector3(-496.0,0.0,-455.0),"b":Vector3(-496.0,0.0,455.0)},
-		{"name":"Airport_Connector","a":Vector3(-496.0,0.0,0.0),"b":Vector3(-330.0,0.0,166.0)}
+		{"name":"Western_Express","a":Vector3(-495.0,0.0,-455.0),"b":Vector3(-495.0,0.0,455.0)},
+		{"name":"Western_Local","a":Vector3(-480.0,0.0,-455.0),"b":Vector3(-480.0,0.0,455.0)},
+		{"name":"Airport_Connector","a":Vector3(-480.0,0.0,0.0),"b":Vector3(-330.0,0.0,150.0)}
 	]
 	for line in rail_lines:
 		_build_track_segment(rails, String(line.name), line.a, line.b, ballast, sleeper, steel)
@@ -283,8 +283,13 @@ func _build_rail_stations(parent: Node3D) -> void:
 		station.name = "Rail_Station_" + String(item.name)
 		station.position = Vector3(-510.0,0.0,float(item.z))
 		parent.add_child(station)
-		for side in [-1.0,1.0]:
-			_city_station_platform(station, side, platform_mat, canopy_mat, safety_mat, glass_mat)
+		for track_x in [-510.0,-495.0,-480.0]:
+			var platform_pair := Node3D.new()
+			platform_pair.name = "Platforms_For_Track_%d" % int(track_x)
+			platform_pair.position.x = track_x + 510.0
+			station.add_child(platform_pair)
+			for side in [-1.0,1.0]:
+				_city_station_platform(platform_pair, side, platform_mat, canopy_mat, safety_mat, glass_mat)
 		var sign := Label3D.new()
 		sign.name = "Station_Nameboard"
 		sign.text = String(item.label)
@@ -317,28 +322,30 @@ func _build_rail_signals_and_crossings(parent: Node3D) -> void:
 	green_mat.albedo_color = Color(0.02,0.8,0.22)
 	green_mat.emission_enabled = true
 	green_mat.emission = Color(0.01,0.9,0.12)
-	for z in [-390.0,-180.0,180.0,390.0]:
-		for side in [-1.0,1.0]:
-			var signal_node := Node3D.new()
-			signal_node.name = "Rail_Signal_Mast"
-			signal_node.add_to_group("rail_signal")
-			signal_node.position = Vector3(-510.0+side*4.5,0.0,z)
-			parent.add_child(signal_node)
-			_cylinder(signal_node,"Signal_Post",0.10,5.0,Vector3(0.0,2.5,0.0),mast_mat)
-			_box(signal_node,"Signal_Housing",Vector3(0.72,1.55,0.38),Vector3(0.0,4.5,0.0),mast_mat)
-			_sphere(signal_node,"Signal_Red_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.88,0.22),red_mat)
-			_sphere(signal_node,"Signal_Green_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.12,0.22),green_mat)
+	for track_x in [-510.0,-495.0,-480.0]:
+		for z in [-390.0,-180.0,180.0,390.0]:
+			for side in [-1.0,1.0]:
+				var signal_node := Node3D.new()
+				signal_node.name = "Rail_Signal_Mast"
+				signal_node.add_to_group("rail_signal")
+				signal_node.position = Vector3(track_x+side*4.5,0.0,z)
+				parent.add_child(signal_node)
+				_cylinder(signal_node,"Signal_Post",0.10,5.0,Vector3(0.0,2.5,0.0),mast_mat)
+				_box(signal_node,"Signal_Housing",Vector3(0.72,1.55,0.38),Vector3(0.0,4.5,0.0),mast_mat)
+				_sphere(signal_node,"Signal_Red_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.88,0.22),red_mat)
+				_sphere(signal_node,"Signal_Green_Lens",Vector3(0.20,0.20,0.10),Vector3(0.0,4.12,0.22),green_mat)
 	for z in [-150.0,150.0]:
 		var crossing := Node3D.new()
 		crossing.name = "Rail_Road_Level_Crossing"
 		crossing.position = Vector3(-510.0,0.0,z)
 		parent.add_child(crossing)
-		_box(crossing,"Road_Crossing_Deck",Vector3(15.0,0.12,12.0),Vector3(0.0,0.22,0.0),_material(Color(0.12,0.13,0.14)))
+		_box(crossing,"Road_Crossing_Deck",Vector3(42.0,0.12,12.0),Vector3(0.0,0.22,0.0),_material(Color(0.12,0.13,0.14)))
 		for side in [-1.0,1.0]:
-			_cylinder(crossing,"Barrier_Pivot",0.18,1.2,Vector3(side*8.0,1.2,0.0),mast_mat)
-			var arm := _box(crossing,"Animated_Crossing_Barrier",Vector3(0.16,0.16,7.0),Vector3(side*8.0,2.0,0.0),red_mat)
-			arm.rotation.x = -0.10
-			_box(crossing,"Crossing_Warning_Lamp",Vector3(0.28,0.45,0.28),Vector3(side*8.0,3.0,0.0),red_mat)
+			_cylinder(crossing,"Barrier_Pivot",0.18,1.2,Vector3(side*20.0,1.2,side*8.0),mast_mat)
+			var arm := _box(crossing,"Animated_Crossing_Barrier",Vector3(20.0,0.16,0.16),Vector3(side*10.0,2.0,side*8.0),red_mat)
+			arm.rotation.z = PI*0.5
+			var warning_lamp := _box(crossing,"Crossing_Warning_Lamp",Vector3(0.28,0.45,0.28),Vector3(side*20.0,3.0,side*8.0),red_mat)
+			warning_lamp.visible = false
 		crossing.add_to_group("rail_crossing")
 
 
