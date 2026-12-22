@@ -6,6 +6,7 @@ const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
 const VehiclePanelDeformation = preload("res://Scripts/VehiclePanelDeformation.gd")
 const VehicleExpansionCatalog = preload("res://Scripts/VehicleExpansionCatalog.gd")
+const WorldAmbientAnimationDirector = preload("res://Scripts/WorldAmbientAnimationDirector.gd")
 
 var failed := false
 
@@ -48,6 +49,13 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Scene-wide ambient animation director covers decorative props and dynamically spawned markers.
+	var ambient_animation := game.get_node_or_null("World_Ambient_Animation_Director")
+	_check(ambient_animation is WorldAmbientAnimationDirector, "world ambient animation director must be active in the main scene")
+	if ambient_animation is WorldAmbientAnimationDirector:
+		var animation_audit: Dictionary = ambient_animation.call("get_animation_audit")
+		_check(int(animation_audit.get("animated_visual_nodes", 0)) >= 1, "world animation director must register visual nodes for ambient motion")
+		_check(animation_audit.has("by_type"), "world animation audit must report animation categories")
 
 	# Vehicle class audit: planned GTA V-inspired transport is tracked separately from playable classes.
 	var implemented_vehicle_classes: Array[String] = VehicleExpansionCatalog.get_implemented_classes()
