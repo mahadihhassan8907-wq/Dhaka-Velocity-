@@ -69,4 +69,6 @@ jobs:
         with:
           name: DhakaVelocity-World-Validation-Logs
           if-no-files-found: warn
-          path: build/*.log
+          path: |
+            build/*.log
+            Assets/Train/DhakaVelocity_Regional_Train.glb
