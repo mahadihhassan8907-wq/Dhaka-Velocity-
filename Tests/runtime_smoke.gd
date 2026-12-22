@@ -114,9 +114,10 @@ func _run_smoke_checks() -> void:
 		transport_fleet.call("_animate_train_doors",0.5)
 		var sliding_door := transport_fleet.find_child("Passenger_Door_Left",true,false) as Node3D
 		_check(is_instance_valid(sliding_door) and sliding_door.position.z < -0.5 and absf(sliding_door.position.z) > 4.0, "train doors must slide smoothly without leaving their carriage doorway")
+		var sliding_door_closed_z := float(sliding_door.get_meta("train_door_base_z", sliding_door.position.z)) if is_instance_valid(sliding_door) else 0.0
 		transport_fleet.call("_set_train_doors",false)
 		transport_fleet.call("_animate_train_doors",0.5)
-		_check(is_instance_valid(sliding_door) and absf(sliding_door.position.z) < 0.01, "train doors must close smoothly before departure")
+		_check(is_instance_valid(sliding_door) and absf(sliding_door.position.z - sliding_door_closed_z) < 0.01, "train doors must close smoothly back to their original carriage doorway")
 		transport_fleet.set("train_route_progress",149.0)
 		transport_fleet.set("_train_speed",10.0)
 		transport_fleet.call("_update_ambient_train",0.1)
