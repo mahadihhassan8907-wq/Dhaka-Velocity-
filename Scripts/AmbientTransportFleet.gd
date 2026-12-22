@@ -29,7 +29,7 @@ var train_route_progress := 0.0
 var train_dwell_timer := 0.0
 var train_doors_open := false
 var train_station_stop_count := 0
-var train_passenger_count := 48
+var train_passenger_count := 64
 
 
 func _ready() -> void:
