@@ -27,6 +27,7 @@ const CinematicMissionDirector = preload("res://Scripts/CinematicMissionDirector
 const CharacterPerformanceDirector = preload("res://Scripts/CharacterPerformanceDirector.gd")
 const NpcTrafficAwareness = preload("res://Scripts/NpcTrafficAwareness.gd")
 const WorldAudioDirector = preload("res://Scripts/WorldAudioDirector.gd")
+const OpenWorldNavigationDirector = preload("res://Scripts/OpenWorldNavigationDirector.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -157,6 +158,7 @@ class VirtualMoveJoystick extends Control:
 		draw_circle(center + direction * radius * 0.58, radius * 0.34, Color(0.22, 0.72, 0.9, 0.82))
 
 var world_systems_audit: Dictionary = {}
+var open_world_navigation: Node
 var transport_fleet_director: Node3D
 var transport_piloting := false
 var transport_pilot_kind := ""
@@ -516,6 +518,10 @@ func _ready() -> void:
 	police_pursuit_system.connect("player_arrested", _on_player_arrested)
 	_build_camera()
 	_build_ui()
+	open_world_navigation = OpenWorldNavigationDirector.new()
+	open_world_navigation.name = "Open_World_Navigation_Director"
+	add_child(open_world_navigation)
+	open_world_navigation.call("setup", self, player, car)
 	_build_vehicle_audio()
 	_apply_master_volume()
 	_apply_graphics_upgrade()
@@ -6802,7 +6808,7 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 	feature_row.add_theme_constant_override("separation", 12)
 	feature_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hero_content.add_child(feature_row)
-	var feature_specs := [["03", "PROTAGONISTS"], ["09", "STORY CHAPTERS"], ["01", "CONNECTED CITY"]]
+	var feature_specs := [["03", "PROTAGONISTS"], ["27", "STORY CHAPTERS"], ["01", "CONNECTED CITY"]]
 	for spec in feature_specs:
 		var feature := PanelContainer.new()
 		feature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
