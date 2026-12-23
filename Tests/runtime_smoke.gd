@@ -1883,6 +1883,7 @@ func _run_smoke_checks() -> void:
 		arrest_system.report_crime(1.0)
 		_check(not bool(arrest_system.call("_advance_arrest", 2.0, 0.0, 1.0)), "a new crime must reset the arrest hold timer")
 		arrest_system.clear_wanted()
+		arrest_system.free()
 
 	# Wanted level and police dispatch state must escalate, cap at five stars and decay.
 	var police_script := load("res://Scripts/PolicePursuitSystem.gd") as Script
@@ -2098,7 +2099,11 @@ func _run_smoke_checks() -> void:
 
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
-		quit(1)
+		call_deferred("_finish_smoke_checks", 1)
 	else:
 		print("Dhaka Velocity gameplay regression smoke checks passed.")
-		quit(0)
+		call_deferred("_finish_smoke_checks", 0)
+
+
+func _finish_smoke_checks(exit_code: int) -> void:
+	quit(exit_code)
