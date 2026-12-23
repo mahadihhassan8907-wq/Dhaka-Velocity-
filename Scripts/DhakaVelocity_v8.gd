@@ -7288,7 +7288,7 @@ func _close_settings_panel() -> void:
 
 func _update_settings_panel_labels() -> void:
 	if is_instance_valid(settings_graphics_button):
-		settings_graphics_button.text = "GRAPHICS: " + ["PERFORMANCE", "BALANCED", "QUALITY"][graphics_quality]
+		settings_graphics_button.text = "GRAPHICS: " + ["STANDARD", "HIGH", "ULTRA"][graphics_quality]
 	if is_instance_valid(settings_steering_button):
 		settings_steering_button.text = "STEERING: " + ("WHEEL" if steering_mode == 1 else "BUTTONS")
 	if is_instance_valid(settings_camera_button):
@@ -7520,7 +7520,7 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	day_night_button = _make_button("SKIP TO NIGHT", 280)
 	options.add_child(day_night_button)
 	day_night_button.pressed.connect(_toggle_day_night)
-	graphics_quality_button = _make_button("GRAPHICS: BALANCED", 280)
+	graphics_quality_button = _make_button("GRAPHICS: ULTRA", 280)
 	options.add_child(graphics_quality_button)
 	graphics_quality_button.pressed.connect(_cycle_graphics_quality)
 	_update_cheat_codes_button()
@@ -8343,7 +8343,7 @@ func _refresh_nearby_city_lights() -> void:
 
 func _update_graphics_quality_button() -> void:
 	if is_instance_valid(graphics_quality_button):
-		var names: Array[String] = ["PERFORMANCE", "BALANCED", "QUALITY"]
+		var names: Array[String] = ["STANDARD", "HIGH", "ULTRA"]
 		graphics_quality_button.text = "GRAPHICS: " + names[graphics_quality]
 
 
