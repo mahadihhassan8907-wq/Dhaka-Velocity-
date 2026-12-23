@@ -163,7 +163,12 @@ func _physics_process(delta: float) -> void:
 			data["wait"] = maxf(0.0, wait_time - delta)
 			body.velocity.x = move_toward(body.velocity.x, 0.0, delta * 8.0)
 			body.velocity.z = move_toward(body.velocity.z, 0.0, delta * 8.0)
-			_set_actor_animation(data, "idle")
+			if data["activity"] == "social_time" and String(body.get_meta("social_interaction", "none")) == "greeting_or_conversation":
+				_set_actor_animation(data, "conversation")
+			elif data["activity"] == "evening_leisure" and float(data.get("social_cooldown", 0.0)) <= 0.0:
+				_set_actor_animation(data, "look_around")
+			else:
+				_set_actor_animation(data, "idle")
 		else:
 			var target: Vector3 = data.get("target", body.global_position)
 			var to_target := target - body.global_position
