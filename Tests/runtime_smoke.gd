@@ -7,6 +7,7 @@ const VehicleDynamicsModel = preload("res://Scripts/VehicleDynamicsModel.gd")
 const VehiclePanelDeformation = preload("res://Scripts/VehiclePanelDeformation.gd")
 const VehicleExpansionCatalog = preload("res://Scripts/VehicleExpansionCatalog.gd")
 const WorldAmbientAnimationDirector = preload("res://Scripts/WorldAmbientAnimationDirector.gd")
+const WeatherController = preload("res://Scripts/WeatherController.gd")
 
 var failed := false
 
@@ -105,6 +106,25 @@ func _run_smoke_checks() -> void:
 		neon_probe.free()
 		var animated_types: Dictionary = animation_audit.get("by_type", {})
 		_check(int(animated_types.get("water", 0)) >= 2, "ambient animation must cover both the open sea and mainland river water")
+
+	# Desktop storm presentation: wind-driven rain and animated lightning must be available.
+	var weather_probe := WeatherController.new()
+	game.add_child(weather_probe)
+	var weather_probe_environment := Environment.new()
+	var weather_probe_camera := Camera3D.new()
+	var weather_probe_sun := DirectionalLight3D.new()
+	game.add_child(weather_probe_camera)
+	game.add_child(weather_probe_sun)
+	weather_probe.call("configure", weather_probe_environment, weather_probe_camera, weather_probe_sun, 2)
+	weather_probe.call("set_rain", true)
+	var weather_audit: Dictionary = weather_probe.call("get_weather_audit")
+	_check(bool(weather_audit.get("rain_enabled", false)) and int(weather_audit.get("rain_particles", 0)) >= 1000, "desktop storm must activate a dense high-quality rainfall particle field")
+	_check(bool(weather_audit.get("lightning_enabled", false)) and bool(weather_audit.get("wind_animation", false)), "desktop storm must include animated wind and cinematic lightning lighting")
+	weather_probe.call("set_rain", false)
+	game.remove_child(weather_probe)
+	weather_probe.free()
+	weather_probe_camera.free()
+	weather_probe_sun.free()
 
 	# Vehicle class audit: planned GTA V-inspired transport is tracked separately from playable classes.
 	var implemented_vehicle_classes: Array[String] = VehicleExpansionCatalog.get_implemented_classes()
