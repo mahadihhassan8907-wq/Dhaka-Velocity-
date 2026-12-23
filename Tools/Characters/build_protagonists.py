@@ -40,6 +40,11 @@ def build_rig(name):
         "spine": ((0, 0, 0.96), (0, 0, 1.53), "root"),
         "neck": ((0, 0, 1.53), (0, 0, 1.68), "spine"),
         "head": ((0, 0, 1.68), (0, 0, 1.91), "neck"),
+        "jaw": ((0, -0.015, 1.70), (0, -0.02, 1.57), "head"),
+        "eye.L": ((-0.052, -0.12, 1.805), (-0.052, -0.20, 1.805), "head"),
+        "eye.R": ((0.052, -0.12, 1.805), (0.052, -0.20, 1.805), "head"),
+        "lid.L": ((-0.052, -0.14, 1.825), (-0.052, -0.18, 1.825), "head"),
+        "lid.R": ((0.052, -0.14, 1.825), (0.052, -0.18, 1.825), "head"),
     }
     for side, sign in (("L", -1), ("R", 1)):
         specs["upper_arm." + side] = ((sign * 0.27, 0, 1.49), (sign * 0.40, 0, 1.19), "spine")
@@ -156,6 +161,20 @@ def add_character_animations(arm, name):
         20: {"spine": (0.018, 0, 0), "neck": (-0.008, 0, 0), "head": (0, 0, 0.018), "upper_arm.L": (0, 0, -0.012), "upper_arm.R": (0, 0, 0.012)},
         40: {"spine": (0, 0, 0), "neck": (0, 0, 0), "head": (0, 0, 0), "upper_arm.L": (0, 0, 0), "upper_arm.R": (0, 0, 0)},
     }, 40)
+
+    # Facial performance clips: jaw articulation for dialogue and independent eyelid closure.
+    add_nla_clip("Talk_Jaw", {
+        1: {"jaw": (0.0, 0.0, 0.0)},
+        4: {"jaw": (0.24, 0.0, 0.0)},
+        7: {"jaw": (0.04, 0.0, 0.0)},
+        10: {"jaw": (0.20, 0.0, 0.0)},
+        13: {"jaw": (0.0, 0.0, 0.0)},
+    }, 13)
+    add_nla_clip("Blink", {
+        1: {"lid.L": (0.0, 0.0, 0.0), "lid.R": (0.0, 0.0, 0.0)},
+        2: {"lid.L": (0.62, 0.0, 0.0), "lid.R": (0.62, 0.0, 0.0)},
+        4: {"lid.L": (0.0, 0.0, 0.0), "lid.R": (0.0, 0.0, 0.0)},
+    }, 4)
 
     walk_poses = {}
     for frame, swing in ((1, 0.34), (11, -0.34), (21, 0.34)):
@@ -297,7 +316,7 @@ def build_character(index, config):
     ellipsoid("Body_Neck", (0, 0, 1.63), (0.085, 0.085, 0.13), skin, arm, "neck")
     head_width = config["head_width"]
     ellipsoid("Head_Skull", (0, 0, 1.79), (head_width, 0.135, 0.19), skin, arm, "head", 32, 20)
-    ellipsoid("Face_Jaw", (0, -0.015, 1.69), (head_width * 0.82, 0.12, 0.095), skin, arm, "head")
+    ellipsoid("Face_Jaw", (0, -0.015, 1.69), (head_width * 0.82, 0.12, 0.095), skin, arm, "jaw")
     for side, sign in (("L", -1), ("R", 1)):
         ellipsoid("Face_Cheek_" + side, (sign * head_width * 0.62, -0.092, 1.735),
                   (0.065, 0.06, 0.065), skin, arm, "head")
@@ -313,7 +332,7 @@ def build_character(index, config):
                 (sign * 0.018, -0.135, 1.85), 0.018, hair, arm, "head", 0.014)
     ellipsoid("Face_Nose_Bridge", (0, -0.145, 1.765), (0.026, 0.04, 0.052), skin, arm, "head")
     ellipsoid("Face_Nose_Tip", (0, -0.174, 1.744), (0.033, 0.028, 0.022), skin, arm, "head")
-    ellipsoid("Face_Lower_Lip", (0, -0.139, 1.695), (0.042, 0.012, 0.012), beard, arm, "head")
+    ellipsoid("Face_Lower_Lip", (0, -0.139, 1.695), (0.042, 0.012, 0.012), beard, arm, "jaw")
     if index in (0, 2):
         ellipsoid("Face_Beard_Jaw", (0, -0.095, 1.675), (head_width * 0.77, 0.065, 0.06),
                   beard, arm, "head")
