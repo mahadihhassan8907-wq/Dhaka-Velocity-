@@ -14,12 +14,21 @@ var yaw_rate := 0.0
 var slip_angle := 0.0
 var tire_temperatures: Array[float] = [28.0, 28.0, 28.0, 28.0]
 var tire_wear: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var brake_temperature := 28.0
+var engine_temperature := 78.0
+var engine_stress := 0.0
+var drivetrain_condition := 1.0
 
 
 func step(delta: float, speed: float, steering: float, traction: float, braking: bool, throttle: float, drifting: bool, handbrake: bool) -> Dictionary:
 	var safe_delta := clampf(delta, 0.0, 0.05)
 	var speed_ratio := clampf(absf(speed) / 32.0, 0.0, 1.0)
-	var grip := clampf(traction, 0.35, 1.25)
+	var wear_average := 0.0
+	for wear_value in tire_wear:
+		wear_average += wear_value * 0.25
+	var wear_grip_factor := 1.0 - wear_average * 0.38
+	var thermal_grip_factor := 1.0 - maxf(0.0, (tire_temperatures.max() - 92.0) / 45.0) * 0.18
+	var grip := clampf(traction * wear_grip_factor * thermal_grip_factor * drivetrain_condition, 0.22, 1.25)
 	var steer := clampf(steering, -1.0, 1.0)
 	var slip_scale := 0.58 if drifting else 0.16
 	var target_lateral := steer * speed * slip_scale * (1.0 + (1.0 - grip) * 0.65)
@@ -27,7 +36,16 @@ func step(delta: float, speed: float, steering: float, traction: float, braking:
 		target_lateral *= 1.28
 	# Combined longitudinal/lateral tire demand follows a friction-circle limit.
 	# Heavy throttle/braking reduces the lateral grip available for cornering.
-	var longitudinal_demand := clampf(absf(throttle) * (0.48 + speed_ratio * 0.24) + (0.72 if braking else 0.0), 0.0, 1.0)
+	var brake_fade := clampf(1.0 - maxf(0.0, brake_temperature - 180.0) / 520.0, 0.48, 1.0)
+	var longitudinal_demand := clampf(absf(throttle) * (0.48 + speed_ratio * 0.24) + ((0.72 / brake_fade) if braking else 0.0), 0.0, 1.0)
+	if braking:
+		brake_temperature = clampf(brake_temperature + (absf(speed) * 0.42 + 28.0) * safe_delta, 20.0, 720.0)
+	else:
+		brake_temperature = move_toward(brake_temperature, 28.0, safe_delta * (3.5 + maxf(0.0, brake_temperature - 28.0) * 0.025))
+	var engine_load := clampf(absf(throttle) * (0.55 + speed_ratio * 0.45), 0.0, 1.0)
+	engine_temperature = clampf(engine_temperature + (engine_load * 17.0 - maxf(0.0, engine_temperature - 72.0) * 0.075) * safe_delta, 20.0, 145.0)
+	engine_stress = clampf(engine_stress + (maxf(0.0, engine_temperature - 105.0) * 0.002 + maxf(0.0, engine_load - 0.82) * 0.018 - 0.012) * safe_delta, 0.0, 1.0)
+	drivetrain_condition = clampf(1.0 - engine_stress * 0.28, 0.68, 1.0)
 	var lateral_demand := clampf(absf(steer) * speed_ratio * (0.48 if not drifting else 0.88) * (1.0 + (1.0 - grip) * 0.45), 0.0, 1.0)
 	var combined_demand := sqrt(longitudinal_demand * longitudinal_demand + lateral_demand * lateral_demand)
 	var friction_budget := 1.0 if combined_demand <= 1.0 else 1.0 / combined_demand
@@ -69,6 +87,12 @@ func step(delta: float, speed: float, steering: float, traction: float, braking:
 		"lateral_velocity": lateral_velocity,
 		"suspension_offsets": suspension_offsets.duplicate(),
 		"grip": grip,
+		"brake_fade": brake_fade,
+		"brake_temperature": brake_temperature,
+		"engine_temperature": engine_temperature,
+		"engine_stress": engine_stress,
+		"drivetrain_condition": drivetrain_condition,
+		"average_tire_wear": wear_average,
 		"friction_budget": friction_budget,
 		"longitudinal_demand": longitudinal_demand,
 		"lateral_demand": lateral_demand,
@@ -92,6 +116,10 @@ func reset() -> void:
 	slip_angle = 0.0
 	tire_temperatures = [28.0, 28.0, 28.0, 28.0]
 	tire_wear = [0.0, 0.0, 0.0, 0.0]
+	brake_temperature = 28.0
+	engine_temperature = 78.0
+	engine_stress = 0.0
+	drivetrain_condition = 1.0
 
 
 func get_control_assist(speed: float, traction: float, braking: bool, throttle: float, drifting: bool, handbrake: bool) -> Dictionary:
@@ -118,5 +146,9 @@ func get_tire_state() -> Dictionary:
 		"temperatures": tire_temperatures.duplicate(),
 		"wear": tire_wear.duplicate(),
 		"yaw_rate": yaw_rate,
-		"slip_angle": slip_angle
+		"slip_angle": slip_angle,
+		"brake_temperature": brake_temperature,
+		"engine_temperature": engine_temperature,
+		"engine_stress": engine_stress,
+		"drivetrain_condition": drivetrain_condition
 	}
