@@ -23,8 +23,9 @@ func _process(delta: float) -> void:
 		var node: Node3D = entry.get("node")
 		if not is_instance_valid(node):
 			continue
-		var base_position: Vector3 = entry.get("position", Vector3.ZERO)
-		var base_rotation: Vector3 = entry.get("rotation", Vector3.ZERO)
+		# Keep the authored baseline across rescans to prevent transform drift.
+		var base_position: Vector3 = node.get_meta("dv_ambient_base_position", entry.get("position", Vector3.ZERO))
+		var base_rotation: Vector3 = node.get_meta("dv_ambient_base_rotation", entry.get("rotation", Vector3.ZERO))
 		var phase: float = float(entry.get("phase", 0.0))
 		var kind: String = str(entry.get("kind", ""))
 		var wave := sin(_clock * float(entry.get("speed", 1.0)) + phase)
@@ -79,15 +80,31 @@ func _scan_world() -> void:
 			kind = "emissive"
 		if kind == "":
 			continue
+		# Preserve original transforms when dynamically spawned props are rescanned.
+		if not node.has_meta("dv_ambient_base_position"):
+			node.set_meta("dv_ambient_base_position", node.position)
+		if not node.has_meta("dv_ambient_base_rotation"):
+			node.set_meta("dv_ambient_base_rotation", node.rotation)
+		var base_energy := 0.8
+		if kind == "emissive":
+			var emissive_mesh := node as MeshInstance3D
+			var source_material := emissive_mesh.material_override as StandardMaterial3D
+			if source_material == null and emissive_mesh.mesh != null and emissive_mesh.mesh.get_surface_count() > 0:
+				source_material = emissive_mesh.get_active_material(0) as StandardMaterial3D
+			if source_material != null:
+				# Isolate this pulse from other meshes sharing the authored material.
+				var private_material := source_material.duplicate(true) as StandardMaterial3D
+				emissive_mesh.material_override = private_material
+				base_energy = private_material.emission_energy_multiplier
 		node.set_meta("dv_ambient_animation", true)
 		_animated.append({
 			"node": node,
 			"kind": kind,
-			"position": node.position,
-			"rotation": node.rotation,
+			"position": node.get_meta("dv_ambient_base_position"),
+			"rotation": node.get_meta("dv_ambient_base_rotation"),
 			"phase": float(abs(hash(str(node.get_instance_id()))) % 628) / 100.0,
 			"speed": speed,
-			"base_energy": 0.8
+			"base_energy": base_energy
 		})
 	_animated_count = _animated.size()
 
