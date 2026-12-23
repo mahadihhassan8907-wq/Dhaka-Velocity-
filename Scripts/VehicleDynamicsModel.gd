@@ -10,6 +10,10 @@ var lateral_velocity := 0.0
 var suspension_offsets: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var suspension_velocities: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var elapsed := 0.0
+var yaw_rate := 0.0
+var slip_angle := 0.0
+var tire_temperatures: Array[float] = [28.0, 28.0, 28.0, 28.0]
+var tire_wear: Array[float] = [0.0, 0.0, 0.0, 0.0]
 
 
 func step(delta: float, speed: float, steering: float, traction: float, braking: bool, throttle: float, drifting: bool, handbrake: bool) -> Dictionary:
@@ -21,8 +25,23 @@ func step(delta: float, speed: float, steering: float, traction: float, braking:
 	var target_lateral := steer * speed * slip_scale * (1.0 + (1.0 - grip) * 0.65)
 	if handbrake:
 		target_lateral *= 1.28
-	var lateral_response := (2.2 if drifting else 8.0) * grip
+	# Combined longitudinal/lateral tire demand follows a friction-circle limit.
+	# Heavy throttle/braking reduces the lateral grip available for cornering.
+	var longitudinal_demand := clampf(absf(throttle) * (0.48 + speed_ratio * 0.24) + (0.72 if braking else 0.0), 0.0, 1.0)
+	var lateral_demand := clampf(absf(steer) * speed_ratio * (0.48 if not drifting else 0.88) * (1.0 + (1.0 - grip) * 0.45), 0.0, 1.0)
+	var combined_demand := sqrt(longitudinal_demand * longitudinal_demand + lateral_demand * lateral_demand)
+	var friction_budget := 1.0 if combined_demand <= 1.0 else 1.0 / combined_demand
+	target_lateral *= friction_budget
+	var lateral_response := (2.2 if drifting else 8.0) * grip * friction_budget
 	lateral_velocity = lerpf(lateral_velocity, target_lateral, 1.0 - exp(-lateral_response * safe_delta))
+	slip_angle = atan2(lateral_velocity, maxf(absf(speed), 0.5))
+	var target_yaw_rate := steer * speed_ratio * (1.8 if not drifting else 2.45) * friction_budget
+	yaw_rate = lerpf(yaw_rate, target_yaw_rate, 1.0 - exp(-5.5 * safe_delta))
+	for wheel_index in range(4):
+		var wheel_slip := absf(steer) * speed_ratio * (0.45 if wheel_index < 2 else 0.28) + (0.34 if handbrake else 0.0)
+		var heat_input := wheel_slip * (8.0 if drifting else 3.0) + longitudinal_demand * 1.8
+		tire_temperatures[wheel_index] = clampf(tire_temperatures[wheel_index] + (heat_input - (tire_temperatures[wheel_index] - 24.0) * 0.12) * safe_delta, 20.0, 125.0)
+		tire_wear[wheel_index] = clampf(tire_wear[wheel_index] + wheel_slip * safe_delta * 0.0008, 0.0, 1.0)
 	if absf(speed) < 0.25:
 		lateral_velocity = move_toward(lateral_velocity, 0.0, safe_delta * 8.0)
 
@@ -49,7 +68,14 @@ func step(delta: float, speed: float, steering: float, traction: float, braking:
 	return {
 		"lateral_velocity": lateral_velocity,
 		"suspension_offsets": suspension_offsets.duplicate(),
-		"grip": grip
+		"grip": grip,
+		"friction_budget": friction_budget,
+		"longitudinal_demand": longitudinal_demand,
+		"lateral_demand": lateral_demand,
+		"yaw_rate": yaw_rate,
+		"slip_angle": slip_angle,
+		"tire_temperatures": tire_temperatures.duplicate(),
+		"tire_wear": tire_wear.duplicate()
 	}
 
 
@@ -62,6 +88,10 @@ func reset() -> void:
 	suspension_offsets = [0.0, 0.0, 0.0, 0.0]
 	suspension_velocities = [0.0, 0.0, 0.0, 0.0]
 	elapsed = 0.0
+	yaw_rate = 0.0
+	slip_angle = 0.0
+	tire_temperatures = [28.0, 28.0, 28.0, 28.0]
+	tire_wear = [0.0, 0.0, 0.0, 0.0]
 
 
 func get_control_assist(speed: float, traction: float, braking: bool, throttle: float, drifting: bool, handbrake: bool) -> Dictionary:
@@ -80,4 +110,13 @@ func get_control_assist(speed: float, traction: float, braking: bool, throttle: 
 		"engine_torque_factor": 1.0 - traction_cut,
 		"abs_brake_factor": abs_factor,
 		"wheel_spin_risk": wheel_spin_risk
+	}
+
+
+func get_tire_state() -> Dictionary:
+	return {
+		"temperatures": tire_temperatures.duplicate(),
+		"wear": tire_wear.duplicate(),
+		"yaw_rate": yaw_rate,
+		"slip_angle": slip_angle
 	}
