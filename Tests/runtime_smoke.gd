@@ -267,13 +267,13 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(wildlife), "ambient wildlife director must be attached to the open world")
 	if is_instance_valid(wildlife):
 		_check(int(wildlife.call("get_species_count")) == 3, "ambient birdlife must include three distinct local species silhouettes")
-		_check(int(wildlife.call("get_bird_count")) == 9, "balanced quality must spawn a bounded nine-bird ambient population")
+		_check(int(wildlife.call("get_bird_count")) == 15, "ultra quality must spawn a bounded fifteen-bird ambient population")
 		wildlife.call("set_quality", 2)
-		_check(int(wildlife.call("get_bird_count")) == 15, "high quality must use a bounded nine-bird ambient population")
+		_check(int(wildlife.call("get_bird_count")) == 9, "high quality must use a bounded nine-bird ambient population")
 		wildlife.call("set_quality", 0)
 		_check(int(wildlife.call("get_bird_count")) == 6, "performance quality must reduce wildlife population for mobile devices")
 		wildlife.call("set_quality", 1)
-		_check(int(wildlife.call("get_bird_count")) == 9, "wildlife quality changes must restore the ultra population cleanly")
+		_check(int(wildlife.call("get_bird_count")) == 15, "wildlife quality changes must restore the ultra population cleanly")
 
 	# Roadside encounter: proximity, rescue outcome, one-time reward and repeat protection.
 	var encounter_director := game.get("random_encounter_director") as Node3D
