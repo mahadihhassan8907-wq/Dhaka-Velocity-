@@ -845,11 +845,11 @@ func _load_saved_settings() -> void:
 	var saved_completed: Array = config.get_value("story", "mission_completed", [])
 	for i in range(3):
 		if i < saved_steps.size():
-			character_mission_steps[i] = clampi(int(saved_steps[i]), 0, 4 if i == 0 else 3)
+			character_mission_steps[i] = clampi(int(saved_steps[i]), 0, 7 if i == 0 else 6)
 		if i < saved_active.size():
-			character_mission_active[i] = bool(saved_active[i]) and character_mission_steps[i] < (4 if i == 0 else 3)
+			character_mission_active[i] = bool(saved_active[i]) and character_mission_steps[i] < (7 if i == 0 else 6)
 		if i < saved_completed.size():
-			character_mission_completed[i] = clampi(int(saved_completed[i]), 0, 4 if i == 0 else 3)
+			character_mission_completed[i] = clampi(int(saved_completed[i]), 0, 7 if i == 0 else 6)
 
 func _save_game_settings() -> void:
 	var config := ConfigFile.new()
@@ -6830,7 +6830,7 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 		caption.add_theme_color_override("font_color", Color(0.72, 0.84, 0.90))
 		feature_content.add_child(caption)
 	var selected_story := Label.new()
-	selected_story.text = "CURRENT STORY  •  %s  •  %d / 3 CHAPTERS" % [character_names[character_index], character_mission_completed[character_index]]
+	selected_story.text = "CURRENT STORY  •  %s  •  %d / 6 CHAPTERS" % [character_names[character_index], character_mission_completed[character_index]]
 	selected_story.add_theme_font_size_override("font_size", 15)
 	selected_story.add_theme_color_override("font_color", Color(0.91, 0.78, 0.42))
 	hero_content.add_child(selected_story)
@@ -6951,7 +6951,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		arc_title.add_theme_color_override("font_color", Color(0.68, 0.79, 0.85))
 		card_content.add_child(arc_title)
 		var progress := Label.new()
-		progress.text = "STORY PROGRESS  •  %d / 3" % character_mission_completed[character_id]
+		progress.text = "STORY PROGRESS  •  %d / 6" % character_mission_completed[character_id]
 		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		progress.add_theme_font_size_override("font_size", 11)
 		progress.add_theme_color_override("font_color", Color(0.88, 0.78, 0.48))
@@ -6979,7 +6979,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		card_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card_content.add_child(card_spacer)
 	var footer := Label.new()
-	footer.text = "9 PERSONAL STORY CHAPTERS  •  3 PROTAGONISTS  •  COMPLETE EACH ARC TO UNLOCK THE SHARED FINALE"
+	footer.text = "18 PERSONAL STORY CHAPTERS  •  3 PROTAGONISTS  •  COMPLETE ALL ARCS TO UNLOCK THE SHARED FINALE"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_theme_font_size_override("font_size", 11)
 	footer.add_theme_color_override("font_color", Color(0.54, 0.70, 0.77))
@@ -7043,12 +7043,12 @@ func _build_character_portrait(index: int, background_color: Color, accent_color
 
 
 func _refresh_mission_select_panel() -> void:
-	if mission_progress_labels.size() != 3 or mission_chapter_buttons.size() != 9:
+	if mission_progress_labels.size() != 3 or mission_chapter_buttons.size() != 18:
 		return
 	for character_id in range(3):
 		mission_progress_labels[character_id].text = "STORY PROGRESS  •  %d / 3" % character_mission_completed[character_id]
 		var missions: Array[Dictionary] = StoryDirector.get_missions(character_id, character_home_positions[character_id])
-		for mission_id in range(3):
+		for mission_id in range(6):
 			var mission: Dictionary = missions[mission_id]
 			var state_text := "AVAILABLE"
 			if mission_id < character_mission_completed[character_id]:
@@ -7057,7 +7057,7 @@ func _refresh_mission_select_panel() -> void:
 				state_text = "LOCKED"
 			elif character_mission_active[character_id]:
 				state_text = "IN PROGRESS"
-			var chapter_button := mission_chapter_buttons[character_id * 3 + mission_id]
+			var chapter_button := mission_chapter_buttons[character_id * 6 + mission_id]
 			chapter_button.text = "CHAPTER %d  •  %s\n%s" % [mission_id + 1, String(mission["title"]), state_text]
 			chapter_button.disabled = mission_id != character_mission_steps[character_id]
 	for portrait_viewport in mission_portrait_viewports:
@@ -7986,7 +7986,7 @@ func _get_world_statistics_text() -> String:
 	for completed_count in character_mission_completed:
 		total_completed += int(completed_count)
 	var vehicle_name := "SUV" if selected_suv else "SPORT SEDAN"
-	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/10 chapters completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
+	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/19 chapters completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
 
 
 func _manual_save_game() -> void:
