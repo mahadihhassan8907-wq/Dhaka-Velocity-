@@ -55,6 +55,12 @@ func _run_smoke_checks() -> void:
 	var window_finish: StandardMaterial3D = WorldVisualFidelity._tune_material(shared_source, "glass window", 2) as StandardMaterial3D
 	_check(car_finish != window_finish, "shared source material must produce distinct semantic variants for paint and glass")
 	_check(car_finish != null and window_finish != null and car_finish.roughness > window_finish.roughness, "paint and glass must keep their own high-quality roughness response")
+	var desktop_environment := Environment.new()
+	var desktop_sun := DirectionalLight3D.new()
+	var desktop_visual_report: Dictionary = WorldVisualFidelity.apply_world(game, desktop_environment, desktop_sun, 2)
+	_check(desktop_environment.ssao_enabled and desktop_environment.ssil_enabled and desktop_environment.ssr_enabled, "desktop ultra quality must enable SSAO, indirect screen-space lighting and reflections")
+	_check(desktop_sun.shadow_enabled and desktop_sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "desktop ultra quality must use four-cascade directional shadows")
+	_check(float(desktop_environment.glow_intensity) >= 0.3 and int(desktop_visual_report.get("meshes", 0)) > 0, "desktop ultra visual pass must apply cinematic glow and process world geometry")
 
 
 	# Scene-wide ambient animation director covers decorative props and dynamically spawned markers.
