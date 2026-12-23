@@ -177,6 +177,10 @@ func _physics_process(delta: float) -> void:
 				_set_actor_animation(data, "idle")
 			else:
 				var direction := to_target.normalized()
+				var avoidance: Vector3 = body.get_meta("traffic_avoidance_vector", Vector3.ZERO)
+				avoidance.y = 0.0
+				if avoidance.length_squared() > 0.01:
+					direction = (direction + avoidance.normalized() * 0.72).normalized()
 				if is_instance_valid(player_ref) and body.global_position.distance_to(player_ref.global_position) < 3.2:
 					data["activity"] = "evading_player"
 					var away := body.global_position - player_ref.global_position
