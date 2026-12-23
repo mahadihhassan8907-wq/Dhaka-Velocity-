@@ -64,6 +64,18 @@ func _run_smoke_checks() -> void:
 		var animation_audit: Dictionary = ambient_animation.call("get_animation_audit")
 		_check(int(animation_audit.get("animated_visual_nodes", 0)) >= 1, "world animation director must register visual nodes for ambient motion")
 		_check(animation_audit.has("by_type"), "world animation audit must report animation categories")
+		# Repeated discovery must preserve the original transform, not capture a
+		# currently animated position and accumulate drift over time.
+		var animation_probe := Node3D.new()
+		animation_probe.name = "QA_Tree_Canopy_Leaf"
+		animation_probe.position = Vector3(3.0, 2.0, 1.0)
+		game.add_child(animation_probe)
+		ambient_animation.call("_scan_world")
+		var authored_probe_position: Vector3 = animation_probe.get_meta("dv_ambient_base_position", Vector3.ZERO)
+		animation_probe.position += Vector3(0.0, 0.75, 0.0)
+		ambient_animation.call("_scan_world")
+		_check(animation_probe.get_meta("dv_ambient_base_position", Vector3.ZERO).is_equal_approx(authored_probe_position), "ambient animation rescan must retain authored baseline and prevent cumulative transform drift")
+		animation_probe.queue_free()
 		var animated_types: Dictionary = animation_audit.get("by_type", {})
 		_check(int(animated_types.get("water", 0)) >= 2, "ambient animation must cover both the open sea and mainland river water")
 
