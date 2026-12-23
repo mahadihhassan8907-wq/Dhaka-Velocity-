@@ -5,12 +5,12 @@ extends Node3D
 
 const CHARACTER_NAMES: Array[String] = ["Marcus", "Felix", "Damian"]
 const ROUTE_OFFSETS: Array = [
-	[Vector3(-8.0, 0.0, -12.0), Vector3(17.0, 0.0, -9.0), Vector3(13.0, 0.0, 16.0), Vector3(0.0, 0.0, -7.0)],
-	[Vector3(-14.0, 0.0, -9.0), Vector3(-20.0, 0.0, 13.0), Vector3(12.0, 0.0, 19.0), Vector3(0.0, 0.0, -7.0)],
-	[Vector3(14.0, 0.0, -11.0), Vector3(21.0, 0.0, 8.0), Vector3(-15.0, 0.0, 18.0), Vector3(0.0, 0.0, -7.0)]
+	[Vector3(-8.0,0.0,-12.0),Vector3(8.0,0.0,-18.0),Vector3(17.0,0.0,-9.0),Vector3(13.0,0.0,16.0),Vector3(-12.0,0.0,13.0),Vector3(0.0,0.0,-7.0)],
+	[Vector3(-14.0,0.0,-9.0),Vector3(-8.0,0.0,-19.0),Vector3(-20.0,0.0,13.0),Vector3(12.0,0.0,19.0),Vector3(18.0,0.0,-8.0),Vector3(0.0,0.0,-7.0)],
+	[Vector3(14.0,0.0,-11.0),Vector3(8.0,0.0,-17.0),Vector3(21.0,0.0,8.0),Vector3(-15.0,0.0,18.0),Vector3(-19.0,0.0,-6.0),Vector3(0.0,0.0,-7.0)]
 ]
 const WALK_SPEEDS: Array[float] = [1.85, 2.05, 1.72]
-const SCHEDULE_ACTIVITY_NAMES: Array[String] = ["morning_routine", "work_and_errands", "social_time", "rest_at_home"]
+const SCHEDULE_ACTIVITY_NAMES: Array[String] = ["morning_exercise", "commute", "work_and_errands", "social_time", "evening_leisure", "rest_at_home"]
 const GRAVITY: float = 20.0
 
 var active_index: int = 0
@@ -98,6 +98,7 @@ func _spawn_actor(index: int, spawn_position: Vector3, visual_sources: Array) ->
 		"stuck": 0.0,
 		"last_position": body.global_position,
 		"activity_steps": 0,
+		"social_cooldown": rng.randf_range(8.0, 20.0),
 		"phase": rng.randf_range(0.0, TAU),
 		"clip": "idle"
 	}
@@ -145,6 +146,8 @@ func _physics_process(delta: float) -> void:
 			continue
 		var slot := _get_schedule_slot(world_hour)
 		data["activity"] = _get_schedule_activity(slot)
+		body.set_meta("life_activity", data["activity"])
+		body.set_meta("life_schedule_slot", slot)
 		if slot != int(data.get("slot", -1)):
 			data["slot"] = slot
 			var new_anchor := _get_schedule_target(index, slot)
@@ -154,6 +157,7 @@ func _physics_process(delta: float) -> void:
 			data["activity_steps"] = 0
 			data["stuck"] = 0.0
 
+		data["social_cooldown"] = maxf(0.0, float(data.get("social_cooldown", 0.0))-delta)
 		var wait_time := float(data.get("wait", 0.0))
 		if wait_time > 0.0:
 			data["wait"] = maxf(0.0, wait_time - delta)
@@ -168,6 +172,12 @@ func _physics_process(delta: float) -> void:
 				var rng := data.get("rng") as RandomNumberGenerator
 				data["wait"] = rng.randf_range(7.0, 18.0)
 				data["activity_steps"] = int(data.get("activity_steps", 0)) + 1
+				# Actors pause at destinations, greet nearby life actors and then continue their schedule.
+				if data["activity"] == "social_time" and float(data.get("social_cooldown", 0.0)) <= 0.0:
+					data["social_cooldown"] = rng.randf_range(22.0, 48.0)
+					body.set_meta("social_interaction", "greeting_or_conversation")
+				else:
+					body.set_meta("social_interaction", "none")
 				if int(data["activity_steps"]) >= 3:
 					data["target"] = data["anchor"]
 					data["activity_steps"] = 0
@@ -233,13 +243,17 @@ func _get_world_hour() -> float:
 
 
 func _get_schedule_slot(hour: float) -> int:
-	if hour >= 5.0 and hour < 8.0:
-		return 0 # Morning: breakfast / neighbourhood walk.
-	if hour >= 8.0 and hour < 17.0:
-		return 1 # Day: work / errands.
-	if hour >= 17.0 and hour < 21.0:
-		return 2 # Evening: recreation / social visit.
-	return 3 # Night: return home.
+	if hour >= 5.0 and hour < 7.0:
+		return 0 # Dawn exercise and neighbourhood routine.
+	if hour >= 7.0 and hour < 9.0:
+		return 1 # Morning commute to work or errands.
+	if hour >= 9.0 and hour < 17.0:
+		return 2 # Work and daytime errands.
+	if hour >= 17.0 and hour < 20.0:
+		return 3 # Social visits and community time.
+	if hour >= 20.0 and hour < 23.0:
+		return 4 # Evening leisure before heading home.
+	return 5 # Night rest at home.
 
 
 func _get_schedule_target(index: int, slot: int) -> Vector3:
