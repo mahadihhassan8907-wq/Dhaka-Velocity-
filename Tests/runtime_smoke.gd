@@ -2090,12 +2090,15 @@ func _run_smoke_checks() -> void:
 		var life_positions: Array = life_director.call("get_character_positions")
 		_check(life_positions.size() == 3, "daily-life simulation must retain a world position for all three protagonists")
 
-	# Release the instantiated world before exiting so the smoke test does not leave scene objects alive.
+	# Release rendered portrait viewports and the instantiated world before test shutdown.
 	if is_instance_valid(game):
+		var portrait_viewports: Array = game.get("mission_portrait_viewports")
+		portrait_viewports.clear()
 		root.remove_child(game)
-		game.free()
+		game.queue_free()
 	await process_frame
 	await process_frame
+	await RenderingServer.frame_post_draw
 
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
