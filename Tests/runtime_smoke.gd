@@ -59,12 +59,12 @@ func _run_smoke_checks() -> void:
 	_check(game.get_node_or_null("Character_Performance_Director") != null, "character facial performance director must be integrated into the live world")
 	_check(game.get_node_or_null("NPC_Traffic_Awareness") != null, "NPC traffic perception director must be integrated into the live world")
 	_check(game.get_node_or_null("World_Audio_Director") != null, "layered world ambience director must be integrated into the live world")
-	var live_audio := game.get_node("World_Audio_Director") as WorldAudioDirector
-	_check(int(live_audio.get_audit().get("beds", 0)) == 4, "world audio must initialize four independent environmental ambience layers")
-	var live_character_performance := game.get_node("Character_Performance_Director") as CharacterPerformanceDirector
-	_check(live_character_performance.get_audit().has("facial_meshes"), "character performance audit must report authored facial morph coverage")
-	var live_traffic_awareness := game.get_node("NPC_Traffic_Awareness") as NpcTrafficAwareness
-	_check(live_traffic_awareness.get_audit().has("active_avoidance_decisions"), "NPC traffic awareness must expose auditable local hazard decisions")
+	var live_audio: Node = game.get_node("World_Audio_Director")
+	_check(int(live_audio.call("get_audit").get("beds", 0)) == 4, "world audio must initialize four independent environmental ambience layers")
+	var live_character_performance: Node = game.get_node("Character_Performance_Director")
+	_check(live_character_performance.call("get_audit").has("facial_meshes"), "character performance audit must report authored facial morph coverage")
+	var live_traffic_awareness: Node = game.get_node("NPC_Traffic_Awareness")
+	_check(live_traffic_awareness.call("get_audit").has("active_avoidance_decisions"), "NPC traffic awareness must expose auditable local hazard decisions")
 
 	var cinematic_probe := CinematicMissionDirector.new()
 	root.add_child(cinematic_probe)
