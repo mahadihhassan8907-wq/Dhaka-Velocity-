@@ -19,6 +19,7 @@ const CityFacilityModel = preload("res://Scripts/CityFacilitySystem.gd")
 const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
+const MilitaryBaseSecurityDirector = preload("res://Scripts/MilitaryBaseSecurityDirector.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 const RandomEncounterDirector = preload("res://Scripts/RandomEncounterDirector.gd")
 const AmbientTransportFleet = preload("res://Scripts/AmbientTransportFleet.gd")
@@ -3014,12 +3015,18 @@ func _build_outer_districts() -> void:
 	base.add_child(gate)
 	_city_solid_box(gate, Vector3(26.0,5.0,8.0), Vector3(0.0,2.5,-5.0), Color(0.38,0.43,0.39))
 	_city_box(gate, Vector3(30.0,0.6,2.0), Vector3(0.0,5.3,-5.0), Color(0.16,0.22,0.23))
+	var military_barrier_arms: Array[Node3D] = []
 	for lane in [-7.0,7.0]:
 		var arm := _city_box(gate, Vector3(10.0,0.25,0.25), Vector3(lane,2.0,0.0), Color(0.92,0.82,0.22))
 		arm.name = "Military_Checkpoint_Barrier_Arm"
+		military_barrier_arms.append(arm)
 	_city_box(gate, Vector3(3.0,3.0,3.0), Vector3(-13.0,1.5,0.0), Color(0.12,0.20,0.23))
 	_city_box(gate, Vector3(3.0,3.0,3.0), Vector3(13.0,1.5,0.0), Color(0.12,0.20,0.23))
 	_add_district_sign(base, "MILITARY AIR STATION  •  CONTROLLED ACCESS", Vector3(0.0, 15.0, -44.0), Color(0.92, 0.78, 0.35))
+	var military_security := MilitaryBaseSecurityDirector.new()
+	military_security.name = "Military_Base_Security_Director"
+	base.add_child(military_security)
+	military_security.call("setup", self, military_barrier_arms)
 
 	# High-value reserve bank: purpose-built heist location with a secure vault chamber.
 	var reserve_bank := Node3D.new()
