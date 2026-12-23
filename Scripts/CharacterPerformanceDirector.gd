@@ -53,7 +53,7 @@ func _scan_actors() -> void:
 	for candidate in root.find_children("*", "Node3D", true, false):
 		var actor_node := candidate as Node3D
 		var actor_name := actor_node.name.to_lower()
-		if not (actor_name.contains("character") or actor_name.contains("protagonist") or actor_name.contains("npc") or actor_node.has_meta("protagonist_life_actor")):
+		if not (actor_name.contains("character") or actor_name.contains("protagonist") or actor_name.contains("npc") or actor_name.contains("marcus") or actor_name.contains("felix") or actor_name.contains("damian") or actor_node.has_meta("protagonist_life_actor") or actor_node.has_meta("production_character_glb")):
 			continue
 		var mesh_entries: Array[Dictionary] = []
 		for mesh_candidate in actor_node.find_children("*", "MeshInstance3D", true, false):
@@ -63,7 +63,7 @@ func _scan_actors() -> void:
 			for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
 				var shape_name := String(mesh_node.mesh.get_blend_shape_name(shape_index)).to_lower()
 				if shape_name.contains("blink") or shape_name.contains("eye_close"):
-					if not mesh_entries.is_empty():
+					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
 						mesh_entries[mesh_entries.size() - 1]["blink"] = shape_index
 					else:
 						mesh_entries.append({"mesh": mesh_node, "blink": shape_index, "mouth": -1})
