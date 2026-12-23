@@ -130,6 +130,10 @@ func _run_smoke_checks() -> void:
 	tire_dynamics.call("reset")
 	var reset_tire_state: Dictionary = tire_dynamics.call("get_tire_state")
 	_check(float(reset_tire_state.get("yaw_rate", 1.0)) == 0.0 and float(reset_tire_state.get("slip_angle", 1.0)) == 0.0, "vehicle tire dynamics must reset yaw and slip state cleanly")
+	_check(float(tire_audit.get("brake_temperature", 0.0)) > 28.0, "sustained braking must build brake heat")
+	_check(float(tire_audit.get("engine_temperature", 0.0)) > 78.0, "sustained engine load must raise engine temperature")
+	_check(tire_audit.has("engine_stress") and tire_audit.has("drivetrain_condition"), "vehicle dynamics must expose thermal stress and drivetrain health")
+	_check(float(reset_tire_state.get("brake_temperature", 0.0)) == 28.0 and float(reset_tire_state.get("engine_temperature", 0.0)) == 78.0, "vehicle thermal state must reset to safe baseline")
 
 	# Scene-wide ambient animation director covers decorative props and dynamically spawned markers.
 	var ambient_animation := game.get_node_or_null("World_Ambient_Animation_Director")
