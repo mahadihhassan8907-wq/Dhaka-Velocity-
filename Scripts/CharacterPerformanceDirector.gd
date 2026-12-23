@@ -23,6 +23,17 @@ func _process(delta: float) -> void:
 			continue
 		var meshes: Array = actor.get("meshes", [])
 		var blink := 1.0 if fposmod(elapsed + float(actor.get("phase", 0.0)), 4.7) < 0.13 else 0.0
+		var jaw_open := (sin(elapsed * 12.0 + float(actor.get("phase", 0.0))) * 0.5 + 0.5) * 0.24 if bool(actor.get("speaking", false)) else 0.0
+		for rig_entry in actor.get("skeletons", []):
+			var skeleton: Skeleton3D = rig_entry.get("skeleton")
+			if not is_instance_valid(skeleton):
+				continue
+			var jaw_index: int = int(rig_entry.get("jaw", -1))
+			if jaw_index >= 0:
+				skeleton.set_bone_pose_rotation(jaw_index, Quaternion(Vector3.RIGHT, jaw_open))
+			for lid_index in rig_entry.get("lids", []):
+				if int(lid_index) >= 0:
+					skeleton.set_bone_pose_rotation(int(lid_index), Quaternion(Vector3.RIGHT, blink * 0.62))
 		for entry in meshes:
 			var mesh_node: MeshInstance3D = entry.get("mesh")
 			if not is_instance_valid(mesh_node):
@@ -49,7 +60,7 @@ func _scan_actors() -> void:
 	var root := get_parent()
 	if root == null:
 		return
-	var counts := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0}
+	var counts := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0, "facial_rigs": 0, "jaw_bones": 0, "blink_bones": 0}
 	for candidate in root.find_children("*", "Node3D", true, false):
 		var actor_node := candidate as Node3D
 		var actor_name := actor_node.name.to_lower()
@@ -76,7 +87,18 @@ func _scan_actors() -> void:
 					counts["mouth_shapes"] += 1
 			if not mesh_entries.is_empty():
 				counts["facial_meshes"] += 1
-		next.append({"node": actor_node, "meshes": mesh_entries, "phase": float(abs(actor_node.get_instance_id()) % 997) * 0.013, "speaking": false})
+		var skeleton_entries: Array[Dictionary] = []
+		for skeleton_candidate in actor_node.find_children("*", "Skeleton3D", true, false):
+			var skeleton := skeleton_candidate as Skeleton3D
+			var jaw_index := skeleton.find_bone("jaw")
+			var lids: Array[int] = [skeleton.find_bone("lid.L"), skeleton.find_bone("lid.R")]
+			if jaw_index >= 0 or lids[0] >= 0 or lids[1] >= 0:
+				skeleton_entries.append({"skeleton": skeleton, "jaw": jaw_index, "lids": lids})
+				counts["facial_rigs"] += 1
+				if jaw_index >= 0:
+					counts["jaw_bones"] += 1
+				counts["blink_bones"] += int(lids[0] >= 0) + int(lids[1] >= 0)
+		next.append({"node": actor_node, "meshes": mesh_entries, "skeletons": skeleton_entries, "phase": float(abs(actor_node.get_instance_id()) % 997) * 0.013, "speaking": false})
 		counts["actors"] += 1
 	actors = next
 	audit = counts
