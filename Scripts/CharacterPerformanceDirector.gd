@@ -64,7 +64,7 @@ func _scan_actors() -> void:
 	for candidate in root.find_children("*", "Node3D", true, false):
 		var actor_node := candidate as Node3D
 		var actor_name := actor_node.name.to_lower()
-		if not (actor_name.contains("character") or actor_name.contains("protagonist") or actor_name.contains("npc") or actor_name.contains("marcus") or actor_name.contains("felix") or actor_name.contains("damian") or actor_node.has_meta("protagonist_life_actor") or actor_node.has_meta("production_character_glb")):
+		if not (actor_name.contains("character") or actor_name.contains("player") or actor_name.contains("protagonist") or actor_name.contains("npc") or actor_name.contains("marcus") or actor_name.contains("felix") or actor_name.contains("damian") or actor_node.has_meta("protagonist_life_actor") or actor_node.has_meta("production_character_glb")):
 			continue
 		var mesh_entries: Array[Dictionary] = []
 		for mesh_candidate in actor_node.find_children("*", "MeshInstance3D", true, false):
