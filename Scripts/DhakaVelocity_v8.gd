@@ -23,6 +23,10 @@ const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
 const RandomEncounterDirector = preload("res://Scripts/RandomEncounterDirector.gd")
 const AmbientTransportFleet = preload("res://Scripts/AmbientTransportFleet.gd")
 const WorldAmbientAnimationDirector = preload("res://Scripts/WorldAmbientAnimationDirector.gd")
+const CinematicMissionDirector = preload("res://Scripts/CinematicMissionDirector.gd")
+const CharacterPerformanceDirector = preload("res://Scripts/CharacterPerformanceDirector.gd")
+const NpcTrafficAwareness = preload("res://Scripts/NpcTrafficAwareness.gd")
+const WorldAudioDirector = preload("res://Scripts/WorldAudioDirector.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -520,6 +524,18 @@ func _ready() -> void:
 	var world_animation_director := WorldAmbientAnimationDirector.new()
 	world_animation_director.name = "World_Ambient_Animation_Director"
 	add_child(world_animation_director)
+	var cinematic_mission_director := CinematicMissionDirector.new()
+	cinematic_mission_director.name = "Cinematic_Mission_Director"
+	add_child(cinematic_mission_director)
+	var character_performance_director := CharacterPerformanceDirector.new()
+	character_performance_director.name = "Character_Performance_Director"
+	add_child(character_performance_director)
+	var npc_traffic_awareness := NpcTrafficAwareness.new()
+	npc_traffic_awareness.name = "NPC_Traffic_Awareness"
+	add_child(npc_traffic_awareness)
+	var world_audio_director := WorldAudioDirector.new()
+	world_audio_director.name = "World_Audio_Director"
+	add_child(world_audio_director)
 	steering_mode_button.text = "STEER: WHEEL" if steering_mode == 1 else "STEER: BUTTONS"
 	steering_wheel.visible = steering_mode == 1
 	for button in steering_buttons:
