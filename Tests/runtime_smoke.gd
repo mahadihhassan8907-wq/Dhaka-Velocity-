@@ -528,6 +528,7 @@ func _run_smoke_checks() -> void:
 	if is_instance_valid(military_security):
 		var security_audit: Dictionary = military_security.call("get_security_audit")
 		_check(int(security_audit.get("guards",0)) == 4 and int(security_audit.get("barriers",0)) == 2, "military base must operate four patrol guards and two responsive barriers")
+		_check(security_audit.has("investigating") and security_audit.has("pursuing") and security_audit.has("visible_intruder"), "military security AI must expose investigation, pursuit and visual detection states")
 	_check(is_instance_valid(game.find_child("High_Value_Reserve_Bank", true, false)), "the connected heist story must have a high-value reserve bank location")
 	_check(is_instance_valid(game.find_child("Reserve_Bank_Vault_Chamber", true, false)), "the reserve bank must contain a distinct vault chamber")
 	_check(_count_named_nodes(game, "MissionChapter_") == 36, "mission mode must render all thirty-six personal story chapters as selectable cards")
