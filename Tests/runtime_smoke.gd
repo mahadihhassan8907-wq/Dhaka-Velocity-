@@ -120,7 +120,11 @@ func _run_smoke_checks() -> void:
 	var weather_audit: Dictionary = weather_probe.call("get_weather_audit")
 	_check(bool(weather_audit.get("rain_enabled", false)) and int(weather_audit.get("rain_particles", 0)) >= 1000, "desktop storm must activate a dense high-quality rainfall particle field")
 	_check(bool(weather_audit.get("lightning_enabled", false)) and bool(weather_audit.get("wind_animation", false)), "desktop storm must include animated wind and cinematic lightning lighting")
+	weather_probe.storm_clock = 0.0
+	weather_probe.call("_process", 0.016)
+	_check(weather_probe.storm_flash.light_energy > 0.0, "storm lightning must produce a timed directional flash during rainfall")
 	weather_probe.call("set_rain", false)
+	_check(is_zero_approx(weather_probe.storm_flash.light_energy), "lightning flash must stop when rain is disabled")
 	game.remove_child(weather_probe)
 	weather_probe.free()
 	weather_probe_camera.free()
