@@ -78,10 +78,12 @@ func _scan_actors() -> void:
 		var mesh_entries: Array[Dictionary] = []
 		for mesh_candidate in actor_node.find_children("*", "MeshInstance3D", true, false):
 			var mesh_node := mesh_candidate as MeshInstance3D
-			if mesh_node.mesh == null:
+			if mesh_node.mesh == null or not (mesh_node.mesh is ArrayMesh):
 				continue
-			for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
-				var shape_name := String(mesh_node.mesh.get_blend_shape_name(shape_index)).to_lower()
+			var blend_mesh := mesh_node.mesh as ArrayMesh
+			var mesh_entry_count_before := mesh_entries.size()
+			for shape_index in range(blend_mesh.get_blend_shape_count()):
+				var shape_name := String(blend_mesh.get_blend_shape_name(shape_index)).to_lower()
 				if shape_name.contains("blink") or shape_name.contains("eye_close"):
 					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
 						mesh_entries[mesh_entries.size() - 1]["blink"] = shape_index
@@ -94,7 +96,7 @@ func _scan_actors() -> void:
 					else:
 						mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": shape_index})
 					counts["mouth_shapes"] += 1
-			if not mesh_entries.is_empty():
+			if mesh_entries.size() > mesh_entry_count_before:
 				counts["facial_meshes"] += 1
 		var skeleton_entries: Array[Dictionary] = []
 		for skeleton_candidate in actor_node.find_children("*", "Skeleton3D", true, false):
