@@ -21,10 +21,12 @@ var star_decay_timer := 0.0
 var target: Node3D
 var police_units: Array[Node3D] = []
 var hud_label: Label
+var siren_stream: AudioStreamWAV
 
 
 func _ready() -> void:
 	_build_hud()
+	siren_stream = _build_siren_stream()
 
 
 func set_target(value: Node3D) -> void:
@@ -105,6 +107,7 @@ func _spawn_police_unit() -> void:
 	var angle := float(police_units.size()) * 2.2 + 1.0
 	unit.position = target.global_position + Vector3(cos(angle) * 22.0, 0.0, sin(angle) * 22.0)
 	add_child(unit)
+	unit.set_meta("pursuit_role", police_units.size())
 	_build_police_vehicle(unit)
 	police_units.append(unit)
 
@@ -147,6 +150,14 @@ func _build_police_vehicle(root: Node3D) -> void:
 	root.set_meta("red_light", red)
 	root.set_meta("blue_light", blue)
 	root.set_meta("flash_timer", 0.0)
+	var siren := AudioStreamPlayer3D.new()
+	siren.name = "Police_Emergency_Siren"
+	siren.stream = siren_stream
+	siren.unit_size = 18.0
+	siren.max_distance = 110.0
+	siren.volume_db = -8.0
+	root.add_child(siren)
+	siren.play()
 
 
 func _update_police_units(delta: float) -> void:
@@ -156,13 +167,31 @@ func _update_police_units(delta: float) -> void:
 		if not is_instance_valid(unit):
 			police_units.remove_at(index)
 			continue
-		var offset := target.global_position - unit.global_position
+		var target_velocity := Vector3.ZERO
+		if target is CharacterBody3D:
+			target_velocity = (target as CharacterBody3D).velocity
+		var role := int(unit.get_meta("pursuit_role", 0))
+		var forward := -target.global_basis.z
+		forward.y = 0.0
+		if forward.length_squared() < 0.01:
+			forward = Vector3.FORWARD
+		forward = forward.normalized()
+		var side := Vector3.UP.cross(forward).normalized()
+		var slot_offset := Vector3.ZERO
+		if role == 1:
+			slot_offset = -side * 7.0 - forward * 2.0
+		elif role >= 2:
+			slot_offset = side * 7.0 - forward * 2.0
+		var intercept_point := target.global_position + target_velocity * 0.72 + slot_offset
+		var offset := intercept_point - unit.global_position
 		var distance := offset.length()
 		if distance > 0.05:
 			var direction := offset / distance
 			var chase_speed := 7.0 + float(wanted_level) * 1.25
-			unit.global_position += direction * minf(chase_speed * delta, distance)
-			unit.rotation.y = lerp_angle(unit.rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 3.5))
+			var movement := direction * minf(chase_speed * delta, distance)
+			unit.global_position += movement
+			if movement.length_squared() > 0.0001:
+				unit.rotation.y = lerp_angle(unit.rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 4.2))
 		closest_distance = minf(closest_distance, unit.global_position.distance_to(target.global_position))
 		var flash_timer := float(unit.get_meta("flash_timer", 0.0)) + delta
 		if flash_timer >= 0.22:
@@ -224,3 +253,43 @@ func _make_material(color: Color) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = 0.48
 	return material
+
+func _build_siren_stream() -> AudioStreamWAV:
+	var wav := AudioStreamWAV.new()
+	var sample_rate := 22050
+	var sample_count := sample_rate
+	var samples := PackedByteArray()
+	samples.resize(sample_count * 2)
+	for sample_index in range(sample_count):
+		var time := float(sample_index) / float(sample_rate)
+		var sweep_phase := fposmod(time, 0.72) / 0.72
+		var frequency := lerpf(610.0, 1040.0, sweep_phase) if sweep_phase < 0.5 else lerpf(1040.0, 610.0, (sweep_phase - 0.5) / 0.5)
+		var value := int(round(sin(TAU * frequency * time) * 6200.0))
+		samples.encode_s16(sample_index * 2, value)
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = samples
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = sample_count
+	return wav
+
+
+func get_pursuit_audit() -> Dictionary:
+	var active_sirens := 0
+	var roles: Array[int] = []
+	for unit in police_units:
+		if not is_instance_valid(unit):
+			continue
+		var siren := unit.get_node_or_null("Police_Emergency_Siren") as AudioStreamPlayer3D
+		if is_instance_valid(siren) and siren.playing:
+			active_sirens += 1
+		roles.append(int(unit.get_meta("pursuit_role", -1)))
+	return {
+		"wanted_level": wanted_level,
+		"active_units": police_units.size(),
+		"active_sirens": active_sirens,
+		"pursuit_roles": roles,
+		"max_units": MAX_POLICE_UNITS
+	}
