@@ -59,6 +59,11 @@ func _run_smoke_checks() -> void:
 	_check(game.get_node_or_null("Character_Performance_Director") != null, "character facial performance director must be integrated into the live world")
 	_check(game.get_node_or_null("NPC_Traffic_Awareness") != null, "NPC traffic perception director must be integrated into the live world")
 	_check(game.get_node_or_null("World_Audio_Director") != null, "layered world ambience director must be integrated into the live world")
+	var life_director: Node = game.get_node_or_null("Protagonist_Life_Director")
+	_check(life_director != null and int(life_director.call("get_actor_count")) == 2, "the two non-player protagonists must run autonomous daily-life simulation")
+	if life_director != null:
+		var life_activity := String(life_director.call("get_actor_activity", 1))
+		_check(["morning_exercise", "commute", "work_and_errands", "social_time", "evening_leisure", "rest_at_home"].has(life_activity), "autonomous protagonist must select one of six time-of-day routines")
 	var live_audio: Node = game.get_node("World_Audio_Director")
 	_check(int(live_audio.call("get_audit").get("beds", 0)) == 4, "world audio must initialize four independent environmental ambience layers")
 	var live_character_performance: Node = game.get_node("Character_Performance_Director")
