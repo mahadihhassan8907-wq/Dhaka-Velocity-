@@ -50,9 +50,11 @@ func _process(delta: float) -> void:
 
 func set_speaking(actor_node: Node3D, speaking: bool) -> void:
 	for actor in actors:
-		if actor.get("node") == actor_node:
+		var rig_owner := actor.get("node") as Node3D
+		if not is_instance_valid(rig_owner) or not is_instance_valid(actor_node):
+			continue
+		if rig_owner == actor_node or actor_node.is_ancestor_of(rig_owner) or rig_owner.is_ancestor_of(actor_node):
 			actor["speaking"] = speaking
-			return
 
 
 func _scan_actors() -> void:
@@ -64,6 +66,13 @@ func _scan_actors() -> void:
 	for candidate in root.find_children("*", "Node3D", true, false):
 		var actor_node := candidate as Node3D
 		var actor_name := actor_node.name.to_lower()
+		var has_nested_production_model := false
+		for nested_model in actor_node.find_children("*", "Node3D", true, false):
+			if nested_model.has_meta("production_character_glb"):
+				has_nested_production_model = true
+				break
+		if has_nested_production_model and not actor_node.has_meta("production_character_glb"):
+			continue
 		if not (actor_name.contains("character") or actor_name.contains("player") or actor_name.contains("protagonist") or actor_name.contains("npc") or actor_name.contains("marcus") or actor_name.contains("felix") or actor_name.contains("damian") or actor_node.has_meta("protagonist_life_actor") or actor_node.has_meta("production_character_glb")):
 			continue
 		var mesh_entries: Array[Dictionary] = []
