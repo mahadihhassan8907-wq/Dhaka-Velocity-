@@ -8,6 +8,7 @@ const VehiclePanelDeformation = preload("res://Scripts/VehiclePanelDeformation.g
 const VehicleExpansionCatalog = preload("res://Scripts/VehicleExpansionCatalog.gd")
 const WorldAmbientAnimationDirector = preload("res://Scripts/WorldAmbientAnimationDirector.gd")
 const WeatherController = preload("res://Scripts/WeatherController.gd")
+const CinematicMissionDirector = preload("res://Scripts/CinematicMissionDirector.gd")
 
 var failed := false
 
@@ -49,6 +50,32 @@ func _run_smoke_checks() -> void:
 
 	var game := packed_scene.instantiate()
 	root.add_child(game)
+
+	# New production-facing directors must be present in the actual world scene.
+	_check(game.get_node_or_null("Cinematic_Mission_Director") != null, "cinematic mission director must be integrated into the live world")
+	_check(game.get_node_or_null("Character_Performance_Director") != null, "character facial performance director must be integrated into the live world")
+	_check(game.get_node_or_null("NPC_Traffic_Awareness") != null, "NPC traffic perception director must be integrated into the live world")
+	_check(game.get_node_or_null("World_Audio_Director") != null, "layered world ambience director must be integrated into the live world")
+
+	var cinematic_probe := CinematicMissionDirector.new()
+	root.add_child(cinematic_probe)
+	var cinematic_beats: Array[Dictionary] = [
+		{"kind": "camera", "intent": "establishing", "duration": 1.0},
+		{"kind": "dialogue", "speaker": "MARCUS", "line": "We need to move before the convoy arrives.", "duration": 2.0},
+		{"kind": "objective", "title": "Reach the river gate", "duration": 0.0},
+		{"kind": "camera", "intent": "close_up", "duration": 0.8}
+	]
+	_check(cinematic_probe.begin("regression_cinematic", cinematic_beats), "cinematic mission director must accept a validated multi-beat sequence")
+	cinematic_probe.tick(1.1)
+	_check(int(cinematic_probe.get_audit().get("beat_index", -1)) == 1, "cinematic mission must advance from establishing camera to dialogue")
+	cinematic_probe.tick(2.1)
+	_check(bool(cinematic_probe.get_audit().get("awaiting_objective", false)), "cinematic mission must pause at objective hand-off")
+	cinematic_probe.resolve_objective(true)
+	_check(int(cinematic_probe.get_audit().get("beat_index", -1)) == 3, "successful objective must advance to the closing camera beat")
+	cinematic_probe.tick(1.0)
+	_check(bool(cinematic_probe.get_audit().get("completed", false)), "cinematic mission must complete after all authored beats")
+	root.remove_child(cinematic_probe)
+	cinematic_probe.free()
 
 	# Shared source materials must retain per-surface semantic PBR tuning.
 	var shared_source := StandardMaterial3D.new()
