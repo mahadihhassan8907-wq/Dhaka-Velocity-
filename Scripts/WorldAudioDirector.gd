@@ -18,8 +18,10 @@ func _process(_delta: float) -> void:
 	if parent != null:
 		if parent.get("time_of_day") != null:
 			time_of_day = float(parent.get("time_of_day"))
-		if parent.get("weather_state") != null:
-			weather_state = String(parent.get("weather_state")).to_lower()
+		var weather_node := parent.get_node_or_null("Weather_Controller")
+		if weather_node != null and weather_node.has_method("get_weather_audit"):
+			var weather_audit: Dictionary = weather_node.call("get_weather_audit")
+			weather_state = "rain" if bool(weather_audit.get("rain_enabled", false)) else "clear"
 	var night := clampf((absf(time_of_day - 0.5) - 0.20) * 5.0, 0.0, 1.0)
 	if beds.has("night_insects"):
 		(beds["night_insects"] as AudioStreamPlayer).volume_db = lerpf(-38.0, -23.0, night)
