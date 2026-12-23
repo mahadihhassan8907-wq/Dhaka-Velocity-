@@ -3,6 +3,7 @@ class_name OpenWorldNavigationDirector
 
 var actor: Node3D
 var vehicle: Node3D
+var world_root: Node3D
 var waypoint: Vector3 = Vector3.ZERO
 var has_waypoint := false
 var map_layer: CanvasLayer
@@ -41,7 +42,7 @@ class WorldMapCanvas extends Control:
 			var q := center + Vector2(p.x * size.x, p.y * size.y)
 			draw_circle(q, 4.0, Color(0.34,0.48,0.48,0.8))
 		if is_instance_valid(director.actor):
-			var start := director.world_to_map(director.actor.global_position, size)
+			var start := director.world_to_map(director.current_actor_position(), size)
 			draw_circle(start, 7.0, Color(0.22,0.88,1.0))
 			draw_arc(start, 11.0, 0.0, TAU, 32, Color(0.22,0.88,1.0), 2.0)
 			if director.has_waypoint:
@@ -55,6 +56,7 @@ class WorldMapCanvas extends Control:
 		draw_string(ThemeDB.fallback_font, Vector2(24,size.y-24), "TAP ANYWHERE TO SET WAYPOINT  •  ESC / CLOSE TO RETURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.58,0.75,0.79))
 
 func setup(world: Node3D, player_node: Node3D, car_node: Node3D) -> void:
+	world_root = world
 	actor = player_node
 	vehicle = car_node
 	_build_ui(world)
@@ -106,6 +108,13 @@ func toggle_map() -> void:
 	map_panel.visible = map_open
 	if map_open: _refresh_map()
 
+func current_actor_position() -> Vector3:
+	if is_instance_valid(world_root) and bool(world_root.get("driving")) and is_instance_valid(vehicle):
+		return vehicle.global_position
+	if is_instance_valid(actor):
+		return actor.global_position
+	return Vector3.ZERO
+
 func world_to_map(p: Vector3, canvas_size: Vector2) -> Vector2:
 	return Vector2(canvas_size.x * 0.5 + p.x / (MAP_HALF_EXTENT * 2.0) * canvas_size.x,
 		canvas_size.y * 0.5 + p.z / (MAP_HALF_EXTENT * 2.0) * canvas_size.y)
@@ -136,7 +145,7 @@ func _update_world_marker() -> void:
 		mat.emission = Color(1.0,0.24,0.04)
 		mat.emission_energy_multiplier = 2.0
 		route_marker.material_override = mat
-		actor.get_parent().add_child(route_marker)
+		world_root.add_child(route_marker)
 	route_marker.global_position = waypoint + Vector3.UP * 2.5
 	route_marker.visible = has_waypoint
 
@@ -169,10 +178,16 @@ func _refresh_map() -> void:
 	var canvas := map_panel.get_child(0) as Control
 	if is_instance_valid(canvas): canvas.queue_redraw()
 	if has_waypoint and is_instance_valid(actor):
-		var distance := actor.global_position.distance_to(waypoint)
-		var delta := waypoint - actor.global_position
+		var current := current_actor_position()
+		var start_map := world_to_map(current, Vector2(1000.0,1000.0))
+		var finish_map := world_to_map(waypoint, Vector2(1000.0,1000.0))
+		var path := route_points(start_map, finish_map, Vector2(1000.0,1000.0))
+		var route_distance := 0.0
+		for point_index in range(1,path.size()):
+			route_distance += path[point_index-1].distance_to(path[point_index]) * (MAP_HALF_EXTENT * 2.0 / 1000.0)
+		var delta := waypoint - current
 		var bearing := fposmod(rad_to_deg(atan2(delta.x, delta.z)),360.0)
-		info_label.text = "GPS DESTINATION  •  %.0f m  •  BEARING %.0f°" % [distance,bearing]
+		info_label.text = "GPS DESTINATION  •  ROUTE %.0f m  •  BEARING %.0f°" % [route_distance,bearing]
 	else:
 		info_label.text = "SELECT A DESTINATION ON THE MAP"
 
