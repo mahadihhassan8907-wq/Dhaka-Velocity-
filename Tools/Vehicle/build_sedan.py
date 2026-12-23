@@ -7,7 +7,37 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 def material(name,color,metal=0.0,rough=.35,emission=None):
  m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
- p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
+ nodes=m.node_tree.nodes; links=m.node_tree.links
+ p=nodes.get("Principled BSDF"); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
+ p.inputs["Base Color"].default_value=(*color,1)
+ # Packed 128px deterministic automotive microflake / surface grain map.
+ import random, zlib
+ rng=random.Random(zlib.crc32(name.encode("utf-8")))
+ image=bpy.data.images.new(name+" PBR Albedo Detail",width=128,height=128,alpha=False)
+ pixels=[]
+ for y in range(128):
+  for x in range(128):
+   u=2.0*math.pi*x/128.0; v=2.0*math.pi*y/128.0
+   broad=math.sin(3.0*u)*math.sin(4.0*v)*0.012
+   flake=rng.uniform(-0.012,0.012)
+   factor=1.0+broad+flake
+   pixels.extend((max(0.0,min(1.0,channel*factor)) for channel in color)); pixels.append(1.0)
+ image.pixels[:]=pixels; image.pack()
+ tex=nodes.new("ShaderNodeTexImage"); tex.image=image; tex.label="Packed automotive micro-surface detail"
+ links.new(tex.outputs["Color"],p.inputs["Base Color"])
+ if rough>=0.5 and emission is None:
+  normal_image=bpy.data.images.new(name+" PBR Normal Detail",width=128,height=128,alpha=False)
+  normal_pixels=[]
+  for y in range(128):
+   for x in range(128):
+    u=2.0*math.pi*x/128.0; v=2.0*math.pi*y/128.0
+    nx=-0.018*math.cos(7.0*u)*math.sin(6.0*v); ny=0.018*math.sin(7.0*u)*math.cos(6.0*v)
+    length=math.sqrt(nx*nx+ny*ny+1.0)
+    normal_pixels.extend((0.5+nx/length*0.5,0.5+ny/length*0.5,0.5+1.0/length*0.5,1.0))
+  normal_image.pixels[:]=normal_pixels; normal_image.colorspace_settings.name="Non-Color"; normal_image.pack()
+  normal_tex=nodes.new("ShaderNodeTexImage"); normal_tex.image=normal_image; normal_tex.label="Packed fine normal detail"
+  normal_map=nodes.new("ShaderNodeNormalMap"); normal_map.inputs["Strength"].default_value=0.28
+  links.new(normal_tex.outputs["Color"],normal_map.inputs["Color"]); links.new(normal_map.outputs["Normal"],p.inputs["Normal"])
  if emission: p.inputs["Emission Color"].default_value=(*emission,1); p.inputs["Emission Strength"].default_value=1.8
  return m
 paint=material("Velocity deep metallic blue",(.025,.16,.38),.78,.22); glass=material("Deep blue tinted automotive glass",(.025,.055,.09),.0,.72); rubber=material("Performance tire rubber",(.012,.014,.017),0,.78); alloy=material("Diamond cut forged alloy",(.48,.56,.64),.88,.2); dark=material("Graphite trim",(.025,.032,.04),.55,.28); chrome=material("Satin chrome",(.55,.62,.68),.9,.19); red=material("LED tail light",(.72,.012,.018),.2,.18,(.9,.008,.012)); white=material("LED headlight lens",(.22,.34,.52),.25,.24,(.035,.075,.14)); interior=material("Cabin charcoal",(.035,.042,.05),.05,.55)
