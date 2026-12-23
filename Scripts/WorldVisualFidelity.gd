@@ -150,7 +150,21 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 static func _tune_material(source: Material, hint: String, quality: int) -> Material:
 	if not source is StandardMaterial3D:
 		return source
-	var cache_key := "%d:%d:%s" % [source.get_instance_id(), quality, (hint + " " + source.resource_name).to_lower()]
+	var profile_text := (hint + " " + source.resource_name).to_lower()
+	var profile := "general"
+	if _contains_any(profile_text, ["glass", "window", "windscreen", "windshield"]):
+		profile = "glass"
+	elif _contains_any(profile_text, ["chrome", "metal", "steel", "alloy", "rim", "grille"]):
+		profile = "metal"
+	elif _contains_any(profile_text, ["road", "asphalt", "pavement", "concrete", "brick", "stone"]):
+		profile = "stone"
+	elif _contains_any(profile_text, ["tree", "leaf", "grass", "foliage", "plant", "bark"]):
+		profile = "organic"
+	elif _contains_any(profile_text, ["water", "river", "lake", "wet"]):
+		profile = "water"
+	elif _contains_any(profile_text, ["paint", "body", "car", "vehicle", "enamel"]):
+		profile = "paint"
+	var cache_key := "%d:%d:%s" % [source.get_instance_id(), quality, profile]
 	var cached_material: Variant = _material_variant_cache.get(cache_key)
 	if cached_material is StandardMaterial3D and is_instance_valid(cached_material):
 		return cached_material
