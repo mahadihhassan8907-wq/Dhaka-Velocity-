@@ -51,7 +51,7 @@ jobs:
         run: |
           mkdir -p build
           set -o pipefail
-          xvfb-run -a godot-bin/Godot_v4.4.1-stable_linux.x86_64 --editor --path . --import --quit --rendering-driver opengl3 --audio-driver Dummy --xr-mode off --disable-vsync 2>&1 | tee build/world-import.log
+          xvfb-run -a godot-bin/Godot_v4.4.1-stable_linux.x86_64 --editor --path . --import --quit --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --xr-mode off --disable-vsync 2>&1 | tee build/world-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' build/world-import.log; then exit 1; fi
 
       - name: Run world startup and gameplay regression suite
