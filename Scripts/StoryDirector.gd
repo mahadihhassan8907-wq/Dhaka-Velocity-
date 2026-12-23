@@ -94,7 +94,7 @@ static func validate_story_data() -> bool:
 			if String(mission["briefing"]).length() < 24 or String(mission["completion"]).length() < 24 or String(mission["interaction"]).length() < 30:
 				return false
 	var finale := get_shared_finale(Vector3.ZERO)
-	return finale.size() == 1 and int(finale[0]["chapter"]) == 7 and bool(finale[0]["requires_vehicle"]) and not bool(finale[0]["requires_on_foot"])
+	return finale.size() == 1 and int(finale[0]["chapter"]) == 10 and bool(finale[0]["requires_vehicle"]) and not bool(finale[0]["requires_on_foot"])
 
 static func can_unlock_shared_finale(completed_arcs: Array[int]) -> bool:
 	if completed_arcs.size() < 3:
@@ -103,5 +103,5 @@ static func can_unlock_shared_finale(completed_arcs: Array[int]) -> bool:
 
 static func get_shared_finale(home_position: Vector3) -> Array[Dictionary]:
 	return [
-		_mission(7, "THE RIVER CONVERGENCE", "Drive the recovered evidence to the river-port exchange and bring the three leads together.", "MARCUS: The ledger connects every threat. FELIX: Then we end this together. DAMIAN: Keep the evidence safe. Tonight, the city gets its answer.", "MARCUS: The families are safe. FELIX: The crew can no longer control the streets. DAMIAN: We have exposed the network, but rebuilding trust will take time. Dhaka is ours again.", "Tap INTERACT to hand over the evidence and bring all three story leads together.", Vector3(96, 0, 96), 900, true)
+		_mission(10, "THE RIVER CONVERGENCE", "Drive the recovered evidence to the river-port exchange and bring the three leads together.", "MARCUS: The ledger connects every threat. FELIX: Then we end this together. DAMIAN: Keep the evidence safe. Tonight, the city gets its answer.", "MARCUS: The families are safe. FELIX: The crew can no longer control the streets. DAMIAN: We have exposed the network, but rebuilding trust will take time. Dhaka is ours again.", "Tap INTERACT to hand over the evidence and bring all three story leads together.", Vector3(96, 0, 96), 900, true)
 	]
