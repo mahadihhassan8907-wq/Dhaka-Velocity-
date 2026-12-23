@@ -1,0 +1,86 @@
+extends Node
+## Drives available facial blend shapes without assuming a particular imported rig.
+## It never fabricates bones: meshes without authored morph targets are reported as unsupported.
+var actors: Array[Dictionary] = []
+var elapsed := 0.0
+var scan_timer := 0.0
+var audit := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0}
+
+
+func _ready() -> void:
+	_scan_actors()
+
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	scan_timer += delta
+	if scan_timer >= 3.0:
+		scan_timer = 0.0
+		_scan_actors()
+	for actor in actors:
+		var node: Node3D = actor.get("node")
+		if not is_instance_valid(node):
+			continue
+		var meshes: Array = actor.get("meshes", [])
+		var blink := 1.0 if fposmod(elapsed + float(actor.get("phase", 0.0)), 4.7) < 0.13 else 0.0
+		for entry in meshes:
+			var mesh_node: MeshInstance3D = entry.get("mesh")
+			if not is_instance_valid(mesh_node):
+				continue
+			var blink_index: int = int(entry.get("blink", -1))
+			if blink_index >= 0:
+				mesh_node.set_blend_shape_value(blink_index, blink)
+			var mouth_index: int = int(entry.get("mouth", -1))
+			if mouth_index >= 0:
+				var speaking := bool(actor.get("speaking", false))
+				var viseme := (sin(elapsed * 12.0 + float(actor.get("phase", 0.0))) * 0.5 + 0.5) if speaking else 0.0
+				mesh_node.set_blend_shape_value(mouth_index, viseme * 0.62)
+
+
+func set_speaking(actor_node: Node3D, speaking: bool) -> void:
+	for actor in actors:
+		if actor.get("node") == actor_node:
+			actor["speaking"] = speaking
+			return
+
+
+func _scan_actors() -> void:
+	var next: Array[Dictionary] = []
+	var root := get_parent()
+	if root == null:
+		return
+	var counts := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0}
+	for candidate in root.find_children("*", "Node3D", true, false):
+		var actor_node := candidate as Node3D
+		var actor_name := actor_node.name.to_lower()
+		if not (actor_name.contains("character") or actor_name.contains("protagonist") or actor_name.contains("npc") or actor_node.has_meta("protagonist_life_actor")):
+			continue
+		var mesh_entries: Array[Dictionary] = []
+		for mesh_candidate in actor_node.find_children("*", "MeshInstance3D", true, false):
+			var mesh_node := mesh_candidate as MeshInstance3D
+			if mesh_node.mesh == null:
+				continue
+			for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+				var shape_name := String(mesh_node.mesh.get_blend_shape_name(shape_index)).to_lower()
+				if shape_name.contains("blink") or shape_name.contains("eye_close"):
+					if not mesh_entries.is_empty():
+						mesh_entries[mesh_entries.size() - 1]["blink"] = shape_index
+					else:
+						mesh_entries.append({"mesh": mesh_node, "blink": shape_index, "mouth": -1})
+					counts["blink_shapes"] += 1
+				elif shape_name.contains("mouth") or shape_name.contains("jaw") or shape_name.contains("viseme"):
+					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
+						mesh_entries[mesh_entries.size() - 1]["mouth"] = shape_index
+					else:
+						mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": shape_index})
+					counts["mouth_shapes"] += 1
+			if not mesh_entries.is_empty():
+				counts["facial_meshes"] += 1
+		next.append({"node": actor_node, "meshes": mesh_entries, "phase": float(abs(actor_node.get_instance_id()) % 997) * 0.013, "speaking": false})
+		counts["actors"] += 1
+	actors = next
+	audit = counts
+
+
+func get_audit() -> Dictionary:
+	return audit.duplicate(true)
