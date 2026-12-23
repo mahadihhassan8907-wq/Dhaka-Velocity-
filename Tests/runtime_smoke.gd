@@ -2092,8 +2092,8 @@ func _run_smoke_checks() -> void:
 
 	# Release rendered portrait viewports and the instantiated world before test shutdown.
 	if is_instance_valid(game):
-		var portrait_viewports: Array = game.get("mission_portrait_viewports")
-		portrait_viewports.clear()
+		var portrait_viewport_refs: Array = game.get("mission_portrait_viewports")
+		portrait_viewport_refs.clear()
 		root.remove_child(game)
 		game.queue_free()
 	await process_frame
