@@ -102,6 +102,13 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 		environment.ssil_enabled = preset >= 2
 		environment.ssil_radius = 4.0
 		environment.ssil_intensity = 0.65
+		environment.sdfgi_enabled = preset >= 2
+		environment.sdfgi_cascades = 4
+		environment.sdfgi_min_cell_size = 0.2
+		environment.sdfgi_use_occlusion = true
+		environment.sdfgi_read_sky_light = true
+		environment.sdfgi_energy = 1.0
+		environment.sdfgi_bounce_feedback = 0.55
 		environment.ssr_enabled = preset >= 2
 		environment.ssr_max_steps = 48
 		environment.ssr_fade_in = 0.12
