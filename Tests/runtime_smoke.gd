@@ -275,6 +275,13 @@ func _run_smoke_checks() -> void:
 				_check(bool(authored_actor.get_meta("production_glb_loaded", false)), "ambient vehicle must instantiate its generated WorldKit GLB: " + vehicle_id)
 				_check(authored_actor.get_child_count() > 0, "authored traffic actor must contain its imported 3D model: " + vehicle_id)
 
+		if is_instance_valid(transport_fleet):
+			var road_asset_audit: Dictionary = transport_fleet.call("get_road_fleet_audit")
+			_check(int(road_asset_audit.get("authored_expected", 0)) == 6, "road fleet must declare six authored everyday vehicle GLB assets")
+			_check(int(road_asset_audit.get("authored_loaded", 0)) == 6, "all six authored road vehicle GLBs must be loaded in the runtime")
+			_check(int(road_asset_audit.get("authored_missing", 0)) == 0, "no authored road traffic asset may silently fall back to primitive geometry")
+			_check(int(road_asset_audit.get("model_children", 0)) >= 6, "each authored road traffic actor must contain a loaded 3D model")
+
 	# Ambient wildlife must be present in the live world and obey scalable mobile quality presets.
 	var wildlife := game.get("wildlife_director") as Node3D
 	_check(is_instance_valid(wildlife), "ambient wildlife director must be attached to the open world")
