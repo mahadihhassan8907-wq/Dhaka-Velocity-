@@ -256,7 +256,7 @@ func _run_smoke_checks() -> void:
 		_check(transport_fleet.find_child("Ambient_Regional_Aircraft_3D", true, false) != null, "regional aircraft must instantiate fuselage, wings and cabin glazing")
 		_check(transport_fleet.find_child("Ambient_Utility_Helicopter_3D", true, false) != null, "helicopter must instantiate a body, tail boom and animated rotors")
 		_check(transport_fleet.find_child("Ambient_Passenger_Ferry_3D", true, false) != null, "passenger ferry must instantiate a distinct passenger vessel")
-		_check(int(transport_counts.get("road_fleet", 0)) == 7, "seven distinct road fleet actors must be instantiated")
+		_check(int(transport_counts.get("road_fleet", 0)) == 13, "seven specialised service vehicles plus six authored WorldKit GLB vehicles must be instantiated")
 		_check(transport_fleet.find_child("Ambient_Bicycle_3D", true, false) != null, "bicycle with rider must instantiate as an ambient road actor")
 		_check(transport_fleet.find_child("Ambient_Cargo_Truck_3D", true, false) != null, "freight truck must instantiate its cargo body")
 		_check(transport_fleet.find_child("Ambient_Delivery_Van_3D", true, false) != null, "delivery van must instantiate its cargo body")
