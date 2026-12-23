@@ -88,13 +88,17 @@ func _scan_world() -> void:
 		var base_energy := 0.8
 		if kind == "emissive":
 			var emissive_mesh := node as MeshInstance3D
-			var source_material := emissive_mesh.material_override as StandardMaterial3D
-			if source_material == null and emissive_mesh.mesh != null and emissive_mesh.mesh.get_surface_count() > 0:
-				source_material = emissive_mesh.get_active_material(0) as StandardMaterial3D
-			if source_material != null:
-				# Isolate this pulse from other meshes sharing the authored material.
-				var private_material := source_material.duplicate(true) as StandardMaterial3D
-				emissive_mesh.material_override = private_material
+			var private_material := node.get_meta("dv_ambient_private_material") as StandardMaterial3D
+			if private_material == null:
+				var source_material := emissive_mesh.material_override as StandardMaterial3D
+				if source_material == null and emissive_mesh.mesh != null and emissive_mesh.mesh.get_surface_count() > 0:
+					source_material = emissive_mesh.get_active_material(0) as StandardMaterial3D
+				if source_material != null:
+					# Isolate this pulse from other meshes sharing the authored material.
+					private_material = source_material.duplicate(true) as StandardMaterial3D
+					emissive_mesh.material_override = private_material
+					node.set_meta("dv_ambient_private_material", private_material)
+			if private_material != null:
 				base_energy = private_material.emission_energy_multiplier
 		node.set_meta("dv_ambient_animation", true)
 		_animated.append({
