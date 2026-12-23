@@ -7217,7 +7217,7 @@ func _build_settings_panel(layer: CanvasLayer) -> void:
 	graphics_caption.text = "GRAPHICS QUALITY"
 	graphics_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(graphics_caption)
-	settings_graphics_button = _make_button("GRAPHICS: BALANCED", 300)
+	settings_graphics_button = _make_button("GRAPHICS: ULTRA", 300)
 	content.add_child(settings_graphics_button)
 	settings_graphics_button.pressed.connect(_cycle_graphics_quality)
 	var audio_caption := Label.new()
@@ -8354,7 +8354,7 @@ func _cycle_graphics_quality() -> void:
 	_update_settings_panel_labels()
 	_save_game_settings()
 	if is_instance_valid(status_label):
-		status_label.text = "GRAPHICS PRESET  •  " + ["PERFORMANCE", "BALANCED", "QUALITY"][graphics_quality]
+		status_label.text = "GRAPHICS PRESET  •  " + ["STANDARD", "HIGH", "ULTRA"][graphics_quality]
 
 func _toggle_cheat_codes() -> void:
 	cheat_codes_enabled = not cheat_codes_enabled
