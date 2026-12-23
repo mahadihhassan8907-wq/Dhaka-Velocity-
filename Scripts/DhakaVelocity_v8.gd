@@ -7051,6 +7051,8 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		var missions: Array[Dictionary] = StoryDirector.get_missions(character_id, character_home_positions[character_id])
 		missions.append_array(StoryDirector.get_bonus_missions(character_id, character_home_positions[character_id]))
 		missions.append_array(StoryDirector.get_major_operation_missions(character_id))
+		if character_id == 0 and StoryDirector.can_unlock_shared_finale(character_mission_completed):
+			missions.append_array(StoryDirector.get_shared_finale(character_home_positions[character_id]))
 		for mission_id in range(missions.size()):
 			var mission: Dictionary = missions[mission_id]
 			var state_text := "AVAILABLE"
@@ -7060,7 +7062,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 				state_text = "LOCKED"
 			elif character_mission_active[character_id]:
 				state_text = "IN PROGRESS"
-			var chapter_button := _make_button("CHAPTER %d  •  %s\n%s" % [mission_id + 1, String(mission["title"]), state_text], 270)
+			var chapter_button := _make_button("CHAPTER %d  •  %s\n%s" % [int(mission["chapter"]), String(mission["title"]), state_text], 270)
 			chapter_button.name = "MissionChapter_%d_%d" % [character_id, mission_id]
 			mission_chapter_buttons.append(chapter_button)
 			chapter_button.custom_minimum_size = Vector2(270, 62)
