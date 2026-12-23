@@ -460,6 +460,8 @@ var character_autosave_timer := 0.0
 var character_mission_steps: Array[int] = [0, 0, 0]
 var character_mission_active: Array[bool] = [false, false, false]
 var character_mission_completed: Array[int] = [0, 0, 0]
+var character_mission_route_stage: Array[int] = [0, 0, 0]
+var character_mission_time_remaining: Array[float] = [0.0, 0.0, 0.0]
 var life_menu_panel: PanelContainer
 var life_character_label: Label
 var life_profile_label: Label
@@ -6830,7 +6832,7 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 		caption.add_theme_color_override("font_color", Color(0.72, 0.84, 0.90))
 		feature_content.add_child(caption)
 	var selected_story := Label.new()
-	selected_story.text = "CURRENT STORY  •  %s  •  %d / 6 CHAPTERS" % [character_names[character_index], character_mission_completed[character_index]]
+	selected_story.text = "CURRENT STORY  •  %s  •  %d / 9 CHAPTERS" % [character_names[character_index], character_mission_completed[character_index]]
 	selected_story.add_theme_font_size_override("font_size", 15)
 	selected_story.add_theme_color_override("font_color", Color(0.91, 0.78, 0.42))
 	hero_content.add_child(selected_story)
@@ -6951,13 +6953,14 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		arc_title.add_theme_color_override("font_color", Color(0.68, 0.79, 0.85))
 		card_content.add_child(arc_title)
 		var progress := Label.new()
-		progress.text = "STORY PROGRESS  •  %d / 6" % character_mission_completed[character_id]
+		progress.text = "STORY PROGRESS  •  %d / 9" % character_mission_completed[character_id]
 		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		progress.add_theme_font_size_override("font_size", 11)
 		progress.add_theme_color_override("font_color", Color(0.88, 0.78, 0.48))
 		card_content.add_child(progress)
 		mission_progress_labels.append(progress)
 		var missions: Array[Dictionary] = StoryDirector.get_missions(character_id, character_home_positions[character_id])
+		missions.append_array(StoryDirector.get_bonus_missions(character_id, character_home_positions[character_id]))
 		for mission_id in range(missions.size()):
 			var mission: Dictionary = missions[mission_id]
 			var state_text := "AVAILABLE"
@@ -6979,7 +6982,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		card_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card_content.add_child(card_spacer)
 	var footer := Label.new()
-	footer.text = "18 PERSONAL STORY CHAPTERS  •  3 PROTAGONISTS  •  COMPLETE ALL ARCS TO UNLOCK THE SHARED FINALE"
+	footer.text = "27 PERSONAL STORY CHAPTERS  •  3 PROTAGONISTS  •  COMPLETE ALL ARCS TO UNLOCK THE SHARED FINALE"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_theme_font_size_override("font_size", 11)
 	footer.add_theme_color_override("font_color", Color(0.54, 0.70, 0.77))
@@ -7043,12 +7046,13 @@ func _build_character_portrait(index: int, background_color: Color, accent_color
 
 
 func _refresh_mission_select_panel() -> void:
-	if mission_progress_labels.size() != 3 or mission_chapter_buttons.size() != 18:
+	if mission_progress_labels.size() != 3 or mission_chapter_buttons.size() != 27:
 		return
 	for character_id in range(3):
-		mission_progress_labels[character_id].text = "STORY PROGRESS  •  %d / 6" % character_mission_completed[character_id]
+		mission_progress_labels[character_id].text = "STORY PROGRESS  •  %d / 9" % character_mission_completed[character_id]
 		var missions: Array[Dictionary] = StoryDirector.get_missions(character_id, character_home_positions[character_id])
-		for mission_id in range(6):
+		missions.append_array(StoryDirector.get_bonus_missions(character_id, character_home_positions[character_id]))
+		for mission_id in range(9):
 			var mission: Dictionary = missions[mission_id]
 			var state_text := "AVAILABLE"
 			if mission_id < character_mission_completed[character_id]:
@@ -7142,7 +7146,9 @@ func _launch_story_mission(character_id: int, mission_id: int) -> void:
 		_toggle_personal_mission()
 	else:
 		var mission: Dictionary = _get_personal_missions(character_id)[mission_id]
-		var target: Vector3 = mission["target"]
+		character_mission_route_stage[character_id] = 0
+		character_mission_time_remaining[character_id] = float(mission.get("time_limit", 0.0))
+		var target: Vector3 = mission["route_points"][0] if mission.has("route_points") else mission["target"]
 		personal_mission_marker.global_position = Vector3(target.x, 0.18, target.z)
 		personal_mission_marker.visible = true
 		_start_cinematic_story_sequence(mission)
@@ -7959,6 +7965,7 @@ func _get_character_profile(index: int) -> String:
 
 func _get_personal_missions(index: int) -> Array[Dictionary]:
 	var missions := StoryDirector.get_missions(index, character_home_positions[index])
+	missions.append_array(StoryDirector.get_bonus_missions(index, character_home_positions[index]))
 	# The shared finale unlocks only after all three personal arcs are complete.
 	if index == 0 and StoryDirector.can_unlock_shared_finale(character_mission_completed):
 		missions.append_array(StoryDirector.get_shared_finale(character_home_positions[index]))
@@ -7986,7 +7993,7 @@ func _get_world_statistics_text() -> String:
 	for completed_count in character_mission_completed:
 		total_completed += int(completed_count)
 	var vehicle_name := "SUV" if selected_suv else "SPORT SEDAN"
-	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/19 chapters completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
+	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/28 chapters completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
 
 
 func _manual_save_game() -> void:
@@ -8215,11 +8222,19 @@ func _update_personal_life() -> void:
 	if not character_mission_active[index] or character_mission_steps[index] >= available_missions.size():
 		return
 	var mission: Dictionary = available_missions[character_mission_steps[index]]
-	var target: Vector3 = mission["target"]
+	var route: Array = mission.get("route_points", [])
+	var route_stage := character_mission_route_stage[index]
+	var target: Vector3 = route[route_stage] if not route.is_empty() and route_stage < route.size() else mission["target"]
 	if is_instance_valid(personal_mission_marker):
 		personal_mission_marker.global_position = Vector3(target.x, 0.18, target.z)
 		personal_mission_marker.visible = true
-	# Personal story destinations can now be reached on foot or while driving.
+	# Short challenge missions have multiple gates and a forgiving retry timer.
+	if not route.is_empty():
+		character_mission_time_remaining[index] = maxf(0.0, character_mission_time_remaining[index] - get_process_delta_time())
+		if character_mission_time_remaining[index] <= 0.0:
+			character_mission_route_stage[index] = 0
+			character_mission_time_remaining[index] = float(mission.get("time_limit", 110.0))
+			status_label.text = "TIME UP  •  ROUTE RESET  •  TRY AGAIN"
 	var mission_actor_position: Vector3 = car.global_position if driving and is_instance_valid(car) else player.global_position
 	var mission_distance := mission_actor_position.distance_to(target)
 	var travel_mode := "DRIVING" if driving else "ON FOOT"
@@ -8232,8 +8247,16 @@ func _update_personal_life() -> void:
 		mission_label.text = "%s  •  %s  •  PARK AND EXIT VEHICLE  •  %dm" % [character_names[index], String(mission["title"]), int(mission_distance)]
 		return
 	mission_label.text = "%s  •  %s  •  %dm %s" % [character_names[index], String(mission["title"]), int(mission_distance), travel_mode]
+	if not route.is_empty():
+		mission_label.text += "  •  GATE %d/%d  •  %ds" % [route_stage + 1, route.size(), int(ceil(character_mission_time_remaining[index]))]
 	if mission_distance <= 5.5:
-		_show_story_objective_prompt(mission)
+		if not route.is_empty() and route_stage < route.size() - 1:
+			character_mission_route_stage[index] += 1
+			var next_point: Vector3 = route[character_mission_route_stage[index]]
+			personal_mission_marker.global_position = Vector3(next_point.x, 0.18, next_point.z)
+			status_label.text = "CHECKPOINT %d/%d  •  KEEP MOVING" % [character_mission_route_stage[index], route.size()]
+		else:
+			_show_story_objective_prompt(mission)
 
 
 func _complete_current_personal_mission() -> void:
@@ -8243,7 +8266,12 @@ func _complete_current_personal_mission() -> void:
 		_close_story_dialogue()
 		return
 	var mission: Dictionary = available_missions[character_mission_steps[index]]
+	var route: Array = mission.get("route_points", [])
 	var target: Vector3 = mission["target"]
+	if not route.is_empty() and character_mission_route_stage[index] < route.size() - 1:
+		status_label.text = "MISSION  •  Clear every route gate first"
+		_close_story_dialogue()
+		return
 	var actor_position: Vector3 = car.global_position if driving and is_instance_valid(car) else player.global_position
 	if actor_position.distance_to(target) > 5.5:
 		status_label.text = "OBJECTIVE  •  Move closer before interacting"
@@ -8261,6 +8289,8 @@ func _complete_current_personal_mission() -> void:
 	if cinematic_director != null:
 		cinematic_director.call("force_finish", true)
 	var reward := int(mission["reward"])
+	character_mission_route_stage[index] = 0
+	character_mission_time_remaining[index] = 0.0
 	character_mission_steps[index] += 1
 	character_mission_completed[index] += 1
 	character_mission_active[index] = false
