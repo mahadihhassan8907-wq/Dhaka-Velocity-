@@ -1,0 +1,165 @@
+extends Node
+class_name OpenWorldNavigationDirector
+
+var actor: Node3D
+var vehicle: Node3D
+var waypoint: Vector3 = Vector3.ZERO
+var has_waypoint := false
+var map_layer: CanvasLayer
+var map_panel: Control
+var info_label: Label
+var route_marker: MeshInstance3D
+var route_line: MeshInstance3D
+var map_open := false
+const MAP_HALF_EXTENT := 520.0
+
+class WorldMapCanvas extends Control:
+	var director: OpenWorldNavigationDirector
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			director.set_waypoint_from_map(event.position, size)
+			accept_event()
+		elif event is InputEventScreenTouch and event.pressed:
+			director.set_waypoint_from_map(event.position, size)
+			accept_event()
+	func _draw() -> void:
+		if director == null: return
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, Color(0.018, 0.045, 0.060, 0.98), true)
+		var center := size * 0.5
+		for x in range(-4, 5):
+			var px := center.x + float(x) * size.x / 10.0
+			draw_line(Vector2(px, 20), Vector2(px, size.y - 20), Color(0.13, 0.25, 0.28, 0.28), 1.0)
+		for y in range(-4, 5):
+			var py := center.y + float(y) * size.y / 10.0
+			draw_line(Vector2(20, py), Vector2(size.x - 20, py), Color(0.13, 0.25, 0.28, 0.28), 1.0)
+		# Stylised district/road network; the route is drawn as a connected road-following grid path.
+		var roads := [Vector2(-0.46,0),Vector2(-0.30,0),Vector2(-0.12,0),Vector2(0.05,0),Vector2(0.23,0),Vector2(0.43,0),
+			Vector2(0,-0.44),Vector2(0,-0.25),Vector2(0,-0.08),Vector2(0,0.12),Vector2(0,0.30),Vector2(0,0.46),
+			Vector2(-0.30,-0.25),Vector2(-0.12,-0.25),Vector2(0.23,0.30),Vector2(0.43,0.30)]
+		for p in roads:
+			var q := center + Vector2(p.x * size.x, p.y * size.y)
+			draw_circle(q, 4.0, Color(0.34,0.48,0.48,0.8))
+		if is_instance_valid(director.actor):
+			var start := director.world_to_map(director.actor.global_position, size)
+			draw_circle(start, 7.0, Color(0.22,0.88,1.0))
+			draw_arc(start, 11.0, 0.0, TAU, 32, Color(0.22,0.88,1.0), 2.0)
+			if director.has_waypoint:
+				var finish := director.world_to_map(director.waypoint, size)
+				var points := director.route_points(start, finish, size)
+				for i in range(points.size()-1):
+					draw_line(points[i], points[i+1], Color(0.98,0.72,0.20), 5.0, true)
+				draw_circle(finish, 8.0, Color(1.0,0.35,0.22))
+				draw_arc(finish, 15.0, 0.0, TAU, 32, Color(1.0,0.72,0.28), 2.0)
+		draw_string(ThemeDB.fallback_font, Vector2(24,34), "DHAKA VELOCITY  /  CITY NAVIGATION", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.72,0.91,0.94))
+		draw_string(ThemeDB.fallback_font, Vector2(24,size.y-24), "TAP ANYWHERE TO SET WAYPOINT  •  ESC / CLOSE TO RETURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.58,0.75,0.79))
+
+func setup(world: Node3D, player_node: Node3D, car_node: Node3D) -> void:
+	actor = player_node
+	vehicle = car_node
+	_build_ui(world)
+
+func _build_ui(world: Node3D) -> void:
+	map_layer = CanvasLayer.new()
+	map_layer.name = "Open_World_Map_UI"
+	map_layer.layer = 70
+	world.add_child(map_layer)
+	var toggle := Button.new()
+	toggle.text = "MAP  /  GPS"
+	toggle.position = Vector2(18, 18)
+	toggle.size = Vector2(132, 46)
+	toggle.z_index = 4
+	toggle.pressed.connect(toggle_map)
+	map_layer.add_child(toggle)
+	map_panel = Panel.new()
+	map_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_panel.visible = false
+	map_panel.z_index = 10
+	map_layer.add_child(map_panel)
+	var canvas := WorldMapCanvas.new()
+	canvas.director = self
+	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	canvas.offset_left = 12
+	canvas.offset_top = 12
+	canvas.offset_right = -12
+	canvas.offset_bottom = -12
+	map_panel.add_child(canvas)
+	var close := Button.new()
+	close.text = "CLOSE MAP"
+	close.anchor_left = 1.0
+	close.anchor_right = 1.0
+	close.offset_left = -142
+	close.offset_right = -18
+	close.offset_top = 48
+	close.offset_bottom = 92
+	close.z_index = 12
+	close.pressed.connect(toggle_map)
+	map_panel.add_child(close)
+	info_label = Label.new()
+	info_label.position = Vector2(24, 58)
+	info_label.add_theme_color_override("font_color", Color(0.9,0.95,0.92))
+	info_label.z_index = 12
+	map_panel.add_child(info_label)
+
+func toggle_map() -> void:
+	map_open = not map_open
+	map_panel.visible = map_open
+	if map_open: _refresh_map()
+
+func world_to_map(p: Vector3, canvas_size: Vector2) -> Vector2:
+	return Vector2(canvas_size.x * 0.5 + p.x / (MAP_HALF_EXTENT * 2.0) * canvas_size.x,
+		canvas_size.y * 0.5 + p.z / (MAP_HALF_EXTENT * 2.0) * canvas_size.y)
+
+func map_to_world(p: Vector2, canvas_size: Vector2) -> Vector3:
+	return Vector3((p.x / maxf(canvas_size.x,1.0)-0.5)*MAP_HALF_EXTENT*2.0, 0.25,
+		(p.y / maxf(canvas_size.y,1.0)-0.5)*MAP_HALF_EXTENT*2.0)
+
+func set_waypoint_from_map(p: Vector2, canvas_size: Vector2) -> void:
+	waypoint = map_to_world(p, canvas_size)
+	has_waypoint = true
+	_update_world_marker()
+	_refresh_map()
+	map_panel.queue_redraw()
+
+func _update_world_marker() -> void:
+	if not is_instance_valid(route_marker):
+		route_marker = MeshInstance3D.new()
+		route_marker.name = "GPS_Waypoint_Beacon"
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.45
+		mesh.bottom_radius = 0.45
+		mesh.height = 5.0
+		route_marker.mesh = mesh
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1.0,0.42,0.08)
+		mat.emission_enabled = true
+		mat.emission = Color(1.0,0.24,0.04)
+		mat.emission_energy_multiplier = 2.0
+		route_marker.material_override = mat
+		get_tree().current_scene.add_child(route_marker)
+	route_marker.global_position = waypoint + Vector3.UP * 2.5
+	route_marker.visible = has_waypoint
+
+func route_points(start: Vector2, finish: Vector2, canvas_size: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array([start])
+	var mid_x := finish.x
+	# Manhattan bends follow the major east-west / north-south road corridors on the map.
+	if absf(finish.x-start.x) > 12.0 and absf(finish.y-start.y) > 12.0:
+		out.append(Vector2(mid_x, start.y))
+	out.append(finish)
+	return out
+
+func _refresh_map() -> void:
+	if not is_instance_valid(map_panel): return
+	var canvas := map_panel.get_child(0) as Control
+	if is_instance_valid(canvas): canvas.queue_redraw()
+	if has_waypoint and is_instance_valid(actor):
+		var distance := actor.global_position.distance_to(waypoint)
+		var delta := waypoint - actor.global_position
+		var bearing := fposmod(rad_to_deg(atan2(delta.x, delta.z)),360.0)
+		info_label.text = "GPS DESTINATION  •  %.0f m  •  BEARING %.0f°" % [distance,bearing]
+	else:
+		info_label.text = "SELECT A DESTINATION ON THE MAP"
+
+func _process(_delta: float) -> void:
+	if map_open: _refresh_map()
