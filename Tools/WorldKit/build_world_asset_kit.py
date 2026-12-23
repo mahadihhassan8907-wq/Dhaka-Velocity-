@@ -11,7 +11,7 @@ def reset():
 def _micro_albedo(name, color):
     # Packed 128px deterministic PBR micro-surface: low-frequency mineral/
     # paint mottling plus restrained high-frequency grain to avoid flat colour.
-    resolution = 128
+    resolution = 256
     seed = zlib.crc32(name.encode("utf-8"))
     rng = random.Random(seed)
     phase_a = rng.uniform(0.0, math.tau)
@@ -53,6 +53,25 @@ def _micro_normal(name):
     return image
 
 
+def _micro_roughness(name, base_roughness):
+    resolution = 256
+    rng = random.Random(zlib.crc32((name + "_roughness").encode("utf-8")))
+    image = bpy.data.images.new(name + "_RoughnessDetail", width=resolution, height=resolution, alpha=False, float_buffer=False)
+    pixels = []
+    for y in range(resolution):
+        v = (2.0 * math.pi * y) / resolution
+        for x in range(resolution):
+            u = (2.0 * math.pi * x) / resolution
+            broad = math.sin(5.0 * u + 0.7) * math.sin(4.0 * v + 1.2) * 0.055
+            grain = rng.uniform(-0.035, 0.035)
+            value = max(0.04, min(0.98, base_roughness + broad + grain))
+            pixels.extend((value, value, value, 1.0))
+    image.pixels[:] = pixels
+    image.colorspace_settings.name = "Non-Color"
+    image.pack()
+    return image
+
+
 def mat(name, color, metallic=0.0, rough=.42, emission=None):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*color, 1)
@@ -65,16 +84,24 @@ def mat(name, color, metallic=0.0, rough=.42, emission=None):
 
     albedo = nodes.new("ShaderNodeTexImage")
     albedo.name = name + " embedded micro-albedo"
-    albedo.label = "Embedded 64px surface grain"
+    albedo.label = "Embedded 256px multi-scale surface grain"
     albedo.image = _micro_albedo(name, color)
     albedo.interpolation = "Linear"
     albedo.extension = "REPEAT"
     links.new(albedo.outputs["Color"], p.inputs["Base Color"])
 
+    roughness_tex = nodes.new("ShaderNodeTexImage")
+    roughness_tex.name = name + " packed roughness variation"
+    roughness_tex.label = "256px deterministic roughness response"
+    roughness_tex.image = _micro_roughness(name, rough)
+    roughness_tex.interpolation = "Linear"
+    roughness_tex.extension = "REPEAT"
+    links.new(roughness_tex.outputs["Color"], p.inputs["Roughness"])
+
     if rough >= 0.55 and emission is None:
         normal_tex = nodes.new("ShaderNodeTexImage")
         normal_tex.name = name + " embedded micro-normal"
-        normal_tex.label = "Subtle rough-surface normal detail"
+        normal_tex.label = "256px tangent-space micro-normal detail"
         normal_tex.image = _micro_normal(name)
         normal_tex.interpolation = "Linear"
         normal_tex.extension = "REPEAT"
