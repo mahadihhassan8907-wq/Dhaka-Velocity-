@@ -190,7 +190,7 @@ var city_sky_material: ProceduralSkyMaterial
 var time_of_day := 0.36
 var day_night_visual_refresh := 0.0
 var city_light_culling_refresh := 0.0
-var graphics_quality := 1 # 0 = performance, 1 = balanced, 2 = quality
+var graphics_quality := 2 # Desktop-first default: highest authored quality preset
 var graphics_quality_button: Button
 var day_night_button: Button
 var city_street_lights: Array[OmniLight3D] = []
@@ -761,7 +761,7 @@ func _load_saved_settings() -> void:
 	var config := ConfigFile.new()
 	if config.load("user://dhaka_velocity.cfg") != OK:
 		return
-	graphics_quality = clampi(int(config.get_value("graphics", "quality", graphics_quality)), 0, 2)
+	graphics_quality = 2 # Ignore old mobile/performance preference for the desktop-first release target.
 	paint_index = clampi(int(config.get_value("garage", "paint_index", paint_index)), 0, paint_colors.size() - 1)
 	current_paint_color = config.get_value("garage", "paint_color", paint_colors[paint_index])
 	finish_index = clampi(int(config.get_value("garage", "finish_index", finish_index)), 0, finish_names.size() - 1)
