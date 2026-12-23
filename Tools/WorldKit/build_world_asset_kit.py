@@ -9,16 +9,24 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 def _micro_albedo(name, color):
-    # Tiny deterministic, tileable-in-use albedo grain.  The low amplitude
-    # avoids noisy distance shimmer while giving large surfaces real texture.
+    # Packed 128px deterministic PBR micro-surface: low-frequency mineral/
+    # paint mottling plus restrained high-frequency grain to avoid flat colour.
+    resolution = 128
     seed = zlib.crc32(name.encode("utf-8"))
     rng = random.Random(seed)
-    image = bpy.data.images.new(name + "_AlbedoMicro", width=64, height=64, alpha=False, float_buffer=False)
+    phase_a = rng.uniform(0.0, math.tau)
+    phase_b = rng.uniform(0.0, math.tau)
+    image = bpy.data.images.new(name + "_AlbedoDetail", width=resolution, height=resolution, alpha=False, float_buffer=False)
     pixels = []
-    for _y in range(64):
-        for _x in range(64):
-            grain = rng.uniform(0.965, 1.035)
-            pixels.extend((max(0.0, min(1.0, channel * grain)) for channel in color))
+    for y in range(resolution):
+        v = (2.0 * math.pi * y) / resolution
+        for x in range(resolution):
+            u = (2.0 * math.pi * x) / resolution
+            broad = math.sin(3.0 * u + phase_a) * math.sin(4.0 * v + phase_b) * 0.018
+            medium = math.sin(13.0 * u + 2.0 * v) * math.sin(11.0 * v - u) * 0.009
+            grain = rng.uniform(-0.018, 0.018)
+            variation = 1.0 + broad + medium + grain
+            pixels.extend((max(0.0, min(1.0, channel * variation)) for channel in color))
             pixels.append(1.0)
     image.pixels[:] = pixels
     image.pack()
@@ -26,15 +34,17 @@ def _micro_albedo(name, color):
 
 
 def _micro_normal(name):
-    # A subtle, seamless tangent-space normal texture for rough materials.
-    image = bpy.data.images.new(name + "_NormalMicro", width=64, height=64, alpha=False, float_buffer=False)
+    # Packed seamless tangent-space normal detail with two spatial frequencies.
+    resolution = 128
+    phase = (zlib.crc32(name.encode("utf-8")) % 6283) / 1000.0
+    image = bpy.data.images.new(name + "_NormalDetail", width=resolution, height=resolution, alpha=False, float_buffer=False)
     pixels = []
-    for y in range(64):
-        for x in range(64):
-            u = (2.0 * math.pi * x) / 64.0
-            v = (2.0 * math.pi * y) / 64.0
-            nx = -0.018 * math.cos(5.0 * u) * math.sin(4.0 * v)
-            ny = 0.018 * math.sin(5.0 * u) * math.cos(4.0 * v)
+    for y in range(resolution):
+        v = (2.0 * math.pi * y) / resolution
+        for x in range(resolution):
+            u = (2.0 * math.pi * x) / resolution
+            nx = -0.026 * math.cos(7.0 * u + phase) * math.sin(6.0 * v) - 0.008 * math.cos(19.0 * u) * math.sin(17.0 * v)
+            ny = 0.026 * math.sin(7.0 * u + phase) * math.cos(6.0 * v) + 0.008 * math.sin(19.0 * u) * math.cos(17.0 * v)
             length = math.sqrt(nx * nx + ny * ny + 1.0)
             pixels.extend((0.5 + nx / length * 0.5, 0.5 + ny / length * 0.5, 0.5 + 1.0 / length * 0.5, 1.0))
     image.pixels[:] = pixels
