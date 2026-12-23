@@ -6,6 +6,7 @@ const SIDE_STEP := 2.8
 var decisions: Dictionary = {}
 var scan_clock := 0.0
 var obstacle_decisions := 0
+var predictive_decisions := 0
 
 
 func _physics_process(delta: float) -> void:
@@ -40,14 +41,26 @@ func _physics_process(delta: float) -> void:
 			if distance < 0.1 or distance > HORIZON:
 				continue
 			var alignment := forward.dot(offset.normalized())
-			if alignment < 0.35:
+			if alignment < -0.15:
 				continue
-			var score := alignment * (1.0 - distance / HORIZON)
+			var vehicle_velocity := _estimate_velocity(vehicle)
+			var relative_velocity := velocity - vehicle_velocity
+			var closing_speed := relative_velocity.dot(offset.normalized())
+			var ttc := distance / maxf(0.1, closing_speed) if closing_speed > 0.0 else 99.0
+			var predicted_offset := offset - relative_velocity * clampf(ttc, 0.0, 2.4)
+			predicted_offset.y = 0.0
+			var predicted_clearance := predicted_offset.length()
+			var proximity_risk := clampf(1.0 - distance / HORIZON, 0.0, 1.0)
+			var predictive_risk := clampf((2.8 - predicted_clearance) / 2.8, 0.0, 1.0) * clampf(1.0 - ttc / 2.4, 0.0, 1.0)
+			var score := maxf(alignment * proximity_risk, predictive_risk)
 			if score > best_score:
 				best_score = score
 				var side := forward.cross(Vector3.UP).normalized()
-				chosen = side * (SIDE_STEP if pedestrian.global_position.dot(side) >= vehicle.global_position.dot(side) else -SIDE_STEP)
+				var preferred_sign := 1.0 if pedestrian.global_position.dot(side) >= vehicle.global_position.dot(side) else -1.0
+				chosen = side * preferred_sign * SIDE_STEP * clampf(0.65 + score * 0.7, 0.65, 1.35)
 				hazard_name = vehicle.name
+				if predictive_risk > 0.25:
+					predictive_decisions += 1
 		var obstacle_name := ""
 		var obstacle_avoidance := _probe_static_obstacle(pedestrian, forward)
 		if not obstacle_avoidance.is_empty():
@@ -63,6 +76,14 @@ func _physics_process(delta: float) -> void:
 	if decisions.size() > 512:
 		decisions.clear()
 
+
+
+func _estimate_velocity(actor: Node3D) -> Vector3:
+	if actor is CharacterBody3D:
+		return (actor as CharacterBody3D).velocity
+	var speed := float(actor.get_meta("traffic_speed", 0.0))
+	var direction := float(actor.get_meta("traffic_direction", 1.0))
+	return -actor.global_transform.basis.z * speed * direction
 
 
 func _probe_static_obstacle(actor: Node3D, forward: Vector3) -> Dictionary:
@@ -106,4 +127,4 @@ func get_audit() -> Dictionary:
 	for decision in decisions.values():
 		if float(decision.get("risk", 0.0)) > 0.2:
 			active_risks += 1
-	return {"tracked_actors": decisions.size(), "active_avoidance_decisions": active_risks, "obstacle_avoidance_decisions": obstacle_decisions}
+	return {"tracked_actors": decisions.size(), "active_avoidance_decisions": active_risks, "obstacle_avoidance_decisions": obstacle_decisions, "predictive_collision_decisions": predictive_decisions}
