@@ -16,6 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  # Validate the complete current branch head after gameplay-system updates.
   contents: read
 
 concurrency:
