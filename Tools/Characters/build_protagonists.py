@@ -176,6 +176,30 @@ def add_character_animations(arm, name):
         4: {"lid.L": (0.0, 0.0, 0.0), "lid.R": (0.0, 0.0, 0.0)},
     }, 4)
 
+    # Additional authored gameplay poses: social conversation, looking around,
+    # crouched movement readiness and a non-violent impact recovery.
+    add_nla_clip("Conversation_Gesture", {
+        1: {"spine": (0.0, 0.0, 0.0), "upper_arm.L": (0.0, 0.0, -0.08), "upper_arm.R": (0.0, 0.0, 0.08), "forearm.L": (0.10, 0.0, 0.0), "forearm.R": (0.10, 0.0, 0.0)},
+        10: {"spine": (-0.025, 0.0, 0.0), "upper_arm.L": (-0.22, 0.0, -0.18), "upper_arm.R": (-0.08, 0.0, 0.20), "forearm.L": (0.34, 0.0, 0.0), "forearm.R": (0.18, 0.0, 0.0)},
+        20: {"spine": (0.0, 0.0, 0.0), "upper_arm.L": (0.0, 0.0, -0.08), "upper_arm.R": (0.0, 0.0, 0.08), "forearm.L": (0.10, 0.0, 0.0), "forearm.R": (0.10, 0.0, 0.0)},
+    }, 20)
+    add_nla_clip("Look_Around", {
+        1: {"neck": (0.0, 0.0, 0.0), "head": (0.0, 0.0, 0.0)},
+        12: {"neck": (0.0, 0.0, 0.28), "head": (0.0, 0.0, 0.16)},
+        24: {"neck": (0.0, 0.0, -0.28), "head": (0.0, 0.0, -0.16)},
+        36: {"neck": (0.0, 0.0, 0.0), "head": (0.0, 0.0, 0.0)},
+    }, 36)
+    add_nla_clip("Crouch_Idle", {
+        1: {"root": (0.0, 0.0, 0.0), "spine": (0.20, 0.0, 0.0), "thigh.L": (0.72, 0.0, 0.0), "thigh.R": (0.72, 0.0, 0.0), "shin.L": (-1.05, 0.0, 0.0), "shin.R": (-1.05, 0.0, 0.0), "upper_arm.L": (-0.18, 0.0, -0.12), "upper_arm.R": (-0.18, 0.0, 0.12)},
+        20: {"root": (0.0, 0.0, 0.0), "spine": (0.22, 0.0, 0.0), "thigh.L": (0.74, 0.0, 0.0), "thigh.R": (0.74, 0.0, 0.0), "shin.L": (-1.08, 0.0, 0.0), "shin.R": (-1.08, 0.0, 0.0), "upper_arm.L": (-0.16, 0.0, -0.12), "upper_arm.R": (-0.16, 0.0, 0.12)},
+    }, 20)
+    add_nla_clip("Hit_Reaction", {
+        1: {"spine": (0.0, 0.0, 0.0), "head": (0.0, 0.0, 0.0), "upper_arm.L": (0.0, 0.0, 0.0), "upper_arm.R": (0.0, 0.0, 0.0)},
+        4: {"spine": (-0.18, 0.0, 0.0), "head": (0.14, 0.0, 0.0), "upper_arm.L": (-0.75, 0.0, -0.35), "upper_arm.R": (-0.75, 0.0, 0.35)},
+        12: {"spine": (-0.06, 0.0, 0.0), "head": (0.04, 0.0, 0.0), "upper_arm.L": (-0.25, 0.0, -0.15), "upper_arm.R": (-0.25, 0.0, 0.15)},
+        22: {"spine": (0.0, 0.0, 0.0), "head": (0.0, 0.0, 0.0), "upper_arm.L": (0.0, 0.0, 0.0), "upper_arm.R": (0.0, 0.0, 0.0)},
+    }, 22)
+
     walk_poses = {}
     for frame, swing in ((1, 0.34), (11, -0.34), (21, 0.34)):
         walk_poses[frame] = {
