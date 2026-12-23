@@ -790,22 +790,40 @@ func _build_watercraft() -> void:
 					_box(boat, "Ferry_Passenger_Window", Vector3(0.06, 0.38, 0.55), Vector3(deck_side * 1.18, 1.45, -1.05 + float(window_index) * 0.48), glass)
 
 func _build_road_fleet() -> void:
+	# Prefer authored WorldKit GLBs over primitive proxy traffic. The fallback
+	# remains available for editor previews before the Blender asset build runs.
 	var specs: Array[Dictionary] = [
-		{"id":"Bicycle","kind":"bike","color":Color(0.82,0.12,0.06),"scale":0.7},
-		{"id":"Cargo_Truck","kind":"truck","color":Color(0.20,0.28,0.36),"scale":1.55},
-		{"id":"Delivery_Van","kind":"van","color":Color(0.82,0.84,0.80),"scale":1.0},
-		{"id":"Dhaka_Taxi","kind":"taxi","color":Color(0.88,0.66,0.10),"scale":0.92},
-		{"id":"Ambulance","kind":"ambulance","color":Color(0.88,0.90,0.88),"scale":1.0},
-		{"id":"Fire_Engine","kind":"fire","color":Color(0.72,0.035,0.025),"scale":1.28},
-		{"id":"Police_Motorcycle","kind":"police_bike","color":Color(0.04,0.12,0.22),"scale":0.72}
+		{"id":"Sedan","asset":"Traffic_Sedan","scale":1.0,"speed":1.00},
+		{"id":"SUV","asset":"Traffic_SUV","scale":1.0,"speed":0.92},
+		{"id":"Microbus","asset":"Traffic_Microbus","scale":1.0,"speed":0.84},
+		{"id":"Pickup","asset":"Traffic_Pickup","scale":1.0,"speed":0.88},
+		{"id":"MPV","asset":"Traffic_MPV","scale":1.0,"speed":0.90},
+		{"id":"CityBus","asset":"City_Bus","scale":1.0,"speed":0.72}
 	]
-	for spec in specs:
+	for index in range(specs.size()):
+		var spec: Dictionary = specs[index]
 		var actor := Node3D.new()
-		actor.name = "Ambient_%s_3D" % spec.id
+		actor.name = "Ambient_%s_Authored_GL B" % String(spec.id)
+		actor.name = actor.name.replace("GL B", "GLB")
 		actor.scale = Vector3.ONE * float(spec.scale)
+		actor.set_meta("authored_worldkit_asset", String(spec.asset))
+		actor.set_meta("traffic_speed_factor", float(spec.speed))
 		add_child(actor)
 		road_fleet_roots.append(actor)
-		_build_road_vehicle_geometry(actor, String(spec.kind), spec.color)
+		var asset_path := "res://Assets/WorldKit/%s.glb" % String(spec.asset)
+		var loaded_model: Node3D
+		if ResourceLoader.exists(asset_path):
+			var packed_asset := load(asset_path) as PackedScene
+			if packed_asset != null:
+				loaded_model = packed_asset.instantiate() as Node3D
+		if loaded_model != null:
+			loaded_model.name = String(spec.asset) + "_Production_Model"
+			actor.add_child(loaded_model)
+			actor.set_meta("production_glb_loaded", true)
+		else:
+			actor.set_meta("production_glb_loaded", false)
+			var fallback_color := Color(0.12,0.28,0.42) if index % 2 == 0 else Color(0.72,0.70,0.62)
+			_build_road_vehicle_geometry(actor, "van", fallback_color)
 
 
 func _build_road_vehicle_geometry(root: Node3D, kind: String, paint: Color) -> void:
