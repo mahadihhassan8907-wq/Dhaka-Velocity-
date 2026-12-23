@@ -92,9 +92,6 @@ class VirtualSteeringWheel extends Control:
 		queue_redraw()
 
 	func _process(delta: float) -> void:
-	var cinematic_director := get_node_or_null("Cinematic_Mission_Director")
-	if cinematic_director != null:
-		cinematic_director.call("tick", delta)
 		if not dragging and absf(steering_value) > 0.01:
 			steering_value = move_toward(steering_value, 0.0, delta * 2.8)
 			steering_changed.emit(steering_value)
@@ -9994,6 +9991,9 @@ func _zoom_out() -> void:
 	camera_zoom = clampf(camera_zoom + 0.18, 0.25, 2.5)
 
 func _process(delta: float) -> void:
+	var cinematic_director := get_node_or_null("Cinematic_Mission_Director")
+	if cinematic_director != null:
+		cinematic_director.call("tick", delta)
 	if speed_camera_flash_timer > 0.0:
 		speed_camera_flash_timer = maxf(0.0, speed_camera_flash_timer - delta)
 		if speed_camera_flash_timer <= 0.0 and active_speed_camera_flash >= 0 and active_speed_camera_flash < speed_camera_flash_lights.size():
