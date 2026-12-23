@@ -2966,7 +2966,7 @@ func _build_outer_districts() -> void:
 	_city_box(admin, Vector3(30.0,1.0,22.0), Vector3(0.0,10.5,0.0), Color(0.19,0.25,0.24))
 	for tower_pos in [Vector3(-66.0,0.0,-51.0),Vector3(66.0,0.0,-51.0),Vector3(-66.0,0.0,51.0),Vector3(66.0,0.0,51.0)]:
 		var watch := Node3D.new()
-		watch.name = "Military_Guard_Watchtower"
+		watch.name = "Military_Guard_Watchtower_%02d" % (int(tower_pos.x) + 66 if tower_pos.x < 0.0 else int(tower_pos.x) + 66)
 		watch.position = tower_pos
 		base.add_child(watch)
 		_city_solid_box(watch, Vector3(2.0,9.0,2.0), Vector3(0.0,4.5,0.0), Color(0.30,0.34,0.31))
@@ -7299,6 +7299,9 @@ func _open_main_menu_missions() -> void:
 		main_menu_panel.visible = false
 	if is_instance_valid(mission_select_panel):
 		mission_select_panel.visible = true
+	for portrait in mission_portrait_viewports:
+		if is_instance_valid(portrait):
+			portrait.render_target_update_mode = SubViewport.UPDATE_ONCE
 	mission_select_return_to_pause = false
 	_refresh_mission_select_panel()
 	get_tree().paused = true
