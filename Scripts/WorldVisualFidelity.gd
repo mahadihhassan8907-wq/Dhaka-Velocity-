@@ -110,7 +110,7 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 static func _tune_material(source: Material, hint: String, quality: int) -> Material:
 	if not source is StandardMaterial3D:
 		return source
-	var cache_key := "%d:%d" % [source.get_instance_id(), quality]
+	var cache_key := "%d:%d:%s" % [source.get_instance_id(), quality, (hint + " " + source.resource_name).to_lower()]
 	var cached_material: Variant = _material_variant_cache.get(cache_key)
 	if cached_material is StandardMaterial3D and is_instance_valid(cached_material):
 		return cached_material
@@ -122,10 +122,12 @@ static func _tune_material(source: Material, hint: String, quality: int) -> Mate
 		material.metallic = [0.04, 0.08, 0.12][quality]
 		material.clearcoat_enabled = true
 		material.clearcoat = [0.08, 0.16, 0.24][quality]
-		material.clearcoat_roughness = 0.16
+		material.clearcoat_roughness = [0.24, 0.19, 0.14][quality]
+		material.metallic_specular = [0.45, 0.55, 0.65][quality]
 	elif _contains_any(key, ["chrome", "metal", "steel", "alloy", "rim", "grille"]):
 		material.roughness = [0.42, 0.30, 0.22][quality]
 		material.metallic = maxf(material.metallic, [0.48, 0.66, 0.78][quality])
+		material.metallic_specular = [0.45, 0.58, 0.7][quality]
 	elif _contains_any(key, ["road", "asphalt", "pavement", "concrete", "brick", "stone"]):
 		material.roughness = [0.94, 0.88, 0.82][quality]
 		material.metallic = minf(material.metallic, 0.04)
@@ -141,6 +143,7 @@ static func _tune_material(source: Material, hint: String, quality: int) -> Mate
 		material.clearcoat_enabled = true
 		material.clearcoat = [0.12, 0.24, 0.38][quality]
 		material.clearcoat_roughness = [0.38, 0.26, 0.18][quality]
+		material.metallic_specular = [0.45, 0.58, 0.7][quality]
 	else:
 		material.roughness = clampf(material.roughness, 0.18, 0.92)
 	_material_variant_cache[cache_key] = material
