@@ -20,8 +20,11 @@ func _process(delta: float) -> void:
 		_scan_clock = 0.0
 		_scan_world()
 	for entry in _animated:
-		var node: Node3D = entry.get("node")
-		if not is_instance_valid(node):
+		var node_ref: Variant = entry.get("node")
+		if not is_instance_valid(node_ref):
+			continue
+		var node := node_ref as Node3D
+		if node == null:
 			continue
 		# Keep the authored baseline across rescans to prevent transform drift.
 		var base_position: Vector3 = node.get_meta("dv_ambient_base_position", entry.get("position", Vector3.ZERO))
@@ -55,6 +58,8 @@ func _scan_world() -> void:
 		if candidate == self:
 			continue
 		var node := candidate as Node3D
+		if not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
 		var label := node.name.to_lower()
 		var kind := ""
 		var speed := 1.0
