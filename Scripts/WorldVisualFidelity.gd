@@ -94,6 +94,19 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 		environment.glow_intensity = [0.0, 0.24, 0.36][preset]
 		environment.glow_strength = 0.42
 		environment.glow_bloom = [0.0, 0.025, 0.04][preset]
+		# High-end desktop presentation: richer contact shading and screen-space reflections.
+		environment.ssao_enabled = preset >= 1
+		environment.ssao_radius = [0.8, 1.25, 1.65][preset]
+		environment.ssao_intensity = [0.7, 1.15, 1.45][preset]
+		environment.ssao_power = 1.35
+		environment.ssil_enabled = preset >= 2
+		environment.ssil_radius = 4.0
+		environment.ssil_intensity = 0.65
+		environment.ssr_enabled = preset >= 2
+		environment.ssr_max_steps = 48
+		environment.ssr_fade_in = 0.12
+		environment.ssr_fade_out = 2.0
+		environment.ssr_depth_tolerance = 0.2
 		environment.adjustment_enabled = true
 		environment.adjustment_contrast = [1.025, 1.05, 1.075][preset]
 		environment.adjustment_saturation = [1.035, 1.075, 1.12][preset]
@@ -103,6 +116,15 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 		sun.directional_shadow_max_distance = [48.0, 82.0, 116.0][preset]
 		sun.shadow_bias = 0.055
 		sun.light_angular_distance = [0.5, 0.38, 0.28][preset]
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_split_1 = 0.12
+		sun.directional_shadow_split_2 = 0.32
+		sun.directional_shadow_split_3 = 0.62
+		sun.directional_shadow_blend_splits = true
+		sun.directional_shadow_fade_start = 0.82
+		sun.directional_shadow_max_distance = [48.0, 82.0, 180.0][preset]
+		sun.shadow_normal_bias = 1.5
+		sun.shadow_bias = 0.035
 
 	return counts
 
