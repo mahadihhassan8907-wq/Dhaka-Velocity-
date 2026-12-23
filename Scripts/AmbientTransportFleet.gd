@@ -85,7 +85,8 @@ func _process(delta: float) -> void:
 		var road_actor := road_fleet_roots[index]
 		if not is_instance_valid(road_actor):
 			continue
-		var road_phase := elapsed * (7.0 + float(index % 3) * 1.8) + float(index) * 21.0
+		var speed_factor := float(road_actor.get_meta("traffic_speed_factor", 1.0))
+		var road_phase := elapsed * (7.0 + float(index % 3) * 1.8) * speed_factor + float(index) * 21.0
 		road_actor.position = Vector3(-220.0 + fposmod(road_phase * 2.4, 440.0), 0.9, 215.0 + float(index % 2) * 5.0)
 		road_actor.rotation.y = PI * 0.5
 	for index in range(boat_roots.size()):
