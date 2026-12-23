@@ -7046,7 +7046,7 @@ func _refresh_mission_select_panel() -> void:
 	if mission_progress_labels.size() != 3 or mission_chapter_buttons.size() != 18:
 		return
 	for character_id in range(3):
-		mission_progress_labels[character_id].text = "STORY PROGRESS  •  %d / 3" % character_mission_completed[character_id]
+		mission_progress_labels[character_id].text = "STORY PROGRESS  •  %d / 6" % character_mission_completed[character_id]
 		var missions: Array[Dictionary] = StoryDirector.get_missions(character_id, character_home_positions[character_id])
 		for mission_id in range(6):
 			var mission: Dictionary = missions[mission_id]
