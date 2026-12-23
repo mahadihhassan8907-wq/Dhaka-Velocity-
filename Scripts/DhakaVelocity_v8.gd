@@ -7866,8 +7866,15 @@ func _start_cinematic_story_sequence(mission: Dictionary) -> void:
 	director.call("begin", "story_%d_%d" % [character_index, int(mission.get("chapter", 1))], beats, player)
 
 
-func _on_cinematic_dialogue_requested(speaker: String, line: String, _duration: float) -> void:
+func _on_cinematic_dialogue_requested(speaker: String, line: String, duration: float) -> void:
+	var performance := get_node_or_null("Character_Performance_Director")
+	if performance != null and is_instance_valid(player):
+		performance.call("set_speaking", player, true)
 	_show_story_dialogue(speaker, line)
+	if performance != null:
+		await get_tree().create_timer(maxf(duration, 0.5)).timeout
+		if is_instance_valid(performance) and is_instance_valid(player):
+			performance.call("set_speaking", player, false)
 
 
 func _on_cinematic_camera_intent(_intent: String, _duration: float, _focus: Node3D) -> void:
