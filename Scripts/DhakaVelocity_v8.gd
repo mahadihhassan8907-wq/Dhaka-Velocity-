@@ -3020,6 +3020,35 @@ func _build_outer_districts() -> void:
 	_city_box(gate, Vector3(3.0,3.0,3.0), Vector3(13.0,1.5,0.0), Color(0.12,0.20,0.23))
 	_add_district_sign(base, "MILITARY AIR STATION  •  CONTROLLED ACCESS", Vector3(0.0, 15.0, -44.0), Color(0.92, 0.78, 0.35))
 
+	# High-value reserve bank: purpose-built heist location with a secure vault chamber.
+	var reserve_bank := Node3D.new()
+	reserve_bank.name = "High_Value_Reserve_Bank"
+	reserve_bank.position = Vector3(300.0,0.0,80.0)
+	add_child(reserve_bank)
+	_city_solid_box(reserve_bank, Vector3(64.0,12.0,42.0), Vector3.ZERO, Color(0.38,0.43,0.44))
+	_city_box(reserve_bank, Vector3(66.0,1.0,44.0), Vector3(0.0,12.5,0.0), Color(0.16,0.23,0.28))
+	for window_index in range(10):
+		_city_box(reserve_bank, Vector3(3.2,2.8,0.22), Vector3(-27.0+float(window_index)*6.0,7.2,-21.2), Color(0.10,0.24,0.30))
+	_city_box(reserve_bank, Vector3(16.0,5.0,1.0), Vector3(0.0,2.5,21.2), Color(0.18,0.25,0.29))
+	var vault := Node3D.new()
+	vault.name = "Reserve_Bank_Vault_Chamber"
+	vault.position = Vector3(12.0,0.0,0.0)
+	reserve_bank.add_child(vault)
+	_city_solid_box(vault, Vector3(18.0,8.0,16.0), Vector3.ZERO, Color(0.24,0.29,0.31))
+	_city_box(vault, Vector3(7.0,6.0,0.8), Vector3(0.0,3.0,8.2), Color(0.10,0.15,0.18))
+	_city_box(vault, Vector3(2.2,2.2,0.45), Vector3(0.0,3.0,8.75), Color(0.78,0.68,0.38))
+	for cash_row in range(3):
+		for cash_stack in range(4):
+			_city_box(vault, Vector3(1.2,0.55,0.8), Vector3(-5.0+float(cash_stack)*3.2,1.0+float(cash_row)*0.7,-5.0), Color(0.18,0.42,0.27))
+	_add_district_sign(reserve_bank, "DHAKA CENTRAL RESERVE  •  PRIVATE SECURITY", Vector3(0.0,16.0,-24.0), Color(0.86,0.78,0.48))
+	var security_beacon := OmniLight3D.new()
+	security_beacon.name = "Reserve_Bank_Alarm_Beacon"
+	security_beacon.position = Vector3(0.0,15.0,0.0)
+	security_beacon.light_color = Color(0.95,0.12,0.06)
+	security_beacon.light_energy = 1.2
+	security_beacon.omni_range = 22.0
+	reserve_bank.add_child(security_beacon)
+
 	# SOUTH: river port with container stacks, warehouse and quay.
 	var port := Node3D.new()
 	port.name = "South_River_Port"
