@@ -39,6 +39,44 @@ static func get_missions(character_index: int, home_position: Vector3) -> Array[
 				_mission(6, "THE EVIDENCE RUN", "Carry the verified evidence to the central safe location for the joint operation.", "DAMIAN: I have the buyer, the route and the payment. Now all three leads need to see the same evidence.", "DAMIAN: The file is secure. Marcus and Felix are ready. We can bring the network into the open.", "Tap INTERACT at the central evidence point to secure the verified file.", Vector3(36, 0, -132), 560, true)
 			]
 
+
+static func get_bonus_missions(character_index: int, home_position: Vector3) -> Array[Dictionary]:
+	var missions: Array[Dictionary] = []
+	match character_index:
+		0:
+			missions = [
+				_mission(7, "CROSSING WINDOW", "Beat the closing rail crossing and reach the riverside contact before the short window expires.", "MARCUS: The contact has one chance to move the evidence. Watch the crossing, choose the clear lane and do not waste time.", "MARCUS: We made the window. The contact is safe and the evidence is still clean.", "Reach both marked approach points, then meet the contact on foot.", Vector3(-44, 0, -84), 610, true),
+				_mission(8, "BLOCK BY BLOCK", "Check two lookout corners and identify the tail car without hitting civilians or traffic.", "MARCUS: They are circling the block again. I need two clean sightings. No reckless driving this time.", "MARCUS: Two sightings, one plate. I know exactly which crew is watching us.", "Visit both lookout markers and stop at the final observation point.", Vector3(-132, 0, 24), 680, true),
+				_mission(9, "SAFE EXIT", "Reach the family pickup point, switch to foot and escort the witness to the nearby safe door.", "MARCUS: The witness is close. Park clear, get them inside and keep the route short.", "MARCUS: The witness is safe. That is one less person they can threaten.", "Drive to the pickup, then leave the vehicle and reach the safe door.", Vector3(-96, 0, -120), 760, true)
+			]
+		1:
+			missions = [
+				_mission(7, "REDLINE TEST", "Hit three short sprint gates cleanly while keeping the car under control.", "FELIX: They want to see if I can drive fast without losing the car. Three gates, clean lines. No excuses.", "FELIX: Clean split times. They cannot call that luck.", "Pass the three sprint gates and stop inside the finish zone.", Vector3(144, 0, -48), 620, true),
+				_mission(8, "GARAGE SWITCH", "Reach the garage, get out and retrieve the correct setup card before the mechanic closes.", "FELIX: The mechanic has the setup sheet. I need to get there, park properly and find the right card.", "FELIX: Got it. The setup proves the race was rigged.", "Drive to the garage, then finish the search on foot.", Vector3(72, 0, 120), 690, true),
+				_mission(9, "RIVERPORT SPRINT", "Complete a compact riverport route and reach the timing booth before the rival crew.", "FELIX: One last short run. Take the tight route, keep the wheels planted and get the timing slip.", "FELIX: That is the fastest clean time. The crew has no excuse left.", "Clear the route gates and reach the timing booth.", Vector3(132, 0, 132), 780, true)
+			]
+		_:
+			missions = [
+				_mission(7, "DOCKSIDE TRACE", "Check two dock markers and identify the launch linked to the debt transfer.", "DAMIAN: The launch will not wait. Two checks, one registration. Keep this quick and quiet.", "DAMIAN: The number matches the ledger. We have the right launch.", "Visit both dock markers and inspect the final launch point.", Vector3(48, 0, 156), 630, true),
+				_mission(8, "PAPER TRAIL", "Reach the warehouse office and recover the correct transfer record on foot.", "DAMIAN: The clerk is leaving. Get inside, find the matching transfer and do not waste the opening.", "DAMIAN: The payment trail is confirmed. The buyer cannot hide behind the front company now.", "Park outside and reach the warehouse office on foot.", Vector3(-144, 0, 72), 700, false),
+				_mission(9, "QUIET HANDOFF", "Move the evidence through two short rendezvous points and finish at the central exchange.", "DAMIAN: Two handoffs, no detours. Keep the file with you and get it to the exchange.", "DAMIAN: The file is in safe hands. The three leads can move on the same information.", "Reach both rendezvous markers and complete the central handoff.", Vector3(36, 0, -132), 790, true)
+			]
+	for i in range(missions.size()):
+		missions[i]["difficulty"] = "HARD"
+		missions[i]["time_limit"] = 105.0 + float(i * 8)
+		missions[i]["route_points"] = _bonus_route(character_index, i, missions[i]["target"])
+	return missions
+
+
+static func _bonus_route(character_index: int, mission_index: int, target: Vector3) -> Array[Vector3]:
+	var offsets: Array[Vector3] = [
+		Vector3(-18, 0, 12),
+		Vector3(16, 0, -14)
+	]
+	var sign_value := -1.0 if (character_index + mission_index) % 2 == 0 else 1.0
+	return [target + offsets[0] * sign_value, target + offsets[1] * sign_value, target]
+
+
 static func validate_story_data() -> bool:
 	for character_index in range(3):
 		var missions := get_missions(character_index, Vector3.ZERO)
