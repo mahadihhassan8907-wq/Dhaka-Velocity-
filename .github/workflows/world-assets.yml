@@ -78,7 +78,15 @@ jobs:
 
           for path in character_paths:
               data = validate_glb_header(path)
-              print(f"VALID_RIGGED_CHARACTER_GLB {os.path.basename(path)} {len(data)} bytes")
+              json_length = struct.unpack_from("<I", data, 12)[0]
+              document = json.loads(data[20:20 + json_length].decode("utf-8"))
+              node_names = {node.get("name", "") for node in document.get("nodes", [])}
+              animations = [animation.get("name", "").lower() for animation in document.get("animations", [])]
+              for facial_bone in ("jaw", "lid.L", "lid.R"):
+                  assert facial_bone in node_names, f"Missing facial performance bone {facial_bone}: {path}"
+              assert any("talk_jaw" in animation for animation in animations), f"Missing jaw dialogue clip: {path}"
+              assert any("blink" in animation for animation in animations), f"Missing blink clip: {path}"
+              print(f"VALID_RIGGED_CHARACTER_GLB {os.path.basename(path)} {len(data)} bytes facial_jaw_blink=ok")
           PY
 
       - name: Commit generated runtime assets
