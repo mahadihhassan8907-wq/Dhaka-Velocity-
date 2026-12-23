@@ -76,6 +76,20 @@ func _run_smoke_checks() -> void:
 		ambient_animation.call("_scan_world")
 		_check(animation_probe.get_meta("dv_ambient_base_position", Vector3.ZERO).is_equal_approx(authored_probe_position), "ambient animation rescan must retain authored baseline and prevent cumulative transform drift")
 		animation_probe.queue_free()
+		var neon_probe := MeshInstance3D.new()
+		neon_probe.name = "QA_Neon_Emissive_Lamp"
+		neon_probe.mesh = BoxMesh.new()
+		var shared_neon_material := StandardMaterial3D.new()
+		shared_neon_material.emission_enabled = true
+		shared_neon_material.emission_energy_multiplier = 1.4
+		neon_probe.material_override = shared_neon_material
+		game.add_child(neon_probe)
+		ambient_animation.call("_scan_world")
+		var isolated_neon_material := neon_probe.get_meta("dv_ambient_private_material") as StandardMaterial3D
+		ambient_animation.call("_scan_world")
+		_check(is_instance_valid(isolated_neon_material) and neon_probe.material_override == isolated_neon_material, "emissive animation must reuse one isolated material across rescans")
+		_check(shared_neon_material.emission_energy_multiplier == 1.4, "emissive animation must not mutate the shared source material")
+		neon_probe.queue_free()
 		var animated_types: Dictionary = animation_audit.get("by_type", {})
 		_check(int(animated_types.get("water", 0)) >= 2, "ambient animation must cover both the open sea and mainland river water")
 
