@@ -2098,7 +2098,6 @@ func _run_smoke_checks() -> void:
 		game.queue_free()
 	await process_frame
 	await process_frame
-	await RenderingServer.frame_post_draw
 
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
