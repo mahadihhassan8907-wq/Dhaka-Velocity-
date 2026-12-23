@@ -136,7 +136,7 @@ func _update_world_marker() -> void:
 		mat.emission = Color(1.0,0.24,0.04)
 		mat.emission_energy_multiplier = 2.0
 		route_marker.material_override = mat
-		get_tree().current_scene.add_child(route_marker)
+		actor.get_parent().add_child(route_marker)
 	route_marker.global_position = waypoint + Vector3.UP * 2.5
 	route_marker.visible = has_waypoint
 
