@@ -99,7 +99,7 @@ static func validate_story_data() -> bool:
 static func can_unlock_shared_finale(completed_arcs: Array[int]) -> bool:
 	if completed_arcs.size() < 3:
 		return false
-	return completed_arcs[0] >= 6 and completed_arcs[1] >= 6 and completed_arcs[2] >= 6
+	return completed_arcs[0] >= 9 and completed_arcs[1] >= 9 and completed_arcs[2] >= 9
 
 static func get_shared_finale(home_position: Vector3) -> Array[Dictionary]:
 	return [
