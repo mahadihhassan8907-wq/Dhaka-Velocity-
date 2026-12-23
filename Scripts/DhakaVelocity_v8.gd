@@ -3901,6 +3901,7 @@ func _build_pedestrians() -> void:
 		collision.position.y = 0.88
 		pedestrian.add_child(collision)
 		add_child(pedestrian)
+		pedestrian.set_meta("pedestrian_actor", true)
 		var pedestrian_model := _load_pedestrian_model(pedestrians.size())
 		var pedestrian_animator: AnimationPlayer
 		var left_leg: MeshInstance3D
@@ -4172,6 +4173,11 @@ func _move_pedestrians(delta: float) -> void:
 		elif String(pedestrian["routine_state"]) == "heading home":
 			walk_speed *= 0.72
 		pedestrian["alert_timer"] = alert_timer
+		var traffic_avoidance: Vector3 = body.get_meta("traffic_avoidance_vector", Vector3.ZERO)
+		traffic_avoidance.y = 0.0
+		if alert_timer <= 0.0 and traffic_avoidance.length_squared() > 0.01:
+			axis = (axis + traffic_avoidance.normalized() * 0.85).normalized()
+			pedestrian["axis"] = axis
 		body.velocity = axis * walk_speed
 		if axis.length_squared() > 0.01:
 			var facing_yaw := atan2(-axis.x, -axis.z)
