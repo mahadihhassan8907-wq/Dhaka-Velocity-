@@ -64,7 +64,9 @@ jobs:
                   assert facial_bone in node_names, f"Missing facial performance bone {facial_bone}: {name}"
               assert any("talk_jaw" in animation for animation in animations), f"No jaw dialogue clip: {name}"
               assert any("blink" in animation for animation in animations), f"No blink clip: {name}"
-              print(f"VALIDATED {name}: {len(doc['nodes'])} nodes, {len(doc['meshes'])} meshes, {len(doc['skins'])} skin, animations={animations}, {len(data)} bytes; facial jaw and blink rig present")
+              for authored_clip in ("conversation_gesture", "look_around", "crouch_idle", "hit_reaction"):
+                  assert any(authored_clip in animation for animation in animations), f"No gameplay animation {authored_clip}: {name}"
+              print(f"VALIDATED {name}: {len(doc['nodes'])} nodes, {len(doc['meshes'])} meshes, {len(doc['skins'])} skin, animations={animations}, {len(data)} bytes; facial and gameplay clips present")
           PY
 
       - name: Render character model visual previews
