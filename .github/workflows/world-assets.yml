@@ -97,19 +97,21 @@ jobs:
           git fetch origin godot-cloud-build
           # Publish regenerated assets to the active branch. Asset-only commits do not
           # retrigger this workflow because the path filter watches source generators.
-          git add Assets/WorldKit/*.glb Assets/Characters/*_Original.glb
-          if git diff --cached --quiet; then
-            echo "Generated runtime assets are already current."
-            exit 0
-          fi
-          git commit -m "Refresh high-detail world and facially rigged character assets"
           for attempt in 1 2 3; do
             git fetch origin "${GITHUB_REF_NAME}"
-            git rebase "origin/${GITHUB_REF_NAME}"
+            # Keep the newly generated binary files in the worktree while moving
+            # the index to the newest remote head; binary GLBs cannot be line-merged.
+            git reset --mixed "origin/${GITHUB_REF_NAME}"
+            git add Assets/WorldKit/*.glb Assets/Characters/*_Original.glb
+            if git diff --cached --quiet; then
+              echo "Generated runtime assets are already current."
+              exit 0
+            fi
+            git commit -m "Refresh high-detail world and facially rigged character assets"
             if git push origin "HEAD:${GITHUB_REF_NAME}"; then
               exit 0
             fi
-            echo "Push race on attempt $attempt; retrying after refreshing branch."
+            echo "Push race on attempt $attempt; refreshing remote head and retrying."
             sleep 2
           done
           echo "Could not publish new GLB assets after three attempts."
