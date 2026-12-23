@@ -66,7 +66,7 @@ func _run_smoke_checks() -> void:
 	var facial_rig_audit: Dictionary = live_character_performance.call("get_audit")
 	_check(int(facial_rig_audit.get("facial_rigs", 0)) >= 1 and int(facial_rig_audit.get("jaw_bones", 0)) >= 1 and int(facial_rig_audit.get("blink_bones", 0)) >= 2, "live protagonist GLBs must expose jaw and bilateral eyelid bones to facial performance")
 	var live_traffic_awareness: Node = game.get_node("NPC_Traffic_Awareness")
-	_check(live_traffic_awareness.call("get_audit").has("active_avoidance_decisions"), "NPC traffic awareness must expose auditable local hazard decisions")
+	_check(live_traffic_awareness.call("get_audit").has("active_avoidance_decisions") and live_traffic_awareness.call("get_audit").has("obstacle_avoidance_decisions"), "NPC traffic awareness must expose both moving-vehicle and static-obstacle avoidance decisions")
 
 	var cinematic_probe := CinematicMissionDirector.new()
 	root.add_child(cinematic_probe)
