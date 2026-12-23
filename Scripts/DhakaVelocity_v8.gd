@@ -2937,6 +2937,89 @@ func _build_outer_districts() -> void:
 	_city_solid_box(base, Vector3(12.0, 4.0, 9.0), Vector3(0.0, 2.0, -48.0), Color(0.48, 0.52, 0.43))
 	_add_district_sign(base, "DEFENCE TRAINING AREA  •  RESTRICTED", Vector3(0.0, 13.0, -44.0), Color(0.92, 0.78, 0.35))
 
+	# Expanded military installation: functional-feeling airfield, hangars, barracks,
+	# command compound, guard towers, searchlights, vehicle bays and a staffed gate.
+	var hangar := Node3D.new()
+	hangar.name = "Military_Aircraft_Hangar"
+	hangar.position = Vector3(0.0, 0.0, 28.0)
+	base.add_child(hangar)
+	_city_solid_box(hangar, Vector3(46.0, 13.0, 30.0), Vector3.ZERO, Color(0.34,0.39,0.36))
+	_city_box(hangar, Vector3(48.0,1.0,32.0), Vector3(0.0,7.0,0.0), Color(0.18,0.23,0.24))
+	for bay in range(5):
+		var bay_x := -18.0 + float(bay)*9.0
+		_city_box(hangar, Vector3(7.6,8.0,0.32), Vector3(bay_x,4.0,-15.2), Color(0.16,0.22,0.23))
+		_city_box(hangar, Vector3(7.6,8.0,0.32), Vector3(bay_x,4.0,15.2), Color(0.16,0.22,0.23))
+		_city_box(hangar, Vector3(0.22,8.0,29.8), Vector3(bay_x-3.8,4.0,0.0), Color(0.54,0.58,0.52))
+	_city_box(hangar, Vector3(50.0,0.7,2.0), Vector3(0.0,13.2,0.0), Color(0.72,0.69,0.52))
+	var barracks := Node3D.new()
+	barracks.name = "Military_Barracks_And_Mess"
+	barracks.position = Vector3(-48.0,0.0,24.0)
+	base.add_child(barracks)
+	_city_solid_box(barracks, Vector3(30.0,7.0,18.0), Vector3.ZERO, Color(0.43,0.47,0.39))
+	for window_i in range(8):
+		_city_box(barracks, Vector3(2.2,1.6,0.18), Vector3(-12.0+float(window_i)*3.4,4.5,-9.12), Color(0.12,0.23,0.27))
+	var admin := Node3D.new()
+	admin.name = "Military_Command_Administration"
+	admin.position = Vector3(48.0,0.0,-26.0)
+	base.add_child(admin)
+	_city_solid_box(admin, Vector3(28.0,10.0,20.0), Vector3.ZERO, Color(0.39,0.44,0.39))
+	_city_box(admin, Vector3(30.0,1.0,22.0), Vector3(0.0,10.5,0.0), Color(0.19,0.25,0.24))
+	for tower_pos in [Vector3(-66.0,0.0,-51.0),Vector3(66.0,0.0,-51.0),Vector3(-66.0,0.0,51.0),Vector3(66.0,0.0,51.0)]:
+		var watch := Node3D.new()
+		watch.name = "Military_Guard_Watchtower"
+		watch.position = tower_pos
+		base.add_child(watch)
+		_city_solid_box(watch, Vector3(2.0,9.0,2.0), Vector3(0.0,4.5,0.0), Color(0.30,0.34,0.31))
+		_city_box(watch, Vector3(8.0,0.6,8.0), Vector3(0.0,9.2,0.0), Color(0.20,0.27,0.25))
+		_city_box(watch, Vector3(6.0,2.8,6.0), Vector3(0.0,10.8,0.0), Color(0.40,0.46,0.39))
+		var searchlight := OmniLight3D.new()
+		searchlight.name = "Military_Tower_Searchlight"
+		searchlight.position = Vector3(0.0,12.2,0.0)
+		searchlight.light_color = Color(0.78,0.86,0.70)
+		searchlight.light_energy = 1.4
+		searchlight.omni_range = 34.0
+		searchlight.visible = false
+		watch.add_child(searchlight)
+		var beacon := MeshInstance3D.new()
+		beacon.name = "Military_Tower_Red_Beacon"
+		var beacon_mesh := SphereMesh.new()
+		beacon_mesh.radius = 0.35
+		beacon_mesh.height = 0.7
+		beacon.mesh = beacon_mesh
+		beacon.position = Vector3(0.0,12.4,0.0)
+		var beacon_mat := StandardMaterial3D.new()
+		beacon_mat.albedo_color = Color(0.9,0.12,0.08)
+		beacon_mat.emission_enabled = true
+		beacon_mat.emission = Color(1.0,0.05,0.02)
+		beacon_mat.emission_energy_multiplier = 1.8
+		beacon.material_override = beacon_mat
+		watch.add_child(beacon)
+	# Marked parade / vehicle inspection apron and helicopter landing pad.
+	_city_solid_box(base, Vector3(70.0,0.18,34.0), Vector3(0.0,0.18,-5.0), Color(0.24,0.28,0.27))
+	for stripe in range(9):
+		_city_box(base, Vector3(0.32,0.08,28.0), Vector3(-32.0+float(stripe)*8.0,0.34,-5.0), Color(0.78,0.76,0.61))
+	var helipad := Node3D.new()
+	helipad.name = "Military_Helipad"
+	helipad.position = Vector3(48.0,0.0,35.0)
+	base.add_child(helipad)
+	_city_solid_box(helipad, Vector3(28.0,0.22,28.0), Vector3.ZERO, Color(0.18,0.24,0.25))
+	_city_box(helipad, Vector3(18.0,0.1,1.0), Vector3(0.0,0.18,0.0), Color(0.9,0.86,0.68))
+	_city_box(helipad, Vector3(1.0,0.1,18.0), Vector3(0.0,0.18,0.0), Color(0.9,0.86,0.68))
+	_city_box(helipad, Vector3(5.0,0.1,1.0), Vector3(0.0,0.18,0.0), Color(0.9,0.86,0.68))
+	# Guarded vehicle checkpoint with barrier arms and inspection lanes.
+	var gate := Node3D.new()
+	gate.name = "Military_Main_Entry_Checkpoint"
+	gate.position = Vector3(0.0,0.0,-57.0)
+	base.add_child(gate)
+	_city_solid_box(gate, Vector3(26.0,5.0,8.0), Vector3(0.0,2.5,-5.0), Color(0.38,0.43,0.39))
+	_city_box(gate, Vector3(30.0,0.6,2.0), Vector3(0.0,5.3,-5.0), Color(0.16,0.22,0.23))
+	for lane in [-7.0,7.0]:
+		var arm := _city_box(gate, Vector3(10.0,0.25,0.25), Vector3(lane,2.0,0.0), Color(0.92,0.82,0.22))
+		arm.name = "Military_Checkpoint_Barrier_Arm"
+	_city_box(gate, Vector3(3.0,3.0,3.0), Vector3(-13.0,1.5,0.0), Color(0.12,0.20,0.23))
+	_city_box(gate, Vector3(3.0,3.0,3.0), Vector3(13.0,1.5,0.0), Color(0.12,0.20,0.23))
+	_add_district_sign(base, "MILITARY AIR STATION  •  CONTROLLED ACCESS", Vector3(0.0, 15.0, -44.0), Color(0.92, 0.78, 0.35))
+
 	# SOUTH: river port with container stacks, warehouse and quay.
 	var port := Node3D.new()
 	port.name = "South_River_Port"
