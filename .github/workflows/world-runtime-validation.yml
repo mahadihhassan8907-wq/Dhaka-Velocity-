@@ -43,6 +43,13 @@ jobs:
           test -s Assets/WorldKit/Traffic_SUV.glb
           test -s Assets/WorldKit/City_Bus.glb
 
+      - name: Rebuild player sport sedan with packed PBR materials
+        run: |
+          python3 -m py_compile Tools/Vehicle/build_sedan.py
+          set -o pipefail
+          blender --background --factory-startup --python Tools/Vehicle/build_sedan.py 2>&1 | tee build/player-sedan-asset-build.log
+          test -s Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
+
       - name: Build detailed train GLB with Blender
         run: |
           mkdir -p build
@@ -85,4 +92,5 @@ jobs:
           path: |
             build/*.log
             Assets/WorldKit/*.glb
+            Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
             Assets/Train/DhakaVelocity_Regional_Train.glb
