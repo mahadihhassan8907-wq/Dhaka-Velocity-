@@ -8378,6 +8378,13 @@ func _update_personal_life() -> void:
 	mission_label.text = "%s  •  %s  •  %dm %s" % [character_names[index], String(mission["title"]), int(mission_distance), travel_mode]
 	if not route.is_empty():
 		mission_label.text += "  •  GATE %d/%d  •  %ds" % [route_stage + 1, route.size(), int(ceil(character_mission_time_remaining[index]))]
+		mission_label.text += "\nNEXT STEP: Reach the highlighted checkpoint. Follow the GPS route; do not skip gates."
+	else:
+		mission_label.text += "\nOBJECTIVE: " + String(mission.get("interaction", "Reach the marked location and interact."))
+	if requires_vehicle:
+		mission_label.text += "\nMISSION RULE: Stay in your vehicle."
+	elif requires_on_foot:
+		mission_label.text += "\nMISSION RULE: Exit your vehicle before approaching the objective."
 	if mission_distance <= 5.5:
 		if not route.is_empty() and route_stage < route.size() - 1:
 			character_mission_route_stage[index] += 1
