@@ -538,6 +538,13 @@ func _run_smoke_checks() -> void:
 	for story_character_index in range(3):
 		var story_missions: Array[Dictionary] = StoryDirector.get_missions(story_character_index, Vector3.ZERO)
 		story_mission_total += story_missions.size()
+		var bonus_missions: Array[Dictionary] = StoryDirector.get_bonus_missions(story_character_index, Vector3.ZERO)
+		story_mission_total += bonus_missions.size()
+		_check(bonus_missions.size() == 3, "each protagonist must receive three additional compact hard missions")
+		for bonus_mission in bonus_missions:
+			_check(String(bonus_mission.get("difficulty", "")) == "HARD", "bonus missions must be marked hard")
+			_check(float(bonus_mission.get("time_limit", 0.0)) >= 105.0, "bonus missions must use short timed challenges")
+			_check((bonus_mission.get("route_points", []) as Array).size() == 3, "bonus missions must have three sequential route gates")
 		var arc_name := StoryDirector.get_arc_name(story_character_index)
 		_check(story_missions.size() == 6, "each protagonist must have six connected story chapters")
 		_check(arc_name.length() > 3, "each protagonist must have a named story arc")
@@ -550,15 +557,15 @@ func _run_smoke_checks() -> void:
 			_check(int(chapter.get("reward", 0)) > 0, "every personal story chapter must award a positive reward")
 			_check(not seen_titles.has(String(chapter.get("title", ""))), "chapter titles must be unique within each protagonist arc")
 			seen_titles.append(String(chapter.get("title", "")))
-	_check(story_mission_total == 18, "personal story mode must contain eighteen authored chapters")
+	_check(story_mission_total == 27, "personal story mode must contain eighteen authored chapters")
 	_check(story_arc_names.size() == 3, "all three protagonists must have separate story arcs")
 	var shared_finale: Array[Dictionary] = StoryDirector.get_shared_finale(Vector3.ZERO)
 	_check(shared_finale.size() == 1, "all three completed arcs must unlock one shared finale chapter")
-	var incomplete_arcs: Array[int] = [6, 6, 5]
-	var completed_arcs: Array[int] = [6, 6, 6]
+	var incomplete_arcs: Array[int] = [9, 9, 8]
+	var completed_arcs: Array[int] = [9, 9, 9]
 	_check(not StoryDirector.can_unlock_shared_finale(incomplete_arcs), "shared finale must stay locked until every personal arc is complete")
 	_check(StoryDirector.can_unlock_shared_finale(completed_arcs), "shared finale must unlock after all three personal arcs are complete")
-	_check(int(shared_finale[0]["chapter"]) == 7 and String(shared_finale[0]["title"]).length() > 5, "shared finale must have a distinct chapter identity")
+	_check(int(shared_finale[0]["chapter"]) == 10 and String(shared_finale[0]["title"]).length() > 5, "shared finale must have a distinct chapter identity")
 	_check(bool(shared_finale[0]["requires_vehicle"]), "shared finale must use a vehicle objective")
 	var driving_objectives := 0
 	var on_foot_objectives := 0
