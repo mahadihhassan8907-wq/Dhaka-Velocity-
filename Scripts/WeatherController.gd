@@ -12,6 +12,7 @@ var storm_clock := 0.0
 var storm_flash_time := 0.0
 var storm_rng := RandomNumberGenerator.new()
 var weather_elapsed := 0.0
+var rain_audio_player: AudioStreamPlayer
 
 
 func configure(environment: Environment, camera: Camera3D, sun: DirectionalLight3D, quality: int) -> void:
@@ -23,6 +24,7 @@ func configure(environment: Environment, camera: Camera3D, sun: DirectionalLight
 	storm_rng.randomize()
 	_build_rain_particles(clampi(quality, 0, 2))
 	_build_storm_lighting()
+	_build_rain_audio()
 
 
 func _build_rain_particles(quality: int) -> void:
@@ -74,6 +76,11 @@ func set_rain(enabled: bool) -> void:
 		rain_particles.visible = rain_enabled
 	if is_instance_valid(weather_environment):
 		weather_environment.fog_density = base_fog_density * (2.0 if rain_enabled else 1.0)
+	if is_instance_valid(rain_audio_player):
+		if rain_enabled and not rain_audio_player.playing:
+			rain_audio_player.play()
+		elif not rain_enabled and rain_audio_player.playing:
+			rain_audio_player.stop()
 	storm_clock = storm_rng.randf_range(7.0, 16.0) if rain_enabled else 0.0
 	storm_flash_time = 0.0
 	if is_instance_valid(storm_flash):
@@ -114,5 +121,32 @@ func get_weather_audit() -> Dictionary:
 		"rain_enabled": rain_enabled,
 		"rain_particles": rain_particles.amount if is_instance_valid(rain_particles) else 0,
 		"lightning_enabled": is_instance_valid(storm_flash),
-		"wind_animation": is_instance_valid(rain_particles) and rain_particles.process_material is ParticleProcessMaterial
+		"wind_animation": is_instance_valid(rain_particles) and rain_particles.process_material is ParticleProcessMaterial,
+		"rain_audio": is_instance_valid(rain_audio_player) and rain_audio_player.playing
 	}
+
+
+func _build_rain_audio() -> void:
+	var wav := AudioStreamWAV.new()
+	var sample_rate := 22050
+	var sample_count := sample_rate * 2
+	var samples := PackedByteArray()
+	samples.resize(sample_count * 2)
+	for sample_index in range(sample_count):
+		var time := float(sample_index) / float(sample_rate)
+		var texture := sin(TAU * 173.0 * time) * 0.18 + sin(TAU * 421.0 * time) * 0.13 + sin(TAU * 997.0 * time) * 0.08 + sin(TAU * 1831.0 * time) * 0.05
+		var modulation := 0.72 + 0.28 * sin(TAU * 0.37 * time)
+		var value := int(round(clampf(texture * modulation, -0.9, 0.9) * 5100.0))
+		samples.encode_s16(sample_index * 2, value)
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = samples
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = sample_count
+	rain_audio_player = AudioStreamPlayer.new()
+	rain_audio_player.name = "World_Rain_Ambience"
+	rain_audio_player.stream = wav
+	rain_audio_player.volume_db = -13.0
+	add_child(rain_audio_player)
