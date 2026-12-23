@@ -116,7 +116,7 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 		sun.directional_shadow_max_distance = [48.0, 82.0, 116.0][preset]
 		sun.shadow_bias = 0.055
 		sun.light_angular_distance = [0.5, 0.38, 0.28][preset]
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_split_1 = 0.12
 		sun.directional_shadow_split_2 = 0.32
 		sun.directional_shadow_split_3 = 0.62
