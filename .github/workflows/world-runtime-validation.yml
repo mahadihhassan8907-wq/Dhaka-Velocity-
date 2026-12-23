@@ -74,6 +74,22 @@ jobs:
           xvfb-run -a godot-bin/Godot_v4.4.1-stable_linux.x86_64 --editor --path . --import --quit --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --xr-mode off --disable-vsync 2>&1 | tee build/world-import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' build/world-import.log; then exit 1; fi
 
+      - name: Attempt desktop Forward+ renderer with software Vulkan
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers
+          mkdir -p build
+          ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' | head -n 1)"
+          if [ -z "$ICD" ]; then
+            echo "SOFTWARE_VULKAN_UNAVAILABLE" | tee build/forward-plus.log
+            exit 1
+          fi
+          export VK_ICD_FILENAMES="$ICD"
+          timeout 90s xvfb-run -a godot-bin/Godot_v4.4.1-stable_linux.x86_64 --path . --quit-after 90 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --xr-mode off --disable-vsync 2>&1 | tee build/forward-plus.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' build/forward-plus.log; then exit 1; fi
+          grep -Ei 'Vulkan|Forward\+' build/forward-plus.log
+
       - name: Run world startup and gameplay regression suite
         run: |
           set -o pipefail
