@@ -88,7 +88,7 @@ func _scan_world() -> void:
 		var base_energy := 0.8
 		if kind == "emissive":
 			var emissive_mesh := node as MeshInstance3D
-			var private_material := node.get_meta("dv_ambient_private_material") as StandardMaterial3D
+			var private_material := node.get_meta("dv_ambient_private_material", null) as StandardMaterial3D
 			if private_material == null:
 				var source_material := emissive_mesh.material_override as StandardMaterial3D
 				if source_material == null and emissive_mesh.mesh != null and emissive_mesh.mesh.get_surface_count() > 0:
