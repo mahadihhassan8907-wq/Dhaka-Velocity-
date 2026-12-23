@@ -92,6 +92,9 @@ class VirtualSteeringWheel extends Control:
 		queue_redraw()
 
 	func _process(delta: float) -> void:
+	var cinematic_director := get_node_or_null("Cinematic_Mission_Director")
+	if cinematic_director != null:
+		cinematic_director.call("tick", delta)
 		if not dragging and absf(steering_value) > 0.01:
 			steering_value = move_toward(steering_value, 0.0, delta * 2.8)
 			steering_changed.emit(steering_value)
@@ -527,6 +530,8 @@ func _ready() -> void:
 	var cinematic_mission_director := CinematicMissionDirector.new()
 	cinematic_mission_director.name = "Cinematic_Mission_Director"
 	add_child(cinematic_mission_director)
+	cinematic_mission_director.dialogue_requested.connect(_on_cinematic_dialogue_requested)
+	cinematic_mission_director.camera_intent_requested.connect(_on_cinematic_camera_intent)
 	var character_performance_director := CharacterPerformanceDirector.new()
 	character_performance_director.name = "Character_Performance_Director"
 	add_child(character_performance_director)
@@ -7137,7 +7142,7 @@ func _launch_story_mission(character_id: int, mission_id: int) -> void:
 		var target: Vector3 = mission["target"]
 		personal_mission_marker.global_position = Vector3(target.x, 0.18, target.z)
 		personal_mission_marker.visible = true
-		_show_story_dialogue("CHAPTER %d  •  %s" % [mission_id + 1, mission["title"]], String(mission["briefing"]))
+		_start_cinematic_story_sequence(mission)
 		status_label.text = "CHAPTER %d  •  %s" % [mission_id + 1, mission["title"]]
 	_save_game_settings()
 
@@ -7848,6 +7853,27 @@ func _build_story_dialogue_panel(layer: CanvasLayer) -> void:
 	story_dialogue_continue.pressed.connect(_on_story_dialogue_continue)
 
 
+func _start_cinematic_story_sequence(mission: Dictionary) -> void:
+	var director := get_node_or_null("Cinematic_Mission_Director")
+	if director == null:
+		_show_story_dialogue("CHAPTER %d  •  %s" % [int(mission.get("chapter", 1)), String(mission.get("title", "STORY"))], String(mission.get("briefing", "")))
+		return
+	var beats: Array[Dictionary] = [
+		{"kind": "camera", "intent": "establishing", "duration": 0.75},
+		{"kind": "dialogue", "speaker": character_names[character_index].to_upper(), "line": String(mission.get("briefing", "")), "duration": 4.2},
+		{"kind": "objective", "title": String(mission.get("title", "Story objective")), "duration": 0.0}
+	]
+	director.call("begin", "story_%d_%d" % [character_index, int(mission.get("chapter", 1))], beats, player)
+
+
+func _on_cinematic_dialogue_requested(speaker: String, line: String, _duration: float) -> void:
+	_show_story_dialogue(speaker, line)
+
+
+func _on_cinematic_camera_intent(_intent: String, _duration: float, _focus: Node3D) -> void:
+	_play_story_camera_beat()
+
+
 func _show_story_dialogue(title_text: String, dialogue_text: String) -> void:
 	if not is_instance_valid(story_dialogue_panel):
 		return
@@ -8027,7 +8053,7 @@ func _toggle_personal_mission() -> void:
 		var beacon_target: Vector3 = mission["target"]
 		status_label.text = "CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]]
 		mission_label.text = "%s  •  %s" % [character_names[index], mission["briefing"]]
-		_show_story_dialogue("CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]], String(mission["briefing"]))
+		_start_cinematic_story_sequence(mission)
 		personal_mission_marker.global_position = Vector3(beacon_target.x, 0.18, beacon_target.z)
 		personal_mission_marker.visible = true
 	else:
@@ -8218,6 +8244,9 @@ func _complete_current_personal_mission() -> void:
 		status_label.text = "OBJECTIVE  •  Park and exit your vehicle first"
 		_close_story_dialogue()
 		return
+	var cinematic_director := get_node_or_null("Cinematic_Mission_Director")
+	if cinematic_director != null:
+		cinematic_director.call("force_finish", true)
 	var reward := int(mission["reward"])
 	character_mission_steps[index] += 1
 	character_mission_completed[index] += 1
