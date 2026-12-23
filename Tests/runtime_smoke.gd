@@ -270,11 +270,11 @@ func _run_smoke_checks() -> void:
 	if is_instance_valid(wildlife):
 		_check(int(wildlife.call("get_species_count")) == 3, "ambient birdlife must include three distinct local species silhouettes")
 		_check(int(wildlife.call("get_bird_count")) == 15, "ultra quality must spawn a bounded fifteen-bird ambient population")
-		wildlife.call("set_quality", 2)
+		wildlife.call("set_quality", 1)
 		_check(int(wildlife.call("get_bird_count")) == 9, "high quality must use a bounded nine-bird ambient population")
 		wildlife.call("set_quality", 0)
-		_check(int(wildlife.call("get_bird_count")) == 6, "performance quality must reduce wildlife population for mobile devices")
-		wildlife.call("set_quality", 1)
+		_check(int(wildlife.call("get_bird_count")) == 6, "standard quality must reduce wildlife population to six birds")
+		wildlife.call("set_quality", 2)
 		_check(int(wildlife.call("get_bird_count")) == 15, "wildlife quality changes must restore the ultra population cleanly")
 
 	# Roadside encounter: proximity, rescue outcome, one-time reward and repeat protection.
