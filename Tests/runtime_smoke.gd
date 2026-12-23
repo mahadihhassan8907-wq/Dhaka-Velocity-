@@ -67,6 +67,12 @@ func _run_smoke_checks() -> void:
 	_check(desktop_environment.volumetric_fog_enabled and desktop_environment.volumetric_fog_length >= 200.0, "desktop ultra quality must enable long-range volumetric atmosphere")
 	_check(desktop_sun.shadow_enabled and desktop_sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "desktop ultra quality must use four-cascade directional shadows")
 	_check(float(desktop_environment.glow_intensity) >= 0.3 and int(desktop_visual_report.get("meshes", 0)) > 0, "desktop ultra visual pass must apply cinematic glow and process world geometry")
+	# Release the detached visual-probe nodes and their rendering resources immediately.
+	if is_instance_valid(desktop_test_root):
+		desktop_test_root.free()
+	if is_instance_valid(desktop_sun):
+		desktop_sun.free()
+
 
 
 	# Vehicle tire dynamics: combined braking/cornering must obey the friction circle,
