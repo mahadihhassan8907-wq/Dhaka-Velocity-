@@ -30,6 +30,19 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
+      - name: Build authored high-detail WorldKit GLB asset library
+        run: |
+          mkdir -p build
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy xvfb libgl1-mesa-dri
+          python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
+          set -o pipefail
+          blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee build/world-asset-build.log
+          grep -q 'WORLD_ASSET_KIT_COMPLETE' build/world-asset-build.log
+          test -s Assets/WorldKit/Traffic_Sedan.glb
+          test -s Assets/WorldKit/Traffic_SUV.glb
+          test -s Assets/WorldKit/City_Bus.glb
+
       - name: Build detailed train GLB with Blender
         run: |
           mkdir -p build
@@ -71,4 +84,5 @@ jobs:
           if-no-files-found: warn
           path: |
             build/*.log
+            Assets/WorldKit/*.glb
             Assets/Train/DhakaVelocity_Regional_Train.glb
