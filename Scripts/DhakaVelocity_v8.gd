@@ -8067,7 +8067,10 @@ func _toggle_personal_mission() -> void:
 	character_mission_active[index] = not character_mission_active[index]
 	if character_mission_active[index]:
 		var mission: Dictionary = available_missions[character_mission_steps[index]]
-		var beacon_target: Vector3 = mission["target"]
+		character_mission_route_stage[index] = 0
+		character_mission_time_remaining[index] = float(mission.get("time_limit", 0.0))
+		var mission_route: Array = mission.get("route_points", [])
+		var beacon_target: Vector3 = mission_route[0] if not mission_route.is_empty() else mission["target"]
 		status_label.text = "CHAPTER %d  •  %s" % [int(mission["chapter"]), mission["title"]]
 		mission_label.text = "%s  •  %s" % [character_names[index], mission["briefing"]]
 		_start_cinematic_story_sequence(mission)
