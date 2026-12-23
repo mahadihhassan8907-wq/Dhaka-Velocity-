@@ -77,6 +77,41 @@ static func _bonus_route(character_index: int, mission_index: int, target: Vecto
 	return [target + offsets[0] * sign_value, target + offsets[1] * sign_value, target]
 
 
+
+static func get_major_operation_missions(character_index: int) -> Array[Dictionary]:
+	var missions: Array[Dictionary] = []
+	match character_index:
+		0:
+			missions = [
+				_mission(10, "NIGHTFALL ESCAPE", "Get the family witness out of a compromised safe location, evade the search and reach the river-side extraction.", "MARCUS: The safe address is burned. Get the witness into the car, avoid the roadblocks and take the back streets to the extraction point.", "MARCUS: We got them out. The crew knows we are pushing back, and there is no going home to the old routine.", "Collect the witness at the marked door, clear the escape gates and reach the extraction zone.", Vector3(-248,0,208), 1050, true),
+				_mission(11, "THE RESERVE JOB", "Prepare a coordinated high-value robbery by collecting a vehicle, confirming the entry plan and reaching the crew rendezvous.", "MARCUS: We are not charging in blind. Secure the getaway vehicle, check the route and meet the crew before the window closes.", "MARCUS: Everyone is in position. The operation is ready, but one mistake will bring the whole city down on us.", "Complete the preparation route and confirm the crew rendezvous.", Vector3(-180,0,260), 1250, true),
+				_mission(12, "THE LONG GETAWAY", "Drive the crew and evidence through a multi-district escape route and reach the final safe location.", "MARCUS: Keep the car moving, watch the roadblocks and do not abandon the evidence. We only get one clean exit.", "MARCUS: We made it. The crew is safe and the evidence can finally expose the people behind the operation.", "Clear every escape checkpoint and interact at the final safe location.", Vector3(250,0,260), 1450, true)
+			]
+		1:
+			missions = [
+				_mission(10, "REDLINE ESCAPE", "Break away from a rival crew after a race-day setup and reach the garage district without losing control.", "FELIX: They have blocked the main avenue. Use the side roads, keep the car stable and reach the garage before they close in.", "FELIX: I got away. They wanted the car and the timing data. Now I know the race was only the cover.", "Drive through the escape gates and reach the garage marker.", Vector3(260,0,-220), 1080, true),
+				_mission(11, "THE BIG SCORE: RECON", "Scout the high-value target perimeter, confirm the exit route and deliver the timing plan to the crew.", "FELIX: A big score needs a clean route. Check the approach, confirm the getaway lanes and get the plan back to the crew.", "FELIX: The timing is locked. The score is possible, but the exit has to be perfect.", "Visit the recon gates and return to the crew rendezvous.", Vector3(300,0,80), 1280, true),
+				_mission(12, "THE BIG SCORE: GETAWAY", "Lead the getaway across the city and deliver the crew to the final safehouse.", "FELIX: The job is done. Now drive. Avoid the bottlenecks, keep the crew together and do not miss the safehouse turn.", "FELIX: We made the drop. That was the biggest run of my life, and we did it together.", "Clear the getaway route and interact at the safehouse.", Vector3(220,0,300), 1500, true)
+			]
+		_:
+			missions = [
+				_mission(10, "COLD EXIT", "Escape a compromised warehouse after recovering the transfer evidence and reach the riverside route.", "DAMIAN: The warehouse is compromised. Keep the evidence close, get out and take the riverside route before the exits close.", "DAMIAN: The evidence is intact. The people who bought the debt now know we have the full paper trail.", "Clear the warehouse escape markers and reach the riverside contact.", Vector3(-300,0,180), 1100, true),
+				_mission(11, "THE BIG SCORE: INSIDE", "Coordinate the evidence handoff and support the crew's high-value operation from the planned rendezvous points.", "DAMIAN: I handle the timing and the handoff. Keep the route clear and make sure the crew gets the right information.", "DAMIAN: The handoff is complete. The operation depends on the getaway staying clean.", "Visit the coordination points and confirm the final handoff.", Vector3(160,0,280), 1300, true),
+				_mission(12, "NO ONE LEFT BEHIND", "Recover a separated crew member and lead the final escape to the safehouse.", "DAMIAN: One of ours is still out there. We do not leave anyone behind. Find them, then take the full crew to safety.", "DAMIAN: Everyone made it. The operation is over, and the three of us can decide what comes next.", "Reach the recovery point, then clear the safehouse route.", Vector3(-220,0,300), 1480, true)
+			]
+	for i in range(missions.size()):
+		var route_target: Vector3 = missions[i]["target"]
+		missions[i]["difficulty"] = "HARD"
+		missions[i]["time_limit"] = 190.0 + float(i * 25)
+		missions[i]["route_points"] = [
+			route_target + Vector3(-70,0,35),
+			route_target + Vector3(-25,0,-65),
+			route_target + Vector3(55,0,-35),
+			route_target + Vector3(80,0,40),
+			route_target
+		]
+	return missions
+
 static func validate_story_data() -> bool:
 	for character_index in range(3):
 		var missions := get_missions(character_index, Vector3.ZERO)
@@ -99,9 +134,9 @@ static func validate_story_data() -> bool:
 static func can_unlock_shared_finale(completed_arcs: Array[int]) -> bool:
 	if completed_arcs.size() < 3:
 		return false
-	return completed_arcs[0] >= 9 and completed_arcs[1] >= 9 and completed_arcs[2] >= 9
+	return completed_arcs[0] >= 12 and completed_arcs[1] >= 12 and completed_arcs[2] >= 12
 
 static func get_shared_finale(home_position: Vector3) -> Array[Dictionary]:
 	return [
-		_mission(10, "THE RIVER CONVERGENCE", "Drive the recovered evidence to the river-port exchange and bring the three leads together.", "MARCUS: The ledger connects every threat. FELIX: Then we end this together. DAMIAN: Keep the evidence safe. Tonight, the city gets its answer.", "MARCUS: The families are safe. FELIX: The crew can no longer control the streets. DAMIAN: We have exposed the network, but rebuilding trust will take time. Dhaka is ours again.", "Tap INTERACT to hand over the evidence and bring all three story leads together.", Vector3(96, 0, 96), 900, true)
+		_mission(13, "THE RIVER CONVERGENCE", "Drive the recovered evidence to the river-port exchange and bring the three leads together.", "MARCUS: The ledger connects every threat. FELIX: Then we end this together. DAMIAN: Keep the evidence safe. Tonight, the city gets its answer.", "MARCUS: The families are safe. FELIX: The crew can no longer control the streets. DAMIAN: We have exposed the network, but rebuilding trust will take time. Dhaka is ours again.", "Tap INTERACT to hand over the evidence and bring all three story leads together.", Vector3(96, 0, 96), 900, true)
 	]
