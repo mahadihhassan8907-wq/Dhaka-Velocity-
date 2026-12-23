@@ -69,6 +69,24 @@ func _run_smoke_checks() -> void:
 	_check(float(desktop_environment.glow_intensity) >= 0.3 and int(desktop_visual_report.get("meshes", 0)) > 0, "desktop ultra visual pass must apply cinematic glow and process world geometry")
 
 
+	# Vehicle tire dynamics: combined braking/cornering must obey the friction circle,
+	# while thermal state and wear accumulate independently at each wheel.
+	var tire_dynamics := VehicleDynamicsModel.new()
+	var tire_state: Dictionary = tire_dynamics.call("step", 0.016, 24.0, 0.92, 0.72, true, 0.85, true, true)
+	_check(float(tire_state.get("friction_budget", 1.0)) <= 1.0, "combined throttle, braking and cornering demand must be limited by the tire friction circle")
+	_check(float(tire_state.get("yaw_rate", 0.0)) > 0.0 and absf(float(tire_state.get("slip_angle", 0.0))) > 0.0, "vehicle dynamics must expose responsive yaw and tire slip state")
+	for tire_step in range(90):
+		tire_dynamics.call("step", 0.016, 26.0, 0.95, 0.65, false, 0.9, true, true)
+	var tire_audit: Dictionary = tire_dynamics.call("get_tire_state")
+	var tire_temperatures: Array = tire_audit.get("temperatures", [])
+	var tire_wear_values: Array = tire_audit.get("wear", [])
+	_check(tire_temperatures.size() == 4 and tire_wear_values.size() == 4, "all four tires must track individual thermal and wear state")
+	_check(tire_temperatures.size() == 4 and float(tire_temperatures[0]) > 28.0, "sustained cornering and handbrake use must heat the tires")
+	_check(tire_wear_values.size() == 4 and float(tire_wear_values[0]) > 0.0, "sustained tire slip must accumulate localized tire wear")
+	tire_dynamics.call("reset")
+	var reset_tire_state: Dictionary = tire_dynamics.call("get_tire_state")
+	_check(float(reset_tire_state.get("yaw_rate", 1.0)) == 0.0 and float(reset_tire_state.get("slip_angle", 1.0)) == 0.0, "vehicle tire dynamics must reset yaw and slip state cleanly")
+
 	# Scene-wide ambient animation director covers decorative props and dynamically spawned markers.
 	var ambient_animation := game.get_node_or_null("World_Ambient_Animation_Director")
 	_check(ambient_animation is WorldAmbientAnimationDirector, "world ambient animation director must be active in the main scene")
