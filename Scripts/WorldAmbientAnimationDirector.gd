@@ -63,7 +63,7 @@ func _scan_world() -> void:
 		elif _contains_any(label, ["flag", "banner", "pennant"]):
 			kind = "flag"
 			speed = 1.35
-		elif _contains_any(label, ["river_water_surface", "open_water_sea_surface"]):
+		elif _contains_any(label, ["river_water_surface", "open_water_sea_surface", "mainland_meandering_river", "mainland_wetland_pool"]):
 			kind = "water"
 			speed = 0.9
 		elif _contains_any(label, ["collectible", "pickup", "mission_marker", "side_job_marker", "race_marker", "checkpoint_marker"]):
