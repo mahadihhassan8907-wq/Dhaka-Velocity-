@@ -115,7 +115,9 @@ static func get_major_operation_missions(character_index: int) -> Array[Dictiona
 static func validate_story_data() -> bool:
 	for character_index in range(3):
 		var missions := get_missions(character_index, Vector3.ZERO)
-		if missions.size() != 6:
+		missions.append_array(get_bonus_missions(character_index, Vector3.ZERO))
+		missions.append_array(get_major_operation_missions(character_index))
+		if missions.size() != 12:
 			return false
 		for mission_index in range(missions.size()):
 			var mission: Dictionary = missions[mission_index]
@@ -128,8 +130,10 @@ static func validate_story_data() -> bool:
 				return false
 			if String(mission["briefing"]).length() < 24 or String(mission["completion"]).length() < 24 or String(mission["interaction"]).length() < 30:
 				return false
+			if mission_index >= 9 and (float(mission.get("time_limit", 0.0)) <= 0.0 or (mission.get("route_points", []) as Array).size() < 3):
+				return false
 	var finale := get_shared_finale(Vector3.ZERO)
-	return finale.size() == 1 and int(finale[0]["chapter"]) == 10 and bool(finale[0]["requires_vehicle"]) and not bool(finale[0]["requires_on_foot"])
+	return finale.size() == 1 and int(finale[0]["chapter"]) == 13 and bool(finale[0]["requires_vehicle"]) and not bool(finale[0]["requires_on_foot"])
 
 static func can_unlock_shared_finale(completed_arcs: Array[int]) -> bool:
 	if completed_arcs.size() < 3:
