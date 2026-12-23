@@ -1073,6 +1073,30 @@ func _update_controlled_transport(delta: float) -> void:
 	_update_water_wakes()
 
 
+func get_road_fleet_audit() -> Dictionary:
+	var authored_loaded := 0
+	var authored_expected := 0
+	var model_children := 0
+	var asset_names: Array[String] = []
+	for actor in road_fleet_roots:
+		if not is_instance_valid(actor):
+			continue
+		if actor.has_meta("authored_worldkit_asset"):
+			authored_expected += 1
+			asset_names.append(String(actor.get_meta("authored_worldkit_asset")))
+			if bool(actor.get_meta("production_glb_loaded", false)):
+				authored_loaded += 1
+				model_children += actor.get_child_count()
+	return {
+		"total_road_actors": road_fleet_roots.size(),
+		"authored_expected": authored_expected,
+		"authored_loaded": authored_loaded,
+		"authored_missing": authored_expected - authored_loaded,
+		"model_children": model_children,
+		"asset_names": asset_names
+	}
+
+
 func get_transport_physics_audit() -> Dictionary:
 	return {"watercraft_collision_count": watercraft_collision_count, "aircraft_vertical_speed": aircraft_vertical_speed, "aircraft_pitch": aircraft_pitch, "aircraft_bank": aircraft_bank, "emergency_beacons": emergency_beacons.size(), "water_wakes": water_wakes.size()}
 
