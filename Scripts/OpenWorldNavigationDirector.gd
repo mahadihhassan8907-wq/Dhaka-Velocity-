@@ -141,12 +141,27 @@ func _update_world_marker() -> void:
 	route_marker.visible = has_waypoint
 
 func route_points(start: Vector2, finish: Vector2, canvas_size: Vector2) -> PackedVector2Array:
-	var out := PackedVector2Array([start])
-	var mid_x := finish.x
-	# Manhattan bends follow the major east-west / north-south road corridors on the map.
-	if absf(finish.x-start.x) > 12.0 and absf(finish.y-start.y) > 12.0:
-		out.append(Vector2(mid_x, start.y))
-	out.append(finish)
+	# A* road-grid routing: no diagonal shortcuts, so the GPS line follows connected
+	# city-street corridors rather than cutting straight across blocks.
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(0, 0, 25, 25)
+	grid.cell_size = Vector2.ONE
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	var start_id := Vector2i(clampi(int(round(start.x / maxf(canvas_size.x,1.0) * 24.0)),0,24),
+		clampi(int(round(start.y / maxf(canvas_size.y,1.0) * 24.0)),0,24))
+	var finish_id := Vector2i(clampi(int(round(finish.x / maxf(canvas_size.x,1.0) * 24.0)),0,24),
+		clampi(int(round(finish.y / maxf(canvas_size.y,1.0) * 24.0)),0,24))
+	var cells := grid.get_id_path(start_id, finish_id)
+	var out := PackedVector2Array()
+	for cell in cells:
+		out.append(Vector2(float(cell.x) / 24.0 * canvas_size.x, float(cell.y) / 24.0 * canvas_size.y))
+	if out.is_empty():
+		out.append(start)
+		out.append(finish)
+	else:
+		out[0] = start
+		out[out.size()-1] = finish
 	return out
 
 func _refresh_map() -> void:
