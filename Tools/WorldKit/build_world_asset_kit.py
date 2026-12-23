@@ -9,9 +9,9 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 def _micro_albedo(name, color):
-    # Packed 128px deterministic PBR micro-surface: low-frequency mineral/
+    # Packed 512px deterministic PBR micro-surface: low-frequency mineral/
     # paint mottling plus restrained high-frequency grain to avoid flat colour.
-    resolution = 256
+    resolution = 512
     seed = zlib.crc32(name.encode("utf-8"))
     rng = random.Random(seed)
     phase_a = rng.uniform(0.0, math.tau)
@@ -35,7 +35,7 @@ def _micro_albedo(name, color):
 
 def _micro_normal(name):
     # Packed seamless tangent-space normal detail with two spatial frequencies.
-    resolution = 128
+    resolution = 256
     phase = (zlib.crc32(name.encode("utf-8")) % 6283) / 1000.0
     image = bpy.data.images.new(name + "_NormalDetail", width=resolution, height=resolution, alpha=False, float_buffer=False)
     pixels = []
@@ -54,7 +54,7 @@ def _micro_normal(name):
 
 
 def _micro_roughness(name, base_roughness):
-    resolution = 256
+    resolution = 512
     rng = random.Random(zlib.crc32((name + "_roughness").encode("utf-8")))
     image = bpy.data.images.new(name + "_RoughnessDetail", width=resolution, height=resolution, alpha=False, float_buffer=False)
     pixels = []
