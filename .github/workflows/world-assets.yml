@@ -2,7 +2,7 @@ name: Dhaka Velocity - Build and Commit World Asset Kit
 
 on:
   push:
-    branches: [godot-cloud-build]
+    branches: [godot-cloud-build, story-android-release-hardening]
     paths:
       - 'Tools/WorldKit/**'
       - 'Tools/Characters/**'
@@ -21,7 +21,7 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
         with:
-          ref: godot-cloud-build
+          ref: ${{ github.ref }}
           token: ${{ github.token }}
 
       - name: Install free Blender toolchain
@@ -87,26 +87,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin godot-cloud-build
-          # Only publish asset files that do not yet exist on the remote branch.
-          # Blender may produce byte-level differences when regenerating an
-          # already-published GLB; those should not create binary merge conflicts.
-          for asset in Assets/WorldKit/*.glb Assets/Characters/*_Original.glb; do
-            if ! git cat-file -e "origin/godot-cloud-build:$asset" 2>/dev/null; then
-              git add "$asset"
-            fi
-          done
-          # Restore regenerated-but-already-published GLBs in the worktree while
-          # preserving the newly staged files. This keeps the subsequent rebase clean.
-          git restore --worktree -- .
+          # Publish regenerated assets to the active branch. Asset-only commits do not
+          # retrigger this workflow because the path filter watches source generators.
+          git add Assets/WorldKit/*.glb Assets/Characters/*_Original.glb
           if git diff --cached --quiet; then
-            echo "All generated runtime assets are already published."
+            echo "Generated runtime assets are already current."
             exit 0
           fi
-          git commit -m "Add missing generated Dhaka runtime assets"
+          git commit -m "Refresh high-detail world and facially rigged character assets"
           for attempt in 1 2 3; do
-            git fetch origin godot-cloud-build
-            git rebase origin/godot-cloud-build
-            if git push origin HEAD:godot-cloud-build; then
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
               exit 0
             fi
             echo "Push race on attempt $attempt; retrying after refreshing branch."
