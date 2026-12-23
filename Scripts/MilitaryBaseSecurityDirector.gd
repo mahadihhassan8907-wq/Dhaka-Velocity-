@@ -1,6 +1,6 @@
 extends Node3D
-## Military air-station security simulation: patrol routes, intrusion awareness,
-## alert escalation, warning beacons and checkpoint barrier response.
+## Military-base security simulation with patrol, visual detection, investigation,
+## pursuit, search, alarm escalation and coordinated gate response.
 var world_root: Node3D
 var barrier_arms: Array[Node3D] = []
 var guards: Array[Node3D] = []
@@ -11,13 +11,21 @@ var patrol_points: Array[Vector3] = [
 	Vector3(48.0,0.0,-28.0), Vector3(52.0,0.0,34.0),
 	Vector3(0.0,0.0,42.0), Vector3(-48.0,0.0,28.0)
 ]
+const GUARD_STATES := ["PATROL", "INVESTIGATE", "CHALLENGE", "PURSUIT", "SEARCH", "RETURN"]
+const DETECTION_RANGE := 43.0
+const PURSUIT_RANGE := 72.0
 var alert_level := 0.0
 var alert_state := "SECURE"
 var patrol_clock := 0.0
-var alert_clock := 0.0
 var guard_targets: Array[int] = []
 var guard_speeds: Array[float] = [2.2,2.5,2.0,2.35]
-var audit := {"guards":4,"patrols":4,"alert":"SECURE","barriers":2}
+var guard_states: Array[String] = []
+var guard_suspicion: Array[float] = []
+var guard_search_time: Array[float] = []
+var guard_last_seen: Array[Vector3] = []
+var guard_scan_phase: Array[float] = []
+var alarm_cooldown := 0.0
+var audit := {"guards":4,"patrols":4,"alert":"SECURE","barriers":2,"investigating":0,"pursuing":0}
 
 func setup(root: Node3D, arms: Array[Node3D]) -> void:
 	world_root = root
@@ -35,38 +43,55 @@ func _build_guards() -> void:
 		add_child(guard)
 		var body := MeshInstance3D.new()
 		var capsule := CapsuleMesh.new()
-		capsule.radius = 0.42
-		capsule.height = 1.75
+		capsule.radius = 0.34
+		capsule.height = 1.72
 		body.mesh = capsule
 		var uniform := StandardMaterial3D.new()
-		uniform.albedo_color = Color(0.22,0.30,0.23)
-		uniform.roughness = 0.92
+		uniform.albedo_color = Color(0.16,0.25,0.18)
+		uniform.roughness = 0.88
 		body.material_override = uniform
-		body.position.y = 0.95
+		body.position.y = 0.94
 		guard.add_child(body)
+		var vest := MeshInstance3D.new()
+		var vest_mesh := BoxMesh.new()
+		vest_mesh.size = Vector3(0.62,0.58,0.28)
+		vest.mesh = vest_mesh
+		vest.position = Vector3(0.0,1.12,-0.02)
+		var vest_mat := StandardMaterial3D.new()
+		vest_mat.albedo_color = Color(0.075,0.105,0.08)
+		vest_mat.roughness = 0.96
+		vest.material_override = vest_mat
+		guard.add_child(vest)
 		var head := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
-		sphere.radius = 0.27
-		sphere.height = 0.54
+		sphere.radius = 0.24
+		sphere.height = 0.48
 		head.mesh = sphere
 		var skin := StandardMaterial3D.new()
 		skin.albedo_color = Color(0.48,0.34,0.25)
 		head.material_override = skin
-		head.position.y = 2.0
+		head.position.y = 1.94
 		guard.add_child(head)
 		var cap := MeshInstance3D.new()
 		var cap_mesh := CylinderMesh.new()
-		cap_mesh.top_radius = 0.27
-		cap_mesh.bottom_radius = 0.3
-		cap_mesh.height = 0.18
+		cap_mesh.top_radius = 0.25
+		cap_mesh.bottom_radius = 0.27
+		cap_mesh.height = 0.16
 		cap.mesh = cap_mesh
-		cap.position.y = 2.27
+		cap.position.y = 2.17
 		cap.material_override = uniform
 		guard.add_child(cap)
 		guards.append(guard)
 		guard_targets.append((i+2)%patrol_points.size())
+		guard_states.append("PATROL")
+		guard_suspicion.append(0.0)
+		guard_search_time.append(0.0)
+		guard_last_seen.append(guard.global_position)
+		guard_scan_phase.append(float(i)*1.7)
 
 func _build_searchlights() -> void:
+	if get_parent() == null:
+		return
 	for tower in get_parent().find_children("*","Node3D",true,false):
 		if tower.has_meta("military_guard_watchtower"):
 			var light := SpotLight3D.new()
@@ -75,7 +100,7 @@ func _build_searchlights() -> void:
 			light.rotation_degrees.x = -55.0
 			light.light_color = Color(0.78,0.86,0.72)
 			light.light_energy = 1.8
-			light.spot_range = 55.0
+			light.spot_range = 65.0
 			light.spot_angle = 38.0
 			tower.add_child(light)
 			searchlights.append(light)
@@ -90,51 +115,156 @@ func _build_searchlights() -> void:
 
 func _process(delta: float) -> void:
 	patrol_clock += delta
+	alarm_cooldown = maxf(0.0, alarm_cooldown-delta)
+	var intruder := _get_player_position()
+	var visible := intruder != Vector3.INF and _can_detect_intruder(intruder)
+	var inside := intruder != Vector3.INF and absf(to_local(intruder).x) < 76.0 and absf(to_local(intruder).z) < 61.0
+	var detected := false
+	var investigating := 0
+	var pursuing := 0
 	for i in range(guards.size()):
 		var guard := guards[i]
-		if not is_instance_valid(guard): continue
-		var target := patrol_points[guard_targets[i]]
-		var local_delta := target - guard.position
-		local_delta.y = 0.0
-		if local_delta.length() < 1.4:
-			guard_targets[i] = (guard_targets[i]+1)%patrol_points.size()
-			target = patrol_points[guard_targets[i]]
-			local_delta = target-guard.position
-		if local_delta.length_squared() > 0.01:
-			guard.position += local_delta.normalized()*guard_speeds[i]*delta
-			guard.look_at(guard.global_position+Vector3(local_delta.x,0.0,local_delta.z),Vector3.UP)
-	var intruder := _get_player_position()
-	var inside := false
-	if intruder != Vector3.INF:
-		var local_intruder := to_local(intruder)
-		inside = absf(local_intruder.x) < 76.0 and absf(local_intruder.z) < 61.0
-	if inside:
-		alert_level = minf(1.0,alert_level+delta*0.32)
+		if not is_instance_valid(guard):
+			continue
+		var distance := guard.global_position.distance_to(intruder) if intruder != Vector3.INF else 999.0
+		if visible and distance < DETECTION_RANGE:
+			var gain := (1.0-distance/DETECTION_RANGE) * (1.55 if distance < 18.0 else 0.92)
+			if _is_player_sprinting_or_driving():
+				gain *= 1.35
+			guard_suspicion[i] = minf(1.0,guard_suspicion[i]+delta*gain)
+			guard_last_seen[i] = intruder
+			if guard_suspicion[i] > 0.28 and guard_states[i] == "PATROL":
+				guard_states[i] = "INVESTIGATE"
+			if guard_suspicion[i] > 0.62:
+				guard_states[i] = "CHALLENGE"
+			if guard_suspicion[i] > 0.88 or distance < 9.0:
+				guard_states[i] = "PURSUIT"
+			detected = true
+		else:
+			guard_suspicion[i] = maxf(0.0,guard_suspicion[i]-delta*0.035)
+		_update_guard(i,delta,intruder,visible)
+		if guard_states[i] == "INVESTIGATE" or guard_states[i] == "CHALLENGE":
+			investigating += 1
+		elif guard_states[i] == "PURSUIT":
+			pursuing += 1
+	if detected:
+		alert_level = minf(1.0,alert_level+delta*(0.30 if pursuing > 0 else 0.19))
+	elif inside:
+		alert_level = minf(0.72,alert_level+delta*0.035)
 	else:
-		alert_level = maxf(0.0,alert_level-delta*0.12)
+		alert_level = maxf(0.0,alert_level-delta*0.10)
 	alert_state = "ALERT" if alert_level > 0.55 else ("CAUTION" if alert_level > 0.12 else "SECURE")
 	var active := alert_level > 0.55
 	for i in range(alarm_beacons.size()):
 		if is_instance_valid(alarm_beacons[i]):
-			alarm_beacons[i].light_energy = (2.5 if active else 0.0) * (0.5+0.5*sin(patrol_clock*5.0+float(i)))
+			alarm_beacons[i].light_energy = (2.5 if active else 0.0)*(0.5+0.5*sin(patrol_clock*5.0+float(i)))
 	for i in range(barrier_arms.size()):
 		if is_instance_valid(barrier_arms[i]):
 			var target_angle := -68.0 if active else 0.0
-			barrier_arms[i].rotation.z = lerp_angle(barrier_arms[i].rotation.z,deg_to_rad(target_angle),delta*2.0)
+			barrier_arms[i].rotation.z = lerp_angle(barrier_arms[i].rotation.z,deg_to_rad(target_angle),minf(1.0,delta*2.0))
 	for i in range(searchlights.size()):
 		if is_instance_valid(searchlights[i]):
-			searchlights[i].rotation.y = sin(patrol_clock*0.22+float(i)*1.57)*0.8
-	audit = {"guards":guards.size(),"patrols":guards.size(),"alert":alert_state,"alert_level":alert_level,"barriers":barrier_arms.size()}
+			var target := intruder if visible else searchlights[i].global_position + Vector3(sin(patrol_clock*0.22+float(i)*1.57)*18.0,-7.0,-35.0)
+			if visible:
+				searchlights[i].look_at(target,Vector3.UP)
+			else:
+				searchlights[i].rotation.y = sin(patrol_clock*0.22+float(i)*1.57)*0.8
+	audit = {"guards":guards.size(),"patrols":guards.size(),"alert":alert_state,"alert_level":alert_level,"barriers":barrier_arms.size(),"investigating":investigating,"pursuing":pursuing,"visible_intruder":visible}
+
+func _update_guard(index: int, delta: float, intruder: Vector3, visible: bool) -> void:
+	var guard := guards[index]
+	var state := guard_states[index]
+	var target := patrol_points[guard_targets[index]]
+	var speed := guard_speeds[index]
+	if state == "INVESTIGATE":
+		target = guard_last_seen[index]
+		speed *= 1.15
+		if guard.global_position.distance_to(target) < 3.0:
+			guard_states[index] = "CHALLENGE"
+			guard_search_time[index] = 4.0
+	elif state == "CHALLENGE":
+		target = guard_last_seen[index]
+		guard_search_time[index] = maxf(0.0,guard_search_time[index]-delta)
+		if visible and intruder != Vector3.INF:
+			guard.look_at(Vector3(intruder.x,guard.global_position.y,intruder.z),Vector3.UP)
+		if guard_search_time[index] <= 0.0 and guard_suspicion[index] < 0.25:
+			guard_states[index] = "RETURN"
+	elif state == "PURSUIT":
+		target = intruder if visible else guard_last_seen[index]
+		speed *= 1.8
+		if visible and intruder != Vector3.INF:
+			guard_last_seen[index] = intruder
+		if guard.global_position.distance_to(target) < 3.5:
+			guard_states[index] = "CHALLENGE"
+			guard_search_time[index] = 6.0
+		elif not visible:
+			guard_states[index] = "SEARCH"
+			guard_search_time[index] = 8.0
+	elif state == "SEARCH":
+		guard_search_time[index] = maxf(0.0,guard_search_time[index]-delta)
+		var phase := patrol_clock*0.8+guard_scan_phase[index]
+		target = guard_last_seen[index]+Vector3(cos(phase)*5.0,0.0,sin(phase)*5.0)
+		speed *= 0.75
+		if visible:
+			guard_states[index] = "PURSUIT"
+		elif guard_search_time[index] <= 0.0:
+			guard_states[index] = "RETURN"
+	elif state == "RETURN":
+		target = patrol_points[guard_targets[index]]
+		speed *= 1.2
+		if guard.global_position.distance_to(target) < 2.0:
+			guard_states[index] = "PATROL"
+			guard_suspicion[index] = 0.0
+	else:
+		if guard.global_position.distance_to(target) < 1.6:
+			guard_targets[index] = (guard_targets[index]+1)%patrol_points.size()
+			target = patrol_points[guard_targets[index]]
+	var movement := target-guard.position
+	movement.y = 0.0
+	if movement.length_squared() > 0.08 and state != "CHALLENGE":
+		guard.position += movement.normalized()*speed*delta
+		guard.look_at(guard.global_position+Vector3(movement.x,0.0,movement.z),Vector3.UP)
+
+func _can_detect_intruder(position: Vector3) -> bool:
+	if guards.is_empty():
+		return false
+	for guard in guards:
+		if not is_instance_valid(guard) or guard.global_position.distance_to(position) > DETECTION_RANGE:
+			continue
+		var direction := position-guard.global_position
+		direction.y = 0.0
+		var facing := -guard.global_transform.basis.z
+		facing.y = 0.0
+		var angle := facing.normalized().dot(direction.normalized())
+		if angle < -0.15:
+			continue
+		var world := guard.get_world_3d()
+		if world == null:
+			return true
+		var from := guard.global_position+Vector3.UP*1.55
+		var to := position+Vector3.UP*0.9
+		var query := PhysicsRayQueryParameters3D.create(from,to)
+		query.collide_with_areas = false
+		var hit := world.direct_space_state.intersect_ray(query)
+		if hit.is_empty() or (hit.get("collider") is Node and (hit["collider"] as Node).get_parent() == world_root):
+			return true
+	return false
 
 func _get_player_position() -> Vector3:
-	if not is_instance_valid(world_root): return Vector3.INF
-	var player_node: Variant = world_root.get("player")
-	if player_node is Node3D and is_instance_valid(player_node):
-		return (player_node as Node3D).global_position
+	if not is_instance_valid(world_root):
+		return Vector3.INF
 	var vehicle_node: Variant = world_root.get("car")
 	if vehicle_node is Node3D and is_instance_valid(vehicle_node) and bool(world_root.get("driving")):
 		return (vehicle_node as Node3D).global_position
+	var player_node: Variant = world_root.get("player")
+	if player_node is Node3D and is_instance_valid(player_node):
+		return (player_node as Node3D).global_position
 	return Vector3.INF
+
+func _is_player_sprinting_or_driving() -> bool:
+	if not is_instance_valid(world_root):
+		return false
+	return bool(world_root.get("driving")) or float(world_root.get("speed")) > 5.0
 
 func get_security_audit() -> Dictionary:
 	return audit.duplicate(true)
