@@ -506,6 +506,12 @@ func _run_smoke_checks() -> void:
 		game.get("open_world_navigation").call("set_waypoint_from_map", Vector2(420.0, 300.0), Vector2(800.0, 600.0))
 		_check(bool(game.get("open_world_navigation").get("has_waypoint")), "map tap must set a persistent GPS destination")
 		_check(is_instance_valid(game.find_child("GPS_Waypoint_Beacon", true, false)), "GPS destination must create a visible world-space waypoint beacon")
+		_check(is_instance_valid(game.find_child("GPS_Route_Line", true, false)), "GPS must draw a live world-space route line to the selected destination")
+		var gps_points: PackedVector2Array = game.get("open_world_navigation").call("route_points", Vector2(100.0,100.0), Vector2(900.0,800.0), Vector2(1000.0,1000.0))
+		_check(gps_points.size() >= 3, "GPS must route through intermediate connected street-grid nodes rather than a straight line")
+		for gps_i in range(1,gps_points.size()-1):
+			var gps_delta: Vector2 = gps_points[gps_i] - gps_points[gps_i-1]
+			_check(absf(gps_delta.x) < 0.01 or absf(gps_delta.y) < 0.01, "GPS street route segments must not cut diagonally across blocks")
 	_check(is_instance_valid(game.get("main_menu_panel")), "cinematic full-screen main menu must be created")
 	_check(is_instance_valid(game.get("pause_menu_panel")), "in-game pause menu must be created")
 	_check(is_instance_valid(game.get("pause_menu_backdrop")), "pause menu must have a dimmed cinematic backdrop")
