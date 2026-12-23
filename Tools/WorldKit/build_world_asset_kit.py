@@ -245,6 +245,47 @@ def vehicle(name, kind, paint_color, dims):
     # Wheel mesh is intentionally omitted: Godot's animated wheel pivots stay authoritative.
     if kind=="rickshaw":
         cube(name+"_front_fender",(0,body_y-h*.14,-length*.35),(w*.55,.10,.35),paint,.06)
+        # Open passenger cabin details: bench, floor and grab rail.
+        interior_floor=mat(name+"_CNG_floor",(.075,.085,.09),.18,.62)
+        seat_fabric=mat(name+"_CNG_seat_fabric",(.16,.20,.17),.02,.88)
+        cube(name+"_CNG_floor",(0,body_y+h*.05,length*.14),(w*.86,.10,length*.50),interior_floor,.025)
+        cube(name+"_CNG_passenger_bench",(0,body_y+h*.28,length*.31),(w*.72,.16,.40),seat_fabric,.06)
+        cube(name+"_CNG_backrest",(0,body_y+h*.55,length*.47),(w*.74,.48,.10),seat_fabric,.05)
+        cylinder(name+"_CNG_grab_rail",(0,body_y+h*.82,length*.12),.025,length*.58,chrome,rotation=(math.pi/2,0,0),vertices=16)
+    elif kind=="bus":
+        interior_floor=mat(name+"_Bus_Interior_Floor",(.075,.085,.09),.16,.66)
+        seat_fabric=mat(name+"_Bus_Seat_Fabric",(.08,.20,.30),.03,.88)
+        cube(name+"_Bus_Interior_Floor",(0,body_y-h*.30,0),(w*.82,.10,length*.86),interior_floor,.025)
+        for row in range(7):
+            z=-length*.34+row*length*.105
+            for side in (-1,1):
+                x=side*w*.22
+                cube(name+"_Bus_Seat_Cushion",(x,body_y+h*.02,z),(w*.30,.14,.52),seat_fabric,.06)
+                cube(name+"_Bus_Seat_Back",(x,body_y+h*.23,z+.20),(w*.30,.48,.12),seat_fabric,.05)
+                cylinder(name+"_Bus_Grab_Pole",(side*w*.42,body_y+h*.28,z),.018,.62,chrome,vertices=12)
+    else:
+        # Cabin dressing is visible through glazing and is authored per vehicle GLB.
+        interior=mat(name+"_Cabin_Charcoal",(.025,.035,.043),.08,.78)
+        upholstery=mat(name+"_Seat_Leather",(.075,.085,.095),.02,.72)
+        trim_interior=mat(name+"_Interior_Trim",(.18,.20,.22),.48,.34)
+        cube(name+"_Dashboard",(0,cabin_y-cabin_h*.22,cabin_z-cabin_len*.39),(w*.70,.22,.32),interior,.06)
+        cube(name+"_Instrument_Cluster",(0,cabin_y-cabin_h*.02,cabin_z-cabin_len*.40),(w*.32,.16,.045),trim_interior,.025)
+        cube(name+"_Center_Console",(0,cabin_y-cabin_h*.36,cabin_z-.02),(w*.18,.28,.58),interior,.04)
+        for side in (-1,1):
+            seat_x=side*w*.205
+            seat_z=cabin_z-cabin_len*.12
+            cube(name+"_Front_Seat_Base",(seat_x,cabin_y-cabin_h*.34,seat_z),(w*.28,.16,cabin_len*.20),upholstery,.07)
+            cube(name+"_Front_Seat_Back",(seat_x,cabin_y-cabin_h*.05,seat_z+cabin_len*.065),(w*.28,cabin_h*.60,.15),upholstery,.07)
+            cube(name+"_Front_Seat_Headrest",(seat_x,cabin_y+cabin_h*.36,seat_z+cabin_len*.08),(w*.20,.20,.14),upholstery,.05)
+            cube(name+"_Interior_Door_Card",(side*w*.37,cabin_y-cabin_h*.18,cabin_z+cabin_len*.20),(.055,cabin_h*.58,cabin_len*.32),interior,.025)
+        cube(name+"_Rear_Bench",(0,cabin_y-cabin_h*.30,cabin_z+cabin_len*.31),(w*.62,.16,cabin_len*.20),upholstery,.07)
+        cube(name+"_Rear_Backrest",(0,cabin_y-cabin_h*.03,cabin_z+cabin_len*.38),(w*.62,cabin_h*.50,.14),upholstery,.06)
+        # Steering wheel and column are separate geometry, not a painted dashboard decal.
+        bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=10,location=(w*.22,cabin_y-cabin_h*.02,cabin_z-cabin_len*.32),major_radius=.22,minor_radius=.035,rotation=(math.pi/2,0,0))
+        wheel=bpy.context.object
+        wheel.name=name+"_Steering_Wheel"
+        wheel.data.materials.append(trim_interior)
+        cylinder(name+"_Steering_Column",(w*.22,cabin_y-cabin_h*.15,cabin_z-cabin_len*.32),.035,.34,trim_interior,rotation=(math.pi/2,0,0),vertices=16)
     export(name)
 
 def tree():
