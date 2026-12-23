@@ -517,7 +517,7 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(game.get("pause_menu_backdrop")), "pause menu must have a dimmed cinematic backdrop")
 	_check(is_instance_valid(game.get("mission_select_panel")), "mission mode chapter selector must be created")
 	_check(is_instance_valid(game.find_child("Military_Aircraft_Hangar", true, false)), "military base must contain a dedicated aircraft hangar")
-	_check(_count_named_nodes(game, "Military_Guard_Watchtower") == 4, "military base must have four perimeter guard watchtowers")
+	_check(_count_meta_nodes(game, "military_guard_watchtower") == 4, "military base must have four perimeter guard watchtowers")
 	_check(is_instance_valid(game.find_child("Military_Main_Entry_Checkpoint", true, false)), "military base must have a controlled entry checkpoint")
 	_check(is_instance_valid(game.find_child("High_Value_Reserve_Bank", true, false)), "the connected heist story must have a high-value reserve bank location")
 	_check(is_instance_valid(game.find_child("Reserve_Bank_Vault_Chamber", true, false)), "the reserve bank must contain a distinct vault chamber")
