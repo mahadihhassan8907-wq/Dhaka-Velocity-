@@ -2,7 +2,7 @@ name: Dhaka Velocity - Build Rigged Protagonists
 
 on:
   push:
-    branches: [godot-cloud-build]
+    branches: [godot-cloud-build, story-android-release-hardening]
     paths:
       - 'Tools/Characters/**'
       - '.github/workflows/character-models.yml'
@@ -59,7 +59,12 @@ jobs:
               assert any("idle" in animation for animation in animations), f"No idle animation: {name}"
               assert any("walk" in animation for animation in animations), f"No walk animation: {name}"
               assert any("run" in animation for animation in animations), f"No run animation: {name}"
-              print(f"VALIDATED {name}: {len(doc['nodes'])} nodes, {len(doc['meshes'])} meshes, {len(doc['skins'])} skin, animations={animations}, {len(data)} bytes")
+              node_names = {node.get("name", "") for node in doc.get("nodes", [])}
+              for facial_bone in ("jaw", "lid.L", "lid.R"):
+                  assert facial_bone in node_names, f"Missing facial performance bone {facial_bone}: {name}"
+              assert any("talk_jaw" in animation for animation in animations), f"No jaw dialogue clip: {name}"
+              assert any("blink" in animation for animation in animations), f"No blink clip: {name}"
+              print(f"VALIDATED {name}: {len(doc['nodes'])} nodes, {len(doc['meshes'])} meshes, {len(doc['skins'])} skin, animations={animations}, {len(data)} bytes; facial jaw and blink rig present")
           PY
 
       - name: Render character model visual previews
