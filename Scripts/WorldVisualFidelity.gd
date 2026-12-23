@@ -100,8 +100,19 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 		environment.ssao_intensity = [0.7, 1.15, 1.45][preset]
 		environment.ssao_power = 1.35
 		environment.ssil_enabled = preset >= 2
-		environment.ssil_radius = 4.0
-		environment.ssil_intensity = 0.65
+		environment.ssil_radius = 5.5
+		environment.ssil_intensity = 0.9
+		# Cinematic desktop atmosphere: volumetric depth haze, bounced sky light
+		# and stronger reflection sampling on the highest preset.
+		environment.volumetric_fog_enabled = preset >= 2
+		environment.volumetric_fog_density = [0.0, 0.0015, 0.0035][preset]
+		environment.volumetric_fog_albedo = Color(0.72, 0.78, 0.86, 1.0)
+		environment.volumetric_fog_emission = Color(0.16, 0.20, 0.28, 1.0)
+		environment.volumetric_fog_length = 260.0
+		environment.volumetric_fog_detail_spread = 2.0
+		environment.volumetric_fog_gi_inject = 1.0
+		environment.volumetric_fog_ambient_inject = 0.22
+		environment.volumetric_fog_sky_affect = 0.28
 		environment.sdfgi_enabled = preset >= 2
 		environment.sdfgi_cascades = 4
 		environment.sdfgi_min_cell_size = 0.2
@@ -110,8 +121,8 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 		environment.sdfgi_energy = 1.0
 		environment.sdfgi_bounce_feedback = 0.55
 		environment.ssr_enabled = preset >= 2
-		environment.ssr_max_steps = 48
-		environment.ssr_fade_in = 0.12
+		environment.ssr_max_steps = 64
+		environment.ssr_fade_in = 0.08
 		environment.ssr_fade_out = 2.0
 		environment.ssr_depth_tolerance = 0.2
 		environment.adjustment_enabled = true
@@ -129,7 +140,7 @@ static func apply_world(root: Node, environment: Environment, sun: DirectionalLi
 		sun.directional_shadow_split_3 = 0.62
 		sun.directional_shadow_blend_splits = true
 		sun.directional_shadow_fade_start = 0.82
-		sun.directional_shadow_max_distance = [48.0, 82.0, 180.0][preset]
+		sun.directional_shadow_max_distance = [48.0, 110.0, 220.0][preset]
 		sun.shadow_normal_bias = 1.5
 		sun.shadow_bias = 0.035
 
