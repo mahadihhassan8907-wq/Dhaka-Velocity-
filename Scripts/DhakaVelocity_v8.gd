@@ -2966,7 +2966,8 @@ func _build_outer_districts() -> void:
 	_city_box(admin, Vector3(30.0,1.0,22.0), Vector3(0.0,10.5,0.0), Color(0.19,0.25,0.24))
 	for tower_pos in [Vector3(-66.0,0.0,-51.0),Vector3(66.0,0.0,-51.0),Vector3(-66.0,0.0,51.0),Vector3(66.0,0.0,51.0)]:
 		var watch := Node3D.new()
-		watch.name = "Military_Guard_Watchtower_%02d" % (int(tower_pos.x) + 66 if tower_pos.x < 0.0 else int(tower_pos.x) + 66)
+		watch.name = "Military_Guard_Watchtower_%02d_%02d" % [int(tower_pos.x + 66.0), int(tower_pos.z + 51.0)]
+		watch.set_meta("military_guard_watchtower", true)
 		watch.position = tower_pos
 		base.add_child(watch)
 		_city_solid_box(watch, Vector3(2.0,9.0,2.0), Vector3(0.0,4.5,0.0), Color(0.30,0.34,0.31))
