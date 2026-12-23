@@ -2095,6 +2095,8 @@ func _run_smoke_checks() -> void:
 		var portrait_viewport_refs: Array = game.get("mission_portrait_viewports")
 		for portrait_viewport in portrait_viewport_refs:
 			if is_instance_valid(portrait_viewport):
+				portrait_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+				portrait_viewport.size = Vector2i.ONE
 				var portrait_container := portrait_viewport.get_parent() as SubViewportContainer
 				if is_instance_valid(portrait_container):
 					portrait_container.remove_child(portrait_viewport)
