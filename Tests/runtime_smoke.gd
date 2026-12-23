@@ -62,7 +62,7 @@ func _run_smoke_checks() -> void:
 	var desktop_environment := Environment.new()
 	var desktop_sun := DirectionalLight3D.new()
 	var desktop_visual_report: Dictionary = WorldVisualFidelity.apply_world(desktop_test_root, desktop_environment, desktop_sun, 2)
-	_check(desktop_environment.ssao_enabled and desktop_environment.ssil_enabled and desktop_environment.ssr_enabled, "desktop ultra quality must enable SSAO, indirect screen-space lighting and reflections")
+	_check(desktop_environment.ssao_enabled and desktop_environment.ssil_enabled and desktop_environment.sdfgi_enabled and desktop_environment.ssr_enabled, "desktop ultra quality must enable SSAO, SDFGI, indirect screen-space lighting and reflections")
 	_check(desktop_sun.shadow_enabled and desktop_sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "desktop ultra quality must use four-cascade directional shadows")
 	_check(float(desktop_environment.glow_intensity) >= 0.3 and int(desktop_visual_report.get("meshes", 0)) > 0, "desktop ultra visual pass must apply cinematic glow and process world geometry")
 
