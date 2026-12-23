@@ -499,12 +499,14 @@ func _run_smoke_checks() -> void:
 	dent_damage_model.panel_deformation["front_left"] = 0.0
 	game.call("_update_vehicle_damage_visuals")
 
-	# Main menu, mission-mode chapter selector and in-game pause menu must exist in the live scene.
+	# Main menu, mission-mode chapter selector, GPS map and in-game pause menu must exist in the live scene.
+	_check(is_instance_valid(game.get("open_world_navigation")), "interactive open-world GPS navigation director must be attached");
+	_check(is_instance_valid(game.get("open_world_navigation")) and game.get("open_world_navigation").has_method("set_waypoint_from_map"), "map must support selecting a custom destination waypoint");
 	_check(is_instance_valid(game.get("main_menu_panel")), "cinematic full-screen main menu must be created")
 	_check(is_instance_valid(game.get("pause_menu_panel")), "in-game pause menu must be created")
 	_check(is_instance_valid(game.get("pause_menu_backdrop")), "pause menu must have a dimmed cinematic backdrop")
 	_check(is_instance_valid(game.get("mission_select_panel")), "mission mode chapter selector must be created")
-	_check(_count_named_nodes(game, "MissionChapter_") == 18, "mission mode must render all eighteen personal story chapters as selectable cards")
+	_check(_count_named_nodes(game, "MissionChapter_") == 27, "mission mode must render all twenty-seven personal story chapters as selectable cards")
 	var portrait_viewports: Array = game.get("mission_portrait_viewports")
 	_check(portrait_viewports.size() == 3, "mission mode must render a separate 3D portrait preview for each protagonist")
 	game.call("_open_main_menu_missions")
@@ -1798,7 +1800,7 @@ func _run_smoke_checks() -> void:
 	var catalog_after := String(game.call("_get_personal_mission_catalog_text", 0))
 	_check(catalog_after.contains("COMPLETED") and catalog_after.contains("NORTH SIDE DELIVERY"), "mission catalog must update completion status while preserving later mission entries")
 	var world_stats := String(game.call("_get_world_statistics_text"))
-	_check(world_stats.contains("STORY") and world_stats.contains("/19 chapters completed"), "world statistics must summarize all three protagonists' story progress")
+	_check(world_stats.contains("STORY") and world_stats.contains("/28 chapters completed"), "world statistics must summarize all three protagonists' story progress")
 	_check(world_stats.contains("Fuel") and world_stats.contains("Condition") and world_stats.contains("Reputation"), "world statistics must expose vehicle and city progression")
 	game.call("_manual_save_game")
 	_check(FileAccess.file_exists("user://dhaka_velocity.cfg"), "manual save action must write the persistent game file")
