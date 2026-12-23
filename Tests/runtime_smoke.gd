@@ -500,7 +500,7 @@ func _run_smoke_checks() -> void:
 	game.call("_update_vehicle_damage_visuals")
 
 	# Main menu, mission-mode chapter selector, GPS map and in-game pause menu must exist in the live scene.
-	_check(is_instance_valid(game.get("open_world_navigation")), "interactive open-world GPS navigation director must be attached");
+	_check(is_instance_valid(game.get("open_world_navigation")), "interactive open-world GPS navigation director must be attached")
 	_check(is_instance_valid(game.get("open_world_navigation")) and game.get("open_world_navigation").has_method("set_waypoint_from_map"), "map must support selecting a custom destination waypoint")
 	if is_instance_valid(game.get("open_world_navigation")):
 		game.get("open_world_navigation").call("set_waypoint_from_map", Vector2(420.0, 300.0), Vector2(800.0, 600.0))
