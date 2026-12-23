@@ -63,6 +63,8 @@ func _run_smoke_checks() -> void:
 	_check(int(live_audio.call("get_audit").get("beds", 0)) == 4, "world audio must initialize four independent environmental ambience layers")
 	var live_character_performance: Node = game.get_node("Character_Performance_Director")
 	_check(live_character_performance.call("get_audit").has("facial_meshes"), "character performance audit must report authored facial morph coverage")
+	var facial_rig_audit: Dictionary = live_character_performance.call("get_audit")
+	_check(int(facial_rig_audit.get("facial_rigs", 0)) >= 1 and int(facial_rig_audit.get("jaw_bones", 0)) >= 1 and int(facial_rig_audit.get("blink_bones", 0)) >= 2, "live protagonist GLBs must expose jaw and bilateral eyelid bones to facial performance")
 	var live_traffic_awareness: Node = game.get_node("NPC_Traffic_Awareness")
 	_check(live_traffic_awareness.call("get_audit").has("active_avoidance_decisions"), "NPC traffic awareness must expose auditable local hazard decisions")
 
