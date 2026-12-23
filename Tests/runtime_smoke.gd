@@ -513,6 +513,8 @@ func _run_smoke_checks() -> void:
 	_check(is_instance_valid(game.find_child("Military_Aircraft_Hangar", true, false)), "military base must contain a dedicated aircraft hangar")
 	_check(_count_named_nodes(game, "Military_Guard_Watchtower") == 4, "military base must have four perimeter guard watchtowers")
 	_check(is_instance_valid(game.find_child("Military_Main_Entry_Checkpoint", true, false)), "military base must have a controlled entry checkpoint")
+	_check(is_instance_valid(game.find_child("High_Value_Reserve_Bank", true, false)), "the connected heist story must have a high-value reserve bank location")
+	_check(is_instance_valid(game.find_child("Reserve_Bank_Vault_Chamber", true, false)), "the reserve bank must contain a distinct vault chamber")
 	_check(_count_named_nodes(game, "MissionChapter_") == 36, "mission mode must render all thirty-six personal story chapters as selectable cards")
 	var portrait_viewports: Array = game.get("mission_portrait_viewports")
 	_check(portrait_viewports.size() == 3, "mission mode must render a separate 3D portrait preview for each protagonist")
