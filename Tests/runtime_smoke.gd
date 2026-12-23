@@ -501,11 +501,18 @@ func _run_smoke_checks() -> void:
 
 	# Main menu, mission-mode chapter selector, GPS map and in-game pause menu must exist in the live scene.
 	_check(is_instance_valid(game.get("open_world_navigation")), "interactive open-world GPS navigation director must be attached");
-	_check(is_instance_valid(game.get("open_world_navigation")) and game.get("open_world_navigation").has_method("set_waypoint_from_map"), "map must support selecting a custom destination waypoint");
+	_check(is_instance_valid(game.get("open_world_navigation")) and game.get("open_world_navigation").has_method("set_waypoint_from_map"), "map must support selecting a custom destination waypoint")
+	if is_instance_valid(game.get("open_world_navigation")):
+		game.get("open_world_navigation").call("set_waypoint_from_map", Vector2(420.0, 300.0), Vector2(800.0, 600.0))
+		_check(bool(game.get("open_world_navigation").get("has_waypoint")), "map tap must set a persistent GPS destination")
+		_check(is_instance_valid(game.find_child("GPS_Waypoint_Beacon", true, false)), "GPS destination must create a visible world-space waypoint beacon")
 	_check(is_instance_valid(game.get("main_menu_panel")), "cinematic full-screen main menu must be created")
 	_check(is_instance_valid(game.get("pause_menu_panel")), "in-game pause menu must be created")
 	_check(is_instance_valid(game.get("pause_menu_backdrop")), "pause menu must have a dimmed cinematic backdrop")
 	_check(is_instance_valid(game.get("mission_select_panel")), "mission mode chapter selector must be created")
+	_check(is_instance_valid(game.find_child("Military_Aircraft_Hangar", true, false)), "military base must contain a dedicated aircraft hangar")
+	_check(_count_named_nodes(game, "Military_Guard_Watchtower") == 4, "military base must have four perimeter guard watchtowers")
+	_check(is_instance_valid(game.find_child("Military_Main_Entry_Checkpoint", true, false)), "military base must have a controlled entry checkpoint")
 	_check(_count_named_nodes(game, "MissionChapter_") == 36, "mission mode must render all thirty-six personal story chapters as selectable cards")
 	var portrait_viewports: Array = game.get("mission_portrait_viewports")
 	_check(portrait_viewports.size() == 3, "mission mode must render a separate 3D portrait preview for each protagonist")
