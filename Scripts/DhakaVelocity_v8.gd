@@ -8070,6 +8070,9 @@ func _toggle_personal_mission() -> void:
 		personal_mission_marker.global_position = Vector3(beacon_target.x, 0.18, beacon_target.z)
 		personal_mission_marker.visible = true
 	else:
+		var cinematic_director := get_node_or_null("Cinematic_Mission_Director")
+		if cinematic_director != null:
+			cinematic_director.call("force_finish", false)
 		personal_mission_marker.visible = false
 		status_label.text = "Personal mission tracking paused"
 		mission_label.text = "FREE ROAM  •  %s's Dhaka" % character_names[index]
