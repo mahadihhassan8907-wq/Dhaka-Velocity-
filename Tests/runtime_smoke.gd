@@ -56,6 +56,8 @@ func _run_smoke_checks() -> void:
 		var animation_audit: Dictionary = ambient_animation.call("get_animation_audit")
 		_check(int(animation_audit.get("animated_visual_nodes", 0)) >= 1, "world animation director must register visual nodes for ambient motion")
 		_check(animation_audit.has("by_type"), "world animation audit must report animation categories")
+		var animated_types: Dictionary = animation_audit.get("by_type", {})
+		_check(int(animated_types.get("water", 0)) >= 2, "ambient animation must cover both the open sea and mainland river water")
 
 	# Vehicle class audit: planned GTA V-inspired transport is tracked separately from playable classes.
 	var implemented_vehicle_classes: Array[String] = VehicleExpansionCatalog.get_implemented_classes()
@@ -2086,6 +2088,13 @@ func _run_smoke_checks() -> void:
 		_check(int(game.get("character_index")) == starting_character, "three-character switching cycle must return to its original protagonist")
 		var life_positions: Array = life_director.call("get_character_positions")
 		_check(life_positions.size() == 3, "daily-life simulation must retain a world position for all three protagonists")
+
+	# Release the instantiated world before exiting so the smoke test does not leave scene objects alive.
+	if is_instance_valid(game):
+		root.remove_child(game)
+		game.free()
+	await process_frame
+	await process_frame
 
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
