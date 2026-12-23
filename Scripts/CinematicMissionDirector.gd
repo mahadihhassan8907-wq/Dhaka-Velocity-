@@ -54,6 +54,15 @@ func resolve_objective(success: bool) -> void:
 	_advance()
 
 
+func force_finish(success: bool) -> void:
+	if not active:
+		return
+	active = false
+	awaiting_objective = false
+	completed = true
+	mission_finished.emit(mission_id, success)
+
+
 func skip_dialogue() -> bool:
 	if not active or beat_index < 0:
 		return false
