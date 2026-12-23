@@ -12,6 +12,7 @@ var info_label: Label
 var route_marker: MeshInstance3D
 var route_line: MeshInstance3D
 var map_open := false
+var last_route_actor_position := Vector3(INF,INF,INF)
 const MAP_HALF_EXTENT := 520.0
 
 class WorldMapCanvas extends Control:
@@ -226,6 +227,7 @@ func _update_world_route_line() -> void:
 	material.emission_energy_multiplier = 1.5
 	route_line.material_override = material
 	route_line.visible = true
+	last_route_actor_position = current_actor_position()
 
 func _refresh_map() -> void:
 	if not is_instance_valid(map_panel): return
@@ -246,6 +248,6 @@ func _refresh_map() -> void:
 		info_label.text = "SELECT A DESTINATION ON THE MAP"
 
 func _process(_delta: float) -> void:
-	if has_waypoint:
+	if has_waypoint and current_actor_position().distance_to(last_route_actor_position) >= 2.5:
 		_update_world_route_line()
 	if map_open: _refresh_map()
