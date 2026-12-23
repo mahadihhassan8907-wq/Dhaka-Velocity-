@@ -6808,7 +6808,7 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 	feature_row.add_theme_constant_override("separation", 12)
 	feature_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hero_content.add_child(feature_row)
-	var feature_specs := [["03", "PROTAGONISTS"], ["27", "STORY CHAPTERS"], ["01", "CONNECTED CITY"]]
+	var feature_specs := [["03", "PROTAGONISTS"], ["36", "STORY CHAPTERS"], ["01", "CONNECTED CITY"]]
 	for spec in feature_specs:
 		var feature := PanelContainer.new()
 		feature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6838,7 +6838,7 @@ func _build_main_menu(layer: CanvasLayer) -> void:
 		caption.add_theme_color_override("font_color", Color(0.72, 0.84, 0.90))
 		feature_content.add_child(caption)
 	var selected_story := Label.new()
-	selected_story.text = "CURRENT STORY  •  %s  •  %d / 9 CHAPTERS" % [character_names[character_index], character_mission_completed[character_index]]
+	selected_story.text = "CURRENT STORY  •  %s  •  %d / 12 CHAPTERS" % [character_names[character_index], character_mission_completed[character_index]]
 	selected_story.add_theme_font_size_override("font_size", 15)
 	selected_story.add_theme_color_override("font_color", Color(0.91, 0.78, 0.42))
 	hero_content.add_child(selected_story)
@@ -6959,7 +6959,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		arc_title.add_theme_color_override("font_color", Color(0.68, 0.79, 0.85))
 		card_content.add_child(arc_title)
 		var progress := Label.new()
-		progress.text = "STORY PROGRESS  •  %d / 9" % character_mission_completed[character_id]
+		progress.text = "STORY PROGRESS  •  %d / 12" % character_mission_completed[character_id]
 		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		progress.add_theme_font_size_override("font_size", 11)
 		progress.add_theme_color_override("font_color", Color(0.88, 0.78, 0.48))
@@ -6967,6 +6967,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		mission_progress_labels.append(progress)
 		var missions: Array[Dictionary] = StoryDirector.get_missions(character_id, character_home_positions[character_id])
 		missions.append_array(StoryDirector.get_bonus_missions(character_id, character_home_positions[character_id]))
+		missions.append_array(StoryDirector.get_major_operation_missions(character_id))
 		for mission_id in range(missions.size()):
 			var mission: Dictionary = missions[mission_id]
 			var state_text := "AVAILABLE"
@@ -6988,7 +6989,7 @@ func _build_mission_select_panel(layer: CanvasLayer) -> void:
 		card_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card_content.add_child(card_spacer)
 	var footer := Label.new()
-	footer.text = "27 PERSONAL STORY CHAPTERS  •  3 PROTAGONISTS  •  COMPLETE ALL ARCS TO UNLOCK THE SHARED FINALE"
+	footer.text = "36 PERSONAL STORY CHAPTERS  •  3 PROTAGONISTS  •  COMPLETE ALL ARCS TO UNLOCK THE SHARED FINALE"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_theme_font_size_override("font_size", 11)
 	footer.add_theme_color_override("font_color", Color(0.54, 0.70, 0.77))
@@ -7972,6 +7973,7 @@ func _get_character_profile(index: int) -> String:
 func _get_personal_missions(index: int) -> Array[Dictionary]:
 	var missions := StoryDirector.get_missions(index, character_home_positions[index])
 	missions.append_array(StoryDirector.get_bonus_missions(index, character_home_positions[index]))
+	missions.append_array(StoryDirector.get_major_operation_missions(index))
 	# The shared finale unlocks only after all three personal arcs are complete.
 	if index == 0 and StoryDirector.can_unlock_shared_finale(character_mission_completed):
 		missions.append_array(StoryDirector.get_shared_finale(character_home_positions[index]))
@@ -7999,7 +8001,7 @@ func _get_world_statistics_text() -> String:
 	for completed_count in character_mission_completed:
 		total_completed += int(completed_count)
 	var vehicle_name := "SUV" if selected_suv else "SPORT SEDAN"
-	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/28 chapters completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
+	return "CITY PROFILE  •  Reputation %d\nSTORY  •  %d/37 chapters completed  |  SIDE JOBS %d\nWALLET  •  $%d  |  WATER %d  |  SNACK %d\nTRAFFIC  •  %d speed-camera fines\nVEHICLE  •  %s  |  Fuel %.0f%%  |  Condition %.0f%%" % [city_reputation, total_completed, side_job_completed, cash_balance, water_bottles, snack_bars, traffic_law_system.total_fines, vehicle_name, fuel_level, vehicle_condition]
 
 
 func _manual_save_game() -> void:
