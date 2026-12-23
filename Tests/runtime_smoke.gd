@@ -49,6 +49,14 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Shared source materials must retain per-surface semantic PBR tuning.
+	var shared_source := StandardMaterial3D.new()
+	var car_finish: StandardMaterial3D = WorldVisualFidelity._tune_material(shared_source, "car body paint", 2) as StandardMaterial3D
+	var window_finish: StandardMaterial3D = WorldVisualFidelity._tune_material(shared_source, "glass window", 2) as StandardMaterial3D
+	_check(car_finish != window_finish, "shared source material must produce distinct semantic variants for paint and glass")
+	_check(car_finish != null and window_finish != null and car_finish.roughness > window_finish.roughness, "paint and glass must keep their own high-quality roughness response")
+
+
 	# Scene-wide ambient animation director covers decorative props and dynamically spawned markers.
 	var ambient_animation := game.get_node_or_null("World_Ambient_Animation_Director")
 	_check(ambient_animation is WorldAmbientAnimationDirector, "world ambient animation director must be active in the main scene")
