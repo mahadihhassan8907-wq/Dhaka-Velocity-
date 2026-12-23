@@ -55,9 +55,13 @@ func _run_smoke_checks() -> void:
 	var window_finish: StandardMaterial3D = WorldVisualFidelity._tune_material(shared_source, "glass window", 2) as StandardMaterial3D
 	_check(car_finish != window_finish, "shared source material must produce distinct semantic variants for paint and glass")
 	_check(car_finish != null and window_finish != null and car_finish.roughness > window_finish.roughness, "paint and glass must keep their own high-quality roughness response")
+	var desktop_test_root := Node3D.new()
+	var desktop_test_mesh := MeshInstance3D.new()
+	desktop_test_mesh.mesh = BoxMesh.new()
+	desktop_test_root.add_child(desktop_test_mesh)
 	var desktop_environment := Environment.new()
 	var desktop_sun := DirectionalLight3D.new()
-	var desktop_visual_report: Dictionary = WorldVisualFidelity.apply_world(game, desktop_environment, desktop_sun, 2)
+	var desktop_visual_report: Dictionary = WorldVisualFidelity.apply_world(desktop_test_root, desktop_environment, desktop_sun, 2)
 	_check(desktop_environment.ssao_enabled and desktop_environment.ssil_enabled and desktop_environment.ssr_enabled, "desktop ultra quality must enable SSAO, indirect screen-space lighting and reflections")
 	_check(desktop_sun.shadow_enabled and desktop_sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "desktop ultra quality must use four-cascade directional shadows")
 	_check(float(desktop_environment.glow_intensity) >= 0.3 and int(desktop_visual_report.get("meshes", 0)) > 0, "desktop ultra visual pass must apply cinematic glow and process world geometry")
@@ -81,7 +85,8 @@ func _run_smoke_checks() -> void:
 		animation_probe.position += Vector3(0.0, 0.75, 0.0)
 		ambient_animation.call("_scan_world")
 		_check(animation_probe.get_meta("dv_ambient_base_position", Vector3.ZERO).is_equal_approx(authored_probe_position), "ambient animation rescan must retain authored baseline and prevent cumulative transform drift")
-		animation_probe.queue_free()
+		game.remove_child(animation_probe)
+		animation_probe.free()
 		var neon_probe := MeshInstance3D.new()
 		neon_probe.name = "QA_Neon_Emissive_Lamp"
 		neon_probe.mesh = BoxMesh.new()
@@ -94,8 +99,9 @@ func _run_smoke_checks() -> void:
 		var isolated_neon_material := neon_probe.get_meta("dv_ambient_private_material") as StandardMaterial3D
 		ambient_animation.call("_scan_world")
 		_check(is_instance_valid(isolated_neon_material) and neon_probe.material_override == isolated_neon_material, "emissive animation must reuse one isolated material across rescans")
-		_check(shared_neon_material.emission_energy_multiplier == 1.4, "emissive animation must not mutate the shared source material")
-		neon_probe.queue_free()
+		_check(is_equal_approx(shared_neon_material.emission_energy_multiplier, 1.4), "emissive animation must not mutate the shared source material")
+		game.remove_child(neon_probe)
+		neon_probe.free()
 		var animated_types: Dictionary = animation_audit.get("by_type", {})
 		_check(int(animated_types.get("water", 0)) >= 2, "ambient animation must cover both the open sea and mainland river water")
 
