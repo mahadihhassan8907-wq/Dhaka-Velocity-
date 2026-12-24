@@ -391,6 +391,10 @@ func _run_smoke_checks() -> void:
 		var encounter_origin: Vector3 = encounter_director.get("encounter_position")
 		encounter_player.global_position = encounter_origin
 		_check(bool(encounter_director.call("can_interact", 5.0)), "stranded motorist encounter must activate inside interaction range")
+		var encounter_audit: Dictionary = encounter_director.call("get_encounter_audit")
+		_check(int(encounter_audit.get("hazard_lights", 0)) == 2, "roadside vehicle must have two independently animated hazard beacons")
+		_check(bool(encounter_audit.get("warning_cone", false)), "roadside encounter must place a visible warning cone")
+		_check(bool(encounter_audit.get("npc_wave_animation", false)), "stranded motorist must signal approaching traffic with an arm animation")
 		var rescue_result: Dictionary = encounter_director.call("interact", "help")
 		_check(bool(rescue_result.get("success", false)), "rescue interaction must resolve successfully")
 		_check(int(rescue_result.get("reward", 0)) == 120, "successful rescue must award the documented one-time reward")
