@@ -783,6 +783,8 @@ func _apply_graphics_upgrade() -> void:
 	var visual_report: Dictionary = WorldVisualFidelity.apply_world(self, city_environment, city_sun, graphics_quality)
 	if OS.is_debug_build():
 		print("WORLD_VISUAL_FIDELITY ", visual_report)
+	if is_instance_valid(weather_controller) and is_instance_valid(city_environment):
+		weather_controller.call("refresh_base_fog_density", city_environment.fog_density)
 	_update_day_night_visuals()
 	_update_graphics_quality_button()
 
