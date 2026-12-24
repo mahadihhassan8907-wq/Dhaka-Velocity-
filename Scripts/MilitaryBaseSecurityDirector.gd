@@ -25,7 +25,7 @@ var guard_search_time: Array[float] = []
 var guard_last_seen: Array[Vector3] = []
 var guard_scan_phase: Array[float] = []
 var alarm_cooldown := 0.0
-var audit := {"guards":4,"patrols":4,"alert":"SECURE","barriers":2,"investigating":0,"pursuing":0}
+var audit := {"guards":4,"patrols":4,"alert":"SECURE","barriers":2,"investigating":0,"pursuing":0,"visible_intruder":false}
 
 func setup(root: Node3D, arms: Array[Node3D]) -> void:
 	world_root = root
