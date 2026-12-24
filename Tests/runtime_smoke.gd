@@ -71,6 +71,19 @@ func _run_smoke_checks() -> void:
 	if life_director != null:
 		var life_activity := String(life_director.call("get_actor_activity", 1))
 		_check(["morning_exercise", "commute", "work_and_errands", "social_time", "evening_leisure", "rest_at_home"].has(life_activity), "autonomous protagonist must select one of six time-of-day routines")
+		var social_actors: Dictionary = life_director.get("actors")
+		var social_first: Dictionary = social_actors[1]
+		var social_second: Dictionary = social_actors[2]
+		var social_first_body := social_first.get("body") as CharacterBody3D
+		var social_second_body := social_second.get("body") as CharacterBody3D
+		social_first["activity"] = "social_time"
+		social_second["activity"] = "social_time"
+		social_first_body.global_position = Vector3(0.0, 1.0, 0.0)
+		social_second_body.global_position = Vector3(2.0, 1.0, 0.0)
+		life_director.call("_update_pair_social_interactions", 0.1)
+		var social_audit: Dictionary = life_director.call("get_social_audit")
+		_check(int(social_audit.get("completed_meetups", 0)) == 1, "autonomous protagonists must initiate a face-to-face meetup during shared social time")
+		_check(float(life_director.call("get_social_relationship", 1, 2)) > 0.0, "completed protagonist meetup must improve their persistent relationship score")
 	var live_audio: Node = game.get_node("World_Audio_Director")
 	_check(int(live_audio.call("get_audit").get("beds", 0)) == 4, "world audio must initialize four independent environmental ambience layers")
 	var live_character_performance: Node = game.get_node("Character_Performance_Director")
