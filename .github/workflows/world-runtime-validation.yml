@@ -2,7 +2,7 @@ name: Dhaka Velocity - World Runtime Validation (Expanded Mission, GPS and Milit
 
 on:
   push:
-    branches: [story-android-release-hardening, ai-and-world-quality-dec24, world-life-polish-dec24, wildlife-ecosystem-expansion-dec24]
+    branches: [story-android-release-hardening, ai-and-world-quality-dec24, world-life-polish-dec24, wildlife-ecosystem-expansion-dec24, openworld-simulation-depth-dec24]
     paths:
       - '**.gd'
       - '**.tscn'
