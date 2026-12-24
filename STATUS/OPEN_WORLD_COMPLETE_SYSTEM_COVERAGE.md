@@ -131,3 +131,10 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Integrated the encounter with the existing on-foot interaction button as **HELP MOTORIST**; the player receives the encounter result and wallet update.
 - Added runtime smoke assertions for director presence, interaction range, successful rescue, reward amount and duplicate-reward prevention.
 - This is the first playable encounter slice, not the complete random-event ecosystem. Decline/ignore branching, multiple event archetypes, NPC state reactions, emergency dispatch integration, bespoke rigged characters and device-side playtesting remain open pending validation.
+
+
+## Incremental implementation — roadside encounter presentation polish (24 December 2026)
+- Added alternating amber hazard beacons to the stranded motorist's disabled vehicle, plus a roadside warning cone for clearer approach-side hazard communication.
+- Added an animated arm-wave signal to the stranded motorist while the encounter is active.
+- Added runtime audit fields and regression assertions for both hazard lights, the warning cone, and the NPC signal animation.
+- These changes improve one encounter presentation slice only; the broader multi-archetype random-event ecosystem, branching NPC outcomes, emergency dispatch and bespoke character assets remain open.
