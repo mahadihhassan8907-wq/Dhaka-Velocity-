@@ -2282,7 +2282,7 @@ func _run_smoke_checks() -> void:
 
 	# The two unselected protagonists must keep autonomous daily-life actors,
 	# and switching control must transfer the old player position into their AI.
-	var life_director := game.get("protagonist_life_director") as Node
+	life_director = game.get("protagonist_life_director") as Node
 	_check(is_instance_valid(life_director), "protagonist daily-life director must be attached to the open world")
 	if is_instance_valid(life_director):
 		var starting_character := int(game.get("character_index"))
