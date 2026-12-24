@@ -12,6 +12,7 @@ var reward := 120
 var encounter_position := Vector3(22.0, 0.0, -18.0)
 var hazard_lights: Array[OmniLight3D] = []
 var npc_arm: MeshInstance3D
+var warning_cone: MeshInstance3D
 var animation_clock := 0.0
 
 
@@ -91,7 +92,7 @@ func _build_encounter() -> void:
 		hazard_lights.append(beacon_light)
 
 	# A reflective warning cone gives approaching traffic a visible hazard cue.
-	var warning_cone := MeshInstance3D.new()
+	warning_cone = MeshInstance3D.new()
 	var cone_mesh := CylinderMesh.new()
 	cone_mesh.top_radius = 0.025
 	cone_mesh.bottom_radius = 0.22
@@ -169,7 +170,7 @@ func get_encounter_audit() -> Dictionary:
 		"type": "STRANDED_MOTORIST",
 		"resolved": resolved,
 		"hazard_lights": hazard_lights.size(),
-		"warning_cone": is_instance_valid(encounter_root) and encounter_root.find_child("", true, false) != null,
+		"warning_cone": is_instance_valid(warning_cone),
 		"npc_wave_animation": is_instance_valid(npc_arm),
 		"reward": reward
 	}
