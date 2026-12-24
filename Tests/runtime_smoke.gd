@@ -132,7 +132,7 @@ func _run_smoke_checks() -> void:
 	_check(float(tire_state.get("friction_budget", 1.0)) <= 1.0, "combined throttle, braking and cornering demand must be limited by the tire friction circle")
 	_check(float(tire_state.get("yaw_rate", 0.0)) > 0.0 and absf(float(tire_state.get("slip_angle", 0.0))) > 0.0, "vehicle dynamics must expose responsive yaw and tire slip state")
 	for tire_step in range(90):
-		tire_dynamics.call("step", 0.016, 26.0, 0.95, 0.65, false, 0.9, true, true)
+		tire_dynamics.call("step", 0.016, 26.0, 0.95, 0.65, true, 0.9, true, true)
 	var tire_audit: Dictionary = tire_dynamics.call("get_tire_state")
 	var tire_temperatures: Array = tire_audit.get("temperatures", [])
 	var tire_wear_values: Array = tire_audit.get("wear", [])
@@ -2308,7 +2308,7 @@ func _run_smoke_checks() -> void:
 		for autonomous_index in range(3):
 			if autonomous_index != starting_character:
 				var activity_name := String(life_director.call("get_actor_activity", autonomous_index))
-				_check(["morning_routine", "work_and_errands", "social_time", "rest_at_home"].has(activity_name), "each autonomous protagonist must expose a valid time-of-day life activity")
+				_check(["morning_exercise", "commute", "work_and_errands", "social_time", "evening_leisure", "rest_at_home", "evading_player"].has(activity_name), "each autonomous protagonist must expose a valid time-of-day life activity")
 		for switch_step in range(3):
 			game.call("_cycle_character")
 			_check(int(life_director.call("get_actor_count")) == 2, "character switching must preserve two autonomous protagonists")
