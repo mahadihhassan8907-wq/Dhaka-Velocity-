@@ -179,9 +179,24 @@ func route_points(start: Vector2, finish: Vector2, canvas_size: Vector2) -> Pack
 	var cells := grid.get_id_path(start_id, finish_id)
 	var out := PackedVector2Array([start])
 	for cell in cells:
-		out.append(Vector2(float(cell.x) / 24.0 * canvas_size.x, float(cell.y) / 24.0 * canvas_size.y))
-	out.append(finish)
+		var point := Vector2(float(cell.x) / 24.0 * canvas_size.x, float(cell.y) / 24.0 * canvas_size.y)
+		out = _append_orthogonal_point(out, point)
+	out = _append_orthogonal_point(out, finish)
 	return out
+
+
+func _append_orthogonal_point(points: PackedVector2Array, target: Vector2) -> PackedVector2Array:
+	var result := points
+	if result.is_empty():
+		result.append(target)
+		return result
+	var previous: Vector2 = result[result.size() - 1]
+	if absf(target.x - previous.x) > 0.01 and absf(target.y - previous.y) > 0.01:
+		# Snap the connector through a right-angle bend so GPS never cuts a block corner.
+		result.append(Vector2(target.x, previous.y))
+	if result[result.size() - 1].distance_to(target) > 0.01:
+		result.append(target)
+	return result
 
 func _nearest_road_cell(origin: Vector2i) -> Vector2i:
 	var best := Vector2i(2,2)
