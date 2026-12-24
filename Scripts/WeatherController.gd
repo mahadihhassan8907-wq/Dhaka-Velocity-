@@ -106,7 +106,12 @@ func set_rain(enabled: bool) -> void:
 
 
 func refresh_base_fog_density(value: float) -> void:
-	base_fog_density = maxf(0.0001, value)
+	var multiplier := 1.0
+	match weather_mode:
+		"rain": multiplier = 1.8
+		"storm": multiplier = 2.35
+		"fog": multiplier = 5.0
+	base_fog_density = maxf(0.0001, value / multiplier)
 	set_weather(weather_mode)
 
 
