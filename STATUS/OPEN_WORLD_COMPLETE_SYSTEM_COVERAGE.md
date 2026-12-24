@@ -138,3 +138,10 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Added an animated arm-wave signal to the stranded motorist while the encounter is active.
 - Added runtime audit fields and regression assertions for both hazard lights, the warning cone, and the NPC signal animation.
 - These changes improve one encounter presentation slice only; the broader multi-archetype random-event ecosystem, branching NPC outcomes, emergency dispatch and bespoke character assets remain open.
+
+
+## Incremental implementation — wildlife species expansion (24 December 2026)
+- Expanded the procedural ambient bird roster from three to four local species with a kingfisher silhouette, distinct blue-green/orange coloration, lower flight altitude, faster wing cadence and shallow searching-dive motion.
+- Updated quality-scaled population caps to 8 birds (Standard), 12 (High), and 20 (Ultra), retaining bounded population scaling.
+- Added runtime assertions for the fourth species, kingfisher roster entry and all three quality population caps.
+- This is an incremental ambient wildlife improvement, not a complete ecosystem: bespoke rigged animal GLBs, ground/aquatic species, habitat-aware behavior, feeding, fleeing and wildlife photography remain open.
