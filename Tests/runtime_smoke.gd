@@ -191,6 +191,8 @@ func _run_smoke_checks() -> void:
 	weather_probe.call("set_weather", "storm")
 	var weather_audit: Dictionary = weather_probe.call("get_weather_audit")
 	_check(bool(weather_audit.get("rain_enabled", false)) and int(weather_audit.get("rain_particles", 0)) >= 1000, "desktop storm must activate a dense high-quality rainfall particle field")
+	var storm_particle_material := weather_probe.rain_particles.process_material as ParticleProcessMaterial
+	_check(storm_particle_material != null and storm_particle_material.initial_velocity_max >= 30.0, "storm rainfall must use stronger wind-driven particle velocity than normal rain")
 	_check(bool(weather_audit.get("lightning_enabled", false)) and bool(weather_audit.get("wind_animation", false)), "desktop storm must include animated wind and cinematic lightning lighting")
 	_check(bool(weather_audit.get("rain_audio", false)), "rainfall must start its looping world ambience audio when weather turns wet")
 	weather_probe.storm_clock = 0.0
