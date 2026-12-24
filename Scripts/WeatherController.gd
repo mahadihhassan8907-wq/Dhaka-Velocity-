@@ -6,6 +6,7 @@ var weather_camera: Camera3D
 var weather_sun: DirectionalLight3D
 var rain_particles: GPUParticles3D
 var rain_enabled := false
+var weather_mode := "clear"
 var base_fog_density := 0.001
 var storm_flash: DirectionalLight3D
 var storm_clock := 0.0
@@ -69,22 +70,44 @@ func _build_storm_lighting() -> void:
 	add_child(storm_flash)
 
 
-func set_rain(enabled: bool) -> void:
-	rain_enabled = enabled
+func set_weather(mode: String) -> void:
+	var next_mode := mode.to_lower()
+	if not ["clear", "rain", "storm", "fog"].has(next_mode):
+		push_warning("Unknown weather mode: " + mode)
+		return
+	weather_mode = next_mode
+	rain_enabled = weather_mode == "rain" or weather_mode == "storm"
 	if is_instance_valid(rain_particles):
 		rain_particles.emitting = rain_enabled
 		rain_particles.visible = rain_enabled
 	if is_instance_valid(weather_environment):
-		weather_environment.fog_density = base_fog_density * (2.0 if rain_enabled else 1.0)
+		var fog_multiplier := 1.0
+		match weather_mode:
+			"rain": fog_multiplier = 1.8
+			"storm": fog_multiplier = 2.35
+			"fog": fog_multiplier = 5.0
+		weather_environment.fog_density = base_fog_density * fog_multiplier
+		weather_environment.fog_light_color = Color(0.56, 0.62, 0.68) if weather_mode == "fog" else Color(0.62, 0.69, 0.74)
+		if weather_environment.volumetric_fog_enabled:
+			weather_environment.volumetric_fog_density = 0.0035 if weather_mode == "fog" else (0.0024 if weather_mode == "storm" else 0.0015)
 	if is_instance_valid(rain_audio_player):
 		if rain_enabled and not rain_audio_player.playing:
 			rain_audio_player.play()
 		elif not rain_enabled and rain_audio_player.playing:
 			rain_audio_player.stop()
-	storm_clock = storm_rng.randf_range(7.0, 16.0) if rain_enabled else 0.0
+	storm_clock = storm_rng.randf_range(5.0, 12.0) if weather_mode == "storm" else 0.0
 	storm_flash_time = 0.0
 	if is_instance_valid(storm_flash):
 		storm_flash.light_energy = 0.0
+
+
+func set_rain(enabled: bool) -> void:
+	set_weather("rain" if enabled else "clear")
+
+
+func refresh_base_fog_density(value: float) -> void:
+	base_fog_density = maxf(0.0001, value)
+	set_weather(weather_mode)
 
 
 func get_traction_multiplier() -> float:
@@ -101,7 +124,7 @@ func _process(delta: float) -> void:
 			rain_material.direction = wind
 	if not is_instance_valid(storm_flash):
 		return
-	if rain_enabled:
+	if weather_mode == "storm":
 		storm_clock -= delta
 		if storm_clock <= 0.0 and storm_flash_time <= 0.0:
 			storm_flash_time = 0.42
@@ -119,6 +142,7 @@ func _process(delta: float) -> void:
 func get_weather_audit() -> Dictionary:
 	return {
 		"rain_enabled": rain_enabled,
+		"weather_mode": weather_mode,
 		"rain_particles": rain_particles.amount if is_instance_valid(rain_particles) else 0,
 		"lightning_enabled": is_instance_valid(storm_flash),
 		"wind_animation": is_instance_valid(rain_particles) and rain_particles.process_material is ParticleProcessMaterial,
