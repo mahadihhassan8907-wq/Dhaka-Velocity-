@@ -25,7 +25,11 @@ var guard_search_time: Array[float] = []
 var guard_last_seen: Array[Vector3] = []
 var guard_scan_phase: Array[float] = []
 var alarm_cooldown := 0.0
-var audit := {"guards":4,"patrols":4,"alert":"SECURE","barriers":2,"investigating":0,"pursuing":0,"visible_intruder":false}
+var squad_last_known_position := Vector3.INF
+var squad_alert_timer := 0.0
+var squad_radio_calls := 0
+var guard_roles: Array[String] = ["LEAD_INTERCEPT", "LEFT_FLANK", "RIGHT_FLANK", "REAR_CONTAIN"]
+var audit := {"guards":4,"patrols":4,"alert":"SECURE","barriers":2,"investigating":0,"pursuing":0,"visible_intruder":false,"squad_radio_calls":0,"coordinated_searches":0,"guard_roles":["LEAD_INTERCEPT","LEFT_FLANK","RIGHT_FLANK","REAR_CONTAIN"]}
 
 func setup(root: Node3D, arms: Array[Node3D]) -> void:
 	world_root = root
@@ -38,6 +42,7 @@ func _build_guards() -> void:
 	for i in range(4):
 		var guard := Node3D.new()
 		guard.name = "Military_Patrol_Guard_%02d" % i
+		guard.set_meta("military_guard_role", guard_roles[i % guard_roles.size()])
 		guard.position = patrol_points[i]
 		guard.set_meta("military_patrol_guard", true)
 		add_child(guard)
@@ -118,6 +123,11 @@ func _process(delta: float) -> void:
 	alarm_cooldown = maxf(0.0, alarm_cooldown-delta)
 	var intruder := _get_player_position()
 	var visible := intruder != Vector3.INF and _can_detect_intruder(intruder)
+	if visible:
+		squad_last_known_position = intruder
+		squad_alert_timer = 12.0
+	else:
+		squad_alert_timer = maxf(0.0, squad_alert_timer - delta)
 	var inside := intruder != Vector3.INF and absf(to_local(intruder).x) < 76.0 and absf(to_local(intruder).z) < 61.0
 	var detected := false
 	var investigating := 0
@@ -127,7 +137,8 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(guard):
 			continue
 		var distance := guard.global_position.distance_to(intruder) if intruder != Vector3.INF else 999.0
-		if visible and distance < DETECTION_RANGE:
+		var guard_visible := intruder != Vector3.INF and distance < DETECTION_RANGE and _guard_can_see_intruder(guard, intruder)
+		if guard_visible:
 			var gain := (1.0-distance/DETECTION_RANGE) * (1.55 if distance < 18.0 else 0.92)
 			if _is_player_sprinting_or_driving():
 				gain *= 1.35
@@ -141,8 +152,15 @@ func _process(delta: float) -> void:
 				guard_states[i] = "PURSUIT"
 			detected = true
 		else:
-			guard_suspicion[i] = maxf(0.0,guard_suspicion[i]-delta*0.035)
-		_update_guard(i,delta,intruder,visible)
+			if visible and distance < PURSUIT_RANGE and squad_alert_timer > 0.0:
+				guard_last_seen[i] = squad_last_known_position
+				guard_suspicion[i] = maxf(guard_suspicion[i], 0.34)
+				if guard_states[i] == "PATROL":
+					guard_states[i] = "INVESTIGATE"
+					squad_radio_calls += 1
+			else:
+				guard_suspicion[i] = maxf(0.0,guard_suspicion[i]-delta*0.035)
+		_update_guard(i,delta,intruder,guard_visible)
 		if guard_states[i] == "INVESTIGATE" or guard_states[i] == "CHALLENGE":
 			investigating += 1
 		elif guard_states[i] == "PURSUIT":
@@ -169,7 +187,11 @@ func _process(delta: float) -> void:
 				searchlights[i].look_at(target,Vector3.UP)
 			else:
 				searchlights[i].rotation.y = sin(patrol_clock*0.22+float(i)*1.57)*0.8
-	audit = {"guards":guards.size(),"patrols":guards.size(),"alert":alert_state,"alert_level":alert_level,"barriers":barrier_arms.size(),"investigating":investigating,"pursuing":pursuing,"visible_intruder":visible}
+	var coordinated_searches := 0
+	for state in guard_states:
+		if state == "SEARCH":
+			coordinated_searches += 1
+	audit = {"guards":guards.size(),"patrols":guards.size(),"alert":alert_state,"alert_level":alert_level,"barriers":barrier_arms.size(),"investigating":investigating,"pursuing":pursuing,"visible_intruder":visible,"squad_radio_calls":squad_radio_calls,"coordinated_searches":coordinated_searches,"guard_roles":guard_roles.duplicate()}
 
 func _update_guard(index: int, delta: float, intruder: Vector3, visible: bool) -> void:
 	var guard := guards[index]
@@ -177,7 +199,8 @@ func _update_guard(index: int, delta: float, intruder: Vector3, visible: bool) -
 	var target := patrol_points[guard_targets[index]]
 	var speed := guard_speeds[index]
 	if state == "INVESTIGATE":
-		target = guard_last_seen[index]
+		# Squad members approach the last known position from separate sectors.
+		target = guard_last_seen[index] + _squad_offset(index, 4.5)
 		speed *= 1.15
 		if guard.global_position.distance_to(target) < 3.0:
 			guard_states[index] = "CHALLENGE"
@@ -190,7 +213,8 @@ func _update_guard(index: int, delta: float, intruder: Vector3, visible: bool) -
 		if guard_search_time[index] <= 0.0 and guard_suspicion[index] < 0.25:
 			guard_states[index] = "RETURN"
 	elif state == "PURSUIT":
-		target = intruder if visible else guard_last_seen[index]
+		# The lead guard intercepts; flank and containment roles offset their approach.
+		target = intruder + _squad_offset(index, 3.2) if visible else guard_last_seen[index] + _squad_offset(index, 3.2)
 		speed *= 1.8
 		if visible and intruder != Vector3.INF:
 			guard_last_seen[index] = intruder
@@ -226,29 +250,39 @@ func _update_guard(index: int, delta: float, intruder: Vector3, visible: bool) -
 		guard.look_at(guard.global_position+Vector3(movement.x,0.0,movement.z),Vector3.UP)
 
 func _can_detect_intruder(position: Vector3) -> bool:
-	if guards.is_empty():
-		return false
 	for guard in guards:
-		if not is_instance_valid(guard) or guard.global_position.distance_to(position) > DETECTION_RANGE:
-			continue
-		var direction := position-guard.global_position
-		direction.y = 0.0
-		var facing := -guard.global_transform.basis.z
-		facing.y = 0.0
-		var angle := facing.normalized().dot(direction.normalized())
-		if angle < -0.15:
-			continue
-		var world := guard.get_world_3d()
-		if world == null:
-			return true
-		var from := guard.global_position+Vector3.UP*1.55
-		var to := position+Vector3.UP*0.9
-		var query := PhysicsRayQueryParameters3D.create(from,to)
-		query.collide_with_areas = false
-		var hit := world.direct_space_state.intersect_ray(query)
-		if hit.is_empty() or (hit.get("collider") is Node and (hit["collider"] as Node).get_parent() == world_root):
+		if is_instance_valid(guard) and _guard_can_see_intruder(guard, position):
 			return true
 	return false
+
+
+func _guard_can_see_intruder(guard: Node3D, position: Vector3) -> bool:
+	if not is_instance_valid(guard) or guard.global_position.distance_to(position) > DETECTION_RANGE:
+		return false
+	var direction := position - guard.global_position
+	direction.y = 0.0
+	if direction.length_squared() < 0.01:
+		return true
+	var facing := -guard.global_transform.basis.z
+	facing.y = 0.0
+	if facing.normalized().dot(direction.normalized()) < -0.15:
+		return false
+	var world := guard.get_world_3d()
+	if world == null:
+		return true
+	var from := guard.global_position + Vector3.UP * 1.55
+	var to := position + Vector3.UP * 0.9
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.collide_with_areas = false
+	var hit := world.direct_space_state.intersect_ray(query)
+	return hit.is_empty() or (hit.get("collider") is Node and (hit["collider"] as Node).get_parent() == world_root)
+
+
+func _squad_offset(index: int, radius: float) -> Vector3:
+	if index == 0:
+		return Vector3.ZERO
+	var phase := float(index - 1) * PI * 0.75
+	return Vector3(cos(phase), 0.0, sin(phase)) * radius
 
 func _get_player_position() -> Vector3:
 	if not is_instance_valid(world_root):
