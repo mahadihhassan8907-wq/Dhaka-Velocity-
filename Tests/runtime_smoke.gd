@@ -577,6 +577,7 @@ func _run_smoke_checks() -> void:
 		_check(int(security_audit.get("guards",0)) == 4 and int(security_audit.get("barriers",0)) == 2, "military base must operate four patrol guards and two responsive barriers")
 		_check(security_audit.has("investigating") and security_audit.has("pursuing") and security_audit.has("visible_intruder"), "military security AI must expose investigation, pursuit and visual detection states")
 		_check(security_audit.has("squad_radio_calls") and security_audit.has("coordinated_searches"), "military guards must expose squad communication and coordinated search state")
+		_check(security_audit.has("cover_decisions") and security_audit.has("guards_in_cover"), "military squad must expose geometry-aware cover selection and hold states")
 		var guard_roles: Array = security_audit.get("guard_roles", [])
 		_check(guard_roles.size() == 4, "military squad must assign four distinct tactical guard roles")
 	_check(is_instance_valid(game.find_child("High_Value_Reserve_Bank", true, false)), "the connected heist story must have a high-value reserve bank location")
