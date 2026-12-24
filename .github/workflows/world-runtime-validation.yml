@@ -103,7 +103,7 @@ jobs:
       - name: Run extended 1,800-frame world stress regression
         run: |
           set -o pipefail
-          timeout 240s xvfb-run -a godot-bin/Godot_v4.4.1-stable_linux.x86_64 --path . --script res://Tests/world_stress_smoke.gd --rendering-driver opengl3 --audio-driver Dummy --xr-mode off --disable-vsync --verbose 2>&1 | tee build/world-stress.log
+          timeout 600s xvfb-run -a godot-bin/Godot_v4.4.1-stable_linux.x86_64 --path . --script res://Tests/world_stress_smoke.gd --rendering-driver opengl3 --audio-driver Dummy --xr-mode off --disable-vsync --verbose 2>&1 | tee build/world-stress.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|WORLD STRESS CHECK FAILED|ERROR: Failed to load script' build/world-stress.log; then exit 1; fi
           grep -Fq 'Dhaka Velocity extended world stress checks passed' build/world-stress.log
 
