@@ -80,6 +80,11 @@ func set_weather(mode: String) -> void:
 	if is_instance_valid(rain_particles):
 		rain_particles.emitting = rain_enabled
 		rain_particles.visible = rain_enabled
+		var rain_process := rain_particles.process_material as ParticleProcessMaterial
+		if rain_process != null:
+			rain_process.initial_velocity_min = 24.0 if weather_mode == "storm" else 18.0
+			rain_process.initial_velocity_max = 32.0 if weather_mode == "storm" else 24.0
+			rain_process.gravity = Vector3(5.0, -28.0, 1.5) if weather_mode == "storm" else Vector3(0.0, -26.0, 0.0)
 	if is_instance_valid(weather_environment):
 		var fog_multiplier := 1.0
 		match weather_mode:
@@ -125,7 +130,8 @@ func _process(delta: float) -> void:
 		rain_particles.global_position = weather_camera.global_position + Vector3(0.0, 8.0, 0.0)
 		var rain_material := rain_particles.process_material as ParticleProcessMaterial
 		if rain_material != null:
-			var wind := Vector3(0.18 * sin(weather_elapsed * 0.31), -1.0, 0.12 * cos(weather_elapsed * 0.23)).normalized()
+			var wind_strength := 0.58 if weather_mode == "storm" else 0.18
+			var wind := Vector3(wind_strength * sin(weather_elapsed * 0.31), -1.0, wind_strength * 0.72 * cos(weather_elapsed * 0.23)).normalized()
 			rain_material.direction = wind
 	if not is_instance_valid(storm_flash):
 		return
