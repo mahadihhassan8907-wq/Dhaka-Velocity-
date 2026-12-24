@@ -182,6 +182,7 @@ func _run_smoke_checks() -> void:
 	var weather_probe := WeatherController.new()
 	game.add_child(weather_probe)
 	var weather_probe_environment := Environment.new()
+	weather_probe_environment.fog_density = 0.001
 	var weather_probe_camera := Camera3D.new()
 	var weather_probe_sun := DirectionalLight3D.new()
 	game.add_child(weather_probe_camera)
