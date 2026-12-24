@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: dhaka-velocity-world-validation-${{ github.ref }}
+  group: dhaka-velocity-world-validation-headless-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
