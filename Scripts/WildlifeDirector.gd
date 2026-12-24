@@ -6,7 +6,8 @@ extends Node3D
 const SPECIES: Array[Dictionary] = [
 	{"name":"Crow","body":Color(0.075,0.09,0.105),"wing":Color(0.045,0.055,0.07),"scale":1.0,"altitude":15.0},
 	{"name":"Kite","body":Color(0.42,0.30,0.20),"wing":Color(0.22,0.16,0.12),"scale":1.18,"altitude":22.0},
-	{"name":"Egret","body":Color(0.88,0.89,0.84),"wing":Color(0.72,0.76,0.73),"scale":1.12,"altitude":11.0}
+	{"name":"Egret","body":Color(0.88,0.89,0.84),"wing":Color(0.72,0.76,0.73),"scale":1.12,"altitude":11.0},
+	{"name":"Kingfisher","body":Color(0.035,0.31,0.39),"wing":Color(0.025,0.16,0.27),"scale":0.88,"altitude":7.0}
 ]
 
 var follow_target: Node3D
@@ -79,7 +80,7 @@ func _build_bird(species: Dictionary, species_index: int, bird_index: int) -> Di
 	beak_mesh.size = Vector3(0.055, 0.045, 0.13)
 	beak.mesh = beak_mesh
 	var beak_material := StandardMaterial3D.new()
-	beak_material.albedo_color = Color(0.78, 0.57, 0.22) if species_index == 2 else Color(0.12, 0.12, 0.11)
+	beak_material.albedo_color = Color(0.94, 0.43, 0.075) if species_index == 3 else (Color(0.78, 0.57, 0.22) if species_index == 2 else Color(0.12, 0.12, 0.11))
 	beak.material_override = beak_material
 	beak.position = Vector3(0.0, 0.005, -0.31)
 	root.add_child(beak)
@@ -103,7 +104,7 @@ func _build_bird(species: Dictionary, species_index: int, bird_index: int) -> Di
 		"phase": seed * 0.37,
 		"orbit": seed * 0.61,
 		"radius": 7.0 + float(bird_index % 3) * 3.0,
-		"speed": 0.24 + float(species_index) * 0.055,
+		"speed": 0.24 + float(species_index) * 0.055 + (0.12 if species_index == 3 else 0.0),
 		"altitude": float(species["altitude"]) + float(bird_index % 2) * 2.5
 	}
 
@@ -133,11 +134,16 @@ func _process(delta: float) -> void:
 		var phase := elapsed * float(bird["speed"]) + float(bird["orbit"])
 		var radius := float(bird["radius"])
 		var drift := Vector3(cos(phase) * radius, sin(phase * 1.7) * 1.1, sin(phase) * radius)
+		if int(bird["species"]) == 3:
+			# Kingfishers fly lower and make shallow searching dives rather than joining the high circling flocks.
+			var dive_phase := absf(sin(phase * 0.42))
+			drift = Vector3(cos(phase * 1.35) * radius, sin(phase * 2.1) * 1.4 - dive_phase * 2.4, sin(phase * 1.35) * radius * 0.72)
 		var target_position := center + drift + Vector3(0.0, float(bird["altitude"]), 0.0)
 		root.global_position = root.global_position.lerp(target_position, minf(1.0, delta * 1.6))
 		var tangent := Vector3(-sin(phase), 0.0, cos(phase)).normalized()
 		root.rotation.y = lerp_angle(root.rotation.y, atan2(-tangent.x, -tangent.z), minf(1.0, delta * 2.0))
-		var flap := sin(elapsed * 8.5 + float(bird["phase"])) * 0.72
+		var flap_rate := 11.5 if int(bird["species"]) == 3 else 8.5
+		var flap := sin(elapsed * flap_rate + float(bird["phase"])) * 0.72
 		var left := bird["left_wing"] as Node3D
 		var right := bird["right_wing"] as Node3D
 		left.rotation.z = flap
@@ -158,6 +164,13 @@ func get_bird_count() -> int:
 
 func get_species_count() -> int:
 	return SPECIES.size()
+
+
+func get_species_names() -> Array[String]:
+	var names: Array[String] = []
+	for species in SPECIES:
+		names.append(String(species["name"]))
+	return names
 
 
 func set_enabled(value: bool) -> void:
