@@ -35,6 +35,13 @@ func _count_named_nodes(parent: Node, target_name: String) -> int:
 	return total
 
 
+func _count_meta_nodes(parent: Node, target_meta: String) -> int:
+	var total := 1 if parent.has_meta(target_meta) else 0
+	for child in parent.get_children():
+		total += _count_meta_nodes(child, target_meta)
+	return total
+
+
 func _count_world_asset_instances(parent: Node, asset_name: String) -> int:
 	var total := 0
 	for child in parent.get_children():
