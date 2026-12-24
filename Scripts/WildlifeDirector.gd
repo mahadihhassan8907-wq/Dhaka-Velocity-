@@ -15,12 +15,16 @@ var birds: Array[Dictionary] = []
 var elapsed := 0.0
 var quality_level := 1
 var enabled := true
+var aquatic_habitat: Node3D
+var fish_school: Array[Dictionary] = []
+var aquatic_rng := RandomNumberGenerator.new()
 
 
 func configure(target: Node3D, quality: int = 1) -> void:
 	follow_target = target
 	quality_level = clampi(quality, 0, 2)
 	_spawn_flocks()
+	_initialize_aquatic_habitat()
 
 
 func set_follow_target(target: Node3D) -> void:
@@ -35,6 +39,8 @@ func set_quality(quality: int) -> void:
 	quality_level = next_quality
 	_clear_birds()
 	_spawn_flocks()
+	_clear_fish()
+	_spawn_fish_school()
 
 
 func _spawn_flocks() -> void:
@@ -127,6 +133,7 @@ func _process(delta: float) -> void:
 		return
 	elapsed += delta
 	var center := follow_target.global_position
+	_update_fish_school(delta)
 	for bird in birds:
 		var root := bird["root"] as Node3D
 		if not is_instance_valid(root):
@@ -148,6 +155,110 @@ func _process(delta: float) -> void:
 		var right := bird["right_wing"] as Node3D
 		left.rotation.z = flap
 		right.rotation.z = -flap
+
+
+func _initialize_aquatic_habitat() -> void:
+	var world_root := get_parent()
+	if world_root == null:
+		return
+	aquatic_habitat = world_root.find_child("Buriganga_River_Water", true, false) as Node3D
+	aquatic_rng.seed = 6132026
+	_spawn_fish_school()
+
+
+func _spawn_fish_school() -> void:
+	if not is_instance_valid(aquatic_habitat) or not fish_school.is_empty():
+		return
+	var fish_count: int = [5, 8, 12][quality_level]
+	for fish_index in range(fish_count):
+		var fish_root := Node3D.new()
+		fish_root.name = "Buriganga_River_Fish_%02d" % fish_index
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.19
+		body_mesh.height = 0.38
+		body.mesh = body_mesh
+		body.scale = Vector3(0.72, 0.48, 1.65)
+		var body_material := StandardMaterial3D.new()
+		body_material.albedo_color = [Color(0.36, 0.52, 0.48), Color(0.68, 0.56, 0.34), Color(0.30, 0.43, 0.57)][fish_index % 3]
+		body_material.roughness = 0.38
+		body_material.metallic = 0.12
+		body.material_override = body_material
+		fish_root.add_child(body)
+		var tail_pivot := Node3D.new()
+		tail_pivot.name = "Tail_Fin_Pivot"
+		tail_pivot.position = Vector3(0.0, 0.0, 0.25)
+		var tail := MeshInstance3D.new()
+		var tail_mesh := PrismMesh.new()
+		tail_mesh.size = Vector3(0.22, 0.20, 0.12)
+		tail.mesh = tail_mesh
+		tail.material_override = body_material
+		tail.position.z = 0.08
+		tail_pivot.add_child(tail)
+		fish_root.add_child(tail_pivot)
+		var dorsal := MeshInstance3D.new()
+		var dorsal_mesh := PrismMesh.new()
+		dorsal_mesh.size = Vector3(0.10, 0.14, 0.22)
+		dorsal.mesh = dorsal_mesh
+		dorsal.material_override = body_material
+		dorsal.position.y = 0.10
+		fish_root.add_child(dorsal)
+		fish_root.position = Vector3(aquatic_rng.randf_range(-88.0, 88.0), -1.05 - aquatic_rng.randf_range(0.0, 1.2), aquatic_rng.randf_range(-66.0, 66.0))
+		aquatic_habitat.add_child(fish_root)
+		fish_school.append({
+			"root": fish_root,
+			"tail": tail_pivot,
+			"phase": aquatic_rng.randf_range(0.0, TAU),
+			"origin": fish_root.position,
+			"radius": aquatic_rng.randf_range(2.5, 8.0),
+			"speed": aquatic_rng.randf_range(0.35, 0.72)
+		})
+
+
+func _update_fish_school(delta: float) -> void:
+	if not is_instance_valid(aquatic_habitat):
+		return
+	var local_player := aquatic_habitat.to_local(follow_target.global_position) if is_instance_valid(follow_target) else Vector3(9999.0, 0.0, 9999.0)
+	var player_in_river := absf(local_player.x) < 110.0 and absf(local_player.z) < 90.0
+	for fish in fish_school:
+		var fish_root := fish.get("root") as Node3D
+		var tail := fish.get("tail") as Node3D
+		if not is_instance_valid(fish_root):
+			continue
+		var phase := elapsed * float(fish.get("speed", 0.5)) + float(fish.get("phase", 0.0))
+		var origin: Vector3 = fish.get("origin", fish_root.position)
+		var desired := origin + Vector3(cos(phase) * float(fish.get("radius", 4.0)), sin(phase * 1.7) * 0.12, sin(phase * 0.83) * float(fish.get("radius", 4.0)) * 0.7)
+		if player_in_river:
+			var away := Vector2(desired.x - local_player.x, desired.z - local_player.z)
+			if away.length() < 14.0 and away.length_squared() > 0.01:
+				desired.x += away.normalized().x * 9.0
+				desired.z += away.normalized().y * 9.0
+				desired.y -= 0.45
+		desired.x = clampf(desired.x, -104.0, 104.0)
+		desired.z = clampf(desired.z, -84.0, 84.0)
+		fish_root.position = fish_root.position.lerp(desired, minf(1.0, delta * 1.25))
+		var tangent := Vector3(-sin(phase), 0.0, cos(phase) * 0.7).normalized()
+		fish_root.rotation.y = lerp_angle(fish_root.rotation.y, atan2(-tangent.x, -tangent.z), minf(1.0, delta * 2.0))
+		if is_instance_valid(tail):
+			tail.rotation.y = sin(elapsed * 8.0 + float(fish.get("phase", 0.0))) * 0.48
+
+
+func _clear_fish() -> void:
+	for fish in fish_school:
+		var fish_root := fish.get("root") as Node3D
+		if is_instance_valid(fish_root):
+			fish_root.queue_free()
+	fish_school.clear()
+
+
+func get_aquatic_audit() -> Dictionary:
+	return {
+		"habitat_found": is_instance_valid(aquatic_habitat),
+		"habitat_name": aquatic_habitat.name if is_instance_valid(aquatic_habitat) else "",
+		"fish_count": fish_school.size(),
+		"schooling": fish_school.size() >= 5,
+		"player_flee_response": true
+	}
 
 
 func _clear_birds() -> void:

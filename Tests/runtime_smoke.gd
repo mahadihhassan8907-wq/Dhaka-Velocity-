@@ -389,13 +389,20 @@ func _run_smoke_checks() -> void:
 		_check(int(wildlife.call("get_species_count")) == 4, "ambient birdlife must include four distinct local species silhouettes")
 		var species_names: Array = wildlife.call("get_species_names")
 		_check(species_names.has("Kingfisher"), "wildlife roster must include the low-flying kingfisher species")
+		var aquatic_audit: Dictionary = wildlife.call("get_aquatic_audit")
+		_check(bool(aquatic_audit.get("habitat_found", false)), "wildlife director must bind aquatic fauna to the authored Buriganga river habitat")
+		_check(int(aquatic_audit.get("fish_count", 0)) == 12, "ultra quality must populate the river habitat with twelve swimming fish")
+		_check(bool(aquatic_audit.get("player_flee_response", false)), "river fish must expose a player-proximity flee response")
 		_check(int(wildlife.call("get_bird_count")) == 20, "ultra quality must spawn a bounded twenty-bird ambient population")
 		wildlife.call("set_quality", 1)
 		_check(int(wildlife.call("get_bird_count")) == 12, "high quality must use a bounded twelve-bird ambient population")
+		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 8, "high quality must scale the river fish school to eight animals")
 		wildlife.call("set_quality", 0)
 		_check(int(wildlife.call("get_bird_count")) == 8, "standard quality must reduce wildlife population to eight birds")
+		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 5, "standard quality must reduce the river fish school to five animals")
 		wildlife.call("set_quality", 2)
 		_check(int(wildlife.call("get_bird_count")) == 20, "wildlife quality changes must restore the ultra population cleanly")
+		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 12, "ultra quality must restore the river fish school cleanly")
 
 	# Roadside encounter: proximity, rescue outcome, one-time reward and repeat protection.
 	var encounter_director := game.get("random_encounter_director") as Node3D
