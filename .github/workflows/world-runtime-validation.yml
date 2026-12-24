@@ -12,6 +12,7 @@ on:
       - 'Tools/Train/**'
       - 'Assets/**'
       - 'Tests/**'
+      - 'STATUS/**'
       - '.github/workflows/world-runtime-validation.yml'
   workflow_dispatch:
 
