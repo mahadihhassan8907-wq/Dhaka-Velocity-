@@ -159,3 +159,10 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Fish have separate body/tail meshes, individual swimming paths and tail motion; they move deeper and steer away when the player approaches the river habitat.
 - Population scales with graphics quality: 5 Standard, 8 High and 12 Ultra. Runtime checks cover habitat binding, fish count, flee-response availability and quality scaling.
 - This is an initial aquatic fauna slice, not a complete ecosystem: handcrafted fish species, feeding/spawning, predator-prey behavior, water chemistry/current simulation and ground animals remain open.
+
+
+## Incremental implementation — military squad tactical cover response (24 December 2026)
+- Added geometry-aware cover candidate probing: guards sample nearby positions and use world-space line-of-sight ray checks to find a position with solid-world occlusion from the intruder.
+- Guards with rising suspicion can move to a selected cover position, hold it while tracking the visible threat, and transition into search when line of sight is lost.
+- Added cover decision/hold-state audit fields and runtime assertions.
+- This is a tactical positioning layer only; full mission enemy combat behaviors, authored cover animations, coordinated combat roles, damage/health logic, and physical-device gameplay tuning remain incomplete.
