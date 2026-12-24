@@ -10,6 +10,9 @@ var resolved := false
 var helped := false
 var reward := 120
 var encounter_position := Vector3(22.0, 0.0, -18.0)
+var hazard_lights: Array[OmniLight3D] = []
+var npc_arm: MeshInstance3D
+var animation_clock := 0.0
 
 
 func configure(target: Node3D) -> void:
@@ -63,6 +66,44 @@ func _build_encounter() -> void:
 			wheel.material_override = rubber
 			vehicle_root.add_child(wheel)
 
+	# Alternating amber hazard beacons make the disabled vehicle readable at distance.
+	for side in [-1.0, 1.0]:
+		var beacon_mesh := MeshInstance3D.new()
+		var beacon_shape := SphereMesh.new()
+		beacon_shape.radius = 0.105
+		beacon_shape.height = 0.21
+		beacon_mesh.mesh = beacon_shape
+		beacon_mesh.position = Vector3(side * 0.72, 1.18, -1.76)
+		var beacon_material := StandardMaterial3D.new()
+		beacon_material.albedo_color = Color(1.0, 0.48, 0.035)
+		beacon_material.emission_enabled = true
+		beacon_material.emission = Color(1.0, 0.25, 0.015)
+		beacon_material.emission_energy_multiplier = 2.0
+		beacon_mesh.material_override = beacon_material
+		vehicle_root.add_child(beacon_mesh)
+		var beacon_light := OmniLight3D.new()
+		beacon_light.name = "Roadside_Hazard_Beacon"
+		beacon_light.position = beacon_mesh.position
+		beacon_light.light_color = Color(1.0, 0.38, 0.045)
+		beacon_light.light_energy = 0.0
+		beacon_light.omni_range = 5.5
+		vehicle_root.add_child(beacon_light)
+		hazard_lights.append(beacon_light)
+
+	# A reflective warning cone gives approaching traffic a visible hazard cue.
+	var warning_cone := MeshInstance3D.new()
+	var cone_mesh := CylinderMesh.new()
+	cone_mesh.top_radius = 0.025
+	cone_mesh.bottom_radius = 0.22
+	cone_mesh.height = 0.62
+	warning_cone.mesh = cone_mesh
+	warning_cone.position = Vector3(4.1, 0.31, 0.55)
+	var cone_material := StandardMaterial3D.new()
+	cone_material.albedo_color = Color(1.0, 0.24, 0.025)
+	cone_material.roughness = 0.72
+	warning_cone.material_override = cone_material
+	encounter_root.add_child(warning_cone)
+
 	stranded_npc = Node3D.new()
 	stranded_npc.name = "Stranded_Motorist"
 	stranded_npc.position = Vector3(-0.8, 0.0, 1.6)
@@ -77,6 +118,15 @@ func _build_encounter() -> void:
 	shirt.albedo_color = Color(0.68, 0.32, 0.12)
 	torso.material_override = shirt
 	stranded_npc.add_child(torso)
+	npc_arm = MeshInstance3D.new()
+	var arm_mesh := CapsuleMesh.new()
+	arm_mesh.radius = 0.105
+	arm_mesh.height = 0.72
+	npc_arm.mesh = arm_mesh
+	npc_arm.position = Vector3(0.31, 1.26, 0.0)
+	npc_arm.rotation.z = -0.48
+	npc_arm.material_override = shirt
+	stranded_npc.add_child(npc_arm)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.22
@@ -100,6 +150,29 @@ func _build_encounter() -> void:
 	marker_material.emission_energy_multiplier = 1.2
 	marker.material_override = marker_material
 	encounter_root.add_child(marker)
+
+
+func _process(delta: float) -> void:
+	if resolved:
+		return
+	animation_clock += delta
+	var hazard_on := fposmod(animation_clock, 0.8) < 0.4
+	for light in hazard_lights:
+		if is_instance_valid(light):
+			light.light_energy = 2.6 if hazard_on else 0.0
+	if is_instance_valid(npc_arm):
+		npc_arm.rotation.z = -0.48 + sin(animation_clock * 3.2) * 0.42
+
+
+func get_encounter_audit() -> Dictionary:
+	return {
+		"type": "STRANDED_MOTORIST",
+		"resolved": resolved,
+		"hazard_lights": hazard_lights.size(),
+		"warning_cone": is_instance_valid(encounter_root) and encounter_root.find_child("", true, false) != null,
+		"npc_wave_animation": is_instance_valid(npc_arm),
+		"reward": reward
+	}
 
 
 func get_distance_to_player() -> float:
