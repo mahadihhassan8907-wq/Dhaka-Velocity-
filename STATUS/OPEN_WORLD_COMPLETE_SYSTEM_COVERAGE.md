@@ -145,3 +145,10 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Updated quality-scaled population caps to 8 birds (Standard), 12 (High), and 20 (Ultra), retaining bounded population scaling.
 - Added runtime assertions for the fourth species, kingfisher roster entry and all three quality population caps.
 - This is an incremental ambient wildlife improvement, not a complete ecosystem: bespoke rigged animal GLBs, ground/aquatic species, habitat-aware behavior, feeding, fleeing and wildlife photography remain open.
+
+
+## Incremental implementation — autonomous protagonist social simulation (24 December 2026)
+- During the shared evening social schedule, the two autonomous protagonists now converge on a nearby midpoint instead of independently wandering indefinitely.
+- On meeting, they face one another, enter a conversation interaction/animation state, pause briefly, and gain a small relationship score with a cooldown to prevent repeated farming.
+- Added relationship and meetup audit accessors and runtime regression coverage for an actual face-to-face meetup and relationship increase.
+- This deepens one pair of protagonist interactions; full citywide NPC populations, persistent social graphs across all pedestrians, authored dialogue trees, work/commute destinations and mocap-quality acting remain incomplete.

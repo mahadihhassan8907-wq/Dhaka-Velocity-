@@ -20,6 +20,9 @@ var actors: Dictionary = {}
 var player_ref: Node3D
 var initialized: bool = false
 var simulation_clock: float = 0.0
+var social_relationships: Dictionary = {}
+var social_pair_cooldowns: Dictionary = {}
+var social_meetup_count: int = 0
 
 
 func initialize(selected_index: int, saved_positions: Array, home_positions: Array, visual_sources: Array, controlled_player: Node3D) -> void:
@@ -237,6 +240,72 @@ func _physics_process(delta: float) -> void:
 			fallback_model.set_meta("autonomous_base_y", base_y)
 			var phase := simulation_clock * 1.55 + float(data.get("phase", 0.0))
 			fallback_model.position.y = base_y + sin(phase) * 0.009
+
+	_update_pair_social_interactions(delta)
+
+
+func _update_pair_social_interactions(delta: float) -> void:
+	if actors.size() < 2:
+		return
+	var actor_indices: Array = actors.keys()
+	for first_slot in range(actor_indices.size()):
+		for second_slot in range(first_slot + 1, actor_indices.size()):
+			var first_index := int(actor_indices[first_slot])
+			var second_index := int(actor_indices[second_slot])
+			var pair_key := "%d:%d" % [mini(first_index, second_index), maxi(first_index, second_index)]
+			var cooldown := maxf(0.0, float(social_pair_cooldowns.get(pair_key, 0.0)) - delta)
+			social_pair_cooldowns[pair_key] = cooldown
+			var first_data: Dictionary = actors[first_index]
+			var second_data: Dictionary = actors[second_index]
+			var first_body := first_data.get("body") as CharacterBody3D
+			var second_body := second_data.get("body") as CharacterBody3D
+			if not is_instance_valid(first_body) or not is_instance_valid(second_body):
+				continue
+			if String(first_data.get("activity", "")) != "social_time" or String(second_data.get("activity", "")) != "social_time" or cooldown > 0.0:
+				continue
+			var separation := first_body.global_position.distance_to(second_body.global_position)
+			# During the shared evening social window, nearby protagonists deliberately
+			# converge on a midpoint instead of wandering independently forever.
+			if separation > 4.5 and separation <= 55.0:
+				var midpoint := (first_body.global_position + second_body.global_position) * 0.5
+				first_data["target"] = midpoint + Vector3(-1.25, 0.0, 0.0)
+				second_data["target"] = midpoint + Vector3(1.25, 0.0, 0.0)
+				first_data["social_meetup_active"] = true
+				second_data["social_meetup_active"] = true
+			elif separation <= 4.5:
+				_register_social_meetup(first_index, second_index, pair_key, first_data, second_data, first_body, second_body)
+
+
+func _register_social_meetup(first_index: int, second_index: int, pair_key: String, first_data: Dictionary, second_data: Dictionary, first_body: CharacterBody3D, second_body: CharacterBody3D) -> void:
+	first_data["target"] = first_body.global_position
+	second_data["target"] = second_body.global_position
+	first_data["wait"] = maxf(float(first_data.get("wait", 0.0)), 4.0)
+	second_data["wait"] = maxf(float(second_data.get("wait", 0.0)), 4.0)
+	first_data["social_meetup_active"] = false
+	second_data["social_meetup_active"] = false
+	first_body.set_meta("social_interaction", "greeting_or_conversation")
+	second_body.set_meta("social_interaction", "greeting_or_conversation")
+	first_body.look_at(Vector3(second_body.global_position.x, first_body.global_position.y, second_body.global_position.z), Vector3.UP)
+	second_body.look_at(Vector3(first_body.global_position.x, second_body.global_position.y, first_body.global_position.z), Vector3.UP)
+	_set_actor_animation(first_data, "conversation")
+	_set_actor_animation(second_data, "conversation")
+	social_relationships[pair_key] = clampf(float(social_relationships.get(pair_key, 0.0)) + 0.08, -1.0, 1.0)
+	social_pair_cooldowns[pair_key] = 75.0
+	social_meetup_count += 1
+
+
+func get_social_audit() -> Dictionary:
+	return {
+		"tracked_relationships": social_relationships.size(),
+		"completed_meetups": social_meetup_count,
+		"active_autonomous_actors": actors.size(),
+		"social_pair_cooldowns": social_pair_cooldowns.duplicate(true)
+	}
+
+
+func get_social_relationship(first_index: int, second_index: int) -> float:
+	var pair_key := "%d:%d" % [mini(first_index, second_index), maxi(first_index, second_index)]
+	return float(social_relationships.get(pair_key, 0.0))
 
 
 func _get_world_hour() -> float:
