@@ -32,7 +32,7 @@ var squad_last_known_position := Vector3.INF
 var squad_alert_timer := 0.0
 var squad_radio_calls := 0
 var guard_roles: Array[String] = ["LEAD_INTERCEPT", "LEFT_FLANK", "RIGHT_FLANK", "REAR_CONTAIN"]
-var audit := {"guards":4,"patrols":4,"alert":"SECURE","barriers":2,"investigating":0,"pursuing":0,"visible_intruder":false,"squad_radio_calls":0,"coordinated_searches":0,"guard_roles":["LEAD_INTERCEPT","LEFT_FLANK","RIGHT_FLANK","REAR_CONTAIN"]}
+var audit := {"guards":4,"patrols":4,"alert":"SECURE","barriers":2,"investigating":0,"pursuing":0,"visible_intruder":false,"squad_radio_calls":0,"coordinated_searches":0,"guard_roles":["LEAD_INTERCEPT","LEFT_FLANK","RIGHT_FLANK","REAR_CONTAIN"],"cover_decisions":0,"guards_in_cover":0}
 
 func setup(root: Node3D, arms: Array[Node3D]) -> void:
 	world_root = root
