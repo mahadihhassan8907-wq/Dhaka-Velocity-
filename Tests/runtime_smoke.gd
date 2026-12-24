@@ -373,14 +373,16 @@ func _run_smoke_checks() -> void:
 	var wildlife := game.get("wildlife_director") as Node3D
 	_check(is_instance_valid(wildlife), "ambient wildlife director must be attached to the open world")
 	if is_instance_valid(wildlife):
-		_check(int(wildlife.call("get_species_count")) == 3, "ambient birdlife must include three distinct local species silhouettes")
-		_check(int(wildlife.call("get_bird_count")) == 15, "ultra quality must spawn a bounded fifteen-bird ambient population")
+		_check(int(wildlife.call("get_species_count")) == 4, "ambient birdlife must include four distinct local species silhouettes")
+		var species_names: Array = wildlife.call("get_species_names")
+		_check(species_names.has("Kingfisher"), "wildlife roster must include the low-flying kingfisher species")
+		_check(int(wildlife.call("get_bird_count")) == 20, "ultra quality must spawn a bounded twenty-bird ambient population")
 		wildlife.call("set_quality", 1)
-		_check(int(wildlife.call("get_bird_count")) == 9, "high quality must use a bounded nine-bird ambient population")
+		_check(int(wildlife.call("get_bird_count")) == 12, "high quality must use a bounded twelve-bird ambient population")
 		wildlife.call("set_quality", 0)
-		_check(int(wildlife.call("get_bird_count")) == 6, "standard quality must reduce wildlife population to six birds")
+		_check(int(wildlife.call("get_bird_count")) == 8, "standard quality must reduce wildlife population to eight birds")
 		wildlife.call("set_quality", 2)
-		_check(int(wildlife.call("get_bird_count")) == 15, "wildlife quality changes must restore the ultra population cleanly")
+		_check(int(wildlife.call("get_bird_count")) == 20, "wildlife quality changes must restore the ultra population cleanly")
 
 	# Roadside encounter: proximity, rescue outcome, one-time reward and repeat protection.
 	var encounter_director := game.get("random_encounter_director") as Node3D
