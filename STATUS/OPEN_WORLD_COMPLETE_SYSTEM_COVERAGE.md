@@ -152,3 +152,10 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - On meeting, they face one another, enter a conversation interaction/animation state, pause briefly, and gain a small relationship score with a cooldown to prevent repeated farming.
 - Added relationship and meetup audit accessors and runtime regression coverage for an actual face-to-face meetup and relationship increase.
 - This deepens one pair of protagonist interactions; full citywide NPC populations, persistent social graphs across all pedestrians, authored dialogue trees, work/commute destinations and mocap-quality acting remain incomplete.
+
+
+## Incremental implementation — Buriganga aquatic wildlife (24 December 2026)
+- The wildlife director now discovers the authored `Buriganga_River_Water` habitat and spawns a bounded school of procedural fish within the river surface footprint.
+- Fish have separate body/tail meshes, individual swimming paths and tail motion; they move deeper and steer away when the player approaches the river habitat.
+- Population scales with graphics quality: 5 Standard, 8 High and 12 Ultra. Runtime checks cover habitat binding, fish count, flee-response availability and quality scaling.
+- This is an initial aquatic fauna slice, not a complete ecosystem: handcrafted fish species, feeding/spawning, predator-prey behavior, water chemistry/current simulation and ground animals remain open.
