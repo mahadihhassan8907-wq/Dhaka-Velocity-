@@ -193,6 +193,7 @@ var city_environment: Environment
 var weather_controller: Node3D
 var weather_button: Button
 var rain_enabled := false
+var weather_mode := "clear"
 var city_sky_material: ProceduralSkyMaterial
 var time_of_day := 0.36
 var day_night_visual_refresh := 0.0
@@ -618,7 +619,7 @@ func _build_weather_system() -> void:
 	weather_controller.name = "Weather_Controller"
 	add_child(weather_controller)
 	weather_controller.call("configure", city_environment, camera, city_sun, graphics_quality)
-	weather_controller.call("set_rain", rain_enabled)
+	weather_controller.call("set_weather", weather_mode)
 	_apply_road_weather_visuals()
 	_refresh_weather_button()
 
@@ -706,18 +707,20 @@ func _set_world_weather_shader_parameter(material: Material, shader_filename: St
 
 
 func _toggle_weather() -> void:
-	rain_enabled = not rain_enabled
+	var modes: Array[String] = ["clear", "rain", "storm", "fog"]
+	weather_mode = modes[(modes.find(weather_mode) + 1) % modes.size()]
+	rain_enabled = weather_mode == "rain" or weather_mode == "storm"
 	if is_instance_valid(weather_controller):
-		weather_controller.call("set_rain", rain_enabled)
+		weather_controller.call("set_weather", weather_mode)
 	_apply_road_weather_visuals()
 	_refresh_weather_button()
-	status_label.text = "WEATHER  •  Rain started" if rain_enabled else "WEATHER  •  Skies clearing"
+	status_label.text = "WEATHER  •  " + weather_mode.to_upper() + " conditions"
 	_save_game_settings()
 
 
 func _refresh_weather_button() -> void:
 	if is_instance_valid(weather_button):
-		weather_button.text = "WEATHER: RAIN" if rain_enabled else "WEATHER: CLEAR"
+		weather_button.text = "WEATHER: " + weather_mode.to_upper()
 
 
 func _apply_graphics_upgrade() -> void:
@@ -827,6 +830,10 @@ func _load_saved_settings() -> void:
 	cheat_codes_enabled = bool(config.get_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled))
 	time_of_day = clampf(float(config.get_value("world", "time_of_day", time_of_day)), 0.0, 1.0)
 	rain_enabled = bool(config.get_value("world", "rain_enabled", rain_enabled))
+	weather_mode = String(config.get_value("world", "weather_mode", "rain" if rain_enabled else "clear"))
+	if not ["clear", "rain", "storm", "fog"].has(weather_mode):
+		weather_mode = "rain" if rain_enabled else "clear"
+	rain_enabled = weather_mode == "rain" or weather_mode == "storm"
 	var saved_talk_counts: Array = config.get_value("city", "pedestrian_dialogue_counts", [])
 	for i in range(mini(6, saved_talk_counts.size())):
 		pedestrian_dialogue_counts[i] = maxi(0, int(saved_talk_counts[i]))
@@ -902,6 +909,7 @@ func _save_game_settings() -> void:
 	config.set_value("gameplay", "cheat_codes_enabled", cheat_codes_enabled)
 	config.set_value("world", "time_of_day", time_of_day)
 	config.set_value("world", "rain_enabled", rain_enabled)
+	config.set_value("world", "weather_mode", weather_mode)
 	config.set_value("city", "pedestrian_dialogue_counts", pedestrian_dialogue_counts)
 	config.set_value("city", "pedestrian_met", pedestrian_met)
 	config.set_value("city", "pedestrian_relationships", pedestrian_relationships)
