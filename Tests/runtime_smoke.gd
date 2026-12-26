@@ -169,6 +169,12 @@ func _run_smoke_checks() -> void:
 	var tire_dynamics := VehicleDynamicsModel.new()
 	var tire_state: Dictionary = tire_dynamics.call("step", 0.016, 24.0, 0.92, 0.72, true, 0.85, true, true)
 	_check(float(tire_state.get("friction_budget", 1.0)) <= 1.0, "combined throttle, braking and cornering demand must be limited by the tire friction circle")
+	var wheel_loads: Array = tire_state.get("wheel_normal_loads", [])
+	_check(wheel_loads.size() == 4, "vehicle dynamics must expose independent normal load at all four tire contact patches")
+	var total_wheel_load := 0.0
+	for wheel_load in wheel_loads:
+		total_wheel_load += float(wheel_load)
+	_check(absf(total_wheel_load - 1.0) < 0.02, "dynamic tire load transfer must conserve normalized vehicle weight")
 	_check(float(tire_state.get("yaw_rate", 0.0)) > 0.0 and absf(float(tire_state.get("slip_angle", 0.0))) > 0.0, "vehicle dynamics must expose responsive yaw and tire slip state")
 	for tire_step in range(90):
 		tire_dynamics.call("step", 0.016, 26.0, 0.95, 0.65, true, 0.9, true, true)
@@ -181,6 +187,8 @@ func _run_smoke_checks() -> void:
 	tire_dynamics.call("reset")
 	var reset_tire_state: Dictionary = tire_dynamics.call("get_tire_state")
 	_check(float(reset_tire_state.get("yaw_rate", 1.0)) == 0.0 and float(reset_tire_state.get("slip_angle", 1.0)) == 0.0, "vehicle tire dynamics must reset yaw and slip state cleanly")
+	var reset_loads: Array = reset_tire_state.get("wheel_normal_loads", [])
+	_check(reset_loads.size() == 4 and absf(float(reset_loads[0]) - 0.25) < 0.001, "vehicle dynamics reset must restore equal static wheel loads")
 	_check(float(tire_audit.get("brake_temperature", 0.0)) > 28.0, "sustained braking must build brake heat")
 	_check(float(tire_audit.get("engine_temperature", 0.0)) > 78.0, "sustained engine load must raise engine temperature")
 	_check(tire_audit.has("engine_stress") and tire_audit.has("drivetrain_condition"), "vehicle dynamics must expose thermal stress and drivetrain health")
