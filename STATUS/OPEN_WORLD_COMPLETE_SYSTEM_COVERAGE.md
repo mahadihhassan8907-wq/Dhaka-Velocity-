@@ -166,3 +166,11 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Guards with rising suspicion can move to a selected cover position, hold it while tracking the visible threat, and transition into search when line of sight is lost.
 - Added cover decision/hold-state audit fields and runtime assertions.
 - This is a tactical positioning layer only; full mission enemy combat behaviors, authored cover animations, coordinated combat roles, damage/health logic, and physical-device gameplay tuning remain incomplete.
+
+
+## Incremental implementation — spatial audio occlusion and interior filtering (26 December 2026)
+- Spatial city/traffic/river/port ambience now performs throttled world-geometry ray checks from the active player listener to each emitter.
+- Occluded emitters expose audit telemetry and apply a reduced high-frequency cutoff plus attenuation; property interiors also apply low-pass filtering to spatial beds.
+- Occlusion work is throttled to 4 checks per second per emitter rather than raycasting every rendered frame.
+- Runtime smoke assertions now require localized 3D ambience emitters and occlusion telemetry.
+- This is a lightweight occlusion approximation, not full multi-ray acoustic propagation, reverb-zone convolution, authored field recordings, or a complete spatial mix; those remain production audio tasks.
