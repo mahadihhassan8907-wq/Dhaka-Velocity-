@@ -625,6 +625,10 @@ func _run_smoke_checks() -> void:
 		_check(security_audit.has("cover_decisions") and security_audit.has("guards_in_cover"), "military squad must expose geometry-aware cover selection and hold states")
 		var guard_roles: Array = security_audit.get("guard_roles", [])
 		_check(guard_roles.size() == 4, "military squad must assign four distinct tactical guard roles")
+		var role_offsets: Array[Vector3] = []
+		for guard_index in range(4):
+			role_offsets.append(military_security.call("_squad_offset", guard_index, 4.0))
+		_check(role_offsets[0] != role_offsets[1] and role_offsets[1] != role_offsets[2] and role_offsets[2] != role_offsets[3], "military lead, left flank, right flank and rear containment roles must use distinct tactical sectors")
 	_check(is_instance_valid(game.find_child("High_Value_Reserve_Bank", true, false)), "the connected heist story must have a high-value reserve bank location")
 	_check(is_instance_valid(game.find_child("Reserve_Bank_Vault_Chamber", true, false)), "the reserve bank must contain a distinct vault chamber")
 	_check(_count_named_nodes(game, "MissionChapter_") == 36, "mission mode must render all thirty-six personal story chapters as selectable cards")
