@@ -86,6 +86,8 @@ func _run_smoke_checks() -> void:
 		_check(float(life_director.call("get_social_relationship", 1, 2)) > 0.0, "completed protagonist meetup must improve their persistent relationship score")
 	var live_audio: Node = game.get_node("World_Audio_Director")
 	_check(int(live_audio.call("get_audit").get("beds", 0)) == 4, "world audio must initialize four independent environmental ambience layers")
+	_check(int(live_audio.call("get_audit").get("spatial_beds", 0)) >= 4, "world audio must initialize multiple localized 3D ambience emitters")
+	_check(live_audio.call("get_audit").has("spatial_occlusion_checks"), "spatial ambience must expose geometry-aware occlusion regression telemetry")
 	var live_character_performance: Node = game.get_node("Character_Performance_Director")
 	_check(live_character_performance.call("get_audit").has("facial_meshes"), "character performance audit must report authored facial morph coverage")
 	var facial_rig_audit: Dictionary = live_character_performance.call("get_audit")
