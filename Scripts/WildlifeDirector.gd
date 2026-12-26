@@ -18,6 +18,9 @@ var enabled := true
 var aquatic_habitat: Node3D
 var fish_school: Array[Dictionary] = []
 var aquatic_rng := RandomNumberGenerator.new()
+var ground_habitat: Node3D
+var ground_animals: Array[Dictionary] = []
+var ground_rng := RandomNumberGenerator.new()
 
 
 func configure(target: Node3D, quality: int = 1) -> void:
@@ -25,6 +28,7 @@ func configure(target: Node3D, quality: int = 1) -> void:
 	quality_level = clampi(quality, 0, 2)
 	_spawn_flocks()
 	_initialize_aquatic_habitat()
+	_initialize_ground_habitat()
 
 
 func set_follow_target(target: Node3D) -> void:
@@ -41,6 +45,8 @@ func set_quality(quality: int) -> void:
 	_spawn_flocks()
 	_clear_fish()
 	_spawn_fish_school()
+	_clear_ground_animals()
+	_spawn_ground_animals()
 
 
 func _spawn_flocks() -> void:
@@ -134,6 +140,7 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	var center := follow_target.global_position
 	_update_fish_school(delta)
+	_update_ground_animals(delta)
 	for bird in birds:
 		var root := bird["root"] as Node3D
 		if not is_instance_valid(root):
@@ -259,6 +266,149 @@ func get_aquatic_audit() -> Dictionary:
 		"schooling": fish_school.size() >= 5,
 		"player_flee_response": true
 	}
+
+
+func _initialize_ground_habitat() -> void:
+	var world_root := get_parent()
+	if world_root == null:
+		return
+	ground_habitat = world_root.find_child("East_Lakeside_Park", true, false) as Node3D
+	ground_rng.seed = 26122026
+	_spawn_ground_animals()
+
+
+func _spawn_ground_animals() -> void:
+	if not is_instance_valid(ground_habitat) or not ground_animals.is_empty():
+		return
+	var count: int = [3, 5, 8][quality_level]
+	var species := [
+		{"name":"Street_Dog", "body":Color(0.48,0.31,0.19), "speed":1.45, "size":Vector3(0.52,0.38,0.82)},
+		{"name":"Park_Cat", "body":Color(0.62,0.58,0.48), "speed":1.12, "size":Vector3(0.34,0.30,0.58)},
+		{"name":"Monitor_Lizard", "body":Color(0.24,0.34,0.20), "speed":0.72, "size":Vector3(0.30,0.20,0.76)}
+	]
+	for animal_index in range(count):
+		var kind: Dictionary = species[animal_index % species.size()]
+		var root := Node3D.new()
+		root.name = "%s_%02d" % [String(kind["name"]), animal_index]
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.5
+		body_mesh.height = 1.0
+		body.mesh = body_mesh
+		body.scale = kind["size"]
+		var material := StandardMaterial3D.new()
+		material.albedo_color = kind["body"]
+		material.roughness = 0.88
+		body.material_override = material
+		root.add_child(body)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.22 if animal_index % 3 != 2 else 0.16
+		head_mesh.height = head_mesh.radius * 2.0
+		head.mesh = head_mesh
+		head.position = Vector3(0.0, 0.08, -0.39)
+		head.material_override = material
+		root.add_child(head)
+		for side in [-1.0, 1.0]:
+			var ear := MeshInstance3D.new()
+			var ear_mesh := BoxMesh.new()
+			ear_mesh.size = Vector3(0.10, 0.20, 0.08)
+			ear.mesh = ear_mesh
+			ear.position = Vector3(side * 0.13, 0.23, -0.43)
+			ear.material_override = material
+			if animal_index % 3 == 1:
+				root.add_child(ear)
+		var tail := MeshInstance3D.new()
+		var tail_mesh := CapsuleMesh.new()
+		tail_mesh.radius = 0.055 if animal_index % 3 != 2 else 0.035
+		tail_mesh.height = 0.62
+		tail.mesh = tail_mesh
+		tail.position = Vector3(0.0, 0.08, 0.48)
+		tail.rotation.x = 1.0
+		tail.material_override = material
+		root.add_child(tail)
+		var local_spawn := _random_ground_habitat_point()
+		root.position = local_spawn
+		ground_habitat.add_child(root)
+		ground_animals.append({
+			"root":root,
+			"species":String(kind["name"]),
+			"speed":float(kind["speed"]),
+			"target":_random_ground_habitat_point(),
+			"wait":ground_rng.randf_range(0.5, 3.0),
+			"phase":ground_rng.randf_range(0.0, TAU),
+			"fleeing":false
+		})
+
+
+func _random_ground_habitat_point() -> Vector3:
+	var point := Vector3(ground_rng.randf_range(-62.0, 62.0), 0.0, ground_rng.randf_range(-46.0, 46.0))
+	# Keep animals out of the authored lakeside water feature and pavilion footprint.
+	if absf(point.x - 28.0) < 31.0 and absf(point.z + 10.0) < 20.0:
+		point.x = -48.0 if point.x > 0.0 else 48.0
+	if absf(point.x + 34.0) < 13.0 and absf(point.z + 22.0) < 11.0:
+		point.z = 42.0
+	return point
+
+
+func _update_ground_animals(delta: float) -> void:
+	if not is_instance_valid(ground_habitat):
+		return
+	var player_local := ground_habitat.to_local(follow_target.global_position) if is_instance_valid(follow_target) else Vector3(9999.0, 0.0, 9999.0)
+	for animal in ground_animals:
+		var root := animal.get("root") as Node3D
+		if not is_instance_valid(root):
+			continue
+		var target: Vector3 = animal.get("target", root.position)
+		var away := root.position - player_local
+		away.y = 0.0
+		var fleeing := away.length() < 11.0 and away.length_squared() > 0.01
+		animal["fleeing"] = fleeing
+		if fleeing:
+			target = root.position + away.normalized() * 16.0
+			target.x = clampf(target.x, -64.0, 64.0)
+			target.z = clampf(target.z, -48.0, 48.0)
+			animal["target"] = target
+			animal["wait"] = 0.0
+		else:
+			var wait_time := float(animal.get("wait", 0.0))
+			if wait_time > 0.0:
+				animal["wait"] = maxf(0.0, wait_time - delta)
+			else:
+				var to_target := target - root.position
+				to_target.y = 0.0
+				if to_target.length() < 1.4:
+					animal["target"] = _random_ground_habitat_point()
+					animal["wait"] = ground_rng.randf_range(1.0, 4.5)
+				else:
+					var direction := to_target.normalized()
+					root.position += direction * float(animal.get("speed", 1.0)) * delta
+					root.rotation.y = lerp_angle(root.rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 3.0))
+					root.position.y = absf(sin(elapsed * 7.0 + float(animal.get("phase", 0.0)))) * 0.025
+		if fleeing:
+			var flee_direction := (target - root.position).normalized()
+			root.position += flee_direction * float(animal.get("speed", 1.0)) * 2.4 * delta
+			root.rotation.y = lerp_angle(root.rotation.y, atan2(-flee_direction.x, -flee_direction.z), minf(1.0, delta * 5.0))
+
+
+func _clear_ground_animals() -> void:
+	for animal in ground_animals:
+		var root := animal.get("root") as Node3D
+		if is_instance_valid(root):
+			root.queue_free()
+	ground_animals.clear()
+
+
+func get_ground_wildlife_audit() -> Dictionary:
+	var species_names: Array[String] = []
+	var fleeing_count := 0
+	for animal in ground_animals:
+		var species_name := String(animal.get("species", ""))
+		if not species_names.has(species_name):
+			species_names.append(species_name)
+		if bool(animal.get("fleeing", false)):
+			fleeing_count += 1
+	return {"habitat_found":is_instance_valid(ground_habitat), "habitat_name":ground_habitat.name if is_instance_valid(ground_habitat) else "", "animal_count":ground_animals.size(), "species":species_names, "fleeing_count":fleeing_count, "habitat_bounds":Vector2(64.0, 48.0)}
 
 
 func _clear_birds() -> void:
