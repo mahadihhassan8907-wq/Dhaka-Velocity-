@@ -114,6 +114,7 @@ func _run_smoke_checks() -> void:
 	_check(live_audio.call("get_audit").has("spatial_occlusion_checks"), "spatial ambience must expose geometry-aware occlusion regression telemetry")
 	var live_character_performance: Node = game.get_node("Character_Performance_Director")
 	_check(live_character_performance.call("get_audit").has("facial_meshes"), "character performance audit must report authored facial morph coverage")
+	_check(live_character_performance.call("get_audit").has("expression_shapes") and live_character_performance.has_method("set_emotion"), "character performance must expose authored smile-expression support alongside blink and mouth animation")
 	var facial_rig_audit: Dictionary = live_character_performance.call("get_audit")
 	_check(int(facial_rig_audit.get("facial_rigs", 0)) >= 1 and int(facial_rig_audit.get("jaw_bones", 0)) >= 1 and int(facial_rig_audit.get("blink_bones", 0)) >= 2, "live protagonist GLBs must expose jaw and bilateral eyelid bones to facial performance")
 	var live_traffic_awareness: Node = game.get_node("NPC_Traffic_Awareness")
