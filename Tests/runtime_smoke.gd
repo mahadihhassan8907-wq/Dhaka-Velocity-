@@ -93,6 +93,8 @@ func _run_smoke_checks() -> void:
 	if life_director != null:
 		var life_activity := String(life_director.call("get_actor_activity", 1))
 		_check(["morning_exercise", "commute", "work_and_errands", "social_time", "evening_leisure", "rest_at_home"].has(life_activity), "autonomous protagonist must select one of six time-of-day routines")
+		var city_life_audit: Dictionary = life_director.call("get_city_life_audit")
+		_check(int(city_life_audit.get("autonomous_actors", 0)) == 2 and city_life_audit.has("commute_states"), "inactive protagonists must expose daily commute and activity telemetry")
 		var social_actors: Dictionary = life_director.get("actors")
 		var social_first: Dictionary = social_actors[1]
 		var social_second: Dictionary = social_actors[2]
@@ -422,6 +424,9 @@ func _run_smoke_checks() -> void:
 		_check(int(ground_audit.get("animal_count", 0)) == 8, "ultra quality must populate the park with eight ground animals")
 		var ground_species: Array = ground_audit.get("species", [])
 		_check(ground_species.has("Street_Dog") and ground_species.has("Park_Cat") and ground_species.has("Monitor_Lizard"), "ground wildlife must include dog, cat and monitor lizard species")
+		_check(String(wildlife.call("_activity_for_species", "Street_Dog")) == "foraging", "street dogs must use species-specific foraging behavior")
+		_check(String(wildlife.call("_activity_for_species", "Park_Cat")) == "grooming", "park cats must use species-specific grooming behavior")
+		_check(String(wildlife.call("_activity_for_species", "Monitor_Lizard")) == "basking", "monitor lizards must use species-specific basking behavior")
 		_check(int(wildlife.call("get_bird_count")) == 20, "ultra quality must spawn a bounded twenty-bird ambient population")
 		wildlife.call("set_quality", 1)
 		_check(int(wildlife.call("get_bird_count")) == 12, "high quality must use a bounded twelve-bird ambient population")
