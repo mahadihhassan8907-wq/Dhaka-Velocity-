@@ -182,3 +182,10 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Animals remain inside park bounds, avoid the authored lake/pavilion footprint, and flee from the player when approached.
 - Population scales by graphics quality: 3 Standard, 5 High and 8 Ultra; runtime checks cover habitat binding, species roster and preset scaling.
 - This is an initial ambient simulation, not bespoke photorealistic animal assets, rigged locomotion, feeding/breeding, predator-prey ecology, or full-world habitat coverage.
+
+
+## Incremental implementation — three-storey property interiors (26 December 2026)
+- Expanded all three existing property interiors to expose three storey roots, collision-backed upper-floor slabs and perimeter walls, floor identification signage, and an elevator core/landing on each floor.
+- Added on-screen elevator up/down controls while inside a property; floor selection changes the active player's world-space position, clamps at floors 1 and 3, and preserves the original city return position.
+- Added runtime regression assertions for all three interiors, their floor/elevator counts, upward/downward travel, top-floor clamping and exit restoration.
+- Scope limitation: this is a three-level playable interior foundation with a functional elevator transition, not yet a fully bespoke multi-storey architecture pass with unique room plans, stair traversal, animated elevator doors/cab, furnishing density, authored NPC interactions or photorealistic materials.

@@ -1434,6 +1434,23 @@ func _run_smoke_checks() -> void:
 			if home_root.is_ancestor_of(furniture_body) and not furniture_body.find_children("*", "CollisionShape3D", true, false).is_empty():
 				furniture_collision_count += 1
 		_check(furniture_collision_count >= 2, "each detailed home interior must include furniture collision proxies")
+	# Three-storey property interiors must expose collision-backed floor slabs and a working elevator transition.
+	var interior_audit: Dictionary = game.get_property_interior_audit()
+	_check(int(interior_audit.get("interior_count", 0)) == 3, "all three property interiors must be built")
+	_check(interior_audit.get("floor_counts", []) == [3, 3, 3], "each property interior must contain three storey roots")
+	_check(interior_audit.get("elevator_counts", []) == [3, 3, 3], "each property interior must expose elevator landings on all floors")
+	game._enter_property_interior(0)
+	_check(int(game.get("active_property_floor")) == 1 and int(game.get("active_property_interior_index")) == 0, "property entry must start on the ground floor")
+	game._move_property_floor_up()
+	_check(int(game.get("active_property_floor")) == 2, "elevator must travel from floor one to floor two")
+	game._move_property_floor_up()
+	_check(int(game.get("active_property_floor")) == 3, "elevator must travel from floor two to floor three")
+	game._move_property_floor_up()
+	_check(int(game.get("active_property_floor")) == 3, "elevator must clamp at the top floor")
+	game._move_property_floor_down()
+	_check(int(game.get("active_property_floor")) == 2, "elevator must travel down one floor")
+	game._exit_property_interior()
+	_check(int(game.get("active_property_interior_index")) == -1, "property exit must return the player to the city")
 	_check(game.get_node_or_null("Metro_Core_Grand_City_Mall") != null, "Grand City Mall landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Stadium") != null, "Metro City Stadium landmark blockout must be present")
 	_check(game.get_node_or_null("Metro_Core_Starlight_Cinema") != null, "Starlight Cinema landmark blockout must be present")
