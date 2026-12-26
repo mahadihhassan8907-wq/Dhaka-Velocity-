@@ -34,8 +34,8 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Spatial 3D engine, exhaust and horn audio attached to the player vehicle with distance attenuation
 - [x] Six-ratio speed-band transmission state and RPM-linked engine/exhaust pitch response
 - [x] Smooth same-lane traffic following and braking behind slower vehicles
-- [ ] Road-graph-aware autonomous driving, production-grade rigid-body tire/contact physics, recorded multi-layer engine/transmission/exhaust audio, deeper vehicle interior animation and expanded pedestrian animation library
-- [ ] Expand protagonist daily-life simulation with vehicle commutes, activity-specific interactions, social encounters, and deeper schedule persistence
+- [~] Distance-weighted road-graph route planner is integrated and unit-tested; authored lane-node coverage and traffic-mover consumption remain open. Production-grade rigid-body tire/contact physics, recorded multi-layer engine/transmission/exhaust audio, deeper vehicle interior animation and expanded pedestrian animation library remain open
+- [~] Protagonist activity/commute-state telemetry and social meetup behavior are integrated; vehicle commutes, full pedestrian citywide schedules, activity-specific interactions and deeper persistence remain open
 
 ## Open-world gameplay systems
 - [x] Police pursuit and emergency response systems
@@ -53,8 +53,8 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Consistent quality-preset geometry shadow policy
 - [x] Day/night, rain, road wetness, sea and river shader animation
 - [ ] District-by-district art direction and bespoke hero assets
-- [ ] Full audio ambience/occlusion and spatial mix pass
-- [ ] Android profiling for FPS, memory, thermal stability, draw calls and package size
+- [~] Geometry occlusion, interior filtering and smoothed filter transitions are integrated; authored field recordings, reverb-zone propagation, radio mix and full spatial mix remain open
+- [~] Runtime profiler now reports FPS, frame-time p95, static memory, node/geometry/physics/audio counts; physical Android thermal/battery/input-latency profiling remains open
 
 ## Automated validation
 - [x] Godot 4.4.1 import and script parse checks
@@ -189,3 +189,15 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Added on-screen elevator up/down controls while inside a property; floor selection changes the active player's world-space position, clamps at floors 1 and 3, and preserves the original city return position.
 - Added runtime regression assertions for all three interiors, their floor/elevator counts, upward/downward travel, top-floor clamping and exit restoration.
 - Scope limitation: this is a three-level playable interior foundation with a functional elevator transition, not yet a fully bespoke multi-storey architecture pass with unique room plans, stair traversal, animated elevator doors/cab, furnishing density, authored NPC interactions or photorealistic materials.
+
+
+## Integrated eight-system production push — 26 December 2026
+- **Visual assets:** existing WorldKit library and PBR materials remain in place; this batch does not claim photoreal handcrafted AAA parity. Hero-asset sculpting, bespoke texture authoring, facial detail and artist review remain open.
+- **Military AI:** squad roles now use distinct lead-intercept, left-flank, right-flank and rear-containment approach sectors; regression coverage checks the four sectors. Full mission enemy combat, animation, damage, tactics and mission scripting remain open.
+- **NPC life:** inactive protagonists now expose commute-state and activity telemetry for work, errands, social visits and leisure; this is not yet citywide vehicle commuting or a full pedestrian society simulation.
+- **Wildlife:** dogs, cats and monitor lizards now expose species-specific foraging, grooming and basking activity states in addition to roaming and player flee behavior. Full ecosystem coverage and bespoke rigged animals remain open.
+- **Interiors:** the separately merged three-storey property foundation remains active; bespoke room layouts, stair traversal, animated elevator cabins/doors and dense authored furnishing remain open.
+- **Traffic/vehicle physics:** integrated a distance-weighted Dijkstra road-graph route planner with vehicle route metadata, plus normalized four-corner tire load transfer under braking/cornering. Authored city lane graph, live traffic-mover route following and production rigid-body tire/contact physics remain open.
+- **Animation/audio:** spatial occlusion/interior filtering now transitions smoothly to reduce filter pumping. This does not replace motion capture, full performance animation or a production-recorded spatial mix.
+- **Device profiling:** added a live runtime profiler for FPS, average/p95 frame time, static memory, node/geometry/physics/audio counts. It does not replace physical Android thermal, battery, input-latency and long-session testing.
+- Validation is running on the eight-system-production-push-dec26 branch. No Android APK or real-phone acceptance test is claimed by this batch.
