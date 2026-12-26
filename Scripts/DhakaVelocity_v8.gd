@@ -320,8 +320,11 @@ var nearest_property_index := -1
 var property_nodes: Array[Node3D] = []
 var property_interior_nodes: Array[Node3D] = []
 var active_property_interior_index := -1
+var active_property_floor := 1
 var property_return_position := Vector3.ZERO
 var property_exit_button: Button
+var property_floor_up_button: Button
+var property_floor_down_button: Button
 var property_visual_upgrade_levels: Array[int] = [-1, -1, -1]
 var city_institution_service = CityInstitutionModel.new()
 var institution_action_button: Button
@@ -6614,6 +6617,22 @@ func _build_ui() -> void:
 	layer.add_child(property_exit_button)
 	property_exit_button.visible = false
 	property_exit_button.pressed.connect(_exit_property_interior)
+	property_floor_up_button = _make_button("ELEVATOR  •  UP", 190)
+	property_floor_up_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	property_floor_up_button.position = Vector2(12, 552)
+	property_floor_up_button.size = Vector2(190, 44)
+	property_floor_up_button.custom_minimum_size = Vector2(190, 44)
+	layer.add_child(property_floor_up_button)
+	property_floor_up_button.visible = false
+	property_floor_up_button.pressed.connect(_move_property_floor_up)
+	property_floor_down_button = _make_button("ELEVATOR  •  DOWN", 190)
+	property_floor_down_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	property_floor_down_button.position = Vector2(12, 604)
+	property_floor_down_button.size = Vector2(190, 44)
+	property_floor_down_button.custom_minimum_size = Vector2(190, 44)
+	layer.add_child(property_floor_down_button)
+	property_floor_down_button.visible = false
+	property_floor_down_button.pressed.connect(_move_property_floor_down)
 	institution_action_button = _make_button("CITY SERVICE", 204)
 	institution_action_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	institution_action_button.position = Vector2(22, -190)
@@ -9102,6 +9121,49 @@ func _build_city_property_interiors() -> void:
 			for rack_index in range(3):
 				_city_box(root,Vector3(1.2,3.2,1.0),Vector3(6.4,1.6,-5.2+float(rack_index)*2.4),Color(0.08,0.12,0.17))
 				_city_box(root,Vector3(0.8,0.12,0.08),Vector3(6.4,2.2,-5.7+float(rack_index)*2.4),Color(0.10,0.75,0.88))
+		# Three independently walkable storeys share a central elevator core. The existing
+		# ground-floor ceiling becomes the second-floor slab; upper slabs and perimeter
+		# walls are authored with collision, not decorative-only meshes.
+		var floor_heights: Array[float] = [0.0, 4.72, 9.22]
+		for floor_index in range(3):
+			var floor_root := Node3D.new()
+			floor_root.name = "Floor_%02d" % (floor_index + 1)
+			floor_root.position.y = floor_heights[floor_index]
+			root.add_child(floor_root)
+			if floor_index > 0:
+				_city_solid_box(floor_root, Vector3(18.0,0.25,16.0), Vector3(0.0,-0.14,0.0), floor_color.lightened(0.12))
+				_city_solid_box(floor_root, Vector3(0.30,4.5,16.0), Vector3(-8.85,2.25,0.0), wall_color)
+				_city_solid_box(floor_root, Vector3(0.30,4.5,16.0), Vector3(8.85,2.25,0.0), wall_color)
+				_city_solid_box(floor_root, Vector3(18.0,4.5,0.30), Vector3(0.0,2.25,-7.85), wall_color)
+				_city_solid_box(floor_root, Vector3(6.4,4.5,0.30), Vector3(-5.8,2.25,7.85), wall_color)
+				_city_solid_box(floor_root, Vector3(6.4,4.5,0.30), Vector3(5.8,2.25,7.85), wall_color)
+				var floor_label := Label3D.new()
+				floor_label.name = "Floor_Number_Sign"
+				floor_label.text = "FLOOR %d  •  %s" % [floor_index + 1, "RESIDENCE" if index < 2 else "OFFICE"]
+				floor_label.position = Vector3(0.0,3.2,-7.35)
+				floor_label.font_size = 20
+				floor_label.pixel_size = 0.009
+				floor_label.modulate = Color(0.55,0.88,1.0)
+				floor_root.add_child(floor_label)
+			# A visible elevator core and landing marker are present on every storey.
+			var elevator_frame := Node3D.new()
+			elevator_frame.name = "Elevator_Core_Floor_%02d" % (floor_index + 1)
+			elevator_frame.position = Vector3(-6.5,0.0,4.8)
+			floor_root.add_child(elevator_frame)
+			_city_solid_box(elevator_frame, Vector3(2.0,3.9,0.18), Vector3(0.0,1.95,-0.95), Color(0.16,0.22,0.27))
+			_city_box(elevator_frame, Vector3(1.25,2.7,0.08), Vector3(0.0,1.85,-0.83), Color(0.08,0.28,0.34))
+			var elevator_indicator := Label3D.new()
+			elevator_indicator.text = "LIFT  %d / 3" % (floor_index + 1)
+			elevator_indicator.position = Vector3(0.0,3.45,-0.72)
+			elevator_indicator.font_size = 16
+			elevator_indicator.pixel_size = 0.008
+			elevator_frame.add_child(elevator_indicator)
+		var floor_light := OmniLight3D.new()
+			floor_light.position = Vector3(0.0,3.6,0.0)
+			floor_light.light_color = Color(1.0,0.84,0.66) if index != 2 else Color(0.66,0.82,1.0)
+			floor_light.light_energy = 1.15
+			floor_light.omni_range = 15.0
+			floor_root.add_child(floor_light)
 		var interior_light := OmniLight3D.new()
 		interior_light.position = Vector3(0.0,3.7,0.0)
 		interior_light.light_color = Color(1.0,0.84,0.66) if index != 2 else Color(0.66,0.82,1.0)
@@ -10361,12 +10423,63 @@ func _enter_property_interior(index: int) -> void:
 	property_return_position = player.global_position
 	character_world_positions[character_index] = property_return_position
 	active_property_interior_index = index
+	active_property_floor = 1
 	player.global_position = property_interior_nodes[index].global_position + Vector3(0.0,1.0,5.2)
 	player.velocity = Vector3.ZERO
 	property_exit_button.visible = true
+	property_floor_up_button.visible = true
+	property_floor_down_button.visible = true
+	_update_property_floor_buttons()
 	status_label.text = "PROPERTY INTERIOR  •  %s  •  Explore, then exit when ready" % String(property_portfolio.get_property_info(index).get("name","PROPERTY"))
 	_update_control_visibility()
 	_save_game_settings()
+
+
+func _move_property_floor_up() -> void:
+	if active_property_interior_index < 0 or active_property_floor >= 3 or not is_instance_valid(player):
+		return
+	active_property_floor += 1
+	_teleport_to_property_floor()
+
+
+func _move_property_floor_down() -> void:
+	if active_property_interior_index < 0 or active_property_floor <= 1 or not is_instance_valid(player):
+		return
+	active_property_floor -= 1
+	_teleport_to_property_floor()
+
+
+func _teleport_to_property_floor() -> void:
+	var interior := property_interior_nodes[active_property_interior_index]
+	player.global_position = interior.global_position + Vector3(-6.5, 1.0 + float(active_property_floor - 1) * 4.5, 5.2)
+	player.velocity = Vector3.ZERO
+	_update_property_floor_buttons()
+	status_label.text = "PROPERTY INTERIOR  •  FLOOR %d / 3" % active_property_floor
+
+
+func _update_property_floor_buttons() -> void:
+	if is_instance_valid(property_floor_up_button):
+		property_floor_up_button.disabled = active_property_floor >= 3
+		property_floor_up_button.text = "ELEVATOR  •  UP  [%d/3]" % active_property_floor
+	if is_instance_valid(property_floor_down_button):
+		property_floor_down_button.disabled = active_property_floor <= 1
+		property_floor_down_button.text = "ELEVATOR  •  DOWN  [%d/3]" % active_property_floor
+
+
+func get_property_interior_audit() -> Dictionary:
+	var floor_counts: Array[int] = []
+	var elevator_counts: Array[int] = []
+	for interior in property_interior_nodes:
+		var floors := 0
+		var elevators := 0
+		for child in interior.get_children():
+			if String(child.name).begins_with("Floor_"):
+				floors += 1
+			if String(child.name).begins_with("Elevator_Core_Floor_"):
+				elevators += 1
+		floor_counts.append(floors)
+		elevator_counts.append(elevators)
+	return {"interior_count":property_interior_nodes.size(),"floor_counts":floor_counts,"elevator_counts":elevator_counts,"active_floor":active_property_floor,"active_interior":active_property_interior_index}
 
 
 func _exit_property_interior() -> void:
@@ -10376,7 +10489,10 @@ func _exit_property_interior() -> void:
 	player.velocity = Vector3.ZERO
 	character_world_positions[character_index] = player.global_position
 	active_property_interior_index = -1
+	active_property_floor = 1
 	property_exit_button.visible = false
+	property_floor_up_button.visible = false
+	property_floor_down_button.visible = false
 	status_label.text = "PROPERTY EXITED  •  Back in Dhaka"
 	_update_control_visibility()
 	_save_game_settings()
