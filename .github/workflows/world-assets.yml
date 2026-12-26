@@ -6,6 +6,7 @@ on:
     paths:
       - 'Tools/WorldKit/**'
       - 'Tools/Characters/**'
+      - 'Tools/Audio/**'
       - '.github/workflows/world-assets.yml'
   workflow_dispatch:
 
@@ -30,13 +31,21 @@ jobs:
           sudo apt-get install -y blender python3-numpy libegl1 libgl1
           blender --version
 
+      - name: Fetch CC0 recorded vehicle audio
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/Audio/fetch_cc0_vehicle_audio.py
+          python3 Tools/Audio/fetch_cc0_vehicle_audio.py 2>&1 | tee vehicle-audio-build.log
+          grep -q "CC0_VEHICLE_AUDIO_COMPLETE" vehicle-audio-build.log
+          test "$(find Assets/Audio -maxdepth 1 -type f \( -name '*.mp3' -o -name '*.wav' -o -name '*.ogg' \) | wc -l)" -ge 3
+
       - name: Generate world asset kit
         run: |
           set -o pipefail
           python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
           blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee world-assets-build.log
           grep -q "WORLD_ASSET_KIT_COMPLETE" world-assets-build.log
-          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 36
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 38
 
       - name: Generate original rigged character GLBs
         run: |
@@ -51,7 +60,10 @@ jobs:
           import glob, os, struct, json
           world_paths = glob.glob("Assets/WorldKit/*.glb")
           character_paths = glob.glob("Assets/Characters/*_Original.glb")
-          assert len(world_paths) >= 36, f"Expected at least 36 world GLBs, got {len(world_paths)}"
+          assert len(world_paths) >= 38, f"Expected at least 38 world GLBs, got {len(world_paths)}"
+          required_vehicles = {"Dhaka_Hero_SUV.glb", "Dhaka_Street_Motorcycle.glb"}
+          actual_vehicles = {os.path.basename(path) for path in world_paths}
+          assert required_vehicles.issubset(actual_vehicles), f"Missing detailed vehicle GLBs: {required_vehicles - actual_vehicles}"
           assert len(character_paths) >= 11, f"Expected at least 11 character GLBs, got {len(character_paths)}"
 
           def validate_glb_header(path):
@@ -90,7 +102,7 @@ jobs:
           # Only publish asset files that do not yet exist on the remote branch.
           # Blender may produce byte-level differences when regenerating an
           # already-published GLB; those should not create binary merge conflicts.
-          for asset in Assets/WorldKit/*.glb Assets/Characters/*_Original.glb; do
+          for asset in Assets/WorldKit/*.glb Assets/Characters/*_Original.glb Assets/Audio/*; do
             if ! git cat-file -e "origin/godot-cloud-build:$asset" 2>/dev/null; then
               git add "$asset"
             fi
@@ -123,3 +135,4 @@ jobs:
           path: |
             world-assets-build.log
             character-assets-build.log
+            vehicle-audio-build.log

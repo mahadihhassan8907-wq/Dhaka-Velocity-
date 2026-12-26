@@ -2,6 +2,14 @@ name: Dhaka Velocity - Android APK Build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [godot-cloud-build]
+    paths:
+      - "Scripts/**"
+      - "Scenes/**"
+      - "Tools/**"
+      - "export_presets.cfg"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -30,13 +38,23 @@ jobs:
           grep -q "GENERATED_HIGH_DETAIL_VELOCITY_SEDAN" build/sedan-build.log
           test -s Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
 
+      - name: Fetch CC0 recorded vehicle audio
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/Audio/fetch_cc0_vehicle_audio.py
+          python3 Tools/Audio/fetch_cc0_vehicle_audio.py 2>&1 | tee build/vehicle-audio-build.log
+          grep -q "CC0_VEHICLE_AUDIO_COMPLETE" build/vehicle-audio-build.log
+          test "$(find Assets/Audio -maxdepth 1 -type f | grep -E "\\.(mp3|wav|ogg)$" | wc -l)" -ge 3
+
       - name: Generate original Dhaka world asset kit
         run: |
           set -o pipefail
           python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
           blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee build/world-assets-build.log
           grep -q "WORLD_ASSET_KIT_COMPLETE" build/world-assets-build.log
-          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 24
+          test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 38
+          test -s Assets/WorldKit/Dhaka_Hero_SUV.glb
+          test -s Assets/WorldKit/Dhaka_Street_Motorcycle.glb
 
       - name: Generate rigged protagonist GLBs
         run: |

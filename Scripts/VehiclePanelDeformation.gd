@@ -54,7 +54,6 @@ static func deform_meshes(root: Node3D, world_point: Vector3, world_normal: Vect
 				var falloff := pow(1.0 - distance / radius, 2.0)
 				tool.set_vertex(vertex_index, vertex - local_direction * maximum_depth * falloff)
 				mesh_vertices_changed += 1
-			# Recalculate smooth normals after the dent so highlights follow the new panel shape.
 			for vertex_index in range(tool.get_vertex_count()):
 				tool.set_vertex_normal(vertex_index, Vector3.ZERO)
 			for face_index in range(tool.get_face_count()):
