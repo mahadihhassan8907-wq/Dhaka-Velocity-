@@ -29,6 +29,8 @@ const CharacterPerformanceDirector = preload("res://Scripts/CharacterPerformance
 const NpcTrafficAwareness = preload("res://Scripts/NpcTrafficAwareness.gd")
 const WorldAudioDirector = preload("res://Scripts/WorldAudioDirector.gd")
 const OpenWorldNavigationDirector = preload("res://Scripts/OpenWorldNavigationDirector.gd")
+const RoadGraphTrafficDirector = preload("res://Scripts/RoadGraphTrafficDirector.gd")
+const RuntimeDeviceProfiler = preload("res://Scripts/RuntimeDeviceProfiler.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -551,6 +553,12 @@ func _ready() -> void:
 	var world_audio_director := WorldAudioDirector.new()
 	world_audio_director.name = "World_Audio_Director"
 	add_child(world_audio_director)
+	var road_graph_traffic_director := RoadGraphTrafficDirector.new()
+	road_graph_traffic_director.name = "Road_Graph_Traffic_Director"
+	add_child(road_graph_traffic_director)
+	var runtime_device_profiler := RuntimeDeviceProfiler.new()
+	runtime_device_profiler.name = "Runtime_Device_Profiler"
+	add_child(runtime_device_profiler)
 	steering_mode_button.text = "STEER: WHEEL" if steering_mode == 1 else "STEER: BUTTONS"
 	steering_wheel.visible = steering_mode == 1
 	for button in steering_buttons:

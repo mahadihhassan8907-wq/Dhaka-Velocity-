@@ -4,7 +4,7 @@ extends Node
 var actors: Array[Dictionary] = []
 var elapsed := 0.0
 var scan_timer := 0.0
-var audit := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0}
+var audit := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0, "expression_shapes": 0}
 
 
 func _ready() -> void:
@@ -46,6 +46,11 @@ func _process(delta: float) -> void:
 				var speaking := bool(actor.get("speaking", false))
 				var viseme := (sin(elapsed * 12.0 + float(actor.get("phase", 0.0))) * 0.5 + 0.5) if speaking else 0.0
 				mesh_node.set_blend_shape_value(mouth_index, viseme * 0.62)
+			var smile_index: int = int(entry.get("smile", -1))
+			if smile_index >= 0:
+				var emotion := String(actor.get("emotion", "neutral"))
+				var smile_weight := 0.42 if emotion == "happy" else (0.18 if emotion == "reassuring" else 0.0)
+				mesh_node.set_blend_shape_value(smile_index, smile_weight)
 
 
 func set_speaking(actor_node: Node3D, speaking: bool) -> void:
@@ -55,6 +60,20 @@ func set_speaking(actor_node: Node3D, speaking: bool) -> void:
 			continue
 		if rig_owner == actor_node or actor_node.is_ancestor_of(rig_owner) or rig_owner.is_ancestor_of(actor_node):
 			actor["speaking"] = speaking
+
+
+func set_emotion(actor_node: Node3D, emotion: String) -> bool:
+	var allowed := ["neutral", "happy", "reassuring"]
+	if not allowed.has(emotion):
+		return false
+	for actor in actors:
+		var rig_owner := actor.get("node") as Node3D
+		if not is_instance_valid(rig_owner) or not is_instance_valid(actor_node):
+			continue
+		if rig_owner == actor_node or actor_node.is_ancestor_of(rig_owner) or rig_owner.is_ancestor_of(actor_node):
+			actor["emotion"] = emotion
+			return true
+	return false
 
 
 func _scan_actors() -> void:
@@ -94,8 +113,14 @@ func _scan_actors() -> void:
 					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
 						mesh_entries[mesh_entries.size() - 1]["mouth"] = shape_index
 					else:
-						mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": shape_index})
+						mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": shape_index, "smile": -1})
 					counts["mouth_shapes"] += 1
+				elif shape_name.contains("smile") or shape_name.contains("happy"):
+					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
+						mesh_entries[mesh_entries.size() - 1]["smile"] = shape_index
+				else:
+						mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": -1, "smile": shape_index})
+					counts["expression_shapes"] += 1
 			if mesh_entries.size() > mesh_entry_count_before:
 				counts["facial_meshes"] += 1
 		var skeleton_entries: Array[Dictionary] = []
@@ -109,7 +134,7 @@ func _scan_actors() -> void:
 				if jaw_index >= 0:
 					counts["jaw_bones"] += 1
 				counts["blink_bones"] += int(lids[0] >= 0) + int(lids[1] >= 0)
-		next.append({"node": actor_node, "meshes": mesh_entries, "skeletons": skeleton_entries, "phase": float(abs(actor_node.get_instance_id()) % 997) * 0.013, "speaking": false})
+		next.append({"node": actor_node, "meshes": mesh_entries, "skeletons": skeleton_entries, "phase": float(abs(actor_node.get_instance_id()) % 997) * 0.013, "speaking": false, "emotion": "neutral"})
 		counts["actors"] += 1
 	actors = next
 	audit = counts

@@ -345,10 +345,20 @@ func _find_cover_position(guard: Node3D, threat_position: Vector3) -> Vector3:
 
 
 func _squad_offset(index: int, radius: float) -> Vector3:
-	if index == 0:
-		return Vector3.ZERO
-	var phase := float(index - 1) * PI * 0.75
-	return Vector3(cos(phase), 0.0, sin(phase)) * radius
+	# Give each assigned role a deliberate approach sector instead of placing
+	# every guard on a generic radial ring around the last-known position.
+	var safe_radius := maxf(1.0, radius)
+	match guard_roles[clampi(index, 0, guard_roles.size() - 1)]:
+		"LEAD_INTERCEPT":
+			return Vector3(0.0, 0.0, -safe_radius * 0.55)
+		"LEFT_FLANK":
+			return Vector3(-safe_radius, 0.0, -safe_radius * 0.20)
+		"RIGHT_FLANK":
+			return Vector3(safe_radius, 0.0, -safe_radius * 0.20)
+		"REAR_CONTAIN":
+			return Vector3(0.0, 0.0, safe_radius * 1.25)
+		_:
+			return Vector3.ZERO
 
 func _get_player_position() -> Vector3:
 	if not is_instance_valid(world_root):
