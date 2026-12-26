@@ -343,6 +343,18 @@ func _spawn_ground_animals() -> void:
 		})
 
 
+func _activity_for_species(species_name: String) -> String:
+	match species_name:
+		"Street_Dog":
+			return "foraging"
+		"Park_Cat":
+			return "grooming"
+		"Monitor_Lizard":
+			return "basking"
+		_:
+			return "roaming"
+
+
 func _random_ground_habitat_point() -> Vector3:
 	var point := Vector3(ground_rng.randf_range(-62.0, 62.0), 0.0, ground_rng.randf_range(-46.0, 46.0))
 	# Keep animals out of the authored lakeside water feature and pavilion footprint.
@@ -381,7 +393,7 @@ func _update_ground_animals(delta: float) -> void:
 				to_target.y = 0.0
 				if to_target.length() < 1.4:
 					var species_name := String(animal.get("species", ""))
-					var activity := "foraging" if species_name == "Street_Dog" else ("grooming" if species_name == "Park_Cat" else "basking")
+					var activity := _activity_for_species(species_name)
 					animal["activity"] = activity
 					animal["activity_changes"] = int(animal.get("activity_changes", 0)) + 1
 					root.set_meta("wildlife_activity", activity)
