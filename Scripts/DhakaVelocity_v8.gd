@@ -9158,7 +9158,7 @@ func _build_city_property_interiors() -> void:
 			elevator_indicator.font_size = 16
 			elevator_indicator.pixel_size = 0.008
 			elevator_frame.add_child(elevator_indicator)
-		var floor_light := OmniLight3D.new()
+			var floor_light := OmniLight3D.new()
 			floor_light.position = Vector3(0.0,3.6,0.0)
 			floor_light.light_color = Color(1.0,0.84,0.66) if index != 2 else Color(0.66,0.82,1.0)
 			floor_light.light_energy = 1.15
