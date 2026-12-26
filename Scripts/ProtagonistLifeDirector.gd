@@ -151,6 +151,17 @@ func _physics_process(delta: float) -> void:
 		data["activity"] = _get_schedule_activity(slot)
 		body.set_meta("life_activity", data["activity"])
 		body.set_meta("life_schedule_slot", slot)
+		var commute_state := "at_home"
+		if slot == 1:
+			commute_state = "commuting_to_work"
+		elif slot == 2:
+			commute_state = "at_work_or_errands"
+		elif slot == 3:
+			commute_state = "visiting_social_location"
+		elif slot == 4:
+			commute_state = "returning_or_leisure"
+		body.set_meta("life_commute_state", commute_state)
+		body.set_meta("life_destination", data.get("anchor", body.global_position))
 		if slot != int(data.get("slot", -1)):
 			data["slot"] = slot
 			var new_anchor := _get_schedule_target(index, slot)
@@ -301,6 +312,23 @@ func get_social_audit() -> Dictionary:
 		"active_autonomous_actors": actors.size(),
 		"social_pair_cooldowns": social_pair_cooldowns.duplicate(true)
 	}
+
+
+func get_city_life_audit() -> Dictionary:
+	var activity_counts: Dictionary = {}
+	var commute_counts: Dictionary = {}
+	var moving_actors := 0
+	for data_variant in actors.values():
+		var data: Dictionary = data_variant
+		var body := data.get("body") as CharacterBody3D
+		var activity := String(data.get("activity", "unknown"))
+		activity_counts[activity] = int(activity_counts.get(activity, 0)) + 1
+		if is_instance_valid(body):
+			var commute_state := String(body.get_meta("life_commute_state", "unassigned"))
+			commute_counts[commute_state] = int(commute_counts.get(commute_state, 0)) + 1
+			if Vector2(body.velocity.x, body.velocity.z).length() > 0.2:
+				moving_actors += 1
+	return {"autonomous_actors": actors.size(), "activity_counts": activity_counts, "commute_states": commute_counts, "moving_actors": moving_actors, "social_meetups": social_meetup_count, "tracked_relationships": social_relationships.size()}
 
 
 func get_social_relationship(first_index: int, second_index: int) -> float:
