@@ -61,6 +61,28 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# New integrated production systems: route planning and on-device telemetry.
+	var road_graph: Node = game.get_node_or_null("Road_Graph_Traffic_Director")
+	_check(road_graph != null, "live world must integrate the road-graph traffic planner")
+	if road_graph != null:
+		road_graph.call("register_node", "test_a", Vector3(0.0, 0.0, 0.0))
+		road_graph.call("register_node", "test_b", Vector3(10.0, 0.0, 0.0))
+		road_graph.call("register_node", "test_c", Vector3(20.0, 0.0, 0.0))
+		road_graph.call("register_node", "test_d", Vector3(10.0, 0.0, 10.0))
+		road_graph.call("connect_nodes", "test_a", "test_b")
+		road_graph.call("connect_nodes", "test_b", "test_c")
+		road_graph.call("connect_nodes", "test_a", "test_d")
+		road_graph.call("connect_nodes", "test_d", "test_c")
+		var planned_route: Array = road_graph.call("find_route", "test_a", "test_c")
+		_check(planned_route.size() >= 3 and planned_route[0] == "test_a" and planned_route[-1] == "test_c", "road graph must return a connected weighted route between authored nodes")
+		_check(String(road_graph.call("get_audit").get("planner", "")) == "distance_weighted_dijkstra", "road graph audit must expose the active shortest-path planner")
+	var runtime_profiler: Node = game.get_node_or_null("Runtime_Device_Profiler")
+	_check(runtime_profiler != null, "live world must integrate runtime device profiling")
+	if runtime_profiler != null:
+		var device_audit: Dictionary = runtime_profiler.call("get_audit")
+		_check(device_audit.has("fps") and device_audit.has("frame_ms_p95") and device_audit.has("memory_static_mb"), "runtime profiler must report frame pacing and static memory")
+		_check(device_audit.has("render_geometry_nodes") and device_audit.has("physics_bodies") and device_audit.has("audio_players"), "runtime profiler must report render, physics and audio scene complexity")
+
 	# New production-facing directors must be present in the actual world scene.
 	_check(game.get_node_or_null("Cinematic_Mission_Director") != null, "cinematic mission director must be integrated into the live world")
 	_check(game.get_node_or_null("Character_Performance_Director") != null, "character facial performance director must be integrated into the live world")
