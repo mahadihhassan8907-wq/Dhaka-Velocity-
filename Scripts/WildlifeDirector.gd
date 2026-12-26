@@ -337,7 +337,9 @@ func _spawn_ground_animals() -> void:
 			"target":_random_ground_habitat_point(),
 			"wait":ground_rng.randf_range(0.5, 3.0),
 			"phase":ground_rng.randf_range(0.0, TAU),
-			"fleeing":false
+			"fleeing":false,
+			"activity":"foraging",
+			"activity_changes":0
 		})
 
 
@@ -378,17 +380,34 @@ func _update_ground_animals(delta: float) -> void:
 				var to_target := target - root.position
 				to_target.y = 0.0
 				if to_target.length() < 1.4:
+					var species_name := String(animal.get("species", ""))
+					var activity := "foraging" if species_name == "Street_Dog" else ("grooming" if species_name == "Park_Cat" else "basking")
+					animal["activity"] = activity
+					animal["activity_changes"] = int(animal.get("activity_changes", 0)) + 1
+					root.set_meta("wildlife_activity", activity)
 					animal["target"] = _random_ground_habitat_point()
-					animal["wait"] = ground_rng.randf_range(1.0, 4.5)
+					animal["wait"] = ground_rng.randf_range(2.0, 6.0)
 				else:
 					var direction := to_target.normalized()
 					root.position += direction * float(animal.get("speed", 1.0)) * delta
 					root.rotation.y = lerp_angle(root.rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 3.0))
 					root.position.y = absf(sin(elapsed * 7.0 + float(animal.get("phase", 0.0)))) * 0.025
 		if fleeing:
+			animal["activity"] = "fleeing"
+			root.set_meta("wildlife_activity", "fleeing")
 			var flee_direction := (target - root.position).normalized()
 			root.position += flee_direction * float(animal.get("speed", 1.0)) * 2.4 * delta
 			root.rotation.y = lerp_angle(root.rotation.y, atan2(-flee_direction.x, -flee_direction.z), minf(1.0, delta * 5.0))
+		else:
+			var current_activity := String(animal.get("activity", "foraging"))
+			if float(animal.get("wait", 0.0)) > 0.0:
+				if current_activity == "fleeing":
+					current_activity = "foraging"
+				animal["activity"] = current_activity
+				root.set_meta("wildlife_activity", current_activity)
+				var activity_phase := float(animal.get("phase", 0.0)) + elapsed * 2.0
+				root.rotation.x = sin(activity_phase) * (0.035 if current_activity == "basking" else 0.07)
+				root.rotation.z = sin(activity_phase * 0.7) * 0.025
 
 
 func _clear_ground_animals() -> void:
@@ -402,13 +421,19 @@ func _clear_ground_animals() -> void:
 func get_ground_wildlife_audit() -> Dictionary:
 	var species_names: Array[String] = []
 	var fleeing_count := 0
+	var active_behaviors: Array[String] = []
+	var behavior_changes := 0
 	for animal in ground_animals:
 		var species_name := String(animal.get("species", ""))
 		if not species_names.has(species_name):
 			species_names.append(species_name)
 		if bool(animal.get("fleeing", false)):
 			fleeing_count += 1
-	return {"habitat_found":is_instance_valid(ground_habitat), "habitat_name":ground_habitat.name if is_instance_valid(ground_habitat) else "", "animal_count":ground_animals.size(), "species":species_names, "fleeing_count":fleeing_count, "habitat_bounds":Vector2(64.0, 48.0)}
+		var behavior := String(animal.get("activity", "foraging"))
+		if not active_behaviors.has(behavior):
+			active_behaviors.append(behavior)
+		behavior_changes += int(animal.get("activity_changes", 0))
+	return {"habitat_found":is_instance_valid(ground_habitat), "habitat_name":ground_habitat.name if is_instance_valid(ground_habitat) else "", "animal_count":ground_animals.size(), "species":species_names, "fleeing_count":fleeing_count, "active_behaviors":active_behaviors, "behavior_changes":behavior_changes, "habitat_bounds":Vector2(64.0, 48.0)}
 
 
 func _clear_birds() -> void:
