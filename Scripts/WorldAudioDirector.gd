@@ -6,6 +6,10 @@ var weather_state := "clear"
 var time_of_day := 0.5
 var spatial_beds: Dictionary = {}
 var interior_muffle_active := false
+var occlusion_scan_timer := 0.0
+var occlusion_scan_interval := 0.25
+var occluded_spatial_beds := 0
+var spatial_occlusion_checks := 0
 
 
 func _ready() -> void:
@@ -23,7 +27,7 @@ func _ready() -> void:
 		_add_spatial_bed("port", port_habitat, Vector3(0.0, 0.0, 0.0), 174.0, -29.0, 0.15, 105.0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var parent := get_parent()
 	if parent != null:
 		if parent.get("time_of_day") != null:
@@ -34,6 +38,10 @@ func _process(_delta: float) -> void:
 			weather_state = "rain" if bool(weather_audit.get("rain_enabled", false)) else "clear"
 	var night := clampf((absf(time_of_day - 0.5) - 0.20) * 5.0, 0.0, 1.0)
 	interior_muffle_active = parent != null and int(parent.get("active_property_interior_index")) >= 0 if parent != null else false
+	occlusion_scan_timer += delta
+	if occlusion_scan_timer >= occlusion_scan_interval:
+		occlusion_scan_timer = 0.0
+		_update_spatial_occlusion(parent)
 	if beds.has("night_insects"):
 		(beds["night_insects"] as AudioStreamPlayer).volume_db = lerpf(-38.0, -23.0, night)
 	if beds.has("wind"):
@@ -45,6 +53,44 @@ func _process(_delta: float) -> void:
 		var base_volume := float(spatial_player.get_meta("base_volume_db", -26.0))
 		var weather_boost := 1.5 if weather_state.contains("rain") and String(key) in ["river", "port"] else 0.0
 		spatial_player.volume_db = base_volume + weather_boost - (11.0 if interior_muffle_active else 0.0)
+
+
+func _update_spatial_occlusion(world_root: Node) -> void:
+	occluded_spatial_beds = 0
+	if world_root == null or spatial_beds.is_empty():
+		return
+	var listener: Node3D = world_root.get("player") as Node3D
+	if not is_instance_valid(listener):
+		listener = world_root.get("car") as Node3D
+	if not is_instance_valid(listener):
+		return
+	var world := listener.get_world_3d()
+	if world == null:
+		return
+	var excluded: Array[RID] = []
+	if listener is CollisionObject3D:
+		excluded.append((listener as CollisionObject3D).get_rid())
+	var vehicle: Node3D = world_root.get("car") as Node3D
+	if is_instance_valid(vehicle) and vehicle is CollisionObject3D and vehicle != listener:
+		excluded.append((vehicle as CollisionObject3D).get_rid())
+	var listener_point := listener.global_position + Vector3.UP * 1.25
+	for key in spatial_beds:
+		var spatial_player := spatial_beds[key] as AudioStreamPlayer3D
+		if not is_instance_valid(spatial_player):
+			continue
+		spatial_occlusion_checks += 1
+		var source_point := spatial_player.global_position
+		var query := PhysicsRayQueryParameters3D.create(listener_point, source_point)
+		query.exclude = excluded
+		query.collide_with_areas = false
+		var blocked := false
+		if listener_point.distance_squared_to(source_point) > 1.0:
+			blocked = not world.direct_space_state.intersect_ray(query).is_empty()
+		if blocked:
+			occluded_spatial_beds += 1
+		spatial_player.set_meta("occluded", blocked)
+		spatial_player.attenuation_filter_cutoff_hz = 4200.0 if blocked or interior_muffle_active else 20500.0
+		spatial_player.attenuation_filter_db = -8.0 if blocked else 0.0
 
 
 func _add_bed(key: String, base_frequency: float, volume: float, amplitude: float) -> void:
@@ -101,4 +147,4 @@ func _build_noise_loop(base_frequency: float, amplitude: float, seed_value: int)
 
 
 func get_audit() -> Dictionary:
-	return {"beds": beds.size(), "keys": beds.keys(), "spatial_beds": spatial_beds.size(), "spatial_keys": spatial_beds.keys(), "interior_muffle_active": interior_muffle_active, "weather_state": weather_state, "time_of_day": time_of_day}
+	return {"beds": beds.size(), "keys": beds.keys(), "spatial_beds": spatial_beds.size(), "spatial_keys": spatial_beds.keys(), "interior_muffle_active": interior_muffle_active, "weather_state": weather_state, "time_of_day": time_of_day, "occluded_spatial_beds": occluded_spatial_beds, "spatial_occlusion_checks": spatial_occlusion_checks}
