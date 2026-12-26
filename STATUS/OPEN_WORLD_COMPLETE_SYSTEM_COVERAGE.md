@@ -174,3 +174,11 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Occlusion work is throttled to 4 checks per second per emitter rather than raycasting every rendered frame.
 - Runtime smoke assertions now require localized 3D ambience emitters and occlusion telemetry.
 - This is a lightweight occlusion approximation, not full multi-ray acoustic propagation, reverb-zone convolution, authored field recordings, or a complete spatial mix; those remain production audio tasks.
+
+
+## Incremental implementation — lakeside ground wildlife (26 December 2026)
+- Added a ground-fauna habitat bound to the authored `East_Lakeside_Park` district.
+- The park now populates with procedural street-dog, park-cat and monitor-lizard silhouettes, each with independent roaming targets and idle pauses.
+- Animals remain inside park bounds, avoid the authored lake/pavilion footprint, and flee from the player when approached.
+- Population scales by graphics quality: 3 Standard, 5 High and 8 Ultra; runtime checks cover habitat binding, species roster and preset scaling.
+- This is an initial ambient simulation, not bespoke photorealistic animal assets, rigged locomotion, feeding/breeding, predator-prey ecology, or full-world habitat coverage.
