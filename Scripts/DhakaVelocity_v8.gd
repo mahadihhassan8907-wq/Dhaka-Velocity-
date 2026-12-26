@@ -10475,8 +10475,9 @@ func get_property_interior_audit() -> Dictionary:
 		for child in interior.get_children():
 			if String(child.name).begins_with("Floor_"):
 				floors += 1
-			if String(child.name).begins_with("Elevator_Core_Floor_"):
-				elevators += 1
+				for floor_child in child.get_children():
+					if String(floor_child.name).begins_with("Elevator_Core_Floor_"):
+						elevators += 1
 		floor_counts.append(floors)
 		elevator_counts.append(elevators)
 	return {"interior_count":property_interior_nodes.size(),"floor_counts":floor_counts,"elevator_counts":elevator_counts,"active_floor":active_property_floor,"active_interior":active_property_interior_index}
