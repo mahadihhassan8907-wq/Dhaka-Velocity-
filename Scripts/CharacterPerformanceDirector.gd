@@ -58,9 +58,10 @@ func _process(delta: float) -> void:
 
 func set_speaking(actor_node: Node3D, speaking: bool) -> void:
 	for actor in actors:
-		var rig_owner := actor.get("node") as Node3D
-		if not is_instance_valid(rig_owner) or not is_instance_valid(actor_node):
+		var rig_owner_reference: Variant = actor.get("node")
+		if not is_instance_valid(rig_owner_reference) or not is_instance_valid(actor_node):
 			continue
+		var rig_owner := rig_owner_reference as Node3D
 		if rig_owner == actor_node or actor_node.is_ancestor_of(rig_owner) or rig_owner.is_ancestor_of(actor_node):
 			actor["speaking"] = speaking
 
