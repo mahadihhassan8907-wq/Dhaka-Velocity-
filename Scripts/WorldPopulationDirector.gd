@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
    root.position.z = -132.0
   elif root.position.z < -132.0:
    root.position.z = 132.0
-  root.rotation.y = 0.0 if direction > 0.0 else PI
+  root.rotation.y = PI if direction > 0.0 else 0.0
 
 func _spawn_crowd() -> void:
  var budget := _population_budget()
@@ -124,7 +124,7 @@ func _spawn_crowd() -> void:
    root.position = Vector3(rng.randf_range(-112.0,112.0),0.0,road + side * 8.5)
   var sign_dir := -1.0 if index % 3 == 0 else 1.0
   var direction := Vector3(0.0,0.0,sign_dir) if axis_is_z else Vector3(sign_dir,0.0,0.0)
-  var yaw := 0.0 if axis_is_z and sign_dir < 0.0 else (PI if axis_is_z else (PI*0.5 if sign_dir > 0.0 else -PI*0.5))
+  var yaw := 0.0 if axis_is_z and sign_dir < 0.0 else (PI if axis_is_z else (-PI*0.5 if sign_dir > 0.0 else PI*0.5))
   add_child(root)
   crowd.append({"root":root,"model":model,"animator":animator,"asset":asset_name,"axis":"z" if axis_is_z else "x","direction":direction,"yaw":yaw,"speed":rng.randf_range(0.65,1.45)})
 
