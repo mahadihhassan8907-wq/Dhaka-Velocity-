@@ -55,6 +55,16 @@ jobs:
             test -s "Assets/WorldKit/${asset}.glb"
           done
 
+      - name: Build expanded traffic vehicle variant pack
+        run: |
+          python3 -m py_compile Tools/WorldKit/build_traffic_variant_pack.py
+          set -o pipefail
+          blender --background --factory-startup --python Tools/WorldKit/build_traffic_variant_pack.py 2>&1 | tee build/traffic-variant-assets.log
+          grep -q 'TRAFFIC_VARIANT_PACK_COMPLETE' build/traffic-variant-assets.log
+          for asset in Traffic_Taxi_Sedan Traffic_Sport_Coupe Traffic_Luxury_SUV Traffic_Police_Cruiser Traffic_Ambulance Traffic_City_Bus Traffic_Delivery_Van Traffic_Rickshaw Traffic_Electric_Hatchback Traffic_Heavy_Truck; do
+            test -s "Assets/WorldKit/${asset}.glb"
+          done
+
       - name: Rebuild player sport sedan with packed PBR materials
         run: |
           python3 -m py_compile Tools/Vehicle/build_sedan.py
