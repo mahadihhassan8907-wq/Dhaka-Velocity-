@@ -208,3 +208,11 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Runtime integration now uses authored dog/cat/lizard GLBs for park wildlife, a military guard GLB for patrol actors, and a police officer GLB as a pursuit-vehicle occupant. Procedural fallbacks remain so a missing imported asset does not break startup.
 - Automated checks require all twelve GLBs to import as scenes with renderable child geometry and require all eight ground-animal instances to use authored GLBs.
 - Asset generation is procedural PBR modeling, not photogrammetry or hand-sculpted AAA work. Civilian crowd replacement, animated animal skeletons, cockpit interaction, bespoke district architecture/interior kits, high-detail vehicle interiors and production animation remain incomplete and must not be described as finished AAA assets.
+
+
+## World population and vehicle variety expansion — 27 December 2026
+- Integrated a streamed population director into live world startup. Additional ambient crowd budgets: Standard 24, High 48, Ultra 72; additional traffic budgets: Standard 10, High 18, Ultra 28. These are extra to the eight interactive named pedestrians and ten core traffic vehicles.
+- Crowd uses ten imported character GLBs with instance-specific material tint and available walk/idle animation. Ambient traffic cycles through sixteen catalog entries, including ten new authored vehicle GLBs.
+- Added taxi sedan, sport coupe, luxury SUV, police cruiser, ambulance, city bus, delivery van, rickshaw, electric hatchback and heavy truck models.
+- Wildlife budgets increased to Standard/High/Ultra: birds 16/24/40, fish 12/20/32, ground animals 12/20/32.
+- Streaming keeps the additional crowd/traffic near the playable city core and hides them outside the active region. It does not simulate full population density across all distant districts. These Blender-authored procedural PBR meshes are not photogrammetry or proof of GTA VI parity; hand-sculpted AAA hero models, detailed rigged animation and district-wide population AI remain production work.
