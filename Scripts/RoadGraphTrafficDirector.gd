@@ -70,7 +70,7 @@ func find_route(start_id: String, destination_id: String) -> Array:
 			var neighbor := String(neighbor_variant)
 			if not unvisited.has(neighbor):
 				continue
-			var edge_cost := positions[best_id].distance_to(positions[neighbor])
+			var edge_cost: float = positions[best_id].distance_to(positions[neighbor])
 			var candidate_distance := best_distance + maxf(edge_cost, 0.01)
 			if candidate_distance < float(distances.get(neighbor, INF)):
 				distances[neighbor] = candidate_distance
