@@ -8631,6 +8631,10 @@ func _update_graphics_quality_button() -> void:
 
 func _cycle_graphics_quality() -> void:
 	graphics_quality = (graphics_quality + 1) % 3
+	if is_instance_valid(wildlife_director):
+		wildlife_director.call("set_quality", graphics_quality)
+	if is_instance_valid(world_population_director):
+		world_population_director.call("set_quality", graphics_quality)
 	_apply_graphics_upgrade()
 	_update_graphics_quality_button()
 	_update_settings_panel_labels()
