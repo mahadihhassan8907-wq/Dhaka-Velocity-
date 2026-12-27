@@ -3,7 +3,7 @@ extends Node3D
 ## distance-aware active budgets instead of a handful of fixed demo actors.
 
 const CHARACTER_ASSETS: Array[String] = [
- "Rafi","Nila","Imran","Sadia","Kamal","Tania","Ayan","Mira","Marcus","Felix"
+ "Rafi","Nila","Imran","Sadia","Kamal","Tania","Ayan","Mira","Character_Civilian_Pedestrian_Office","Character_Civilian_Pedestrian_Worker"
 ]
 const TRAFFIC_ASSETS: Array[String] = [
  "Traffic_Taxi_Sedan","Traffic_Sport_Coupe","Traffic_Luxury_SUV","Traffic_Police_Cruiser",
@@ -95,7 +95,7 @@ func _spawn_crowd() -> void:
  var count := int(budget["pedestrians"])
  for index in range(count):
   var asset_name := CHARACTER_ASSETS[index % CHARACTER_ASSETS.size()]
-  var path := "res://Assets/Characters/%s_Original.glb" % asset_name
+  var path := "res://Assets/WorldKit/%s.glb" % asset_name if asset_name.begins_with("Character_") else "res://Assets/Characters/%s_Original.glb" % asset_name
   if not ResourceLoader.exists(path):
    continue
   var packed := load(path) as PackedScene
