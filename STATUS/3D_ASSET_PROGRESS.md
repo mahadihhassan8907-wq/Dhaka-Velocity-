@@ -148,3 +148,11 @@
 - GitHub Actions run [52145890052](https://github.com/mahadihhassan8907-wq/Dhaka-Velocity-/actions/runs/52145890052) passed: generated WorldKit PBR payloads, embedded albedo bindings, GLB headers/size, and character facial bones plus Talk_Jaw, Blink, Conversation_Gesture, Look_Around, Crouch_Idle and Hit_Reaction clips all validated. Generated assets were committed to the active branch.
 - The repository tree after that build contains 73 GLBs: 60 under Assets/WorldKit and 11 under Assets/Characters, plus two other GLBs elsewhere in Assets.
 - These remain Blender-authored procedural geometry/material assets. Structural and animation-clip validation does not prove photorealistic AAA quality, handcrafted sculpting, motion-capture quality, or GTA VI parity. Visual review in a full desktop GPU renderer and on-device Android acceptance testing remain outstanding.
+
+
+## Detailed traffic vehicle geometry pass — 27 December 2026
+- Rebuilt ten traffic variants with additional separate geometry for door shutlines, flush handles, fuel flaps, mirror inserts, forged alloy spokes and hubs, brake rotors/calipers, side repeaters, rocker inserts, hood creases, grille vanes, parking sensors, registration plates, exhaust outlets and windshield wipers.
+- The asset pipeline now runs the traffic generator and validates each of the ten generated GLBs independently. It checks valid GLB headers/size, mesh and material presence, alloy spoke nodes and brake assembly nodes. The ten generated models passed with 103–117 mesh entries each.
+- GitHub Actions run [52146473974](https://github.com/mahadihhassan8907-wq/Dhaka-Velocity-/actions/runs/52146473974) completed successfully, including generation of the WorldKit pack, ten detailed traffic models, 11 rigged character models, all asset validation and the runtime-asset commit.
+- The 10 generated variants are taxi sedan, sport coupe, luxury SUV, police cruiser, ambulance, city bus, delivery van, rickshaw, electric hatchback and heavy truck. Six earlier traffic classes remain available separately.
+- This pass adds procedural geometry detail; it does not transform the vehicles into hand-sculpted photorealistic AAA hero models. Unique high-resolution UV texture sets, bespoke interiors, physically accurate deformation, artist-authored topology and in-engine visual review remain open.
