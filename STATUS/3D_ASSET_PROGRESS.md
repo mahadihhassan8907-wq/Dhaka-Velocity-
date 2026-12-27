@@ -124,3 +124,11 @@
 - Ground wildlife now instantiates the authored dog/cat/monitor-lizard GLBs when present, retaining procedural fallbacks for safe startup. Military patrols instantiate the authored guard GLB; dispatched police units include an authored officer occupant. The runtime still drives the existing movement/behavior logic.
 - CI now builds and imports the pack, tests all 12 GLBs for loadable geometry, and commits generated GLBs back to the feature branch so they are not left only in a temporary build artifact.
 - These are detailed procedural hero assets with layered geometry and procedural PBR material response. They are not photogrammetry, handcrafted AAA sculpting, motion-capture rigs, or proof of GTA VI visual parity. Civilian crowd integration, animal skeletal locomotion, animated cockpit controls, unique district hero buildings, and complete vehicle interiors remain open.
+
+
+## World population and vehicle variety expansion — 27 December 2026
+- Added a streamed ambient population director with 24 / 48 / 72 extra animated citizen actors and 10 / 18 / 28 additional ambient traffic vehicles across Standard / High / Ultra presets. The existing eight named interactive pedestrians and ten core traffic actors remain separate and unchanged.
+- Crowd actors use ten distinct imported character GLBs with per-instance clothing material tints and available walk/idle clips. Ambient traffic rotates through a 16-class catalog.
+- Added ten detailed Blender-generated traffic GLBs: taxi sedan, sport coupe, luxury SUV, police cruiser, ambulance, city bus, delivery van, rickshaw, electric hatchback and heavy truck. Existing CNG, MPV, microbus, pickup, SUV and sedan remain in the catalog.
+- Expanded wildlife budgets to 16 / 24 / 40 birds, 12 / 20 / 32 river fish and 12 / 20 / 32 ground animals across Standard / High / Ultra. Ground wildlife uses imported dog, cat and monitor-lizard GLBs.
+- Crowd and traffic are local streamed populations around the playable city core, not thousands of full-physics agents across every district. Far-world population simulation, richer per-NPC schedules/interactions, unique high-poly sculpting, photogrammetry and complete production animation remain open. These procedural PBR vehicle models are not verified GTA VI-equivalent assets.
