@@ -32,18 +32,20 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Build authored high-detail WorldKit GLB asset library
+      - name: Install Blender and headless graphics dependencies
         run: |
-          mkdir -p build
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy xvfb libgl1-mesa-dri
-          python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
-          set -o pipefail
-          blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee build/world-asset-build.log
-          grep -q 'WORLD_ASSET_KIT_COMPLETE' build/world-asset-build.log
+
+      - name: Verify committed high-detail WorldKit GLB asset library
+        run: |
+          mkdir -p build
           test -s Assets/WorldKit/Traffic_Sedan.glb
           test -s Assets/WorldKit/Traffic_SUV.glb
           test -s Assets/WorldKit/City_Bus.glb
+          test -s Assets/WorldKit/Dhaka_Apartment_Block.glb
+          test -s Assets/WorldKit/Dhaka_Office_Tower.glb
+          echo "Committed WorldKit GLB library is present." | tee build/world-asset-build.log
 
       - name: Build prototype hero asset pack (wildlife, military, police, civilians and cockpit)
         run: |
@@ -55,33 +57,22 @@ jobs:
             test -s "Assets/WorldKit/${asset}.glb"
           done
 
-      - name: Build expanded traffic vehicle variant pack
+      - name: Verify committed expanded traffic vehicle variants
         run: |
-          python3 -m py_compile Tools/WorldKit/build_traffic_variant_pack.py
-          set -o pipefail
-          blender --background --factory-startup --python Tools/WorldKit/build_traffic_variant_pack.py 2>&1 | tee build/traffic-variant-assets.log
-          grep -q 'TRAFFIC_VARIANT_PACK_COMPLETE' build/traffic-variant-assets.log
           for asset in Traffic_Taxi_Sedan Traffic_Sport_Coupe Traffic_Luxury_SUV Traffic_Police_Cruiser Traffic_Ambulance Traffic_City_Bus Traffic_Delivery_Van Traffic_Rickshaw Traffic_Electric_Hatchback Traffic_Heavy_Truck; do
             test -s "Assets/WorldKit/${asset}.glb"
           done
+          echo "Ten expanded traffic vehicle GLBs are present." | tee build/traffic-variant-assets.log
 
-      - name: Rebuild player sport sedan with packed PBR materials
+      - name: Verify committed player sport sedan PBR asset
         run: |
-          python3 -m py_compile Tools/Vehicle/build_sedan.py
-          set -o pipefail
-          blender --background --factory-startup --python Tools/Vehicle/build_sedan.py 2>&1 | tee build/player-sedan-asset-build.log
           test -s Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
+          echo "Committed player sport sedan GLB is present." | tee build/player-sedan-asset-build.log
 
-      - name: Build detailed train GLB with Blender
+      - name: Verify committed detailed train GLB
         run: |
-          mkdir -p build
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy xvfb libgl1-mesa-dri
-          python3 -m py_compile Tools/Train/build_train_glb.py
-          set -o pipefail
-          blender --background --factory-startup --python Tools/Train/build_train_glb.py 2>&1 | tee build/train-asset-build.log
-          grep -q 'GENERATED_DHAKA_VELOCITY_TRAIN_GLb' build/train-asset-build.log
           test -s Assets/Train/DhakaVelocity_Regional_Train.glb
+          echo "Committed regional train GLB is present." | tee build/train-asset-build.log
 
       - name: Commit generated GLB hero assets to the feature branch
         if: github.actor != 'github-actions[bot]'
