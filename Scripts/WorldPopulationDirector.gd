@@ -33,6 +33,7 @@ func configure(follow_target: Node3D, quality_level: int = 2) -> void:
  rng.seed = 271226
  _spawn_crowd()
  _spawn_traffic()
+ _update_streaming_state(is_instance_valid(target) and Vector2(target.global_position.x,target.global_position.z).length() <= 205.0,target.global_position if is_instance_valid(target) else Vector3.ZERO)
 
 func set_quality(level: int) -> void:
  var next_level := clampi(level,0,2)
@@ -42,6 +43,7 @@ func set_quality(level: int) -> void:
  _clear_population()
  _spawn_crowd()
  _spawn_traffic()
+ _update_streaming_state(is_instance_valid(target) and Vector2(target.global_position.x,target.global_position.z).length() <= 205.0,target.global_position if is_instance_valid(target) else Vector3.ZERO)
 
 func _population_budget() -> Dictionary:
  return [
