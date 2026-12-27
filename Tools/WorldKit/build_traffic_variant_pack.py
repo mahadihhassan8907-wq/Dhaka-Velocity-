@@ -65,8 +65,54 @@ def vehicle(name,paint_color,kind):
   box("Red beacon",(-.23,1.64,-.03),(.22,.11,.18),red,.025)
   box("Blue beacon",(.23,1.64,-.03),(.22,.11,.18),mat(name+"_BlueBeacon",(.015,.12,.95),.1,.2,True),.025)
  if kind=="ambulance":
-  box("Medical side stripe",(side*.0,1.0,.0),(width*1.01,.17,length*.70),mat(name+"_Medical_White",(.92,.92,.86),.02,.5),.02)
+  medical_white=mat(name+"_Medical_White",(.92,.92,.86),.02,.5)
+  box("Medical side stripe",(0,1.0,.0),(width*1.01,.17,length*.70),medical_white,.02)
   box("Red cross",(0,1.32,length*.12),(.46,.46,.045),red,.02)
+
+ # High-detail exterior pass: panel breaks, hardware, lighting internals and wheel finish.
+ door_seam=mat(name+"_Panel_Gap",(.008,.011,.014),.12,.58)
+ for side in (-1,1):
+  # Distinct front/rear door boundaries and flush handles.
+  for z in (-length*.12,length*.18):
+   box("Laser cut door shutline",(side*width*.505,.72,z),(.012,.47,.018),door_seam,.004)
+   box("Flush door handle",(side*width*.515,.94,z-length*.045),(.025,.035,.16),chrome,.012)
+  box("Fuel filler flap",(side*width*.512,.83,length*.29),(.018,.18,.20),paint,.025)
+  box("Mirror reflective insert",(side*width*.558,1.17,-length*.20),(.012,.075,.13),chrome,.012)
+  # Eight machined spokes and a hub on every wheel.
+  for wz in (-length*.32,length*.32):
+   cx=side*(width*.48+.116)
+   for spoke in range(8):
+    angle=spoke*math.tau/8.0
+    spoke_obj=box("Forged alloy spoke",(cx,.42+math.cos(angle)*.095,wz+math.sin(angle)*.095),(.045,.19,.042),chrome,.012)
+    spoke_obj.rotation_euler[0]=angle
+   bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=.075,depth=.235,location=(cx,.42,wz),rotation=(0,math.pi/2,0))
+   hub=bpy.context.object; hub.name="Machined wheel centre cap"; hub.data.materials.append(chrome)
+   bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.245,depth=.025,location=(side*(width*.48+.02),.42,wz),rotation=(0,math.pi/2,0))
+   rotor=bpy.context.object; rotor.name="Ventilated brake rotor"; rotor.data.materials.append(mat(name+"_Brake_Steel",(.22,.25,.28),.88,.32))
+   box("Brake caliper",(side*(width*.48+.045),.53,wz),(.07,.16,.13),mat(name+"_Brake_Caliper",(.48,.055,.025),.42,.34),.025)
+  # Turn indicators, side reflectors and lower rocker trim.
+  box("Amber side repeater",(side*width*.516,.78,-length*.25),(.025,.055,.12),lamp,.018)
+  box("Rocker panel insert",(side*width*.505,.39,0),(.045,.12,length*.55),black,.025)
+
+ # Hood creases and functional-looking front fascia details.
+ for x in (-width*.27,width*.27):
+  box("Hood character crease",(x,.945,-length*.34),(.035,.025,length*.22),paint,.012)
+ for x in (-width*.28,-width*.14,0,width*.14,width*.28):
+  box("Grille vertical vane",(x,.66,-length*.535),(.018,.12,.025),chrome,.006)
+ for x in (-width*.36,width*.36):
+  box("Parking sensor",(x,.42,-length*.548),(.055,.055,.018),chrome,.018)
+  box("Rear parking sensor",(x,.42,length*.548),(.055,.055,.018),chrome,.018)
+
+ # Registration plates, rear reflectors, exhaust tips and wiper blades.
+ plate=mat(name+"_Registration_Plate",(.78,.82,.76),.12,.52)
+ box("Front registration plate",(0,.48,-length*.548),(width*.30,.12,.025),plate,.012)
+ box("Rear registration plate",(0,.48,length*.548),(width*.30,.12,.025),plate,.012)
+ for side in (-1,1):
+  bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.055,depth=.12,location=(side*width*.28,.34,length*.53),rotation=(0,math.pi/2,0))
+  tip=bpy.context.object; tip.name="Polished exhaust outlet"; tip.data.materials.append(chrome)
+ for side in (-1,1):
+  blade=box("Windshield wiper blade",(side*.28,1.04,-length*.31),(.035,.025,.48),black,.012)
+  blade.rotation_euler[1]=side*.12
  bpy.ops.object.select_all(action="SELECT")
  bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,name+".glb"),export_format="GLB",use_selection=True,export_apply=True)
  print("GENERATED_VARIANT_VEHICLE",name)
