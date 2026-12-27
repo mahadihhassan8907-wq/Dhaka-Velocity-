@@ -79,6 +79,18 @@ func _run_smoke_checks() -> void:
 				_check(asset_instance != null and asset_instance.get_child_count() > 0, "prototype hero asset must contain renderable child geometry: " + asset_name)
 				asset_instance.free()
 
+	var expanded_traffic_assets := [
+		"Traffic_Taxi_Sedan", "Traffic_Sport_Coupe", "Traffic_Luxury_SUV", "Traffic_Police_Cruiser",
+		"Traffic_Ambulance", "Traffic_City_Bus", "Traffic_Delivery_Van", "Traffic_Rickshaw",
+		"Traffic_Electric_Hatchback", "Traffic_Heavy_Truck"
+	]
+	for asset_name in expanded_traffic_assets:
+		var traffic_asset_path := "res://Assets/WorldKit/" + asset_name + ".glb"
+		_check(ResourceLoader.exists(traffic_asset_path), "expanded traffic variant must be imported: " + asset_name)
+		if ResourceLoader.exists(traffic_asset_path):
+			var traffic_scene := load(traffic_asset_path) as PackedScene
+			_check(traffic_scene != null, "expanded traffic GLB must import as a PackedScene: " + asset_name)
+
 	# New integrated production systems: route planning and on-device telemetry.
 	var road_graph: Node = game.get_node_or_null("Road_Graph_Traffic_Director")
 	_check(road_graph != null, "live world must integrate the road-graph traffic planner")
@@ -106,6 +118,15 @@ func _run_smoke_checks() -> void:
 	_check(game.get_node_or_null("Character_Performance_Director") != null, "character facial performance director must be integrated into the live world")
 	_check(game.get_node_or_null("NPC_Traffic_Awareness") != null, "NPC traffic perception director must be integrated into the live world")
 	_check(game.get_node_or_null("World_Audio_Director") != null, "layered world ambience director must be integrated into the live world")
+	var population_director: Node = game.get_node_or_null("World_Population_Director")
+	_check(population_director != null, "live world must integrate the streamed high-density crowd and traffic director")
+	if population_director != null:
+		var population_audit: Dictionary = population_director.call("get_population_audit")
+		_check(bool(population_audit.get("streamed", false)), "crowd and traffic populations must use distance-aware streaming visibility")
+		_check(int(population_audit.get("ambient_pedestrians", 0)) == 72, "ultra population preset must add seventy-two animated ambient citizens beyond the eight interactive named pedestrians")
+		_check(int(population_audit.get("ambient_traffic", 0)) == 28, "ultra population preset must add twenty-eight ambient traffic vehicles beyond the authored core traffic")
+		_check((population_audit.get("character_variants", []) as Array).size() >= 10, "crowd population must rotate through at least ten distinct rigged character GLBs")
+		_check((population_audit.get("vehicle_variants", []) as Array).size() >= 10, "ambient traffic must rotate through at least ten authored vehicle classes")
 	var life_director: Node = game.get_node_or_null("Protagonist_Life_Director")
 	_check(life_director != null and int(life_director.call("get_actor_count")) == 2, "the two non-player protagonists must run autonomous daily-life simulation")
 	if life_director != null:
@@ -449,25 +470,25 @@ func _run_smoke_checks() -> void:
 		var ground_audit: Dictionary = wildlife.call("get_ground_wildlife_audit")
 		_check(bool(ground_audit.get("habitat_found", false)) and String(ground_audit.get("habitat_name", "")) == "East_Lakeside_Park", "ground wildlife must bind to the authored lakeside park habitat")
 		_check(int(ground_audit.get("animal_count", 0)) == 8, "ultra quality must populate the park with eight ground animals")
-		_check(int(ground_audit.get("authored_asset_count", 0)) == 8, "all ground wildlife instances must use authored high-detail species GLBs")
+		_check(int(ground_audit.get("authored_asset_count", 0)) == 32, "all ground wildlife instances must use authored high-detail species GLBs")
 		var ground_species: Array = ground_audit.get("species", [])
 		_check(ground_species.has("Street_Dog") and ground_species.has("Park_Cat") and ground_species.has("Monitor_Lizard"), "ground wildlife must include dog, cat and monitor lizard species")
 		_check(String(wildlife.call("_activity_for_species", "Street_Dog")) == "foraging", "street dogs must use species-specific foraging behavior")
 		_check(String(wildlife.call("_activity_for_species", "Park_Cat")) == "grooming", "park cats must use species-specific grooming behavior")
 		_check(String(wildlife.call("_activity_for_species", "Monitor_Lizard")) == "basking", "monitor lizards must use species-specific basking behavior")
-		_check(int(wildlife.call("get_bird_count")) == 20, "ultra quality must spawn a bounded twenty-bird ambient population")
+		_check(int(wildlife.call("get_bird_count")) == 40, "ultra quality must spawn a forty-bird ambient population")
 		wildlife.call("set_quality", 1)
-		_check(int(wildlife.call("get_bird_count")) == 12, "high quality must use a bounded twelve-bird ambient population")
-		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 8, "high quality must scale the river fish school to eight animals")
-		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 5, "high quality must scale park ground wildlife to five animals")
+		_check(int(wildlife.call("get_bird_count")) == 24, "high quality must use a twenty-four-bird ambient population")
+		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 20, "high quality must scale the river fish school to twenty animals")
+		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 20, "high quality must scale park ground wildlife to twenty animals")
 		wildlife.call("set_quality", 0)
-		_check(int(wildlife.call("get_bird_count")) == 8, "standard quality must reduce wildlife population to eight birds")
-		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 5, "standard quality must reduce the river fish school to five animals")
-		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 3, "standard quality must reduce park ground wildlife to three animals")
+		_check(int(wildlife.call("get_bird_count")) == 16, "standard quality must reduce wildlife population to sixteen birds")
+		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 12, "standard quality must reduce the river fish school to twelve animals")
+		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 12, "standard quality must reduce park ground wildlife to twelve animals")
 		wildlife.call("set_quality", 2)
-		_check(int(wildlife.call("get_bird_count")) == 20, "wildlife quality changes must restore the ultra population cleanly")
-		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 12, "ultra quality must restore the river fish school cleanly")
-		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 8, "ultra quality must restore the park ground wildlife population cleanly")
+		_check(int(wildlife.call("get_bird_count")) == 40, "wildlife quality changes must restore the ultra population cleanly")
+		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 32, "ultra quality must restore the river fish school cleanly")
+		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 32, "ultra quality must restore the park ground wildlife population cleanly")
 
 	# Roadside encounter: proximity, rescue outcome, one-time reward and repeat protection.
 	var encounter_director := game.get("random_encounter_director") as Node3D
