@@ -18,16 +18,18 @@ func _process(delta: float) -> void:
 		scan_timer = 0.0
 		_scan_actors()
 	for actor in actors:
-		var node: Node3D = actor.get("node")
-		if not is_instance_valid(node):
+		var node_reference: Variant = actor.get("node")
+		if not is_instance_valid(node_reference):
 			continue
+		var node := node_reference as Node3D
 		var meshes: Array = actor.get("meshes", [])
 		var blink := 1.0 if fposmod(elapsed + float(actor.get("phase", 0.0)), 4.7) < 0.13 else 0.0
 		var jaw_open := (sin(elapsed * 12.0 + float(actor.get("phase", 0.0))) * 0.5 + 0.5) * 0.24 if bool(actor.get("speaking", false)) else 0.0
 		for rig_entry in actor.get("skeletons", []):
-			var skeleton: Skeleton3D = rig_entry.get("skeleton")
-			if not is_instance_valid(skeleton):
+			var skeleton_reference: Variant = rig_entry.get("skeleton")
+			if not is_instance_valid(skeleton_reference):
 				continue
+			var skeleton := skeleton_reference as Skeleton3D
 			var jaw_index: int = int(rig_entry.get("jaw", -1))
 			if jaw_index >= 0:
 				skeleton.set_bone_pose_rotation(jaw_index, Quaternion(Vector3.RIGHT, jaw_open))
@@ -35,9 +37,10 @@ func _process(delta: float) -> void:
 				if int(lid_index) >= 0:
 					skeleton.set_bone_pose_rotation(int(lid_index), Quaternion(Vector3.RIGHT, blink * 0.62))
 		for entry in meshes:
-			var mesh_node: MeshInstance3D = entry.get("mesh")
-			if not is_instance_valid(mesh_node):
+			var mesh_reference: Variant = entry.get("mesh")
+			if not is_instance_valid(mesh_reference):
 				continue
+			var mesh_node := mesh_reference as MeshInstance3D
 			var blink_index: int = int(entry.get("blink", -1))
 			if blink_index >= 0:
 				mesh_node.set_blend_shape_value(blink_index, blink)
@@ -81,7 +84,7 @@ func _scan_actors() -> void:
 	var root := get_parent()
 	if root == null:
 		return
-	var counts := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0, "facial_rigs": 0, "jaw_bones": 0, "blink_bones": 0}
+	var counts := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0, "expression_shapes": 0, "facial_rigs": 0, "jaw_bones": 0, "blink_bones": 0}
 	for candidate in root.find_children("*", "Node3D", true, false):
 		var actor_node := candidate as Node3D
 		var actor_name := actor_node.name.to_lower()
@@ -118,6 +121,9 @@ func _scan_actors() -> void:
 				elif shape_name.contains("smile") or shape_name.contains("happy"):
 					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
 						mesh_entries[mesh_entries.size() - 1]["smile"] = shape_index
+					else:
+						mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": -1, "smile": shape_index})
+					counts["expression_shapes"] += 1
 				else:
 					mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": -1, "smile": shape_index})
 					counts["expression_shapes"] += 1
