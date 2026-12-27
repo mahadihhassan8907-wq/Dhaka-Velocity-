@@ -76,7 +76,7 @@ func _build_bird(species: Dictionary, species_index: int, bird_index: int) -> Di
 			root.set_meta("prototype_hero_asset", asset_names[species_index])
 			var authored_wings: Array[Node3D] = []
 			for candidate in authored_model.find_children("*", "MeshInstance3D", true, false):
-				if String(candidate.name) == "Wing":
+				if String(candidate.name).contains("Wing") and not String(candidate.name).to_lower().contains("feather"):
 					authored_wings.append(candidate as Node3D)
 			if authored_wings.size() >= 2:
 				left_wing = authored_wings[0]
@@ -507,6 +507,15 @@ func _clear_birds() -> void:
 
 func get_bird_count() -> int:
 	return birds.size()
+
+
+func get_bird_authored_asset_count() -> int:
+	var count := 0
+	for bird in birds:
+		var root := bird.get("root") as Node3D
+		if is_instance_valid(root) and root.has_meta("prototype_hero_asset"):
+			count += 1
+	return count
 
 
 func get_species_count() -> int:
