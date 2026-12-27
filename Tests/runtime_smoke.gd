@@ -66,6 +66,7 @@ func _run_smoke_checks() -> void:
 		"Wildlife_Street_Dog", "Wildlife_Park_Cat", "Wildlife_Monitor_Lizard", "Wildlife_River_Fish",
 		"Wildlife_Crow", "Wildlife_Kite", "Wildlife_Egret", "Wildlife_Kingfisher",
 		"Character_Military_Guard", "Character_Police_Officer", "Character_Civilian_Pedestrian",
+		"Character_Civilian_Pedestrian_Office", "Character_Civilian_Pedestrian_Worker",
 		"Vehicle_Cockpit_Interior"
 	]
 	for asset_name in prototype_asset_names:
