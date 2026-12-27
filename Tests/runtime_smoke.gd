@@ -69,7 +69,7 @@ func _run_smoke_checks() -> void:
 		"Vehicle_Cockpit_Interior"
 	]
 	for asset_name in prototype_asset_names:
-		var asset_path := "res://Assets/WorldKit/" + asset_name + ".glb"
+		var asset_path: String = "res://Assets/WorldKit/" + asset_name + ".glb"
 		_check(ResourceLoader.exists(asset_path), "prototype hero asset must be generated and imported: " + asset_name)
 		if ResourceLoader.exists(asset_path):
 			var asset_scene := load(asset_path) as PackedScene
@@ -85,7 +85,7 @@ func _run_smoke_checks() -> void:
 		"Traffic_Electric_Hatchback", "Traffic_Heavy_Truck"
 	]
 	for asset_name in expanded_traffic_assets:
-		var traffic_asset_path := "res://Assets/WorldKit/" + asset_name + ".glb"
+		var traffic_asset_path: String = "res://Assets/WorldKit/" + asset_name + ".glb"
 		_check(ResourceLoader.exists(traffic_asset_path), "expanded traffic variant must be imported: " + asset_name)
 		if ResourceLoader.exists(traffic_asset_path):
 			var traffic_scene := load(traffic_asset_path) as PackedScene
