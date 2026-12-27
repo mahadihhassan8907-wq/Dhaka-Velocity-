@@ -38,6 +38,14 @@ jobs:
           grep -q "WORLD_ASSET_KIT_COMPLETE" world-assets-build.log
           test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 36
 
+      - name: Generate detailed traffic vehicle variants
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/WorldKit/build_traffic_variant_pack.py
+          blender --background --factory-startup --python Tools/WorldKit/build_traffic_variant_pack.py 2>&1 | tee traffic-variants-build.log
+          grep -q "TRAFFIC_VARIANT_PACK_COMPLETE" traffic-variants-build.log
+          test "$(find Assets/WorldKit -maxdepth 1 -name 'Traffic_*.glb' | wc -l)" -ge 10
+
       - name: Generate original rigged character GLBs
         run: |
           set -o pipefail
@@ -60,9 +68,12 @@ jobs:
               ]
           world_paths = [os.path.join("Assets", "WorldKit", name + ".glb") for name in generated_names]
           character_paths = glob.glob("Assets/Characters/*_Original.glb")
+          traffic_paths = glob.glob("Assets/WorldKit/Traffic_*.glb")
           assert len(world_paths) >= 36, f"Expected at least 36 generated WorldKit GLBs, got {len(world_paths)}"
           assert len(character_paths) >= 11, f"Expected at least 11 character GLBs, got {len(character_paths)}"
+          assert len(traffic_paths) >= 10, f"Expected at least 10 traffic variants, got {len(traffic_paths)}"
           assert all(os.path.isfile(path) for path in world_paths), "A generated WorldKit GLB is missing"
+          assert all(os.path.isfile(path) for path in traffic_paths), "A traffic GLB is missing"
 
           def validate_glb_header(path):
               data = open(path, "rb").read()
@@ -85,6 +96,18 @@ jobs:
               assert any("baseColorTexture" in m.get("pbrMetallicRoughness", {}) for m in materials), f"Missing albedo texture binding: {path}"
               assert any("bufferView" in image for image in images), f"Texture must be embedded in GLB: {path}"
               print(f"VALID_PBR_GLB {os.path.basename(path)} {len(data)} bytes images={len(images)} textures={len(textures)}")
+
+          # Traffic models are authored by a separate geometry/material generator.
+          # Check the full pack's GLB integrity and ensure the new wheel detail pass exists.
+          for path in traffic_paths:
+              data = validate_glb_header(path)
+              json_length = struct.unpack_from("<I", data, 12)[0]
+              document = json.loads(data[20:20 + json_length].decode("utf-8"))
+              node_names = [node.get("name", "").lower() for node in document.get("nodes", [])]
+              assert document.get("meshes") and document.get("materials"), f"Missing vehicle geometry/materials: {path}"
+              assert any("spoke" in name for name in node_names), f"Missing detailed alloy spokes: {path}"
+              assert any("brake" in name for name in node_names), f"Missing brake assembly: {path}"
+              print(f"VALID_DETAILED_TRAFFIC_GLB {os.path.basename(path)} {len(data)} bytes meshes={len(document['meshes'])}")
 
           for path in character_paths:
               data = validate_glb_header(path)
@@ -136,4 +159,5 @@ jobs:
           name: DhakaVelocity-WorldAssetKit
           path: |
             world-assets-build.log
+            traffic-variants-build.log
             character-assets-build.log
