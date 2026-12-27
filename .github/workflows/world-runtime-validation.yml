@@ -18,7 +18,7 @@ on:
 
 permissions:
   # Validate the complete current branch head after gameplay-system updates.
-  contents: write
+  contents: read
 
 concurrency:
   group: dhaka-velocity-world-validation-headless-${{ github.ref }}
@@ -47,15 +47,12 @@ jobs:
           test -s Assets/WorldKit/Dhaka_Office_Tower.glb
           echo "Committed WorldKit GLB library is present." | tee build/world-asset-build.log
 
-      - name: Build prototype hero asset pack (wildlife, military, police, civilians and cockpit)
+      - name: Verify committed prototype hero GLB asset pack
         run: |
-          python3 -m py_compile Tools/WorldKit/build_prototype_hero_assets.py
-          set -o pipefail
-          blender --background --factory-startup --python Tools/WorldKit/build_prototype_hero_assets.py 2>&1 | tee build/prototype-hero-assets.log
-          grep -q 'PROTOTYPE_HERO_ASSET_PACK_COMPLETE' build/prototype-hero-assets.log
           for asset in Wildlife_Street_Dog Wildlife_Park_Cat Wildlife_Monitor_Lizard Wildlife_River_Fish Wildlife_Crow Wildlife_Kite Wildlife_Egret Wildlife_Kingfisher Character_Military_Guard Character_Police_Officer Character_Civilian_Pedestrian Character_Civilian_Pedestrian_Office Character_Civilian_Pedestrian_Worker Vehicle_Cockpit_Interior; do
             test -s "Assets/WorldKit/${asset}.glb"
           done
+          echo "Committed wildlife, character and cockpit GLBs are present." | tee build/prototype-hero-assets.log
 
       - name: Verify committed expanded traffic vehicle variants
         run: |
@@ -73,19 +70,6 @@ jobs:
         run: |
           test -s Assets/Train/DhakaVelocity_Regional_Train.glb
           echo "Committed regional train GLB is present." | tee build/train-asset-build.log
-
-      - name: Commit generated GLB hero assets to the feature branch
-        if: github.actor != 'github-actions[bot]'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/WorldKit/*.glb Assets/Train/*.glb Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
-          if git diff --cached --quiet; then
-            echo "Generated asset outputs are already current."
-          else
-            git commit -m "Add generated prototype hero GLB assets"
-            git push
-          fi
 
       - name: Download Godot 4.4.1
         run: |
