@@ -216,3 +216,11 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - Added taxi sedan, sport coupe, luxury SUV, police cruiser, ambulance, city bus, delivery van, rickshaw, electric hatchback and heavy truck models.
 - Wildlife budgets increased to Standard/High/Ultra: birds 16/24/40, fish 12/20/32, ground animals 12/20/32.
 - Streaming keeps the additional crowd/traffic near the playable city core and hides them outside the active region. It does not simulate full population density across all distant districts. These Blender-authored procedural PBR meshes are not photogrammetry or proof of GTA VI parity; hand-sculpted AAA hero models, detailed rigged animation and district-wide population AI remain production work.
+
+
+## Expanded world population and asset variety — 27 December 2026
+- Added a streamed local-city ambient crowd of 24 / 48 / 72 citizens and 10 / 18 / 28 traffic vehicles for Standard / High / Ultra. These are additional to the eight interactive named pedestrians and ten core traffic actors.
+- Crowd now rotates through ten distinct civilian character assets: eight existing named civilian NPC GLBs plus two new Blender-authored office-worker and high-visibility-worker GLBs. Protagonist meshes are not used as ambient crowd clones.
+- Added ten new traffic GLBs: taxi sedan, sport coupe, luxury SUV, police cruiser, ambulance, city bus, delivery van, rickshaw, electric hatchback and heavy truck. Together with six existing road vehicle classes, ambient traffic can rotate through sixteen types.
+- Wildlife counts now scale Standard / High / Ultra as birds 16 / 24 / 40, river fish 12 / 20 / 32 and ground animals 12 / 20 / 32. Bird, fish, dog, cat and monitor-lizard populations instantiate authored WorldKit GLBs.
+- Population is streamed/visibility-managed around the playable city core and uses lightweight ambient movement; it is not a full simulation of every NPC across the entire map. Generated PBR models are procedural authored geometry, not photogrammetry or hand-sculpted GTA VI-equivalent AAA assets. Full citywide schedules, deep social interaction, production motion capture, and bespoke hero assets remain open.
