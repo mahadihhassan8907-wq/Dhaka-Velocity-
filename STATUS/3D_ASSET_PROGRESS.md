@@ -117,3 +117,10 @@
 - Added lightweight furniture collision proxies so the new interior props do not behave as purely decorative walk-through geometry.
 - Added CI assertions for all three imported home kits, minimum mesh detail, and collision coverage.
 - These are furnished ground-floor home interiors, not yet a full enterable multi-storey building/interior system.
+
+
+## Prototype hero asset upgrade — 27 December 2026
+- Added a Blender-authored PBR hero-asset generator for eight local wildlife species/types (dog, cat, monitor lizard, river fish, crow, kite, egret and kingfisher), military guard, police officer, civilian pedestrian and a vehicle cockpit interior.
+- Ground wildlife now instantiates the authored dog/cat/monitor-lizard GLBs when present, retaining procedural fallbacks for safe startup. Military patrols instantiate the authored guard GLB; dispatched police units include an authored officer occupant. The runtime still drives the existing movement/behavior logic.
+- CI now builds and imports the pack, tests all 12 GLBs for loadable geometry, and commits generated GLBs back to the feature branch so they are not left only in a temporary build artifact.
+- These are detailed procedural hero assets with layered geometry and procedural PBR material response. They are not photogrammetry, handcrafted AAA sculpting, motion-capture rigs, or proof of GTA VI visual parity. Civilian crowd integration, animal skeletal locomotion, animated cockpit controls, unique district hero buildings, and complete vehicle interiors remain open.
