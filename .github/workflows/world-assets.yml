@@ -49,10 +49,20 @@ jobs:
         run: |
           python3 - <<'PY'
           import glob, os, struct, json
-          world_paths = glob.glob("Assets/WorldKit/*.glb")
+          # Validate exactly the 36+ WorldKit models emitted by this generator run.
+          # The directory also contains older prototype hero assets (e.g. the cockpit
+          # interior) that use a separate material pipeline and must not be subjected
+          # to this generator's embedded-texture contract.
+          with open("world-assets-build.log", encoding="utf-8") as log:
+              generated_names = [
+                  line.split("GENERATED_WORLD_ASSET ", 1)[1].strip()
+                  for line in log if "GENERATED_WORLD_ASSET " in line
+              ]
+          world_paths = [os.path.join("Assets", "WorldKit", name + ".glb") for name in generated_names]
           character_paths = glob.glob("Assets/Characters/*_Original.glb")
-          assert len(world_paths) >= 36, f"Expected at least 36 world GLBs, got {len(world_paths)}"
+          assert len(world_paths) >= 36, f"Expected at least 36 generated WorldKit GLBs, got {len(world_paths)}"
           assert len(character_paths) >= 11, f"Expected at least 11 character GLBs, got {len(character_paths)}"
+          assert all(os.path.isfile(path) for path in world_paths), "A generated WorldKit GLB is missing"
 
           def validate_glb_header(path):
               data = open(path, "rb").read()
