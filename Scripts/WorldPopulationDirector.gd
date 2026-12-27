@@ -116,7 +116,7 @@ func _spawn_crowd() -> void:
    animator = animators[0] as AnimationPlayer
    _play_walk(animator)
   var axis_is_z := index % 2 == 0
-  var road := ROAD_COORDS[(index / 2) % ROAD_COORDS.size()]
+  var road := ROAD_COORDS[int(index / 2) % ROAD_COORDS.size()]
   var side := -1.0 if index % 4 < 2 else 1.0
   if axis_is_z:
    root.position = Vector3(road + side * 8.5,0.0,rng.randf_range(-112.0,112.0))
