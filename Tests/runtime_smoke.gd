@@ -61,6 +61,24 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Every prototype hero asset must be generated, imported and instantiable before gameplay tests.
+	var prototype_asset_names := [
+		"Wildlife_Street_Dog", "Wildlife_Park_Cat", "Wildlife_Monitor_Lizard", "Wildlife_River_Fish",
+		"Wildlife_Crow", "Wildlife_Kite", "Wildlife_Egret", "Wildlife_Kingfisher",
+		"Character_Military_Guard", "Character_Police_Officer", "Character_Civilian_Pedestrian",
+		"Vehicle_Cockpit_Interior"
+	]
+	for asset_name in prototype_asset_names:
+		var asset_path := "res://Assets/WorldKit/" + asset_name + ".glb"
+		_check(ResourceLoader.exists(asset_path), "prototype hero asset must be generated and imported: " + asset_name)
+		if ResourceLoader.exists(asset_path):
+			var asset_scene := load(asset_path) as PackedScene
+			_check(asset_scene != null, "prototype hero GLB must import as a PackedScene: " + asset_name)
+			if asset_scene != null:
+				var asset_instance := asset_scene.instantiate()
+				_check(asset_instance != null and asset_instance.get_child_count() > 0, "prototype hero asset must contain renderable child geometry: " + asset_name)
+				asset_instance.free()
+
 	# New integrated production systems: route planning and on-device telemetry.
 	var road_graph: Node = game.get_node_or_null("Road_Graph_Traffic_Director")
 	_check(road_graph != null, "live world must integrate the road-graph traffic planner")
@@ -431,6 +449,7 @@ func _run_smoke_checks() -> void:
 		var ground_audit: Dictionary = wildlife.call("get_ground_wildlife_audit")
 		_check(bool(ground_audit.get("habitat_found", false)) and String(ground_audit.get("habitat_name", "")) == "East_Lakeside_Park", "ground wildlife must bind to the authored lakeside park habitat")
 		_check(int(ground_audit.get("animal_count", 0)) == 8, "ultra quality must populate the park with eight ground animals")
+		_check(int(ground_audit.get("authored_asset_count", 0)) == 8, "all ground wildlife instances must use authored high-detail species GLBs")
 		var ground_species: Array = ground_audit.get("species", [])
 		_check(ground_species.has("Street_Dog") and ground_species.has("Park_Cat") and ground_species.has("Monitor_Lizard"), "ground wildlife must include dog, cat and monitor lizard species")
 		_check(String(wildlife.call("_activity_for_species", "Street_Dog")) == "foraging", "street dogs must use species-specific foraging behavior")
