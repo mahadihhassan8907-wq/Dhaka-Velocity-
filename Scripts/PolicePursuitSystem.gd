@@ -109,6 +109,16 @@ func _spawn_police_unit() -> void:
 	add_child(unit)
 	unit.set_meta("pursuit_role", police_units.size())
 	_build_police_vehicle(unit)
+	var officer_asset_path := "res://Assets/WorldKit/Character_Police_Officer.glb"
+	if ResourceLoader.exists(officer_asset_path):
+		var officer_scene := load(officer_asset_path) as PackedScene
+		if officer_scene != null:
+			var officer := officer_scene.instantiate()
+			officer.name = "Authored_Police_Officer"
+			officer.position = Vector3(0.0, 0.12, -0.18)
+			officer.scale = Vector3.ONE * 0.48
+			unit.add_child(officer)
+			unit.set_meta("authored_police_occupant", true)
 	police_units.append(unit)
 
 

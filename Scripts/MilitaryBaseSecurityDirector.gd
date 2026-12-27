@@ -49,46 +49,55 @@ func _build_guards() -> void:
 		guard.position = patrol_points[i]
 		guard.set_meta("military_patrol_guard", true)
 		add_child(guard)
-		var body := MeshInstance3D.new()
-		var capsule := CapsuleMesh.new()
-		capsule.radius = 0.34
-		capsule.height = 1.72
-		body.mesh = capsule
-		var uniform := StandardMaterial3D.new()
-		uniform.albedo_color = Color(0.16,0.25,0.18)
-		uniform.roughness = 0.88
-		body.material_override = uniform
-		body.position.y = 0.94
-		guard.add_child(body)
-		var vest := MeshInstance3D.new()
-		var vest_mesh := BoxMesh.new()
-		vest_mesh.size = Vector3(0.62,0.58,0.28)
-		vest.mesh = vest_mesh
-		vest.position = Vector3(0.0,1.12,-0.02)
-		var vest_mat := StandardMaterial3D.new()
-		vest_mat.albedo_color = Color(0.075,0.105,0.08)
-		vest_mat.roughness = 0.96
-		vest.material_override = vest_mat
-		guard.add_child(vest)
-		var head := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.24
-		sphere.height = 0.48
-		head.mesh = sphere
-		var skin := StandardMaterial3D.new()
-		skin.albedo_color = Color(0.48,0.34,0.25)
-		head.material_override = skin
-		head.position.y = 1.94
-		guard.add_child(head)
-		var cap := MeshInstance3D.new()
-		var cap_mesh := CylinderMesh.new()
-		cap_mesh.top_radius = 0.25
-		cap_mesh.bottom_radius = 0.27
-		cap_mesh.height = 0.16
-		cap.mesh = cap_mesh
-		cap.position.y = 2.17
-		cap.material_override = uniform
-		guard.add_child(cap)
+		var guard_asset_path := "res://Assets/WorldKit/Character_Military_Guard.glb"
+		var guard_asset_scene := load(guard_asset_path) as PackedScene if ResourceLoader.exists(guard_asset_path) else null
+		if guard_asset_scene != null:
+			var authored_guard := guard_asset_scene.instantiate()
+			authored_guard.name = "Authored_Military_Guard_Visual"
+			authored_guard.scale = Vector3.ONE * 0.92
+			guard.add_child(authored_guard)
+			guard.set_meta("prototype_hero_asset", "Character_Military_Guard")
+		else:
+			var body := MeshInstance3D.new()
+			var capsule := CapsuleMesh.new()
+			capsule.radius = 0.34
+			capsule.height = 1.72
+			body.mesh = capsule
+			var uniform := StandardMaterial3D.new()
+			uniform.albedo_color = Color(0.16,0.25,0.18)
+			uniform.roughness = 0.88
+			body.material_override = uniform
+			body.position.y = 0.94
+			guard.add_child(body)
+			var vest := MeshInstance3D.new()
+			var vest_mesh := BoxMesh.new()
+			vest_mesh.size = Vector3(0.62,0.58,0.28)
+			vest.mesh = vest_mesh
+			vest.position = Vector3(0.0,1.12,-0.02)
+			var vest_mat := StandardMaterial3D.new()
+			vest_mat.albedo_color = Color(0.075,0.105,0.08)
+			vest_mat.roughness = 0.96
+			vest.material_override = vest_mat
+			guard.add_child(vest)
+			var head := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.24
+			sphere.height = 0.48
+			head.mesh = sphere
+			var skin := StandardMaterial3D.new()
+			skin.albedo_color = Color(0.48,0.34,0.25)
+			head.material_override = skin
+			head.position.y = 1.94
+			guard.add_child(head)
+			var cap := MeshInstance3D.new()
+			var cap_mesh := CylinderMesh.new()
+			cap_mesh.top_radius = 0.25
+			cap_mesh.bottom_radius = 0.27
+			cap_mesh.height = 0.16
+			cap.mesh = cap_mesh
+			cap.position.y = 2.17
+			cap.material_override = uniform
+			guard.add_child(cap)
 		guards.append(guard)
 		guard_targets.append((i+2)%patrol_points.size())
 		guard_states.append("PATROL")
@@ -206,7 +215,7 @@ func _process(delta: float) -> void:
 	for state in guard_states:
 		if state == "SEARCH":
 			coordinated_searches += 1
-	audit = {"guards":guards.size(),"patrols":guards.size(),"alert":alert_state,"alert_level":alert_level,"barriers":barrier_arms.size(),"investigating":investigating,"pursuing":pursuing,"visible_intruder":visible,"squad_radio_calls":squad_radio_calls,"coordinated_searches":coordinated_searches,"guard_roles":guard_roles.duplicate(),"cover_decisions":cover_decisions,"guards_in_cover":guards_in_cover}
+	audit = {"guards":guards.size(),"patrols":guards.size(),"alert":alert_state,"alert_level":alert_level,"barriers":barrier_arms.size(),"investigating":investigating,"pursuing":pursuing,"visible_intruder":visible,"squad_radio_calls":squad_radio_calls,"coordinated_searches":coordinated_searches,"guard_roles":guard_roles.duplicate(),"cover_decisions":cover_decisions,"guards_in_cover":guards_in_cover,"authored_guard_assets":_count_authored_guard_assets()}
 
 func _update_guard(index: int, delta: float, intruder: Vector3, visible: bool) -> void:
 	var guard := guards[index]
@@ -345,10 +354,20 @@ func _find_cover_position(guard: Node3D, threat_position: Vector3) -> Vector3:
 
 
 func _squad_offset(index: int, radius: float) -> Vector3:
-	if index == 0:
-		return Vector3.ZERO
-	var phase := float(index - 1) * PI * 0.75
-	return Vector3(cos(phase), 0.0, sin(phase)) * radius
+	# Give each assigned role a deliberate approach sector instead of placing
+	# every guard on a generic radial ring around the last-known position.
+	var safe_radius := maxf(1.0, radius)
+	match guard_roles[clampi(index, 0, guard_roles.size() - 1)]:
+		"LEAD_INTERCEPT":
+			return Vector3(0.0, 0.0, -safe_radius * 0.55)
+		"LEFT_FLANK":
+			return Vector3(-safe_radius, 0.0, -safe_radius * 0.20)
+		"RIGHT_FLANK":
+			return Vector3(safe_radius, 0.0, -safe_radius * 0.20)
+		"REAR_CONTAIN":
+			return Vector3(0.0, 0.0, safe_radius * 1.25)
+		_:
+			return Vector3.ZERO
 
 func _get_player_position() -> Vector3:
 	if not is_instance_valid(world_root):
@@ -368,3 +387,11 @@ func _is_player_sprinting_or_driving() -> bool:
 
 func get_security_audit() -> Dictionary:
 	return audit.duplicate(true)
+
+
+func _count_authored_guard_assets() -> int:
+	var count := 0
+	for guard in guards:
+		if is_instance_valid(guard) and guard.has_meta("prototype_hero_asset"):
+			count += 1
+	return count

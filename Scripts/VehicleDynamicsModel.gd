@@ -9,6 +9,7 @@ const MAX_SUSPENSION_TRAVEL := 0.12
 var lateral_velocity := 0.0
 var suspension_offsets: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var suspension_velocities: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var wheel_normal_loads: Array[float] = [0.25, 0.25, 0.25, 0.25]
 var elapsed := 0.0
 var yaw_rate := 0.0
 var slip_angle := 0.0
@@ -57,7 +58,8 @@ func step(delta: float, speed: float, steering: float, traction: float, braking:
 	yaw_rate = lerpf(yaw_rate, target_yaw_rate, 1.0 - exp(-5.5 * safe_delta))
 	for wheel_index in range(4):
 		var wheel_slip := absf(steer) * speed_ratio * (0.45 if wheel_index < 2 else 0.28) + (0.34 if handbrake else 0.0)
-		var heat_input := wheel_slip * (8.0 if drifting else 3.0) + longitudinal_demand * 1.8
+		var corner_load := wheel_normal_loads[wheel_index]
+		var heat_input := wheel_slip * (8.0 if drifting else 3.0) * (0.75 + corner_load) + longitudinal_demand * 1.8 * corner_load * 4.0
 		tire_temperatures[wheel_index] = clampf(tire_temperatures[wheel_index] + (heat_input - (tire_temperatures[wheel_index] - 24.0) * 0.12) * safe_delta, 20.0, 125.0)
 		tire_wear[wheel_index] = clampf(tire_wear[wheel_index] + wheel_slip * safe_delta * 0.0008, 0.0, 1.0)
 	if absf(speed) < 0.25:
@@ -66,6 +68,21 @@ func step(delta: float, speed: float, steering: float, traction: float, braking:
 	elapsed += safe_delta
 	var pitch_load := (0.085 if braking else -0.025 * clampf(throttle, 0.0, 1.0)) * speed_ratio
 	var roll_load := steer * speed_ratio * grip * (0.055 if not drifting else 0.075)
+	# Dynamic axle/corner loading transfers normal force under braking and cornering.
+	# The four values are normalized so total tire load remains one vehicle weight.
+	var load_front := clampf(0.25 + pitch_load * 0.62, 0.12, 0.38)
+	var load_left := clampf(0.25 + roll_load * 0.48, 0.12, 0.38)
+	wheel_normal_loads = [
+		load_front + (load_left - 0.25),
+		load_front - (load_left - 0.25),
+		(0.5 - load_front) + (0.25 - load_left),
+		(0.5 - load_front) - (0.25 - load_left)
+	]
+	var load_total := 0.0
+	for corner_load in wheel_normal_loads:
+		load_total += maxf(0.05, corner_load)
+	for wheel_index in range(4):
+		wheel_normal_loads[wheel_index] = maxf(0.05, wheel_normal_loads[wheel_index]) / load_total
 	var targets: Array[float] = [
 		pitch_load + roll_load,
 		pitch_load - roll_load,
@@ -86,6 +103,7 @@ func step(delta: float, speed: float, steering: float, traction: float, braking:
 	return {
 		"lateral_velocity": lateral_velocity,
 		"suspension_offsets": suspension_offsets.duplicate(),
+		"wheel_normal_loads": wheel_normal_loads.duplicate(),
 		"grip": grip,
 		"brake_fade": brake_fade,
 		"brake_temperature": brake_temperature,
@@ -111,6 +129,7 @@ func reset() -> void:
 	lateral_velocity = 0.0
 	suspension_offsets = [0.0, 0.0, 0.0, 0.0]
 	suspension_velocities = [0.0, 0.0, 0.0, 0.0]
+	wheel_normal_loads = [0.25, 0.25, 0.25, 0.25]
 	elapsed = 0.0
 	yaw_rate = 0.0
 	slip_angle = 0.0
@@ -150,5 +169,6 @@ func get_tire_state() -> Dictionary:
 		"brake_temperature": brake_temperature,
 		"engine_temperature": engine_temperature,
 		"engine_stress": engine_stress,
-		"drivetrain_condition": drivetrain_condition
+		"drivetrain_condition": drivetrain_condition,
+		"wheel_normal_loads": wheel_normal_loads.duplicate()
 	}

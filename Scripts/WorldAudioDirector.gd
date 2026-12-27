@@ -89,8 +89,11 @@ func _update_spatial_occlusion(world_root: Node) -> void:
 		if blocked:
 			occluded_spatial_beds += 1
 		spatial_player.set_meta("occluded", blocked)
-		spatial_player.attenuation_filter_cutoff_hz = 4200.0 if blocked or interior_muffle_active else 20500.0
-		spatial_player.attenuation_filter_db = -8.0 if blocked else 0.0
+		var target_cutoff := 4200.0 if blocked or interior_muffle_active else 20500.0
+		var target_attenuation := -8.0 if blocked else 0.0
+		# Smooth the acoustic transition to avoid audible filter pumping at doorway edges.
+		spatial_player.attenuation_filter_cutoff_hz = move_toward(spatial_player.attenuation_filter_cutoff_hz, target_cutoff, 2600.0)
+		spatial_player.attenuation_filter_db = move_toward(spatial_player.attenuation_filter_db, target_attenuation, 2.0)
 
 
 func _add_bed(key: String, base_frequency: float, volume: float, amplitude: float) -> void:

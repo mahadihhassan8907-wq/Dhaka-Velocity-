@@ -61,16 +61,87 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Every prototype hero asset must be generated, imported and instantiable before gameplay tests.
+	var prototype_asset_names := [
+		"Wildlife_Street_Dog", "Wildlife_Park_Cat", "Wildlife_Monitor_Lizard", "Wildlife_River_Fish",
+		"Wildlife_Crow", "Wildlife_Kite", "Wildlife_Egret", "Wildlife_Kingfisher",
+		"Character_Military_Guard", "Character_Police_Officer", "Character_Civilian_Pedestrian",
+		"Character_Civilian_Pedestrian_Office", "Character_Civilian_Pedestrian_Worker",
+		"Vehicle_Cockpit_Interior"
+	]
+	for asset_name in prototype_asset_names:
+		var asset_path: String = "res://Assets/WorldKit/" + asset_name + ".glb"
+		_check(ResourceLoader.exists(asset_path), "prototype hero asset must be generated and imported: " + asset_name)
+		if ResourceLoader.exists(asset_path):
+			var asset_scene := load(asset_path) as PackedScene
+			_check(asset_scene != null, "prototype hero GLB must import as a PackedScene: " + asset_name)
+			if asset_scene != null:
+				var asset_instance := asset_scene.instantiate()
+				_check(asset_instance != null and asset_instance.get_child_count() > 0, "prototype hero asset must contain renderable child geometry: " + asset_name)
+				asset_instance.free()
+
+	var expanded_traffic_assets := [
+		"Traffic_Taxi_Sedan", "Traffic_Sport_Coupe", "Traffic_Luxury_SUV", "Traffic_Police_Cruiser",
+		"Traffic_Ambulance", "Traffic_City_Bus", "Traffic_Delivery_Van", "Traffic_Rickshaw",
+		"Traffic_Electric_Hatchback", "Traffic_Heavy_Truck"
+	]
+	for asset_name in expanded_traffic_assets:
+		var traffic_asset_path: String = "res://Assets/WorldKit/" + asset_name + ".glb"
+		_check(ResourceLoader.exists(traffic_asset_path), "expanded traffic variant must be imported: " + asset_name)
+		if ResourceLoader.exists(traffic_asset_path):
+			var traffic_scene := load(traffic_asset_path) as PackedScene
+			_check(traffic_scene != null, "expanded traffic GLB must import as a PackedScene: " + asset_name)
+
+	# New integrated production systems: route planning and on-device telemetry.
+	var road_graph: Node = game.get_node_or_null("Road_Graph_Traffic_Director")
+	_check(road_graph != null, "live world must integrate the road-graph traffic planner")
+	if road_graph != null:
+		road_graph.call("register_node", "test_a", Vector3(0.0, 0.0, 0.0))
+		road_graph.call("register_node", "test_b", Vector3(10.0, 0.0, 0.0))
+		road_graph.call("register_node", "test_c", Vector3(20.0, 0.0, 0.0))
+		road_graph.call("register_node", "test_d", Vector3(10.0, 0.0, 10.0))
+		road_graph.call("connect_nodes", "test_a", "test_b")
+		road_graph.call("connect_nodes", "test_b", "test_c")
+		road_graph.call("connect_nodes", "test_a", "test_d")
+		road_graph.call("connect_nodes", "test_d", "test_c")
+		var planned_route: Array = road_graph.call("find_route", "test_a", "test_c")
+		_check(planned_route.size() >= 3 and planned_route[0] == "test_a" and planned_route[-1] == "test_c", "road graph must return a connected weighted route between authored nodes")
+		_check(String(road_graph.call("get_audit").get("planner", "")) == "distance_weighted_dijkstra", "road graph audit must expose the active shortest-path planner")
+	var runtime_profiler: Node = game.get_node_or_null("Runtime_Device_Profiler")
+	_check(runtime_profiler != null, "live world must integrate runtime device profiling")
+	if runtime_profiler != null:
+		var device_audit: Dictionary = runtime_profiler.call("get_audit")
+		_check(device_audit.has("fps") and device_audit.has("frame_ms_p95") and device_audit.has("memory_static_mb"), "runtime profiler must report frame pacing and static memory")
+		_check(device_audit.has("render_geometry_nodes") and device_audit.has("physics_bodies") and device_audit.has("audio_players"), "runtime profiler must report render, physics and audio scene complexity")
+
 	# New production-facing directors must be present in the actual world scene.
 	_check(game.get_node_or_null("Cinematic_Mission_Director") != null, "cinematic mission director must be integrated into the live world")
 	_check(game.get_node_or_null("Character_Performance_Director") != null, "character facial performance director must be integrated into the live world")
 	_check(game.get_node_or_null("NPC_Traffic_Awareness") != null, "NPC traffic perception director must be integrated into the live world")
 	_check(game.get_node_or_null("World_Audio_Director") != null, "layered world ambience director must be integrated into the live world")
+	var population_director: Node = game.get_node_or_null("World_Population_Director")
+	_check(population_director != null, "live world must integrate the streamed high-density crowd and traffic director")
+	if population_director != null:
+		var population_audit: Dictionary = population_director.call("get_population_audit")
+		_check(bool(population_audit.get("streamed", false)), "crowd and traffic populations must use distance-aware streaming visibility")
+		_check(int(population_audit.get("ambient_pedestrians", 0)) == 72, "ultra population preset must add seventy-two animated ambient citizens beyond the eight interactive named pedestrians")
+		_check(int(population_audit.get("ambient_traffic", 0)) == 28, "ultra population preset must add twenty-eight ambient traffic vehicles beyond the authored core traffic")
+		_check((population_audit.get("character_variants", []) as Array).size() >= 10, "crowd population must rotate through at least ten distinct rigged character GLBs")
+		_check((population_audit.get("vehicle_variants", []) as Array).size() >= 10, "ambient traffic must rotate through at least ten authored vehicle classes")
+		population_director.call("set_quality", 1)
+		var high_population_audit: Dictionary = population_director.call("get_population_audit")
+		_check(int(high_population_audit.get("ambient_pedestrians", 0)) == 48 and int(high_population_audit.get("ambient_traffic", 0)) == 18, "high graphics preset must scale the streamed population to forty-eight citizens and eighteen traffic vehicles")
+		population_director.call("set_quality", 0)
+		var standard_population_audit: Dictionary = population_director.call("get_population_audit")
+		_check(int(standard_population_audit.get("ambient_pedestrians", 0)) == 24 and int(standard_population_audit.get("ambient_traffic", 0)) == 10, "standard graphics preset must scale the streamed population to twenty-four citizens and ten traffic vehicles")
+		population_director.call("set_quality", 2)
 	var life_director: Node = game.get_node_or_null("Protagonist_Life_Director")
 	_check(life_director != null and int(life_director.call("get_actor_count")) == 2, "the two non-player protagonists must run autonomous daily-life simulation")
 	if life_director != null:
 		var life_activity := String(life_director.call("get_actor_activity", 1))
 		_check(["morning_exercise", "commute", "work_and_errands", "social_time", "evening_leisure", "rest_at_home"].has(life_activity), "autonomous protagonist must select one of six time-of-day routines")
+		var city_life_audit: Dictionary = life_director.call("get_city_life_audit")
+		_check(int(city_life_audit.get("autonomous_actors", 0)) == 2 and city_life_audit.has("commute_states"), "inactive protagonists must expose daily commute and activity telemetry")
 		var social_actors: Dictionary = life_director.get("actors")
 		var social_first: Dictionary = social_actors[1]
 		var social_second: Dictionary = social_actors[2]
@@ -90,6 +161,7 @@ func _run_smoke_checks() -> void:
 	_check(live_audio.call("get_audit").has("spatial_occlusion_checks"), "spatial ambience must expose geometry-aware occlusion regression telemetry")
 	var live_character_performance: Node = game.get_node("Character_Performance_Director")
 	_check(live_character_performance.call("get_audit").has("facial_meshes"), "character performance audit must report authored facial morph coverage")
+	_check(live_character_performance.call("get_audit").has("expression_shapes") and live_character_performance.has_method("set_emotion"), "character performance must expose authored smile-expression support alongside blink and mouth animation")
 	var facial_rig_audit: Dictionary = live_character_performance.call("get_audit")
 	_check(int(facial_rig_audit.get("facial_rigs", 0)) >= 1 and int(facial_rig_audit.get("jaw_bones", 0)) >= 1 and int(facial_rig_audit.get("blink_bones", 0)) >= 2, "live protagonist GLBs must expose jaw and bilateral eyelid bones to facial performance")
 	var live_traffic_awareness: Node = game.get_node("NPC_Traffic_Awareness")
@@ -145,6 +217,12 @@ func _run_smoke_checks() -> void:
 	var tire_dynamics := VehicleDynamicsModel.new()
 	var tire_state: Dictionary = tire_dynamics.call("step", 0.016, 24.0, 0.92, 0.72, true, 0.85, true, true)
 	_check(float(tire_state.get("friction_budget", 1.0)) <= 1.0, "combined throttle, braking and cornering demand must be limited by the tire friction circle")
+	var wheel_loads: Array = tire_state.get("wheel_normal_loads", [])
+	_check(wheel_loads.size() == 4, "vehicle dynamics must expose independent normal load at all four tire contact patches")
+	var total_wheel_load := 0.0
+	for wheel_load in wheel_loads:
+		total_wheel_load += float(wheel_load)
+	_check(absf(total_wheel_load - 1.0) < 0.02, "dynamic tire load transfer must conserve normalized vehicle weight")
 	_check(float(tire_state.get("yaw_rate", 0.0)) > 0.0 and absf(float(tire_state.get("slip_angle", 0.0))) > 0.0, "vehicle dynamics must expose responsive yaw and tire slip state")
 	for tire_step in range(90):
 		tire_dynamics.call("step", 0.016, 26.0, 0.95, 0.65, true, 0.9, true, true)
@@ -157,6 +235,8 @@ func _run_smoke_checks() -> void:
 	tire_dynamics.call("reset")
 	var reset_tire_state: Dictionary = tire_dynamics.call("get_tire_state")
 	_check(float(reset_tire_state.get("yaw_rate", 1.0)) == 0.0 and float(reset_tire_state.get("slip_angle", 1.0)) == 0.0, "vehicle tire dynamics must reset yaw and slip state cleanly")
+	var reset_loads: Array = reset_tire_state.get("wheel_normal_loads", [])
+	_check(reset_loads.size() == 4 and absf(float(reset_loads[0]) - 0.25) < 0.001, "vehicle dynamics reset must restore equal static wheel loads")
 	_check(float(tire_audit.get("brake_temperature", 0.0)) > 28.0, "sustained braking must build brake heat")
 	_check(float(tire_audit.get("engine_temperature", 0.0)) > 78.0, "sustained engine load must raise engine temperature")
 	_check(tire_audit.has("engine_stress") and tire_audit.has("drivetrain_condition"), "vehicle dynamics must expose thermal stress and drivetrain health")
@@ -393,26 +473,32 @@ func _run_smoke_checks() -> void:
 		_check(species_names.has("Kingfisher"), "wildlife roster must include the low-flying kingfisher species")
 		var aquatic_audit: Dictionary = wildlife.call("get_aquatic_audit")
 		_check(bool(aquatic_audit.get("habitat_found", false)), "wildlife director must bind aquatic fauna to the authored Buriganga river habitat")
-		_check(int(aquatic_audit.get("fish_count", 0)) == 12, "ultra quality must populate the river habitat with twelve swimming fish")
+		_check(int(aquatic_audit.get("authored_asset_count", 0)) == 32, "all river fish must use the authored fish GLB in Ultra quality")
+		_check(int(aquatic_audit.get("fish_count", 0)) == 32, "ultra quality must populate the river habitat with thirty-two swimming fish")
 		_check(bool(aquatic_audit.get("player_flee_response", false)), "river fish must expose a player-proximity flee response")
 		var ground_audit: Dictionary = wildlife.call("get_ground_wildlife_audit")
 		_check(bool(ground_audit.get("habitat_found", false)) and String(ground_audit.get("habitat_name", "")) == "East_Lakeside_Park", "ground wildlife must bind to the authored lakeside park habitat")
-		_check(int(ground_audit.get("animal_count", 0)) == 8, "ultra quality must populate the park with eight ground animals")
+		_check(int(ground_audit.get("animal_count", 0)) == 32, "ultra quality must populate the park with thirty-two ground animals")
+		_check(int(ground_audit.get("authored_asset_count", 0)) == 32, "all ground wildlife instances must use authored high-detail species GLBs")
 		var ground_species: Array = ground_audit.get("species", [])
 		_check(ground_species.has("Street_Dog") and ground_species.has("Park_Cat") and ground_species.has("Monitor_Lizard"), "ground wildlife must include dog, cat and monitor lizard species")
-		_check(int(wildlife.call("get_bird_count")) == 20, "ultra quality must spawn a bounded twenty-bird ambient population")
+		_check(String(wildlife.call("_activity_for_species", "Street_Dog")) == "foraging", "street dogs must use species-specific foraging behavior")
+		_check(String(wildlife.call("_activity_for_species", "Park_Cat")) == "grooming", "park cats must use species-specific grooming behavior")
+		_check(String(wildlife.call("_activity_for_species", "Monitor_Lizard")) == "basking", "monitor lizards must use species-specific basking behavior")
+		_check(int(wildlife.call("get_bird_count")) == 40, "ultra quality must spawn a forty-bird ambient population")
+		_check(int(wildlife.call("get_bird_authored_asset_count")) == 40, "all ambient birds must use their authored species GLBs")
 		wildlife.call("set_quality", 1)
-		_check(int(wildlife.call("get_bird_count")) == 12, "high quality must use a bounded twelve-bird ambient population")
-		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 8, "high quality must scale the river fish school to eight animals")
-		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 5, "high quality must scale park ground wildlife to five animals")
+		_check(int(wildlife.call("get_bird_count")) == 24, "high quality must use a twenty-four-bird ambient population")
+		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 20, "high quality must scale the river fish school to twenty animals")
+		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 20, "high quality must scale park ground wildlife to twenty animals")
 		wildlife.call("set_quality", 0)
-		_check(int(wildlife.call("get_bird_count")) == 8, "standard quality must reduce wildlife population to eight birds")
-		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 5, "standard quality must reduce the river fish school to five animals")
-		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 3, "standard quality must reduce park ground wildlife to three animals")
+		_check(int(wildlife.call("get_bird_count")) == 16, "standard quality must reduce wildlife population to sixteen birds")
+		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 12, "standard quality must reduce the river fish school to twelve animals")
+		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 12, "standard quality must reduce park ground wildlife to twelve animals")
 		wildlife.call("set_quality", 2)
-		_check(int(wildlife.call("get_bird_count")) == 20, "wildlife quality changes must restore the ultra population cleanly")
-		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 12, "ultra quality must restore the river fish school cleanly")
-		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 8, "ultra quality must restore the park ground wildlife population cleanly")
+		_check(int(wildlife.call("get_bird_count")) == 40, "wildlife quality changes must restore the ultra population cleanly")
+		_check(int(wildlife.call("get_aquatic_audit").get("fish_count", 0)) == 32, "ultra quality must restore the river fish school cleanly")
+		_check(int(wildlife.call("get_ground_wildlife_audit").get("animal_count", 0)) == 32, "ultra quality must restore the park ground wildlife population cleanly")
 
 	# Roadside encounter: proximity, rescue outcome, one-time reward and repeat protection.
 	var encounter_director := game.get("random_encounter_director") as Node3D
@@ -590,6 +676,10 @@ func _run_smoke_checks() -> void:
 		_check(security_audit.has("cover_decisions") and security_audit.has("guards_in_cover"), "military squad must expose geometry-aware cover selection and hold states")
 		var guard_roles: Array = security_audit.get("guard_roles", [])
 		_check(guard_roles.size() == 4, "military squad must assign four distinct tactical guard roles")
+		var role_offsets: Array[Vector3] = []
+		for guard_index in range(4):
+			role_offsets.append(military_security.call("_squad_offset", guard_index, 4.0))
+		_check(role_offsets[0] != role_offsets[1] and role_offsets[1] != role_offsets[2] and role_offsets[2] != role_offsets[3], "military lead, left flank, right flank and rear containment roles must use distinct tactical sectors")
 	_check(is_instance_valid(game.find_child("High_Value_Reserve_Bank", true, false)), "the connected heist story must have a high-value reserve bank location")
 	_check(is_instance_valid(game.find_child("Reserve_Bank_Vault_Chamber", true, false)), "the reserve bank must contain a distinct vault chamber")
 	_check(_count_named_nodes(game, "MissionChapter_") == 36, "mission mode must render all thirty-six personal story chapters as selectable cards")
@@ -2179,6 +2269,8 @@ func _run_smoke_checks() -> void:
 		police_system.call("report_crime", 2.0)
 		police_system.call("_spawn_police_unit")
 		var police_audit: Dictionary = police_system.call("get_pursuit_audit")
+		var dispatched_units: Array = police_system.get("police_units")
+		_check(not dispatched_units.is_empty() and bool(dispatched_units[0].get_meta("authored_police_occupant", false)), "police response vehicle must include its authored officer visual when the hero asset pack is present")
 		_check(int(police_audit.get("active_units", 0)) == 1, "police dispatch must create an active response unit")
 		_check(int(police_audit.get("active_sirens", 0)) == 1, "every dispatched police unit must start its spatial emergency siren")
 		_check((police_audit.get("pursuit_roles", []) as Array).has(0), "first police response unit must take the primary intercept role")

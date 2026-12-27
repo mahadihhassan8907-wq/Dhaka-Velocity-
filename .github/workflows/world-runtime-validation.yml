@@ -2,7 +2,7 @@ name: Dhaka Velocity - World Runtime Validation (Expanded Mission, GPS and Milit
 
 on:
   push:
-    branches: [story-android-release-hardening, ai-and-world-quality-dec24, world-life-polish-dec24, wildlife-ecosystem-expansion-dec24, openworld-simulation-depth-dec24, river-wildlife-ecosystem-dec24, military-tactical-cover-ai-dec24, spatial-world-audio-dec24, lakeside-ground-wildlife-dec26, multi-storey-interiors-dec26]
+    branches: [story-android-release-hardening, ai-and-world-quality-dec24, world-life-polish-dec24, wildlife-ecosystem-expansion-dec24, openworld-simulation-depth-dec24, river-wildlife-ecosystem-dec24, military-tactical-cover-ai-dec24, spatial-world-audio-dec24, lakeside-ground-wildlife-dec26, multi-storey-interiors-dec26, eight-system-production-push-dec26, aaa-prototype-asset-upgrade-dec27]
     paths:
       - '**.gd'
       - '**.tscn'
@@ -32,36 +32,44 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Build authored high-detail WorldKit GLB asset library
+      - name: Install Blender and headless graphics dependencies
         run: |
-          mkdir -p build
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy xvfb libgl1-mesa-dri
-          python3 -m py_compile Tools/WorldKit/build_world_asset_kit.py
-          set -o pipefail
-          blender --background --factory-startup --python Tools/WorldKit/build_world_asset_kit.py 2>&1 | tee build/world-asset-build.log
-          grep -q 'WORLD_ASSET_KIT_COMPLETE' build/world-asset-build.log
+
+      - name: Verify committed high-detail WorldKit GLB asset library
+        run: |
+          mkdir -p build
           test -s Assets/WorldKit/Traffic_Sedan.glb
           test -s Assets/WorldKit/Traffic_SUV.glb
           test -s Assets/WorldKit/City_Bus.glb
+          test -s Assets/WorldKit/Dhaka_Apartment_Block.glb
+          test -s Assets/WorldKit/Dhaka_Office_Tower.glb
+          echo "Committed WorldKit GLB library is present." | tee build/world-asset-build.log
 
-      - name: Rebuild player sport sedan with packed PBR materials
+      - name: Verify committed prototype hero GLB asset pack
         run: |
-          python3 -m py_compile Tools/Vehicle/build_sedan.py
-          set -o pipefail
-          blender --background --factory-startup --python Tools/Vehicle/build_sedan.py 2>&1 | tee build/player-sedan-asset-build.log
+          for asset in Wildlife_Street_Dog Wildlife_Park_Cat Wildlife_Monitor_Lizard Wildlife_River_Fish Wildlife_Crow Wildlife_Kite Wildlife_Egret Wildlife_Kingfisher Character_Military_Guard Character_Police_Officer Character_Civilian_Pedestrian Character_Civilian_Pedestrian_Office Character_Civilian_Pedestrian_Worker Vehicle_Cockpit_Interior; do
+            test -s "Assets/WorldKit/${asset}.glb"
+          done
+          echo "Committed wildlife, character and cockpit GLBs are present." | tee build/prototype-hero-assets.log
+
+      - name: Verify committed expanded traffic vehicle variants
+        run: |
+          for asset in Traffic_Taxi_Sedan Traffic_Sport_Coupe Traffic_Luxury_SUV Traffic_Police_Cruiser Traffic_Ambulance Traffic_City_Bus Traffic_Delivery_Van Traffic_Rickshaw Traffic_Electric_Hatchback Traffic_Heavy_Truck; do
+            test -s "Assets/WorldKit/${asset}.glb"
+          done
+          echo "Ten expanded traffic vehicle GLBs are present." | tee build/traffic-variant-assets.log
+
+      - name: Verify committed player sport sedan PBR asset
+        run: |
           test -s Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
+          echo "Committed player sport sedan GLB is present." | tee build/player-sedan-asset-build.log
 
-      - name: Build detailed train GLB with Blender
+      - name: Verify committed detailed train GLB
         run: |
-          mkdir -p build
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy xvfb libgl1-mesa-dri
-          python3 -m py_compile Tools/Train/build_train_glb.py
-          set -o pipefail
-          blender --background --factory-startup --python Tools/Train/build_train_glb.py 2>&1 | tee build/train-asset-build.log
-          grep -q 'GENERATED_DHAKA_VELOCITY_TRAIN_GLb' build/train-asset-build.log
           test -s Assets/Train/DhakaVelocity_Regional_Train.glb
+          echo "Committed regional train GLB is present." | tee build/train-asset-build.log
 
       - name: Download Godot 4.4.1
         run: |

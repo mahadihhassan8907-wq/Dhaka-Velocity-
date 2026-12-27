@@ -52,7 +52,7 @@ func set_quality(quality: int) -> void:
 func _spawn_flocks() -> void:
 	if not birds.is_empty():
 		return
-	var birds_per_species: int = [2, 3, 5][quality_level]
+	var birds_per_species: int = [4, 6, 10][quality_level]
 	for species_index in range(SPECIES.size()):
 		for bird_index in range(birds_per_species):
 			var bird := _build_bird(SPECIES[species_index], species_index, bird_index)
@@ -63,50 +63,70 @@ func _spawn_flocks() -> void:
 func _build_bird(species: Dictionary, species_index: int, bird_index: int) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "%s_Ambient_%02d" % [String(species["name"]), bird_index]
-	var bird_scale := float(species["scale"])
-	root.scale = Vector3.ONE * bird_scale
-	var body_material := StandardMaterial3D.new()
-	body_material.albedo_color = species["body"]
-	body_material.roughness = 0.82
-	var wing_material := StandardMaterial3D.new()
-	wing_material.albedo_color = species["wing"]
-	wing_material.roughness = 0.9
-	var body := MeshInstance3D.new()
-	var body_mesh := SphereMesh.new()
-	body_mesh.radius = 0.16
-	body_mesh.height = 0.34
-	body.mesh = body_mesh
-	body.material_override = body_material
-	body.scale = Vector3(0.8, 0.72, 1.35)
-	root.add_child(body)
-	var head := MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.075
-	head_mesh.height = 0.15
-	head.mesh = head_mesh
-	head.material_override = body_material
-	head.position = Vector3(0.0, 0.025, -0.205)
-	root.add_child(head)
-	var beak := MeshInstance3D.new()
-	var beak_mesh := PrismMesh.new()
-	beak_mesh.size = Vector3(0.055, 0.045, 0.13)
-	beak.mesh = beak_mesh
-	var beak_material := StandardMaterial3D.new()
-	beak_material.albedo_color = Color(0.94, 0.43, 0.075) if species_index == 3 else (Color(0.78, 0.57, 0.22) if species_index == 2 else Color(0.12, 0.12, 0.11))
-	beak.material_override = beak_material
-	beak.position = Vector3(0.0, 0.005, -0.31)
-	root.add_child(beak)
-	var left_wing := _build_wing(wing_material, -1.0)
-	var right_wing := _build_wing(wing_material, 1.0)
-	root.add_child(left_wing)
-	root.add_child(right_wing)
-	var tail := MeshInstance3D.new()
-	var tail_mesh := BoxMesh.new()
-	tail_mesh.size = Vector3(0.17, 0.035, 0.25)
-	tail.mesh = tail_mesh
-	tail.material_override = wing_material
-	tail.position = Vector3(0.0, -0.015, 0.205)
-	root.add_child(tail)
+	root.scale = Vector3.ONE * float(species["scale"])
+	var asset_names: Array[String] = ["Wildlife_Crow", "Wildlife_Kite", "Wildlife_Egret", "Wildlife_Kingfisher"]
+	var asset_path := "res://Assets/WorldKit/%s.glb" % asset_names[species_index]
+	var authored_scene := load(asset_path) as PackedScene if ResourceLoader.exists(asset_path) else null
+	var left_wing: Node3D
+	var right_wing: Node3D
+	if authored_scene != null:
+		var authored_model := authored_scene.instantiate() as Node3D
+		if authored_model != null:
+			root.add_child(authored_model)
+			root.set_meta("prototype_hero_asset", asset_names[species_index])
+			var authored_wings: Array[Node3D] = []
+			for candidate in authored_model.find_children("*", "MeshInstance3D", true, false):
+				if String(candidate.name).contains("Wing") and not String(candidate.name).to_lower().contains("feather"):
+					authored_wings.append(candidate as Node3D)
+			if authored_wings.size() >= 2:
+				left_wing = authored_wings[0]
+				right_wing = authored_wings[1]
+	if left_wing == null or right_wing == null:
+		var body_material := StandardMaterial3D.new()
+		body_material.albedo_color = species["body"]
+		body_material.roughness = 0.82
+		var wing_material := StandardMaterial3D.new()
+		wing_material.albedo_color = species["wing"]
+		wing_material.roughness = 0.9
+		if authored_scene == null:
+			var body := MeshInstance3D.new()
+			var body_mesh := SphereMesh.new()
+			body_mesh.radius = 0.16
+			body_mesh.height = 0.34
+			body.mesh = body_mesh
+			body.material_override = body_material
+			body.scale = Vector3(0.8, 0.72, 1.35)
+			root.add_child(body)
+			var head := MeshInstance3D.new()
+			var head_mesh := SphereMesh.new()
+			head_mesh.radius = 0.075
+			head_mesh.height = 0.15
+			head.mesh = head_mesh
+			head.material_override = body_material
+			head.position = Vector3(0.0, 0.025, -0.205)
+			root.add_child(head)
+			var beak := MeshInstance3D.new()
+			var beak_mesh := PrismMesh.new()
+			beak_mesh.size = Vector3(0.055, 0.045, 0.13)
+			beak.mesh = beak_mesh
+			var beak_material := StandardMaterial3D.new()
+			beak_material.albedo_color = Color(0.94, 0.43, 0.075) if species_index == 3 else (Color(0.78, 0.57, 0.22) if species_index == 2 else Color(0.12, 0.12, 0.11))
+			beak.material_override = beak_material
+			beak.position = Vector3(0.0, 0.005, -0.31)
+			root.add_child(beak)
+			var tail := MeshInstance3D.new()
+			var tail_mesh := BoxMesh.new()
+			tail_mesh.size = Vector3(0.17, 0.035, 0.25)
+			tail.mesh = tail_mesh
+			tail.material_override = wing_material
+			tail.position = Vector3(0.0, -0.015, 0.205)
+			root.add_child(tail)
+		if left_wing == null:
+			left_wing = _build_wing(wing_material, -1.0)
+			root.add_child(left_wing)
+		if right_wing == null:
+			right_wing = _build_wing(wing_material, 1.0)
+			root.add_child(right_wing)
 	var seed := float(species_index * 17 + bird_index * 7)
 	return {
 		"root": root,
@@ -119,7 +139,6 @@ func _build_bird(species: Dictionary, species_index: int, bird_index: int) -> Di
 		"speed": 0.24 + float(species_index) * 0.055 + (0.12 if species_index == 3 else 0.0),
 		"altitude": float(species["altitude"]) + float(bird_index % 2) * 2.5
 	}
-
 
 func _build_wing(material: Material, side: float) -> Node3D:
 	var pivot := Node3D.new()
@@ -176,40 +195,54 @@ func _initialize_aquatic_habitat() -> void:
 func _spawn_fish_school() -> void:
 	if not is_instance_valid(aquatic_habitat) or not fish_school.is_empty():
 		return
-	var fish_count: int = [5, 8, 12][quality_level]
+	var fish_count: int = [12, 20, 32][quality_level]
 	for fish_index in range(fish_count):
 		var fish_root := Node3D.new()
 		fish_root.name = "Buriganga_River_Fish_%02d" % fish_index
-		var body := MeshInstance3D.new()
-		var body_mesh := SphereMesh.new()
-		body_mesh.radius = 0.19
-		body_mesh.height = 0.38
-		body.mesh = body_mesh
-		body.scale = Vector3(0.72, 0.48, 1.65)
-		var body_material := StandardMaterial3D.new()
-		body_material.albedo_color = [Color(0.36, 0.52, 0.48), Color(0.68, 0.56, 0.34), Color(0.30, 0.43, 0.57)][fish_index % 3]
-		body_material.roughness = 0.38
-		body_material.metallic = 0.12
-		body.material_override = body_material
-		fish_root.add_child(body)
-		var tail_pivot := Node3D.new()
-		tail_pivot.name = "Tail_Fin_Pivot"
-		tail_pivot.position = Vector3(0.0, 0.0, 0.25)
-		var tail := MeshInstance3D.new()
-		var tail_mesh := PrismMesh.new()
-		tail_mesh.size = Vector3(0.22, 0.20, 0.12)
-		tail.mesh = tail_mesh
-		tail.material_override = body_material
-		tail.position.z = 0.08
-		tail_pivot.add_child(tail)
-		fish_root.add_child(tail_pivot)
-		var dorsal := MeshInstance3D.new()
-		var dorsal_mesh := PrismMesh.new()
-		dorsal_mesh.size = Vector3(0.10, 0.14, 0.22)
-		dorsal.mesh = dorsal_mesh
-		dorsal.material_override = body_material
-		dorsal.position.y = 0.10
-		fish_root.add_child(dorsal)
+		var fish_asset_path := "res://Assets/WorldKit/Wildlife_River_Fish.glb"
+		var fish_scene := load(fish_asset_path) as PackedScene if ResourceLoader.exists(fish_asset_path) else null
+		var tail_pivot: Node3D
+		if fish_scene != null:
+			var authored_fish := fish_scene.instantiate() as Node3D
+			if authored_fish != null:
+				authored_fish.scale = Vector3.ONE * 0.82
+				fish_root.add_child(authored_fish)
+				fish_root.set_meta("prototype_hero_asset", "Wildlife_River_Fish")
+				for candidate in authored_fish.find_children("*", "MeshInstance3D", true, false):
+					if String(candidate.name) == "Tail fin":
+						tail_pivot = candidate as Node3D
+		if tail_pivot == null:
+			var body := MeshInstance3D.new()
+			var body_mesh := SphereMesh.new()
+			body_mesh.radius = 0.19
+			body_mesh.height = 0.38
+			body.mesh = body_mesh
+			body.scale = Vector3(0.72, 0.48, 1.65)
+			var body_material := StandardMaterial3D.new()
+			body_material.albedo_color = [Color(0.36, 0.52, 0.48), Color(0.68, 0.56, 0.34), Color(0.30, 0.43, 0.57)][fish_index % 3]
+			body_material.roughness = 0.38
+			body_material.metallic = 0.12
+			body.material_override = body_material
+			fish_root.add_child(body)
+			var fallback_tail := Node3D.new()
+			fallback_tail.name = "Tail_Fin_Pivot"
+			fallback_tail.position = Vector3(0.0, 0.0, 0.25)
+			var tail := MeshInstance3D.new()
+			var tail_mesh := PrismMesh.new()
+			tail_mesh.size = Vector3(0.22, 0.20, 0.12)
+			tail.mesh = tail_mesh
+			tail.material_override = body_material
+			tail.position.z = 0.08
+			fallback_tail.add_child(tail)
+			fish_root.add_child(fallback_tail)
+			tail_pivot = fallback_tail
+			var dorsal := MeshInstance3D.new()
+			var dorsal_mesh := PrismMesh.new()
+			dorsal_mesh.size = Vector3(0.10, 0.14, 0.22)
+			dorsal.mesh = dorsal_mesh
+			dorsal.material_override = body_material
+			dorsal.position.y = 0.10
+			fish_root.add_child(dorsal)
 		fish_root.position = Vector3(aquatic_rng.randf_range(-88.0, 88.0), -1.05 - aquatic_rng.randf_range(0.0, 1.2), aquatic_rng.randf_range(-66.0, 66.0))
 		aquatic_habitat.add_child(fish_root)
 		fish_school.append({
@@ -263,6 +296,7 @@ func get_aquatic_audit() -> Dictionary:
 		"habitat_found": is_instance_valid(aquatic_habitat),
 		"habitat_name": aquatic_habitat.name if is_instance_valid(aquatic_habitat) else "",
 		"fish_count": fish_school.size(),
+		"authored_asset_count": fish_school.filter(func(fish): return is_instance_valid(fish.get("root")) and (fish.get("root") as Node3D).has_meta("prototype_hero_asset")).size(),
 		"schooling": fish_school.size() >= 5,
 		"player_flee_response": true
 	}
@@ -280,7 +314,7 @@ func _initialize_ground_habitat() -> void:
 func _spawn_ground_animals() -> void:
 	if not is_instance_valid(ground_habitat) or not ground_animals.is_empty():
 		return
-	var count: int = [3, 5, 8][quality_level]
+	var count: int = [12, 20, 32][quality_level]
 	var species := [
 		{"name":"Street_Dog", "body":Color(0.48,0.31,0.19), "speed":1.45, "size":Vector3(0.52,0.38,0.82)},
 		{"name":"Park_Cat", "body":Color(0.62,0.58,0.48), "speed":1.12, "size":Vector3(0.34,0.30,0.58)},
@@ -290,43 +324,53 @@ func _spawn_ground_animals() -> void:
 		var kind: Dictionary = species[animal_index % species.size()]
 		var root := Node3D.new()
 		root.name = "%s_%02d" % [String(kind["name"]), animal_index]
-		var body := MeshInstance3D.new()
-		var body_mesh := SphereMesh.new()
-		body_mesh.radius = 0.5
-		body_mesh.height = 1.0
-		body.mesh = body_mesh
-		body.scale = kind["size"]
-		var material := StandardMaterial3D.new()
-		material.albedo_color = kind["body"]
-		material.roughness = 0.88
-		body.material_override = material
-		root.add_child(body)
-		var head := MeshInstance3D.new()
-		var head_mesh := SphereMesh.new()
-		head_mesh.radius = 0.22 if animal_index % 3 != 2 else 0.16
-		head_mesh.height = head_mesh.radius * 2.0
-		head.mesh = head_mesh
-		head.position = Vector3(0.0, 0.08, -0.39)
-		head.material_override = material
-		root.add_child(head)
-		for side in [-1.0, 1.0]:
-			var ear := MeshInstance3D.new()
-			var ear_mesh := BoxMesh.new()
-			ear_mesh.size = Vector3(0.10, 0.20, 0.08)
-			ear.mesh = ear_mesh
-			ear.position = Vector3(side * 0.13, 0.23, -0.43)
-			ear.material_override = material
-			if animal_index % 3 == 1:
-				root.add_child(ear)
-		var tail := MeshInstance3D.new()
-		var tail_mesh := CapsuleMesh.new()
-		tail_mesh.radius = 0.055 if animal_index % 3 != 2 else 0.035
-		tail_mesh.height = 0.62
-		tail.mesh = tail_mesh
-		tail.position = Vector3(0.0, 0.08, 0.48)
-		tail.rotation.x = 1.0
-		tail.material_override = material
-		root.add_child(tail)
+		var asset_name := "Wildlife_Street_Dog" if animal_index % 3 == 0 else ("Wildlife_Park_Cat" if animal_index % 3 == 1 else "Wildlife_Monitor_Lizard")
+		var asset_path := "res://Assets/WorldKit/" + asset_name + ".glb"
+		var asset_scene := load(asset_path) as PackedScene if ResourceLoader.exists(asset_path) else null
+		if asset_scene != null:
+			var authored_visual := asset_scene.instantiate()
+			authored_visual.name = "Authored_" + asset_name
+			authored_visual.scale = Vector3.ONE * (0.92 if animal_index % 3 != 2 else 0.78)
+			root.add_child(authored_visual)
+			root.set_meta("prototype_hero_asset", asset_name)
+		else:
+			var body := MeshInstance3D.new()
+			var body_mesh := SphereMesh.new()
+			body_mesh.radius = 0.5
+			body_mesh.height = 1.0
+			body.mesh = body_mesh
+			body.scale = kind["size"]
+			var material := StandardMaterial3D.new()
+			material.albedo_color = kind["body"]
+			material.roughness = 0.88
+			body.material_override = material
+			root.add_child(body)
+			var head := MeshInstance3D.new()
+			var head_mesh := SphereMesh.new()
+			head_mesh.radius = 0.22 if animal_index % 3 != 2 else 0.16
+			head_mesh.height = head_mesh.radius * 2.0
+			head.mesh = head_mesh
+			head.position = Vector3(0.0, 0.08, -0.39)
+			head.material_override = material
+			root.add_child(head)
+			for side in [-1.0, 1.0]:
+				var ear := MeshInstance3D.new()
+				var ear_mesh := BoxMesh.new()
+				ear_mesh.size = Vector3(0.10, 0.20, 0.08)
+				ear.mesh = ear_mesh
+				ear.position = Vector3(side * 0.13, 0.23, -0.43)
+				ear.material_override = material
+				if animal_index % 3 == 1:
+					root.add_child(ear)
+			var tail := MeshInstance3D.new()
+			var tail_mesh := CapsuleMesh.new()
+			tail_mesh.radius = 0.055 if animal_index % 3 != 2 else 0.035
+			tail_mesh.height = 0.62
+			tail.mesh = tail_mesh
+			tail.position = Vector3(0.0, 0.08, 0.48)
+			tail.rotation.x = 1.0
+			tail.material_override = material
+			root.add_child(tail)
 		var local_spawn := _random_ground_habitat_point()
 		root.position = local_spawn
 		ground_habitat.add_child(root)
@@ -337,8 +381,22 @@ func _spawn_ground_animals() -> void:
 			"target":_random_ground_habitat_point(),
 			"wait":ground_rng.randf_range(0.5, 3.0),
 			"phase":ground_rng.randf_range(0.0, TAU),
-			"fleeing":false
+			"fleeing":false,
+			"activity":"foraging",
+			"activity_changes":0
 		})
+
+
+func _activity_for_species(species_name: String) -> String:
+	match species_name:
+		"Street_Dog":
+			return "foraging"
+		"Park_Cat":
+			return "grooming"
+		"Monitor_Lizard":
+			return "basking"
+		_:
+			return "roaming"
 
 
 func _random_ground_habitat_point() -> Vector3:
@@ -378,17 +436,34 @@ func _update_ground_animals(delta: float) -> void:
 				var to_target := target - root.position
 				to_target.y = 0.0
 				if to_target.length() < 1.4:
+					var species_name := String(animal.get("species", ""))
+					var activity := _activity_for_species(species_name)
+					animal["activity"] = activity
+					animal["activity_changes"] = int(animal.get("activity_changes", 0)) + 1
+					root.set_meta("wildlife_activity", activity)
 					animal["target"] = _random_ground_habitat_point()
-					animal["wait"] = ground_rng.randf_range(1.0, 4.5)
+					animal["wait"] = ground_rng.randf_range(2.0, 6.0)
 				else:
 					var direction := to_target.normalized()
 					root.position += direction * float(animal.get("speed", 1.0)) * delta
 					root.rotation.y = lerp_angle(root.rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 3.0))
 					root.position.y = absf(sin(elapsed * 7.0 + float(animal.get("phase", 0.0)))) * 0.025
 		if fleeing:
+			animal["activity"] = "fleeing"
+			root.set_meta("wildlife_activity", "fleeing")
 			var flee_direction := (target - root.position).normalized()
 			root.position += flee_direction * float(animal.get("speed", 1.0)) * 2.4 * delta
 			root.rotation.y = lerp_angle(root.rotation.y, atan2(-flee_direction.x, -flee_direction.z), minf(1.0, delta * 5.0))
+		else:
+			var current_activity := String(animal.get("activity", "foraging"))
+			if float(animal.get("wait", 0.0)) > 0.0:
+				if current_activity == "fleeing":
+					current_activity = "foraging"
+				animal["activity"] = current_activity
+				root.set_meta("wildlife_activity", current_activity)
+				var activity_phase := float(animal.get("phase", 0.0)) + elapsed * 2.0
+				root.rotation.x = sin(activity_phase) * (0.035 if current_activity == "basking" else 0.07)
+				root.rotation.z = sin(activity_phase * 0.7) * 0.025
 
 
 func _clear_ground_animals() -> void:
@@ -402,13 +477,24 @@ func _clear_ground_animals() -> void:
 func get_ground_wildlife_audit() -> Dictionary:
 	var species_names: Array[String] = []
 	var fleeing_count := 0
+	var active_behaviors: Array[String] = []
+	var behavior_changes := 0
 	for animal in ground_animals:
 		var species_name := String(animal.get("species", ""))
 		if not species_names.has(species_name):
 			species_names.append(species_name)
 		if bool(animal.get("fleeing", false)):
 			fleeing_count += 1
-	return {"habitat_found":is_instance_valid(ground_habitat), "habitat_name":ground_habitat.name if is_instance_valid(ground_habitat) else "", "animal_count":ground_animals.size(), "species":species_names, "fleeing_count":fleeing_count, "habitat_bounds":Vector2(64.0, 48.0)}
+		var behavior := String(animal.get("activity", "foraging"))
+		if not active_behaviors.has(behavior):
+			active_behaviors.append(behavior)
+		behavior_changes += int(animal.get("activity_changes", 0))
+	var authored_asset_count := 0
+	for animal in ground_animals:
+		var visual_root := animal.get("root") as Node3D
+		if is_instance_valid(visual_root) and visual_root.has_meta("prototype_hero_asset"):
+			authored_asset_count += 1
+	return {"habitat_found":is_instance_valid(ground_habitat), "habitat_name":ground_habitat.name if is_instance_valid(ground_habitat) else "", "animal_count":ground_animals.size(), "species":species_names, "fleeing_count":fleeing_count, "active_behaviors":active_behaviors, "behavior_changes":behavior_changes, "authored_asset_count":authored_asset_count, "habitat_bounds":Vector2(64.0, 48.0), "quality_level":quality_level}
 
 
 func _clear_birds() -> void:
@@ -421,6 +507,15 @@ func _clear_birds() -> void:
 
 func get_bird_count() -> int:
 	return birds.size()
+
+
+func get_bird_authored_asset_count() -> int:
+	var count := 0
+	for bird in birds:
+		var root := bird.get("root") as Node3D
+		if is_instance_valid(root) and root.has_meta("prototype_hero_asset"):
+			count += 1
+	return count
 
 
 func get_species_count() -> int:

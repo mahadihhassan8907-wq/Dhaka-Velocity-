@@ -29,6 +29,8 @@ const CharacterPerformanceDirector = preload("res://Scripts/CharacterPerformance
 const NpcTrafficAwareness = preload("res://Scripts/NpcTrafficAwareness.gd")
 const WorldAudioDirector = preload("res://Scripts/WorldAudioDirector.gd")
 const OpenWorldNavigationDirector = preload("res://Scripts/OpenWorldNavigationDirector.gd")
+const RoadGraphTrafficDirector = preload("res://Scripts/RoadGraphTrafficDirector.gd")
+const RuntimeDeviceProfiler = preload("res://Scripts/RuntimeDeviceProfiler.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -212,6 +214,7 @@ var interaction_proximity_refresh := 0.0
 var player: CharacterBody3D
 var car: CharacterBody3D
 var wildlife_director: Node3D
+var world_population_director: Node3D
 var random_encounter_director: Node3D
 var nearest_random_encounter := false
 var enter_exit_button: Button
@@ -514,6 +517,7 @@ func _ready() -> void:
 	_apply_selected_vehicle_visual()
 	_build_traffic()
 	_build_pedestrians()
+	_build_world_population_director()
 	_build_random_encounter_director()
 	_build_protagonist_life_director()
 	_build_emergency_response_system()
@@ -551,6 +555,12 @@ func _ready() -> void:
 	var world_audio_director := WorldAudioDirector.new()
 	world_audio_director.name = "World_Audio_Director"
 	add_child(world_audio_director)
+	var road_graph_traffic_director := RoadGraphTrafficDirector.new()
+	road_graph_traffic_director.name = "Road_Graph_Traffic_Director"
+	add_child(road_graph_traffic_director)
+	var runtime_device_profiler := RuntimeDeviceProfiler.new()
+	runtime_device_profiler.name = "Runtime_Device_Profiler"
+	add_child(runtime_device_profiler)
 	steering_mode_button.text = "STEER: WHEEL" if steering_mode == 1 else "STEER: BUTTONS"
 	steering_wheel.visible = steering_mode == 1
 	for button in steering_buttons:
@@ -563,6 +573,18 @@ func _ready() -> void:
 			lamp_material.emission_energy_multiplier = 0.7 if headlights_enabled else 0.0
 	_update_control_visibility()
 	call_deferred("_refresh_world_systems_audit")
+
+
+func _build_world_population_director() -> void:
+	var population_script := load("res://Scripts/WorldPopulationDirector.gd") as Script
+	if population_script == null:
+		push_warning("World population director is unavailable; base city population remains active.")
+		return
+	world_population_director = Node3D.new()
+	world_population_director.set_script(population_script)
+	world_population_director.name = "World_Population_Director"
+	add_child(world_population_director)
+	world_population_director.call("configure", car if is_instance_valid(car) else player, graphics_quality)
 
 
 func _build_random_encounter_director() -> void:
@@ -8609,6 +8631,10 @@ func _update_graphics_quality_button() -> void:
 
 func _cycle_graphics_quality() -> void:
 	graphics_quality = (graphics_quality + 1) % 3
+	if is_instance_valid(wildlife_director):
+		wildlife_director.call("set_quality", graphics_quality)
+	if is_instance_valid(world_population_director):
+		world_population_director.call("set_quality", graphics_quality)
 	_apply_graphics_upgrade()
 	_update_graphics_quality_button()
 	_update_settings_panel_labels()
