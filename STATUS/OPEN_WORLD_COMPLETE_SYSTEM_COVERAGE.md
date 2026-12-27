@@ -201,3 +201,10 @@ GTA Online-only systems (30-player sessions, adversary modes, live service busin
 - **Animation/audio:** authored smile blend-shapes can now be driven by neutral/happy/reassuring emotion states, while spatial occlusion/interior filtering transitions smoothly to reduce filter pumping. This does not replace motion capture, full-body performance animation, phoneme-aligned lip sync or a production-recorded spatial mix.
 - **Device profiling:** added a live runtime profiler for FPS, average/p95 frame time, static memory, node/geometry/physics/audio counts. It does not replace physical Android thermal, battery, input-latency and long-session testing.
 - Validation is running on the eight-system-production-push-dec26 branch. No Android APK or real-phone acceptance test is claimed by this batch.
+
+
+## Prototype hero asset upgrade — 27 December 2026
+- Added generated PBR GLB hero assets for dog, cat, monitor lizard, river fish, crow, kite, egret, kingfisher, military guard, police officer, civilian pedestrian and vehicle cockpit interior.
+- Runtime integration now uses authored dog/cat/lizard GLBs for park wildlife, a military guard GLB for patrol actors, and a police officer GLB as a pursuit-vehicle occupant. Procedural fallbacks remain so a missing imported asset does not break startup.
+- Automated checks require all twelve GLBs to import as scenes with renderable child geometry and require all eight ground-animal instances to use authored GLBs.
+- Asset generation is procedural PBR modeling, not photogrammetry or hand-sculpted AAA work. Civilian crowd replacement, animated animal skeletons, cockpit interaction, bespoke district architecture/interior kits, high-detail vehicle interiors and production animation remain incomplete and must not be described as finished AAA assets.
