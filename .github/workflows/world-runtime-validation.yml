@@ -51,7 +51,7 @@ jobs:
           set -o pipefail
           blender --background --factory-startup --python Tools/WorldKit/build_prototype_hero_assets.py 2>&1 | tee build/prototype-hero-assets.log
           grep -q 'PROTOTYPE_HERO_ASSET_PACK_COMPLETE' build/prototype-hero-assets.log
-          for asset in Wildlife_Street_Dog Wildlife_Park_Cat Wildlife_Monitor_Lizard Wildlife_River_Fish Wildlife_Crow Wildlife_Kite Wildlife_Egret Wildlife_Kingfisher Character_Military_Guard Character_Police_Officer Character_Civilian_Pedestrian Vehicle_Cockpit_Interior; do
+          for asset in Wildlife_Street_Dog Wildlife_Park_Cat Wildlife_Monitor_Lizard Wildlife_River_Fish Wildlife_Crow Wildlife_Kite Wildlife_Egret Wildlife_Kingfisher Character_Military_Guard Character_Police_Officer Character_Civilian_Pedestrian Character_Civilian_Pedestrian_Office Character_Civilian_Pedestrian_Worker Vehicle_Cockpit_Interior; do
             test -s "Assets/WorldKit/${asset}.glb"
           done
 
