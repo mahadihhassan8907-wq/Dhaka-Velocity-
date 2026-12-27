@@ -2238,6 +2238,8 @@ func _run_smoke_checks() -> void:
 		police_system.call("report_crime", 2.0)
 		police_system.call("_spawn_police_unit")
 		var police_audit: Dictionary = police_system.call("get_pursuit_audit")
+		var dispatched_units: Array = police_system.get("police_units")
+		_check(not dispatched_units.is_empty() and bool(dispatched_units[0].get_meta("authored_police_occupant", false)), "police response vehicle must include its authored officer visual when the hero asset pack is present")
 		_check(int(police_audit.get("active_units", 0)) == 1, "police dispatch must create an active response unit")
 		_check(int(police_audit.get("active_sirens", 0)) == 1, "every dispatched police unit must start its spatial emergency siren")
 		_check((police_audit.get("pursuit_roles", []) as Array).has(0), "first police response unit must take the primary intercept role")
