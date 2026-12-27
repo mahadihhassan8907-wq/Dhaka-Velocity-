@@ -119,7 +119,7 @@ func _scan_actors() -> void:
 					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
 						mesh_entries[mesh_entries.size() - 1]["smile"] = shape_index
 				else:
-						mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": -1, "smile": shape_index})
+					mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": -1, "smile": shape_index})
 					counts["expression_shapes"] += 1
 			if mesh_entries.size() > mesh_entry_count_before:
 				counts["facial_meshes"] += 1
