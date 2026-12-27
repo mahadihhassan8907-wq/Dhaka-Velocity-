@@ -290,43 +290,53 @@ func _spawn_ground_animals() -> void:
 		var kind: Dictionary = species[animal_index % species.size()]
 		var root := Node3D.new()
 		root.name = "%s_%02d" % [String(kind["name"]), animal_index]
-		var body := MeshInstance3D.new()
-		var body_mesh := SphereMesh.new()
-		body_mesh.radius = 0.5
-		body_mesh.height = 1.0
-		body.mesh = body_mesh
-		body.scale = kind["size"]
-		var material := StandardMaterial3D.new()
-		material.albedo_color = kind["body"]
-		material.roughness = 0.88
-		body.material_override = material
-		root.add_child(body)
-		var head := MeshInstance3D.new()
-		var head_mesh := SphereMesh.new()
-		head_mesh.radius = 0.22 if animal_index % 3 != 2 else 0.16
-		head_mesh.height = head_mesh.radius * 2.0
-		head.mesh = head_mesh
-		head.position = Vector3(0.0, 0.08, -0.39)
-		head.material_override = material
-		root.add_child(head)
-		for side in [-1.0, 1.0]:
-			var ear := MeshInstance3D.new()
-			var ear_mesh := BoxMesh.new()
-			ear_mesh.size = Vector3(0.10, 0.20, 0.08)
-			ear.mesh = ear_mesh
-			ear.position = Vector3(side * 0.13, 0.23, -0.43)
-			ear.material_override = material
-			if animal_index % 3 == 1:
-				root.add_child(ear)
-		var tail := MeshInstance3D.new()
-		var tail_mesh := CapsuleMesh.new()
-		tail_mesh.radius = 0.055 if animal_index % 3 != 2 else 0.035
-		tail_mesh.height = 0.62
-		tail.mesh = tail_mesh
-		tail.position = Vector3(0.0, 0.08, 0.48)
-		tail.rotation.x = 1.0
-		tail.material_override = material
-		root.add_child(tail)
+		var asset_name := "Wildlife_Street_Dog" if animal_index % 3 == 0 else ("Wildlife_Park_Cat" if animal_index % 3 == 1 else "Wildlife_Monitor_Lizard")
+		var asset_path := "res://Assets/WorldKit/" + asset_name + ".glb"
+		var asset_scene := load(asset_path) as PackedScene if ResourceLoader.exists(asset_path) else null
+		if asset_scene != null:
+			var authored_visual := asset_scene.instantiate()
+			authored_visual.name = "Authored_" + asset_name
+			authored_visual.scale = Vector3.ONE * (0.92 if animal_index % 3 != 2 else 0.78)
+			root.add_child(authored_visual)
+			root.set_meta("prototype_hero_asset", asset_name)
+		else:
+			var body := MeshInstance3D.new()
+			var body_mesh := SphereMesh.new()
+			body_mesh.radius = 0.5
+			body_mesh.height = 1.0
+			body.mesh = body_mesh
+			body.scale = kind["size"]
+			var material := StandardMaterial3D.new()
+			material.albedo_color = kind["body"]
+			material.roughness = 0.88
+			body.material_override = material
+			root.add_child(body)
+			var head := MeshInstance3D.new()
+			var head_mesh := SphereMesh.new()
+			head_mesh.radius = 0.22 if animal_index % 3 != 2 else 0.16
+			head_mesh.height = head_mesh.radius * 2.0
+			head.mesh = head_mesh
+			head.position = Vector3(0.0, 0.08, -0.39)
+			head.material_override = material
+			root.add_child(head)
+			for side in [-1.0, 1.0]:
+				var ear := MeshInstance3D.new()
+				var ear_mesh := BoxMesh.new()
+				ear_mesh.size = Vector3(0.10, 0.20, 0.08)
+				ear.mesh = ear_mesh
+				ear.position = Vector3(side * 0.13, 0.23, -0.43)
+				ear.material_override = material
+				if animal_index % 3 == 1:
+					root.add_child(ear)
+			var tail := MeshInstance3D.new()
+			var tail_mesh := CapsuleMesh.new()
+			tail_mesh.radius = 0.055 if animal_index % 3 != 2 else 0.035
+			tail_mesh.height = 0.62
+			tail.mesh = tail_mesh
+			tail.position = Vector3(0.0, 0.08, 0.48)
+			tail.rotation.x = 1.0
+			tail.material_override = material
+			root.add_child(tail)
 		var local_spawn := _random_ground_habitat_point()
 		root.position = local_spawn
 		ground_habitat.add_child(root)
@@ -445,7 +455,12 @@ func get_ground_wildlife_audit() -> Dictionary:
 		if not active_behaviors.has(behavior):
 			active_behaviors.append(behavior)
 		behavior_changes += int(animal.get("activity_changes", 0))
-	return {"habitat_found":is_instance_valid(ground_habitat), "habitat_name":ground_habitat.name if is_instance_valid(ground_habitat) else "", "animal_count":ground_animals.size(), "species":species_names, "fleeing_count":fleeing_count, "active_behaviors":active_behaviors, "behavior_changes":behavior_changes, "habitat_bounds":Vector2(64.0, 48.0)}
+	var authored_asset_count := 0
+	for animal in ground_animals:
+		var visual_root := animal.get("root") as Node3D
+		if is_instance_valid(visual_root) and visual_root.has_meta("prototype_hero_asset"):
+			authored_asset_count += 1
+	return {"habitat_found":is_instance_valid(ground_habitat), "habitat_name":ground_habitat.name if is_instance_valid(ground_habitat) else "", "animal_count":ground_animals.size(), "species":species_names, "fleeing_count":fleeing_count, "active_behaviors":active_behaviors, "behavior_changes":behavior_changes, "authored_asset_count":authored_asset_count, "habitat_bounds":Vector2(64.0, 48.0)}
 
 
 func _clear_birds() -> void:
