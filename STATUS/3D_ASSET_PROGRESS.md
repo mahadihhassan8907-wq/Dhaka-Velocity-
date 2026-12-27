@@ -140,3 +140,11 @@
 - Added ten new traffic GLBs: taxi sedan, sport coupe, luxury SUV, police cruiser, ambulance, city bus, delivery van, rickshaw, electric hatchback and heavy truck. Together with six existing road vehicle classes, ambient traffic can rotate through sixteen types.
 - Wildlife counts now scale Standard / High / Ultra as birds 16 / 24 / 40, river fish 12 / 20 / 32 and ground animals 12 / 20 / 32. Bird, fish, dog, cat and monitor-lizard populations instantiate authored WorldKit GLBs.
 - Population is streamed/visibility-managed around the playable city core and uses lightweight ambient movement; it is not a full simulation of every NPC across the entire map. Generated PBR models are procedural authored geometry, not photogrammetry or hand-sculpted GTA VI-equivalent AAA assets. Full citywide schedules, deep social interaction, production motion capture, and bespoke hero assets remain open.
+
+
+## Asset regeneration and validation — 27 December 2026
+- Fixed the asset-build validator so embedded PBR texture checks apply to the 36+ WorldKit GLBs produced by the PBR WorldKit generator, rather than unrelated legacy prototype assets that use a separate material pipeline.
+- Rebuilt the WorldKit pack with Blender 5.0.1 and regenerated 11 original character GLBs: Marcus, Felix, Damian, Rafi, Nila, Imran, Sadia, Kamal, Tania, Ayan and Mira.
+- GitHub Actions run [52145890052](https://github.com/mahadihhassan8907-wq/Dhaka-Velocity-/actions/runs/52145890052) passed: generated WorldKit PBR payloads, embedded albedo bindings, GLB headers/size, and character facial bones plus Talk_Jaw, Blink, Conversation_Gesture, Look_Around, Crouch_Idle and Hit_Reaction clips all validated. Generated assets were committed to the active branch.
+- The repository tree after that build contains 73 GLBs: 60 under Assets/WorldKit and 11 under Assets/Characters, plus two other GLBs elsewhere in Assets.
+- These remain Blender-authored procedural geometry/material assets. Structural and animation-clip validation does not prove photorealistic AAA quality, handcrafted sculpting, motion-capture quality, or GTA VI parity. Visual review in a full desktop GPU renderer and on-device Android acceptance testing remain outstanding.
