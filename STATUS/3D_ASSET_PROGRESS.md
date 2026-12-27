@@ -132,3 +132,11 @@
 - Added ten detailed Blender-generated traffic GLBs: taxi sedan, sport coupe, luxury SUV, police cruiser, ambulance, city bus, delivery van, rickshaw, electric hatchback and heavy truck. Existing CNG, MPV, microbus, pickup, SUV and sedan remain in the catalog.
 - Expanded wildlife budgets to 16 / 24 / 40 birds, 12 / 20 / 32 river fish and 12 / 20 / 32 ground animals across Standard / High / Ultra. Ground wildlife uses imported dog, cat and monitor-lizard GLBs.
 - Crowd and traffic are local streamed populations around the playable city core, not thousands of full-physics agents across every district. Far-world population simulation, richer per-NPC schedules/interactions, unique high-poly sculpting, photogrammetry and complete production animation remain open. These procedural PBR vehicle models are not verified GTA VI-equivalent assets.
+
+
+## Expanded world population and asset variety — 27 December 2026
+- Added a streamed local-city ambient crowd of 24 / 48 / 72 citizens and 10 / 18 / 28 traffic vehicles for Standard / High / Ultra. These are additional to the eight interactive named pedestrians and ten core traffic actors.
+- Crowd now rotates through ten distinct civilian character assets: eight existing named civilian NPC GLBs plus two new Blender-authored office-worker and high-visibility-worker GLBs. Protagonist meshes are not used as ambient crowd clones.
+- Added ten new traffic GLBs: taxi sedan, sport coupe, luxury SUV, police cruiser, ambulance, city bus, delivery van, rickshaw, electric hatchback and heavy truck. Together with six existing road vehicle classes, ambient traffic can rotate through sixteen types.
+- Wildlife counts now scale Standard / High / Ultra as birds 16 / 24 / 40, river fish 12 / 20 / 32 and ground animals 12 / 20 / 32. Bird, fish, dog, cat and monitor-lizard populations instantiate authored WorldKit GLBs.
+- Population is streamed/visibility-managed around the playable city core and uses lightweight ambient movement; it is not a full simulation of every NPC across the entire map. Generated PBR models are procedural authored geometry, not photogrammetry or hand-sculpted GTA VI-equivalent AAA assets. Full citywide schedules, deep social interaction, production motion capture, and bespoke hero assets remain open.
