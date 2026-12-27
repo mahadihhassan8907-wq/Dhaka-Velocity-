@@ -52,7 +52,7 @@ func set_quality(quality: int) -> void:
 func _spawn_flocks() -> void:
 	if not birds.is_empty():
 		return
-	var birds_per_species: int = [2, 3, 5][quality_level]
+	var birds_per_species: int = [4, 6, 10][quality_level]
 	for species_index in range(SPECIES.size()):
 		for bird_index in range(birds_per_species):
 			var bird := _build_bird(SPECIES[species_index], species_index, bird_index)
@@ -176,7 +176,7 @@ func _initialize_aquatic_habitat() -> void:
 func _spawn_fish_school() -> void:
 	if not is_instance_valid(aquatic_habitat) or not fish_school.is_empty():
 		return
-	var fish_count: int = [5, 8, 12][quality_level]
+	var fish_count: int = [12, 20, 32][quality_level]
 	for fish_index in range(fish_count):
 		var fish_root := Node3D.new()
 		fish_root.name = "Buriganga_River_Fish_%02d" % fish_index
@@ -280,7 +280,7 @@ func _initialize_ground_habitat() -> void:
 func _spawn_ground_animals() -> void:
 	if not is_instance_valid(ground_habitat) or not ground_animals.is_empty():
 		return
-	var count: int = [3, 5, 8][quality_level]
+	var count: int = [12, 20, 32][quality_level]
 	var species := [
 		{"name":"Street_Dog", "body":Color(0.48,0.31,0.19), "speed":1.45, "size":Vector3(0.52,0.38,0.82)},
 		{"name":"Park_Cat", "body":Color(0.62,0.58,0.48), "speed":1.12, "size":Vector3(0.34,0.30,0.58)},
@@ -460,7 +460,7 @@ func get_ground_wildlife_audit() -> Dictionary:
 		var visual_root := animal.get("root") as Node3D
 		if is_instance_valid(visual_root) and visual_root.has_meta("prototype_hero_asset"):
 			authored_asset_count += 1
-	return {"habitat_found":is_instance_valid(ground_habitat), "habitat_name":ground_habitat.name if is_instance_valid(ground_habitat) else "", "animal_count":ground_animals.size(), "species":species_names, "fleeing_count":fleeing_count, "active_behaviors":active_behaviors, "behavior_changes":behavior_changes, "authored_asset_count":authored_asset_count, "habitat_bounds":Vector2(64.0, 48.0)}
+	return {"habitat_found":is_instance_valid(ground_habitat), "habitat_name":ground_habitat.name if is_instance_valid(ground_habitat) else "", "animal_count":ground_animals.size(), "species":species_names, "fleeing_count":fleeing_count, "active_behaviors":active_behaviors, "behavior_changes":behavior_changes, "authored_asset_count":authored_asset_count, "habitat_bounds":Vector2(64.0, 48.0), "quality_level":quality_level}
 
 
 func _clear_birds() -> void:
