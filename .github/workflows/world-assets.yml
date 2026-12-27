@@ -68,12 +68,17 @@ jobs:
               ]
           world_paths = [os.path.join("Assets", "WorldKit", name + ".glb") for name in generated_names]
           character_paths = glob.glob("Assets/Characters/*_Original.glb")
-          traffic_paths = glob.glob("Assets/WorldKit/Traffic_*.glb")
+          with open("traffic-variants-build.log", encoding="utf-8") as log:
+              traffic_names = [
+                  line.split("GENERATED_VARIANT_VEHICLE ", 1)[1].strip()
+                  for line in log if "GENERATED_VARIANT_VEHICLE " in line
+              ]
+          traffic_paths = [os.path.join("Assets", "WorldKit", name + ".glb") for name in traffic_names]
           assert len(world_paths) >= 36, f"Expected at least 36 generated WorldKit GLBs, got {len(world_paths)}"
           assert len(character_paths) >= 11, f"Expected at least 11 character GLBs, got {len(character_paths)}"
-          assert len(traffic_paths) >= 10, f"Expected at least 10 traffic variants, got {len(traffic_paths)}"
+          assert len(traffic_paths) >= 10, f"Expected at least 10 generated traffic variants, got {len(traffic_paths)}"
           assert all(os.path.isfile(path) for path in world_paths), "A generated WorldKit GLB is missing"
-          assert all(os.path.isfile(path) for path in traffic_paths), "A traffic GLB is missing"
+          assert all(os.path.isfile(path) for path in traffic_paths), "A generated traffic GLB is missing"
 
           def validate_glb_header(path):
               data = open(path, "rb").read()
