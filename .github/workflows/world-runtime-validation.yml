@@ -18,7 +18,7 @@ on:
 
 permissions:
   # Validate the complete current branch head after gameplay-system updates.
-  contents: read
+  contents: write
 
 concurrency:
   group: dhaka-velocity-world-validation-headless-${{ github.ref }}
@@ -72,6 +72,19 @@ jobs:
           blender --background --factory-startup --python Tools/Train/build_train_glb.py 2>&1 | tee build/train-asset-build.log
           grep -q 'GENERATED_DHAKA_VELOCITY_TRAIN_GLb' build/train-asset-build.log
           test -s Assets/Train/DhakaVelocity_Regional_Train.glb
+
+      - name: Commit generated GLB hero assets to the feature branch
+        if: github.actor != 'github-actions[bot]'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/WorldKit/*.glb Assets/Train/*.glb Assets/DhakaVelocity_Super3D_SportSedan_Optimized.glb
+          if git diff --cached --quiet; then
+            echo "Generated asset outputs are already current."
+          else
+            git commit -m "Add generated prototype hero GLB assets"
+            git push
+          fi
 
       - name: Download Godot 4.4.1
         run: |
