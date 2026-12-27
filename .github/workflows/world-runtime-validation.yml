@@ -2,7 +2,7 @@ name: Dhaka Velocity - World Runtime Validation (Expanded Mission, GPS and Milit
 
 on:
   push:
-    branches: [story-android-release-hardening, ai-and-world-quality-dec24, world-life-polish-dec24, wildlife-ecosystem-expansion-dec24, openworld-simulation-depth-dec24, river-wildlife-ecosystem-dec24, military-tactical-cover-ai-dec24, spatial-world-audio-dec24, lakeside-ground-wildlife-dec26, multi-storey-interiors-dec26, eight-system-production-push-dec26]
+    branches: [story-android-release-hardening, ai-and-world-quality-dec24, world-life-polish-dec24, wildlife-ecosystem-expansion-dec24, openworld-simulation-depth-dec24, river-wildlife-ecosystem-dec24, military-tactical-cover-ai-dec24, spatial-world-audio-dec24, lakeside-ground-wildlife-dec26, multi-storey-interiors-dec26, eight-system-production-push-dec26, aaa-prototype-asset-upgrade-dec27]
     paths:
       - '**.gd'
       - '**.tscn'
@@ -44,6 +44,16 @@ jobs:
           test -s Assets/WorldKit/Traffic_Sedan.glb
           test -s Assets/WorldKit/Traffic_SUV.glb
           test -s Assets/WorldKit/City_Bus.glb
+
+      - name: Build prototype hero asset pack (wildlife, military, police, civilians and cockpit)
+        run: |
+          python3 -m py_compile Tools/WorldKit/build_prototype_hero_assets.py
+          set -o pipefail
+          blender --background --factory-startup --python Tools/WorldKit/build_prototype_hero_assets.py 2>&1 | tee build/prototype-hero-assets.log
+          grep -q 'PROTOTYPE_HERO_ASSET_PACK_COMPLETE' build/prototype-hero-assets.log
+          for asset in Wildlife_Street_Dog Wildlife_Park_Cat Wildlife_Monitor_Lizard Wildlife_River_Fish Wildlife_Crow Wildlife_Kite Wildlife_Egret Wildlife_Kingfisher Character_Military_Guard Character_Police_Officer Character_Civilian_Pedestrian Vehicle_Cockpit_Interior; do
+            test -s "Assets/WorldKit/${asset}.glb"
+          done
 
       - name: Rebuild player sport sedan with packed PBR materials
         run: |
