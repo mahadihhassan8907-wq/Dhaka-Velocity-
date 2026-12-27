@@ -146,8 +146,11 @@ def human(name, uniform_color, vest_color, helmet_color, role):
     for x in (-.17,0,.17):
         cube("Utility pouch",(x,1.18,-.255),(.12,.13,.055),metal,.018)
     uv("Head",(0,1.78,0),(.20,.25,.19),skin)
-    uv("Helmet shell",(0,1.98,.01),(.24,.15,.23),helmet)
-    cube("Helmet front rim",(0,1.91,-.18),(.32,.045,.12),helmet,.025)
+    if role != "civilian":
+        uv("Helmet shell",(0,1.98,.01),(.24,.15,.23),helmet)
+        cube("Helmet front rim",(0,1.91,-.18),(.32,.045,.12),helmet,.025)
+    else:
+        uv("Hair cap",(0,1.96,.015),(.22,.13,.21),helmet)
     uv("Left eye",(-.075,1.80,-.17),(.025,.022,.018),boots,16,10)
     uv("Right eye",(.075,1.80,-.17),(.025,.022,.018),boots,16,10)
     limb("Neck",(0,1.52,0),(0,1.62,0),.075,skin)
@@ -163,9 +166,46 @@ def human(name, uniform_color, vest_color, helmet_color, role):
     if role=="police":
         cube("Chest badge",(-.17,1.40,-.25),(.10,.12,.025),metal,.012)
         cube("Radio",( .22,1.45,-.23),(.10,.16,.08),boots,.015)
-    else:
+    elif role=="military":
         cube("Shoulder insignia",(.28,1.46,-.03),(.12,.09,.06),metal,.018)
         cube("Radio",(-.22,1.44,-.22),(.10,.16,.08),boots,.015)
+    else:
+        cube("ID lanyard",(0,1.38,-.245),(.035,.20,.025),metal,.01)
+        cube("Crossbody bag",(.42,.93,.02),(.20,.25,.16),boots,.045)
+    export(name)
+
+def civilian(name, shirt_color, trouser_color, hair_color, skin_color, style):
+    clear()
+    shirt=material(name+"_Shirt",shirt_color,0.0,.82)
+    trousers=material(name+"_Trousers",trouser_color,0.0,.84)
+    hair=material(name+"_Hair",hair_color,0.0,.9)
+    skin=material(name+"_Skin",skin_color,0.0,.7)
+    shoes=material(name+"_Shoes",(.035,.032,.03),.02,.55)
+    accent=material(name+"_Accessories",(.12,.15,.17),.12,.6)
+    cube("Torso",(0,1.20,0),(.54,.65,.29),shirt,.13)
+    uv("Head",(0,1.76,0),(.19,.24,.18),skin)
+    uv("Hair",(0,1.94,.025),(.205,.13,.19),hair)
+    uv("Left eye",(-.07,1.79,-.16),(.022,.022,.018),shoes,16,10)
+    uv("Right eye",(.07,1.79,-.16),(.022,.022,.018),shoes,16,10)
+    limb("Neck",(0,1.50,0),(0,1.59,0),.065,skin)
+    for side in (-1,1):
+        limb("Upper arm",(side*.28,1.42,0),(side*.35,1.12,-.02),.09,shirt)
+        limb("Forearm",(side*.35,1.12,-.02),(side*.34,.91,-.08),.075,skin)
+        uv("Hand",(side*.34,.89,-.08),(.06,.07,.06),skin)
+        limb("Thigh",(side*.14,.88,0),(side*.15,.48,0),.12,trousers)
+        limb("Shin",(side*.15,.48,0),(side*.15,.13,-.02),.085,trousers)
+        cube("Shoe",(side*.15,.07,-.09),(.18,.13,.32),shoes,.035)
+    cube("Waistband",(0,.91,0),(.54,.09,.30),accent,.025)
+    if style=="office":
+        cube("Blazer lapel left",(-.12,1.38,-.16),(.12,.30,.035),accent,.02)
+        cube("Blazer lapel right",(.12,1.38,-.16),(.12,.30,.035),accent,.02)
+        cube("Shoulder handbag",(.40,.96,.02),(.22,.25,.16),accent,.045)
+        limb("Bag strap",(.25,1.48,-.05),(.40,.91,-.08),.025,accent)
+    else:
+        cube("High visibility vest",(0,1.24,-.17),(.48,.36,.045),accent,.035)
+        cube("Reflective strip",(0,1.25,-.198),(.46,.045,.018),material(name+"_Reflective",(.86,.68,.12),.18,.3),.008)
+        cube("Work belt",(0,.93,-.01),(.56,.07,.31),shoes,.02)
+        cube("Tool pouch",(.23,.99,-.18),(.13,.14,.07),accent,.02)
     export(name)
 
 def cockpit():
@@ -199,6 +239,8 @@ def main():
     human("Character_Military_Guard",(.18,.25,.17),(.075,.10,.075),(.15,.20,.14),"military")
     human("Character_Police_Officer",(.035,.07,.15),(.025,.035,.08),(.03,.05,.11),"police")
     human("Character_Civilian_Pedestrian",(.22,.12,.08),(.14,.16,.18),(.20,.14,.10),"civilian")
+    civilian("Character_Civilian_Pedestrian_Office",(.22,.30,.46),(.12,.13,.16),(.035,.025,.02),(.58,.38,.27),"office")
+    civilian("Character_Civilian_Pedestrian_Worker",(.88,.48,.06),(.16,.18,.20),(.045,.032,.025),(.50,.32,.22),"worker")
     cockpit()
     print("PROTOTYPE_HERO_ASSET_PACK_COMPLETE")
 main()
