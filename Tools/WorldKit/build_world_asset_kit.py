@@ -6,7 +6,11 @@ OUT = os.path.join(ROOT, "Assets", "WorldKit")
 os.makedirs(OUT, exist_ok=True)
 
 def reset():
+    global _SHARED_4K_IMAGES
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    # Factory reset invalidates Blender Image datablocks; reload the packed 4K
+    # maps for each independently exported asset rather than retaining dead RNA.
+    _SHARED_4K_IMAGES = None
 
 def _micro_albedo(name, color):
     # Packed 512px deterministic PBR micro-surface: low-frequency mineral/
