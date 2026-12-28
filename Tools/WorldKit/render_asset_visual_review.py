@@ -5,7 +5,7 @@ import os
 from mathutils import Vector
 
 ROOT = os.getcwd()
-ASSET_ROOTS = [os.path.join(ROOT, "Assets", "WorldKit"), os.path.join(ROOT, "Assets", "Characters"), os.path.join(ROOT, "Assets", "Train")]
+ASSET_ROOTS = [os.path.join(ROOT, "Assets"), os.path.join(ROOT, "Assets", "WorldKit"), os.path.join(ROOT, "Assets", "Characters"), os.path.join(ROOT, "Assets", "Train")]
 OUT = os.path.join(ROOT, "build", "asset-visual-review")
 os.makedirs(OUT, exist_ok=True)
 ASSETS = sorted(path for folder in ASSET_ROOTS if os.path.isdir(folder) for path in (os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".glb")))
