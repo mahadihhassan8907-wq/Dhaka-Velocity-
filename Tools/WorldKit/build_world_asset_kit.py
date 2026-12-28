@@ -88,7 +88,46 @@ def mat(name, color, metallic=0.0, rough=.42, emission=None):
     albedo.image = _micro_albedo(name, color)
     albedo.interpolation = "Linear"
     albedo.extension = "REPEAT"
-    links.new(albedo.outputs["Color"], p.inputs["Base Color"])
+    # Layer subtle procedural dirt and fine directional abrasion over the
+    # embedded albedo. These are generated per material and remain deterministic.
+    dirt_noise = nodes.new("ShaderNodeTexNoise")
+    dirt_noise.name = name + " weathering dirt field"
+    dirt_noise.inputs["Scale"].default_value = 7.5
+    dirt_noise.inputs["Detail"].default_value = 5.0
+    dirt_noise.inputs["Roughness"].default_value = 0.72
+    dirt_ramp = nodes.new("ShaderNodeValToRGB")
+    dirt_ramp.name = name + " dirt and surface-age ramp"
+    dirt_ramp.color_ramp.elements[0].position = 0.18
+    dirt_ramp.color_ramp.elements[0].color = (0.76, 0.73, 0.68, 1.0)
+    dirt_ramp.color_ramp.elements[1].position = 0.82
+    links.new(dirt_noise.outputs["Fac"], dirt_ramp.inputs["Fac"])
+    dirt_mix = nodes.new("ShaderNodeMixRGB")
+    dirt_mix.name = name + " layered dirt albedo"
+    dirt_mix.blend_type = "MULTIPLY"
+    dirt_mix.inputs["Fac"].default_value = 0.38
+    links.new(albedo.outputs["Color"], dirt_mix.inputs["Color1"])
+    links.new(dirt_ramp.outputs["Color"], dirt_mix.inputs["Color2"])
+
+    scratch_wave = nodes.new("ShaderNodeTexWave")
+    scratch_wave.name = name + " fine abrasion field"
+    scratch_wave.wave_type = "BANDS"
+    scratch_wave.bands_direction = "X"
+    scratch_wave.inputs["Scale"].default_value = 115.0
+    scratch_wave.inputs["Distortion"].default_value = 2.8
+    scratch_wave.inputs["Detail"].default_value = 2.0
+    scratch_ramp = nodes.new("ShaderNodeValToRGB")
+    scratch_ramp.name = name + " fine scratch mask"
+    scratch_ramp.color_ramp.elements[0].position = 0.46
+    scratch_ramp.color_ramp.elements[0].color = (0.72, 0.70, 0.67, 1.0)
+    scratch_ramp.color_ramp.elements[1].position = 0.56
+    links.new(scratch_wave.outputs["Color"], scratch_ramp.inputs["Fac"])
+    scratch_mix = nodes.new("ShaderNodeMixRGB")
+    scratch_mix.name = name + " abrasion layered albedo"
+    scratch_mix.blend_type = "MULTIPLY"
+    scratch_mix.inputs["Fac"].default_value = 0.14
+    links.new(dirt_mix.outputs["Color"], scratch_mix.inputs["Color1"])
+    links.new(scratch_ramp.outputs["Color"], scratch_mix.inputs["Color2"])
+    links.new(scratch_mix.outputs["Color"], p.inputs["Base Color"])
 
     roughness_tex = nodes.new("ShaderNodeTexImage")
     roughness_tex.name = name + " packed roughness variation"
@@ -96,7 +135,13 @@ def mat(name, color, metallic=0.0, rough=.42, emission=None):
     roughness_tex.image = _micro_roughness(name, rough)
     roughness_tex.interpolation = "Linear"
     roughness_tex.extension = "REPEAT"
-    links.new(roughness_tex.outputs["Color"], p.inputs["Roughness"])
+    roughness_weather = nodes.new("ShaderNodeMixRGB")
+    roughness_weather.name = name + " weathered roughness response"
+    roughness_weather.blend_type = "MULTIPLY"
+    roughness_weather.inputs["Fac"].default_value = 0.22
+    links.new(roughness_tex.outputs["Color"], roughness_weather.inputs["Color1"])
+    links.new(dirt_ramp.outputs["Color"], roughness_weather.inputs["Color2"])
+    links.new(roughness_weather.outputs["Color"], p.inputs["Roughness"])
 
     if rough >= 0.55 and emission is None:
         normal_tex = nodes.new("ShaderNodeTexImage")
