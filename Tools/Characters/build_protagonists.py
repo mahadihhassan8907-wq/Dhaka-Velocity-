@@ -1,7 +1,10 @@
 import bpy
 import math
 import os
+import sys
 from mathutils import Vector
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "WorldKit"))
+from pbr4k_materials import apply_4k_pbr
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT_DIR = os.path.join(PROJECT_ROOT, "Assets", "Characters")
@@ -44,6 +47,7 @@ def material(name, color, roughness=0.72, metallic=0.0):
         links.new(wear_ramp.outputs["Color"], albedo_mix.inputs["Color2"])
         links.new(albedo_mix.outputs["Color"], shader.inputs["Base Color"])
         shader.inputs["Roughness"].default_value = min(0.96, roughness + 0.06)
+    apply_4k_pbr(mat)
     return mat
 
 def build_rig(name):
