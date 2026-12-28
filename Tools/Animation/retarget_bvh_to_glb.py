@@ -102,6 +102,13 @@ def main():
             c.target_space = "LOCAL"
             c.mix_mode = "REPLACE"
             mapped.append((bone.name, source_name))
+            if norm(bone.name) == "root":
+                loc = bone.constraints.new("COPY_LOCATION")
+                loc.name = "DHV_Mocap_RootTranslation"
+                loc.target = source
+                loc.subtarget = source_name
+                loc.owner_space = "LOCAL"
+                loc.target_space = "LOCAL"
     if len(mapped) < 12:
         raise RuntimeError("Only %d bones mapped; refusing to export a poor retarget." % len(mapped))
     scene = bpy.context.scene
