@@ -14,6 +14,19 @@ on:
       - 'Tests/**'
       - 'STATUS/**'
       - '.github/workflows/world-runtime-validation.yml'
+  pull_request:
+    branches: [story-android-release-hardening]
+    paths:
+      - '**.gd'
+      - '**.tscn'
+      - '**.tres'
+      - '**.godot'
+      - '**.cfg'
+      - 'Tools/WorldKit/**'
+      - 'Assets/**'
+      - 'Tests/**'
+      - 'STATUS/**'
+      - '.github/workflows/world-runtime-validation.yml'
   workflow_dispatch:
 
 permissions:
