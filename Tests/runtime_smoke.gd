@@ -61,6 +61,22 @@ func _run_smoke_checks() -> void:
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 
+	# Optional real Godot viewport capture for the CI visual-review artifact.
+	# This runs only when the validation workflow explicitly enables it.
+	if OS.get_environment("DHV_CAPTURE_VISUALS") == "1":
+		await process_frame
+		await process_frame
+		var viewport_image: Image = root.get_viewport().get_texture().get_image()
+		var preview_path := ProjectSettings.globalize_path("res://build/world-runtime-preview.png")
+		DirAccess.make_dir_recursive_absolute(preview_path.get_base_dir())
+		if viewport_image != null and not viewport_image.is_empty():
+			var save_error := viewport_image.save_png(preview_path)
+			_check(save_error == OK, "Godot in-engine visual preview must be saved successfully")
+			if save_error == OK:
+				print("GODOT_IN_ENGINE_VISUAL_CAPTURE ", preview_path)
+		else:
+			_check(false, "Godot viewport must return a non-empty image for visual review")
+
 	# Every prototype hero asset must be generated, imported and instantiable before gameplay tests.
 	var prototype_asset_names := [
 		"Wildlife_Street_Dog", "Wildlife_Park_Cat", "Wildlife_Monitor_Lizard", "Wildlife_River_Fish",
