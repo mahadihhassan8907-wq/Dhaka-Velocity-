@@ -1,5 +1,8 @@
 import bpy, math, os
 from mathutils import Vector
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pbr4k_materials import apply_4k_pbr
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT=os.path.join(ROOT,"Assets","WorldKit")
 os.makedirs(OUT,exist_ok=True)
@@ -19,7 +22,8 @@ def mat(name,color,metal=0.0,rough=.5,emission=False):
   p.inputs["Roughness"].default_value=min(0.98,rough+0.04)
  if emission:
   p.inputs["Emission Color"].default_value=(*color,1); p.inputs["Emission Strength"].default_value=1.8
- return m
+ apply_4k_pbr(m)
+    return m
 def box(name,loc,dim,ma,bevel=.06):
  bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=name; o.dimensions=dim; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma)
  if bevel:
