@@ -194,3 +194,12 @@
 - The character pipeline has a stronger skeletal/facial foundation but still lacks motion-capture data, a full facial blendshape/phoneme system, production deformation/skin weighting and handcrafted photorealistic hero sculpts.
 - Procedural geometry detail is not equivalent to hand-sculpted AAA topology. All models still need expert art-direction, close-up visual approval and final in-engine lighting/material review.
 - No physical Moto G67 Power 5G test has been performed. Android thermals, sustained FPS, memory, input latency and battery behaviour cannot be certified by desktop CI; APK/device acceptance remains outstanding.
+
+
+## AAA asset quality push — 28 December 2026
+
+- Corrected a false-negative regression assertion: each of the four fingers per hand is represented by two proximal/distal geometry segments, so a complete two-hand model contains 16 finger segment meshes and four thumb segment meshes. The prior check incorrectly compared segment-mesh counts to digit counts and failed all three protagonist checks despite the rig generator exporting the expected digit bones.
+- Split the full-library Blender preview pass into four independent shards. The previous single Blender process rendered only part of the 73-GLB library before its 30-minute step timeout; each shard now renders a bounded subset and uploads its own preview/contact sheet and geometry report.
+- The last completed runtime run captured a real Godot viewport image, imported all current GLBs, and passed script/Forward+ startup checks, but gameplay regression failed on the finger-segment count assertion. The 1,800-frame stress run was skipped as a consequence. This fix must pass a fresh workflow before the regression suite can be called green.
+- The previous visual review produced a partial artifact (not a complete visual sign-off). The four-shard workflow must complete and its contact sheets must be inspected before visual approval is claimed.
+- High-poly handcrafted sculpting, production 4K bespoke UV texture sets, universal authored surface wear, motion capture, full facial blendshapes/phoneme lip-sync, and physical Android performance/thermal/battery testing remain open. No claim of GTA VI parity is made.
