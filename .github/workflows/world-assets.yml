@@ -16,7 +16,7 @@ jobs:
   build:
     name: Generate original 3D world assets
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -80,23 +80,30 @@ jobs:
           grep -q "ALL_CHARACTER_GLB_EXPORTS_COMPLETED" character-assets-build.log
           test "$(find Assets/Characters -maxdepth 1 -name '*_Original.glb' | wc -l)" -ge 11
 
-      - name: Retarget real CMU motion-capture walk onto all three protagonists
+      - name: Retarget real CMU motion-capture walk and run onto all three protagonists
         run: |
           set -euo pipefail
           mkdir -p build/mocap Assets/Mocap
           curl -fL --retry 3 https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/007/07_01.bvh -o build/mocap/CMU_07_01_Walk.bvh
+          curl -fL --retry 3 https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/009/09_01.bvh -o build/mocap/CMU_09_01_Run.bvh
           grep -q '^MOTION' build/mocap/CMU_07_01_Walk.bvh
+          grep -q '^MOTION' build/mocap/CMU_09_01_Run.bvh
           for hero in Marcus Felix Damian; do
-            blender --background --factory-startup --python Tools/Animation/retarget_bvh_to_glb.py -- \
-              --source-bvh build/mocap/CMU_07_01_Walk.bvh \
-              --target-glb "Assets/Characters/${hero}_Original.glb" \
-              --output-glb "Assets/Mocap/${hero}_CMU_Walk_Mocap.glb" 2>&1 | tee "build/mocap/${hero}-retarget.log"
-            grep -q "DHV_MOCAP_RETARGET_OK" "build/mocap/${hero}-retarget.log"
+            for motion in Walk Run; do
+              if [ "$motion" = "Walk" ]; then source="build/mocap/CMU_07_01_Walk.bvh"; else source="build/mocap/CMU_09_01_Run.bvh"; fi
+              blender --background --factory-startup --python Tools/Animation/retarget_bvh_to_glb.py -- \
+                --source-bvh "$source" \
+                --target-glb "Assets/Characters/${hero}_Original.glb" \
+                --output-glb "Assets/Mocap/${hero}_CMU_${motion}_Mocap.glb" 2>&1 | tee "build/mocap/${hero}-${motion}-retarget.log"
+              grep -q "DHV_MOCAP_RETARGET_OK" "build/mocap/${hero}-${motion}-retarget.log"
+            done
           done
           python3 - <<'PY'
           import json, struct
           from pathlib import Path
-          for path in Path("Assets/Mocap").glob("*_CMU_Walk_Mocap.glb"):
+          outputs = sorted(Path("Assets/Mocap").glob("*_CMU_*_Mocap.glb"))
+          assert len(outputs) == 6, f"Expected six protagonist mocap GLBs, got {len(outputs)}"
+          for path in outputs:
               data=path.read_bytes()
               magic,version,length=struct.unpack_from("<4sII",data,0)
               assert magic==b"glTF" and version==2 and length==len(data), path
@@ -105,7 +112,6 @@ jobs:
               assert doc.get("animations"), f"No baked mocap animation in {path}"
               assert doc.get("skins"), f"No skinned protagonist rig in {path}"
               print("VALID_CMU_MOCAP_GLB",path,len(data),"animations=",len(doc["animations"]))
-          assert len(list(Path("Assets/Mocap").glob("*_CMU_Walk_Mocap.glb"))) == 3
           PY
 
       - name: Apply shared 4K PBR detail to every runtime GLB
