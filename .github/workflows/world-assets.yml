@@ -112,7 +112,10 @@ jobs:
               assert document.get("meshes") and document.get("materials"), f"Missing vehicle geometry/materials: {path}"
               assert any("spoke" in name for name in node_names), f"Missing detailed alloy spokes: {path}"
               assert any("brake" in name for name in node_names), f"Missing brake assembly: {path}"
-              print(f"VALID_DETAILED_TRAFFIC_GLB {os.path.basename(path)} {len(data)} bytes meshes={len(document['meshes'])}")
+              assert any("steering_wheel" in name for name in node_names), f"Missing steering wheel interior: {path}"
+              assert any("dashboard" in name for name in node_names), f"Missing dashboard interior: {path}"
+              assert any("front_seat" in name or "bus_passenger_seat" in name or "rickshaw_passenger" in name for name in node_names), f"Missing seat geometry: {path}"
+              print(f"VALID_DETAILED_TRAFFIC_GLB {os.path.basename(path)} {len(data)} bytes meshes={len(document['meshes'])} cockpit=ok")
 
           for path in character_paths:
               data = validate_glb_header(path)
