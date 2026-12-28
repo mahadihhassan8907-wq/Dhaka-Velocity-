@@ -23,6 +23,27 @@ def material(name, color, roughness=0.72, metallic=0.0):
     shader.inputs["Base Color"].default_value = (*color, 1.0)
     shader.inputs["Roughness"].default_value = roughness
     shader.inputs["Metallic"].default_value = metallic
+    if any(token in name.lower() for token in ("jacket", "shirt", "pants", "shoes", "clothing_trim", "hair", "boot")):
+        nodes = mat.node_tree.nodes
+        links = mat.node_tree.links
+        wear_noise = nodes.new("ShaderNodeTexNoise")
+        wear_noise.name = name + "_fabric_wear_noise"
+        wear_noise.inputs["Scale"].default_value = 34.0
+        wear_noise.inputs["Detail"].default_value = 4.0
+        wear_ramp = nodes.new("ShaderNodeValToRGB")
+        wear_ramp.name = name + "_fabric_age_ramp"
+        wear_ramp.color_ramp.elements[0].position = 0.22
+        wear_ramp.color_ramp.elements[0].color = (0.78, 0.75, 0.70, 1.0)
+        wear_ramp.color_ramp.elements[1].position = 0.82
+        links.new(wear_noise.outputs["Fac"], wear_ramp.inputs["Fac"])
+        albedo_mix = nodes.new("ShaderNodeMixRGB")
+        albedo_mix.name = name + "_fabric_dirt_layer"
+        albedo_mix.blend_type = "MULTIPLY"
+        albedo_mix.inputs["Fac"].default_value = 0.28
+        albedo_mix.inputs["Color1"].default_value = (*color, 1.0)
+        links.new(wear_ramp.outputs["Color"], albedo_mix.inputs["Color2"])
+        links.new(albedo_mix.outputs["Color"], shader.inputs["Base Color"])
+        shader.inputs["Roughness"].default_value = min(0.96, roughness + 0.06)
     return mat
 
 def build_rig(name):
