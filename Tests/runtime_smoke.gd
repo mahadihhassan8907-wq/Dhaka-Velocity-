@@ -180,6 +180,7 @@ func _run_smoke_checks() -> void:
 	_check(live_character_performance.call("get_audit").has("expression_shapes") and live_character_performance.has_method("set_emotion"), "character performance must expose authored smile-expression support alongside blink and mouth animation")
 	var facial_rig_audit: Dictionary = live_character_performance.call("get_audit")
 	_check(int(facial_rig_audit.get("facial_rigs", 0)) >= 1 and int(facial_rig_audit.get("jaw_bones", 0)) >= 1 and int(facial_rig_audit.get("blink_bones", 0)) >= 2, "live protagonist GLBs must expose jaw and bilateral eyelid bones to facial performance")
+	_check(int(facial_rig_audit.get("viseme_shapes", 0)) >= 15 and live_character_performance.has_method("set_viseme"), "live protagonist GLBs must expose five dialogue blend shapes per actor and a viseme timeline control API")
 	var live_traffic_awareness: Node = game.get_node("NPC_Traffic_Awareness")
 	_check(live_traffic_awareness.call("get_audit").has("active_avoidance_decisions") and live_traffic_awareness.call("get_audit").has("obstacle_avoidance_decisions") and live_traffic_awareness.call("get_audit").has("predictive_collision_decisions"), "NPC traffic awareness must expose both moving-vehicle and static-obstacle avoidance decisions")
 
@@ -1208,6 +1209,8 @@ func _run_smoke_checks() -> void:
 				_check(hero_model.find_child("Face_Jaw", true, false) != null, "each rigged protagonist must include a shaped jaw mesh")
 				_check(hero_model.find_child("Face_Nose_Bridge", true, false) != null, "each rigged protagonist must include a separate nose bridge mesh")
 				_check(hero_model.find_child("Body_Neck", true, false) != null, "each rigged protagonist must include a neck mesh")
+				var mouth_blend_mesh := hero_model.find_child("Face_Mouth_Cavity", true, false) as MeshInstance3D
+				_check(mouth_blend_mesh != null and mouth_blend_mesh.mesh is ArrayMesh and (mouth_blend_mesh.mesh as ArrayMesh).get_blend_shape_count() >= 6, "each rigged protagonist must export authored viseme, smile and jaw blend shapes")
 				_check(_count_named_nodes(hero_model, "Face_Iris_") == 2 and _count_named_nodes(hero_model, "Face_Pupil_") == 2, "each rigged protagonist must have separately modelled irises and pupils")
 				_check(_count_named_nodes(hero_model, "Face_Eyebrow_") == 2, "each rigged protagonist must have two shaped eyebrow meshes")
 				_check(_count_named_nodes(hero_model, "Hand_Finger_") == 16 and _count_named_nodes(hero_model, "Hand_Thumb_") == 4, "each rigged protagonist must have eight fingers and two thumbs, each represented by proximal and distal phalange meshes")
