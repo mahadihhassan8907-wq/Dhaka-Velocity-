@@ -1,0 +1,76 @@
+name: Dhaka Velocity - Full GLB Visual Review
+
+on:
+  push:
+    branches: [story-android-release-hardening]
+    paths:
+      - 'Assets/**/*.glb'
+      - 'Tools/WorldKit/render_asset_visual_review.py'
+      - '.github/workflows/asset-visual-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dhaka-velocity-asset-visual-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-review:
+    name: Render every committed GLB for visual inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout current game assets
+        uses: actions/checkout@v4
+
+      - name: Install Blender and image tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-pil
+
+      - name: Render studio previews and collect geometry metrics
+        run: |
+          mkdir -p build/asset-visual-review
+          set -o pipefail
+          timeout 1800s blender --background --factory-startup --python Tools/WorldKit/render_asset_visual_review.py 2>&1 | tee build/asset-visual-review/blender-review.log
+          grep -Fq 'ASSET_VISUAL_REVIEW_COMPLETE' build/asset-visual-review/blender-review.log
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          import glob, json, os, math
+          root='build/asset-visual-review'
+          files=sorted(glob.glob(root+'/*.png'))
+          if not files:
+              raise SystemExit('No rendered preview images found')
+          cols=8
+          cell_w,cell_h=190,220
+          rows=math.ceil(len(files)/cols)
+          sheet=Image.new('RGB',(cols*cell_w,rows*cell_h),(24,29,36))
+          draw=ImageDraw.Draw(sheet)
+          for i,path in enumerate(files):
+              im=Image.open(path).convert('RGB')
+              im.thumbnail((cell_w-12,cell_h-42))
+              x=(i%cols)*cell_w+(cell_w-im.width)//2
+              y=(i//cols)*cell_h+4
+              sheet.paste(im,(x,y))
+              label=os.path.basename(path).replace('.png','')
+              draw.text(((i%cols)*cell_w+6,(i//cols)*cell_h+cell_h-32),label[:26],fill=(235,240,245))
+          sheet.save(root+'/all-assets-contact-sheet.jpg',quality=88)
+          report=json.load(open(root+'/asset-review-report.json'))
+          print('VISUAL_REVIEW_SUMMARY',json.dumps({k:report[k] for k in ('asset_count','rendered','failed')}))
+          if report['failed']:
+              raise SystemExit('One or more GLB assets failed visual preview rendering')
+          PY
+
+      - name: Upload complete visual review package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DhakaVelocity-All-GLB-Visual-Review
+          if-no-files-found: warn
+          path: |
+            build/asset-visual-review/*.png
+            build/asset-visual-review/*.jpg
+            build/asset-visual-review/*.json
+            build/asset-visual-review/*.log
