@@ -28,12 +28,14 @@ jobs:
       - name: Install Blender and image tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-pil
+          sudo apt-get install -y blender python3-pil python3-numpy
+          python3 -c 'import numpy; print("System NumPy", numpy.__version__)'
 
       - name: Render studio previews and collect geometry metrics
         run: |
           mkdir -p build/asset-visual-review
           set -o pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           timeout 1800s blender --background --factory-startup --python Tools/WorldKit/render_asset_visual_review.py 2>&1 | tee build/asset-visual-review/blender-review.log
           grep -Fq 'ASSET_VISUAL_REVIEW_COMPLETE' build/asset-visual-review/blender-review.log
           python3 - <<'PY'
