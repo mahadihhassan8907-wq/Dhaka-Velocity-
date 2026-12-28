@@ -3,7 +3,7 @@
 import os
 import glob
 import bpy
-from pbr4k_materials import apply_4k_pbr
+import pbr4k_materials
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, "Assets")
@@ -13,12 +13,13 @@ if not paths:
 
 for index, path in enumerate(paths, 1):
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    pbr4k_materials._IMAGES = None
     bpy.ops.import_scene.gltf(filepath=path)
     applied = 0
     for material in bpy.data.materials:
         if material.use_nodes and material.node_tree and material.node_tree.nodes.get("Principled BSDF"):
             before = any("4K albedo detail" in node.name for node in material.node_tree.nodes)
-            apply_4k_pbr(material)
+            pbr4k_materials.apply_4k_pbr(material)
             after = any("4K albedo detail" in node.name for node in material.node_tree.nodes)
             if after and not before:
                 applied += 1
