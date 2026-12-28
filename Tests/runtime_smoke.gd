@@ -179,6 +179,7 @@ func _run_smoke_checks() -> void:
 	_check(live_character_performance.call("get_audit").has("facial_meshes"), "character performance audit must report authored facial morph coverage")
 	_check(live_character_performance.call("get_audit").has("expression_shapes") and live_character_performance.has_method("set_emotion"), "character performance must expose authored smile-expression support alongside blink and mouth animation")
 	var facial_rig_audit: Dictionary = live_character_performance.call("get_audit")
+	print("FACIAL_AUDIT_DEBUG ", facial_rig_audit, " set_viseme=", live_character_performance.has_method("set_viseme"))
 	_check(int(facial_rig_audit.get("facial_rigs", 0)) >= 1 and int(facial_rig_audit.get("jaw_bones", 0)) >= 1 and int(facial_rig_audit.get("blink_bones", 0)) >= 2, "live protagonist GLBs must expose jaw and bilateral eyelid bones to facial performance")
 	_check(int(facial_rig_audit.get("viseme_shapes", 0)) >= 12 and live_character_performance.has_method("set_viseme"), "live protagonist GLBs must expose five dialogue blend shapes per actor and a viseme timeline control API")
 	var live_traffic_awareness: Node = game.get_node("NPC_Traffic_Awareness")
@@ -1210,6 +1211,8 @@ func _run_smoke_checks() -> void:
 				_check(hero_model.find_child("Face_Nose_Bridge", true, false) != null, "each rigged protagonist must include a separate nose bridge mesh")
 				_check(hero_model.find_child("Body_Neck", true, false) != null, "each rigged protagonist must include a neck mesh")
 				var mouth_blend_mesh := hero_model.find_child("Face_Mouth_Cavity", true, false) as MeshInstance3D
+				if mouth_blend_mesh != null:
+					print("MOUTH_BLEND_DEBUG ", hero_model.name, " node=", mouth_blend_mesh.get_class(), " mesh=", mouth_blend_mesh.mesh.get_class() if mouth_blend_mesh.mesh != null else "null", " shapes=", (mouth_blend_mesh.mesh as ArrayMesh).get_blend_shape_count() if mouth_blend_mesh.mesh is ArrayMesh else -1)
 				_check(mouth_blend_mesh != null and mouth_blend_mesh.mesh is ArrayMesh and (mouth_blend_mesh.mesh as ArrayMesh).get_blend_shape_count() >= 6, "each rigged protagonist must export authored viseme, smile and jaw blend shapes")
 				_check(live_character_performance.call("set_viseme", hero_model, "viseme_a", 0.7), "dialogue director must accept an explicit phoneme-viseme timeline key for each protagonist")
 				_check(_count_named_nodes(hero_model, "Face_Iris_") == 2 and _count_named_nodes(hero_model, "Face_Pupil_") == 2, "each rigged protagonist must have separately modelled irises and pupils")
