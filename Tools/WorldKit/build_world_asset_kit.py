@@ -72,6 +72,75 @@ def _micro_roughness(name, base_roughness):
     return image
 
 
+_SHARED_4K_IMAGES = None
+
+def _shared_4k_images():
+    global _SHARED_4K_IMAGES
+    if _SHARED_4K_IMAGES is None:
+        folder = os.path.join(ROOT, "Assets", "PBR4K")
+        names = ("DHV_4K_AlbedoDetail.png", "DHV_4K_Roughness.png", "DHV_4K_Normal.png")
+        loaded = []
+        for filename in names:
+            path = os.path.join(folder, filename)
+            if not os.path.isfile(path):
+                raise RuntimeError("Missing generated 4K PBR map: " + path)
+            image = bpy.data.images.load(path, check_existing=True)
+            image.pack()
+            loaded.append(image)
+        loaded[1].colorspace_settings.name = "Non-Color"
+        loaded[2].colorspace_settings.name = "Non-Color"
+        _SHARED_4K_IMAGES = tuple(loaded)
+    return _SHARED_4K_IMAGES
+
+def _layer_shared_4k_pbr(material, principled, nodes, links):
+    albedo_image, roughness_image, normal_image = _shared_4k_images()
+    albedo = nodes.new("ShaderNodeTexImage")
+    albedo.name = material.name + " 4K albedo detail"
+    albedo.label = "4096px shared high-frequency albedo detail"
+    albedo.image = albedo_image
+    albedo.extension = "REPEAT"
+    color_mix = nodes.new("ShaderNodeMixRGB")
+    color_mix.name = material.name + " 4K albedo detail layer"
+    color_mix.blend_type = "MULTIPLY"
+    color_mix.inputs["Fac"].default_value = 0.18
+    links.new(principled.inputs["Base Color"].links[0].from_socket if principled.inputs["Base Color"].is_linked else principled.inputs["Base Color"].default_value, color_mix.inputs["Color1"]) if principled.inputs["Base Color"].is_linked else color_mix.inputs["Color1"].default_value.__setitem__(slice(None), principled.inputs["Base Color"].default_value)
+    links.new(albedo.outputs["Color"], color_mix.inputs["Color2"])
+    links.new(color_mix.outputs["Color"], principled.inputs["Base Color"])
+    rough = nodes.new("ShaderNodeTexImage")
+    rough.name = material.name + " 4K roughness detail"
+    rough.label = "4096px shared roughness response"
+    rough.image = roughness_image
+    rough.extension = "REPEAT"
+    rough_mix = nodes.new("ShaderNodeMixRGB")
+    rough_mix.name = material.name + " 4K roughness layer"
+    rough_mix.blend_type = "MULTIPLY"
+    rough_mix.inputs["Fac"].default_value = 0.12
+    if principled.inputs["Roughness"].is_linked:
+        links.new(principled.inputs["Roughness"].links[0].from_socket, rough_mix.inputs["Color1"])
+    else:
+        value = float(principled.inputs["Roughness"].default_value)
+        rough_mix.inputs["Color1"].default_value = (value, value, value, 1.0)
+    links.new(rough.outputs["Color"], rough_mix.inputs["Color2"])
+    links.new(rough_mix.outputs["Color"], principled.inputs["Roughness"])
+    normal = nodes.new("ShaderNodeTexImage")
+    normal.name = material.name + " 4K normal detail"
+    normal.label = "4096px shared tangent-space micro normal"
+    normal.image = normal_image
+    normal.extension = "REPEAT"
+    normal_map = nodes.new("ShaderNodeNormalMap")
+    normal_map.inputs["Strength"].default_value = 0.22
+    links.new(normal.outputs["Color"], normal_map.inputs["Color"])
+    if principled.inputs["Normal"].is_linked:
+        # Preserve existing normal detail by combining it through a low-strength bump.
+        bump = nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.12
+        bump.inputs["Distance"].default_value = 0.012
+        links.new(normal.outputs["Color"], bump.inputs["Height"])
+        links.new(principled.inputs["Normal"].links[0].from_socket, bump.inputs["Normal"])
+        links.new(bump.outputs["Normal"], principled.inputs["Normal"])
+    else:
+        links.new(normal_map.outputs["Normal"], principled.inputs["Normal"])
+
 def mat(name, color, metallic=0.0, rough=.42, emission=None):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*color, 1)
@@ -155,6 +224,7 @@ def mat(name, color, metallic=0.0, rough=.42, emission=None):
         links.new(normal_tex.outputs["Color"], normal_map.inputs["Color"])
         links.new(normal_map.outputs["Normal"], p.inputs["Normal"])
 
+    _layer_shared_4k_pbr(m, p, nodes, links)
     if emission:
         p.inputs["Emission Color"].default_value = (*emission, 1)
         p.inputs["Emission Strength"].default_value = 1.4
