@@ -1,5 +1,8 @@
 import bpy, math, os, random
 from mathutils import Vector
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pbr4k_materials import apply_4k_pbr
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "Assets", "WorldKit")
@@ -38,6 +41,7 @@ def material(name, color, metallic=0.0, rough=0.68):
     links.new(ramp.outputs["Color"], p.inputs["Base Color"])
     links.new(noise.outputs["Fac"], bump.inputs["Height"])
     links.new(bump.outputs["Normal"], p.inputs["Normal"])
+    apply_4k_pbr(m)
     return m
 
 def uv(name, loc, scale, mat, seg=32, rings=20):
