@@ -6,7 +6,11 @@ OUT = os.path.join(ROOT, "Assets", "WorldKit")
 os.makedirs(OUT, exist_ok=True)
 
 def reset():
+    global _SHARED_4K_IMAGES
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    # Factory reset invalidates Blender Image datablocks; reload the packed 4K
+    # maps for each independently exported asset rather than retaining dead RNA.
+    _SHARED_4K_IMAGES = None
 
 def _micro_albedo(name, color):
     # Packed 512px deterministic PBR micro-surface: low-frequency mineral/
@@ -72,6 +76,75 @@ def _micro_roughness(name, base_roughness):
     return image
 
 
+_SHARED_4K_IMAGES = None
+
+def _shared_4k_images():
+    global _SHARED_4K_IMAGES
+    if _SHARED_4K_IMAGES is None:
+        folder = os.path.join(ROOT, "Assets", "PBR4K")
+        names = ("DHV_4K_AlbedoDetail.png", "DHV_4K_Roughness.png", "DHV_4K_Normal.png")
+        loaded = []
+        for filename in names:
+            path = os.path.join(folder, filename)
+            if not os.path.isfile(path):
+                raise RuntimeError("Missing generated 4K PBR map: " + path)
+            image = bpy.data.images.load(path, check_existing=True)
+            image.pack()
+            loaded.append(image)
+        loaded[1].colorspace_settings.name = "Non-Color"
+        loaded[2].colorspace_settings.name = "Non-Color"
+        _SHARED_4K_IMAGES = tuple(loaded)
+    return _SHARED_4K_IMAGES
+
+def _layer_shared_4k_pbr(material, principled, nodes, links):
+    albedo_image, roughness_image, normal_image = _shared_4k_images()
+    albedo = nodes.new("ShaderNodeTexImage")
+    albedo.name = material.name + " 4K albedo detail"
+    albedo.label = "4096px shared high-frequency albedo detail"
+    albedo.image = albedo_image
+    albedo.extension = "REPEAT"
+    color_mix = nodes.new("ShaderNodeMixRGB")
+    color_mix.name = material.name + " 4K albedo detail layer"
+    color_mix.blend_type = "MULTIPLY"
+    color_mix.inputs["Fac"].default_value = 0.18
+    links.new(principled.inputs["Base Color"].links[0].from_socket if principled.inputs["Base Color"].is_linked else principled.inputs["Base Color"].default_value, color_mix.inputs["Color1"]) if principled.inputs["Base Color"].is_linked else color_mix.inputs["Color1"].default_value.__setitem__(slice(None), principled.inputs["Base Color"].default_value)
+    links.new(albedo.outputs["Color"], color_mix.inputs["Color2"])
+    links.new(color_mix.outputs["Color"], principled.inputs["Base Color"])
+    rough = nodes.new("ShaderNodeTexImage")
+    rough.name = material.name + " 4K roughness detail"
+    rough.label = "4096px shared roughness response"
+    rough.image = roughness_image
+    rough.extension = "REPEAT"
+    rough_mix = nodes.new("ShaderNodeMixRGB")
+    rough_mix.name = material.name + " 4K roughness layer"
+    rough_mix.blend_type = "MULTIPLY"
+    rough_mix.inputs["Fac"].default_value = 0.12
+    if principled.inputs["Roughness"].is_linked:
+        links.new(principled.inputs["Roughness"].links[0].from_socket, rough_mix.inputs["Color1"])
+    else:
+        value = float(principled.inputs["Roughness"].default_value)
+        rough_mix.inputs["Color1"].default_value = (value, value, value, 1.0)
+    links.new(rough.outputs["Color"], rough_mix.inputs["Color2"])
+    links.new(rough_mix.outputs["Color"], principled.inputs["Roughness"])
+    normal = nodes.new("ShaderNodeTexImage")
+    normal.name = material.name + " 4K normal detail"
+    normal.label = "4096px shared tangent-space micro normal"
+    normal.image = normal_image
+    normal.extension = "REPEAT"
+    normal_map = nodes.new("ShaderNodeNormalMap")
+    normal_map.inputs["Strength"].default_value = 0.22
+    links.new(normal.outputs["Color"], normal_map.inputs["Color"])
+    if principled.inputs["Normal"].is_linked:
+        # Preserve existing normal detail by combining it through a low-strength bump.
+        bump = nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.12
+        bump.inputs["Distance"].default_value = 0.012
+        links.new(normal.outputs["Color"], bump.inputs["Height"])
+        links.new(principled.inputs["Normal"].links[0].from_socket, bump.inputs["Normal"])
+        links.new(bump.outputs["Normal"], principled.inputs["Normal"])
+    else:
+        links.new(normal_map.outputs["Normal"], principled.inputs["Normal"])
+
 def mat(name, color, metallic=0.0, rough=.42, emission=None):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*color, 1)
@@ -88,7 +161,46 @@ def mat(name, color, metallic=0.0, rough=.42, emission=None):
     albedo.image = _micro_albedo(name, color)
     albedo.interpolation = "Linear"
     albedo.extension = "REPEAT"
-    links.new(albedo.outputs["Color"], p.inputs["Base Color"])
+    # Layer subtle procedural dirt and fine directional abrasion over the
+    # embedded albedo. These are generated per material and remain deterministic.
+    dirt_noise = nodes.new("ShaderNodeTexNoise")
+    dirt_noise.name = name + " weathering dirt field"
+    dirt_noise.inputs["Scale"].default_value = 7.5
+    dirt_noise.inputs["Detail"].default_value = 5.0
+    dirt_noise.inputs["Roughness"].default_value = 0.72
+    dirt_ramp = nodes.new("ShaderNodeValToRGB")
+    dirt_ramp.name = name + " dirt and surface-age ramp"
+    dirt_ramp.color_ramp.elements[0].position = 0.18
+    dirt_ramp.color_ramp.elements[0].color = (0.76, 0.73, 0.68, 1.0)
+    dirt_ramp.color_ramp.elements[1].position = 0.82
+    links.new(dirt_noise.outputs["Fac"], dirt_ramp.inputs["Fac"])
+    dirt_mix = nodes.new("ShaderNodeMixRGB")
+    dirt_mix.name = name + " layered dirt albedo"
+    dirt_mix.blend_type = "MULTIPLY"
+    dirt_mix.inputs["Fac"].default_value = 0.38
+    links.new(albedo.outputs["Color"], dirt_mix.inputs["Color1"])
+    links.new(dirt_ramp.outputs["Color"], dirt_mix.inputs["Color2"])
+
+    scratch_wave = nodes.new("ShaderNodeTexWave")
+    scratch_wave.name = name + " fine abrasion field"
+    scratch_wave.wave_type = "BANDS"
+    scratch_wave.bands_direction = "X"
+    scratch_wave.inputs["Scale"].default_value = 115.0
+    scratch_wave.inputs["Distortion"].default_value = 2.8
+    scratch_wave.inputs["Detail"].default_value = 2.0
+    scratch_ramp = nodes.new("ShaderNodeValToRGB")
+    scratch_ramp.name = name + " fine scratch mask"
+    scratch_ramp.color_ramp.elements[0].position = 0.46
+    scratch_ramp.color_ramp.elements[0].color = (0.72, 0.70, 0.67, 1.0)
+    scratch_ramp.color_ramp.elements[1].position = 0.56
+    links.new(scratch_wave.outputs["Color"], scratch_ramp.inputs["Fac"])
+    scratch_mix = nodes.new("ShaderNodeMixRGB")
+    scratch_mix.name = name + " abrasion layered albedo"
+    scratch_mix.blend_type = "MULTIPLY"
+    scratch_mix.inputs["Fac"].default_value = 0.14
+    links.new(dirt_mix.outputs["Color"], scratch_mix.inputs["Color1"])
+    links.new(scratch_ramp.outputs["Color"], scratch_mix.inputs["Color2"])
+    links.new(scratch_mix.outputs["Color"], p.inputs["Base Color"])
 
     roughness_tex = nodes.new("ShaderNodeTexImage")
     roughness_tex.name = name + " packed roughness variation"
@@ -96,7 +208,13 @@ def mat(name, color, metallic=0.0, rough=.42, emission=None):
     roughness_tex.image = _micro_roughness(name, rough)
     roughness_tex.interpolation = "Linear"
     roughness_tex.extension = "REPEAT"
-    links.new(roughness_tex.outputs["Color"], p.inputs["Roughness"])
+    roughness_weather = nodes.new("ShaderNodeMixRGB")
+    roughness_weather.name = name + " weathered roughness response"
+    roughness_weather.blend_type = "MULTIPLY"
+    roughness_weather.inputs["Fac"].default_value = 0.22
+    links.new(roughness_tex.outputs["Color"], roughness_weather.inputs["Color1"])
+    links.new(dirt_ramp.outputs["Color"], roughness_weather.inputs["Color2"])
+    links.new(roughness_weather.outputs["Color"], p.inputs["Roughness"])
 
     if rough >= 0.55 and emission is None:
         normal_tex = nodes.new("ShaderNodeTexImage")
@@ -110,6 +228,7 @@ def mat(name, color, metallic=0.0, rough=.42, emission=None):
         links.new(normal_tex.outputs["Color"], normal_map.inputs["Color"])
         links.new(normal_map.outputs["Normal"], p.inputs["Normal"])
 
+    _layer_shared_4k_pbr(m, p, nodes, links)
     if emission:
         p.inputs["Emission Color"].default_value = (*emission, 1)
         p.inputs["Emission Strength"].default_value = 1.4

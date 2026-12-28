@@ -21,10 +21,16 @@ func _process(delta: float) -> void:
 		var node_reference: Variant = actor.get("node")
 		if not is_instance_valid(node_reference):
 			continue
-		var node := node_reference as Node3D
 		var meshes: Array = actor.get("meshes", [])
-		var blink := 1.0 if fposmod(elapsed + float(actor.get("phase", 0.0)), 4.7) < 0.13 else 0.0
-		var jaw_open := (sin(elapsed * 12.0 + float(actor.get("phase", 0.0))) * 0.5 + 0.5) * 0.24 if bool(actor.get("speaking", false)) else 0.0
+		var phase := float(actor.get("phase", 0.0))
+		var speaking := bool(actor.get("speaking", false))
+		var blink := 1.0 if fposmod(elapsed + phase, 4.7) < 0.13 else 0.0
+		var jaw_open := (sin(elapsed * 12.0 + phase) * 0.5 + 0.5) * 0.24 if speaking else 0.0
+		var automatic_visemes := ["viseme_a", "viseme_e", "viseme_o", "viseme_m"]
+		var active_viseme := String(actor.get("viseme", ""))
+		if speaking and active_viseme.is_empty():
+			active_viseme = automatic_visemes[int(fposmod(floor((elapsed + phase) * 3.2), automatic_visemes.size()))]
+		var active_viseme_weight := float(actor.get("viseme_weight", 0.82)) if speaking else 0.0
 		for rig_entry in actor.get("skeletons", []):
 			var skeleton_reference: Variant = rig_entry.get("skeleton")
 			if not is_instance_valid(skeleton_reference):
@@ -46,14 +52,17 @@ func _process(delta: float) -> void:
 				mesh_node.set_blend_shape_value(blink_index, blink)
 			var mouth_index: int = int(entry.get("mouth", -1))
 			if mouth_index >= 0:
-				var speaking := bool(actor.get("speaking", false))
-				var viseme := (sin(elapsed * 12.0 + float(actor.get("phase", 0.0))) * 0.5 + 0.5) if speaking else 0.0
-				mesh_node.set_blend_shape_value(mouth_index, viseme * 0.62)
+				mesh_node.set_blend_shape_value(mouth_index, jaw_open)
 			var smile_index: int = int(entry.get("smile", -1))
 			if smile_index >= 0:
 				var emotion := String(actor.get("emotion", "neutral"))
 				var smile_weight := 0.42 if emotion == "happy" else (0.18 if emotion == "reassuring" else 0.0)
 				mesh_node.set_blend_shape_value(smile_index, smile_weight)
+			var visemes: Dictionary = entry.get("visemes", {})
+			for viseme_name in visemes:
+				var viseme_index := int(visemes[viseme_name])
+				var weight := active_viseme_weight if speaking and String(viseme_name).to_lower() == active_viseme else 0.0
+				mesh_node.set_blend_shape_value(viseme_index, weight)
 
 
 func set_speaking(actor_node: Node3D, speaking: bool) -> void:
@@ -85,7 +94,7 @@ func _scan_actors() -> void:
 	var root := get_parent()
 	if root == null:
 		return
-	var counts := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0, "expression_shapes": 0, "facial_rigs": 0, "jaw_bones": 0, "blink_bones": 0}
+	var counts := {"actors": 0, "facial_meshes": 0, "blink_shapes": 0, "mouth_shapes": 0, "expression_shapes": 0, "viseme_shapes": 0, "facial_rigs": 0, "jaw_bones": 0, "blink_bones": 0}
 	for candidate in root.find_children("*", "Node3D", true, false):
 		var actor_node := candidate as Node3D
 		var actor_name := actor_node.name.to_lower()
@@ -104,32 +113,29 @@ func _scan_actors() -> void:
 			if mesh_node.mesh == null or not (mesh_node.mesh is ArrayMesh):
 				continue
 			var blend_mesh := mesh_node.mesh as ArrayMesh
-			var mesh_entry_count_before := mesh_entries.size()
+			if blend_mesh.get_blend_shape_count() <= 0:
+				continue
+			var mesh_entry: Dictionary = {"mesh": mesh_node, "blink": -1, "mouth": -1, "smile": -1, "visemes": {}}
 			for shape_index in range(blend_mesh.get_blend_shape_count()):
 				var shape_name := String(blend_mesh.get_blend_shape_name(shape_index)).to_lower()
 				if shape_name.contains("blink") or shape_name.contains("eye_close"):
-					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
-						mesh_entries[mesh_entries.size() - 1]["blink"] = shape_index
-					else:
-						mesh_entries.append({"mesh": mesh_node, "blink": shape_index, "mouth": -1})
+					mesh_entry["blink"] = shape_index
 					counts["blink_shapes"] += 1
-				elif shape_name.contains("mouth") or shape_name.contains("jaw") or shape_name.contains("viseme"):
-					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
-						mesh_entries[mesh_entries.size() - 1]["mouth"] = shape_index
-					else:
-						mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": shape_index, "smile": -1})
+				elif shape_name.begins_with("viseme_"):
+					var viseme_map: Dictionary = mesh_entry["visemes"]
+					viseme_map[shape_name] = shape_index
+					mesh_entry["visemes"] = viseme_map
+					counts["viseme_shapes"] += 1
+				elif shape_name.contains("mouth") or shape_name.contains("jaw"):
+					mesh_entry["mouth"] = shape_index
 					counts["mouth_shapes"] += 1
 				elif shape_name.contains("smile") or shape_name.contains("happy"):
-					if not mesh_entries.is_empty() and mesh_entries[mesh_entries.size() - 1].get("mesh") == mesh_node:
-						mesh_entries[mesh_entries.size() - 1]["smile"] = shape_index
-					else:
-						mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": -1, "smile": shape_index})
+					mesh_entry["smile"] = shape_index
 					counts["expression_shapes"] += 1
 				else:
-					mesh_entries.append({"mesh": mesh_node, "blink": -1, "mouth": -1, "smile": shape_index})
 					counts["expression_shapes"] += 1
-			if mesh_entries.size() > mesh_entry_count_before:
-				counts["facial_meshes"] += 1
+			mesh_entries.append(mesh_entry)
+			counts["facial_meshes"] += 1
 		var skeleton_entries: Array[Dictionary] = []
 		for skeleton_candidate in actor_node.find_children("*", "Skeleton3D", true, false):
 			var skeleton := skeleton_candidate as Skeleton3D
@@ -141,10 +147,26 @@ func _scan_actors() -> void:
 				if jaw_index >= 0:
 					counts["jaw_bones"] += 1
 				counts["blink_bones"] += int(lids[0] >= 0) + int(lids[1] >= 0)
-		next.append({"node": actor_node, "meshes": mesh_entries, "skeletons": skeleton_entries, "phase": float(abs(actor_node.get_instance_id()) % 997) * 0.013, "speaking": false, "emotion": "neutral"})
+		next.append({"node": actor_node, "meshes": mesh_entries, "skeletons": skeleton_entries, "phase": float(abs(actor_node.get_instance_id()) % 997) * 0.013, "speaking": false, "emotion": "neutral", "viseme": "", "viseme_weight": 0.82})
 		counts["actors"] += 1
 	actors = next
 	audit = counts
+
+
+
+func set_viseme(actor_node: Node3D, viseme_name: String, weight: float = 0.82) -> bool:
+	var normalized := viseme_name.to_lower()
+	if not ["viseme_a", "viseme_e", "viseme_o", "viseme_m"].has(normalized):
+		return false
+	for actor in actors:
+		var rig_owner := actor.get("node") as Node3D
+		if not is_instance_valid(rig_owner) or not is_instance_valid(actor_node):
+			continue
+		if rig_owner == actor_node or actor_node.is_ancestor_of(rig_owner) or rig_owner.is_ancestor_of(actor_node):
+			actor["viseme"] = normalized
+			actor["viseme_weight"] = clampf(weight, 0.0, 1.0)
+			return true
+	return false
 
 
 func get_audit() -> Dictionary:

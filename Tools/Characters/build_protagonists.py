@@ -1,7 +1,10 @@
 import bpy
 import math
 import os
+import sys
 from mathutils import Vector
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "WorldKit"))
+from pbr4k_materials import apply_4k_pbr
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT_DIR = os.path.join(PROJECT_ROOT, "Assets", "Characters")
@@ -23,6 +26,28 @@ def material(name, color, roughness=0.72, metallic=0.0):
     shader.inputs["Base Color"].default_value = (*color, 1.0)
     shader.inputs["Roughness"].default_value = roughness
     shader.inputs["Metallic"].default_value = metallic
+    if any(token in name.lower() for token in ("jacket", "shirt", "pants", "shoes", "clothing_trim", "hair", "boot")):
+        nodes = mat.node_tree.nodes
+        links = mat.node_tree.links
+        wear_noise = nodes.new("ShaderNodeTexNoise")
+        wear_noise.name = name + "_fabric_wear_noise"
+        wear_noise.inputs["Scale"].default_value = 34.0
+        wear_noise.inputs["Detail"].default_value = 4.0
+        wear_ramp = nodes.new("ShaderNodeValToRGB")
+        wear_ramp.name = name + "_fabric_age_ramp"
+        wear_ramp.color_ramp.elements[0].position = 0.22
+        wear_ramp.color_ramp.elements[0].color = (0.78, 0.75, 0.70, 1.0)
+        wear_ramp.color_ramp.elements[1].position = 0.82
+        links.new(wear_noise.outputs["Fac"], wear_ramp.inputs["Fac"])
+        albedo_mix = nodes.new("ShaderNodeMixRGB")
+        albedo_mix.name = name + "_fabric_dirt_layer"
+        albedo_mix.blend_type = "MULTIPLY"
+        albedo_mix.inputs["Fac"].default_value = 0.28
+        albedo_mix.inputs["Color1"].default_value = (*color, 1.0)
+        links.new(wear_ramp.outputs["Color"], albedo_mix.inputs["Color2"])
+        links.new(albedo_mix.outputs["Color"], shader.inputs["Base Color"])
+        shader.inputs["Roughness"].default_value = min(0.96, roughness + 0.06)
+    apply_4k_pbr(mat)
     return mat
 
 def build_rig(name):
@@ -253,6 +278,35 @@ def add_character_animations(arm, name):
     bpy.context.scene.frame_start = 1
     bpy.context.scene.frame_end = 40
 
+def add_face_blend_shapes(obj):
+    # Authored facial morph targets for a small dialogue viseme set. These
+    # targets are intentionally local to the mouth mesh so the head silhouette
+    # remains stable while the dialogue system drives mouth articulation.
+    basis = obj.shape_key_add(name="Basis")
+    base_coords = [vertex.co.copy() for vertex in basis.data]
+    center = sum(base_coords, Vector((0.0, 0.0, 0.0))) / max(1, len(base_coords))
+    for shape_name in ("viseme_A", "viseme_E", "viseme_O", "viseme_M", "smile", "jaw_open"):
+        shape = obj.shape_key_add(name=shape_name)
+        for vertex_index, base in enumerate(base_coords):
+            relative = base - center
+            front_weight = max(0.0, min(1.0, -relative.y / 0.012))
+            lower_weight = max(0.0, min(1.0, -relative.z / 0.006))
+            delta = Vector((0.0, 0.0, 0.0))
+            if shape_name == "viseme_A":
+                delta = Vector((relative.x * 0.12, -0.0025 * front_weight, -0.005 * lower_weight))
+            elif shape_name == "viseme_E":
+                delta = Vector((relative.x * 0.18, -0.0015 * front_weight, 0.001 * lower_weight))
+            elif shape_name == "viseme_O":
+                delta = Vector((-relative.x * 0.24, -0.0035 * front_weight, relative.z * 0.18))
+            elif shape_name == "viseme_M":
+                delta = Vector((-relative.x * 0.10, 0.0015 * front_weight, -relative.z * 0.18))
+            elif shape_name == "smile":
+                delta = Vector((relative.x * 0.16, -0.001 * front_weight, abs(relative.x) * 0.12))
+            elif shape_name == "jaw_open":
+                delta = Vector((0.0, -0.002 * front_weight, -0.007 * lower_weight))
+            shape.data[vertex_index].co = base + delta
+
+
 def build_character(index, config):
     clear_scene()
     name = config["name"]
@@ -398,7 +452,8 @@ def build_character(index, config):
                 (sign * 0.018, -0.135, 1.85), 0.018, hair, arm, "head", 0.014)
     ellipsoid("Face_Nose_Bridge", (0, -0.145, 1.765), (0.026, 0.04, 0.052), skin, arm, "head")
     ellipsoid("Face_Nose_Tip", (0, -0.174, 1.744), (0.033, 0.028, 0.022), skin, arm, "head")
-    ellipsoid("Face_Mouth_Cavity", (0, -0.151, 1.704), (0.047, 0.010, 0.016), dark, arm, "jaw", 20, 12)
+    mouth_mesh = ellipsoid("Face_Mouth_Cavity", (0, -0.151, 1.704), (0.047, 0.010, 0.016), dark, arm, "jaw", 20, 12)
+    add_face_blend_shapes(mouth_mesh)
     ellipsoid("Face_Upper_Lip", (0, -0.158, 1.713), (0.045, 0.012, 0.010), skin, arm, "jaw")
     ellipsoid("Face_Lower_Lip", (0, -0.156, 1.692), (0.043, 0.013, 0.012), skin, arm, "jaw")
     ellipsoid("Face_Upper_Teeth", (0, -0.164, 1.704), (0.031, 0.005, 0.006), eye_white, arm, "jaw", 20, 10)

@@ -6,9 +6,12 @@ from mathutils import Vector
 
 ROOT = os.getcwd()
 ASSET_ROOTS = [os.path.join(ROOT, "Assets"), os.path.join(ROOT, "Assets", "WorldKit"), os.path.join(ROOT, "Assets", "Characters"), os.path.join(ROOT, "Assets", "Train")]
-OUT = os.path.join(ROOT, "build", "asset-visual-review")
+SHARD_COUNT = max(1, int(os.environ.get("DHV_REVIEW_SHARD_COUNT", "1")))
+SHARD_INDEX = max(0, int(os.environ.get("DHV_REVIEW_SHARD_INDEX", "0")))
+OUT = os.path.join(ROOT, "build", "asset-visual-review", "shard-%d-of-%d" % (SHARD_INDEX + 1, SHARD_COUNT))
 os.makedirs(OUT, exist_ok=True)
-ASSETS = sorted(path for folder in ASSET_ROOTS if os.path.isdir(folder) for path in (os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".glb")))
+ALL_ASSETS = sorted(path for folder in ASSET_ROOTS if os.path.isdir(folder) for path in (os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".glb")))
+ASSETS = [path for index, path in enumerate(ALL_ASSETS) if index % SHARD_COUNT == SHARD_INDEX]
 if not ASSETS:
     raise RuntimeError("No GLB assets found for visual review")
 
@@ -72,8 +75,8 @@ def render_one(path, index):
         scene.render.engine = "BLENDER_EEVEE_NEXT"
     except TypeError:
         scene.render.engine = "BLENDER_EEVEE"
-    scene.render.resolution_x = 640
-    scene.render.resolution_y = 640
+    scene.render.resolution_x = 448
+    scene.render.resolution_y = 448
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
@@ -104,4 +107,4 @@ for i,path in enumerate(ASSETS,1):
         print("ASSET_REVIEW_FAILED", path, repr(exc))
 with open(os.path.join(OUT,"asset-review-report.json"),"w",encoding="utf-8") as f:
     json.dump({"asset_count":len(ASSETS),"rendered":sum("preview" in x for x in report),"failed":sum("error" in x for x in report),"assets":report},f,indent=2)
-print("ASSET_VISUAL_REVIEW_COMPLETE", len(ASSETS), sum("preview" in x for x in report), sum("error" in x for x in report))
+print("ASSET_VISUAL_REVIEW_COMPLETE", "shard", SHARD_INDEX + 1, "of", SHARD_COUNT, len(ASSETS), sum("preview" in x for x in report), sum("error" in x for x in report))

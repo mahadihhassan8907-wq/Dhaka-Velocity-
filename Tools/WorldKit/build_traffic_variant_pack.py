@@ -1,5 +1,8 @@
 import bpy, math, os
 from mathutils import Vector
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pbr4k_materials import apply_4k_pbr
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT=os.path.join(ROOT,"Assets","WorldKit")
 os.makedirs(OUT,exist_ok=True)
@@ -7,8 +10,19 @@ os.makedirs(OUT,exist_ok=True)
 def mat(name,color,metal=0.0,rough=.5,emission=False):
  m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
  p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
+ if not emission and (rough >= 0.55 or metal >= 0.55):
+  nodes=m.node_tree.nodes; links=m.node_tree.links
+  wear_noise=nodes.new("ShaderNodeTexNoise"); wear_noise.name=name+"_weathering_noise"; wear_noise.inputs["Scale"].default_value=28.0; wear_noise.inputs["Detail"].default_value=5.0
+  wear_ramp=nodes.new("ShaderNodeValToRGB"); wear_ramp.name=name+"_weathering_ramp"
+  wear_ramp.color_ramp.elements[0].position=0.18; wear_ramp.color_ramp.elements[0].color=(0.78,0.75,0.70,1.0)
+  wear_ramp.color_ramp.elements[1].position=0.84
+  links.new(wear_noise.outputs["Fac"],wear_ramp.inputs["Fac"])
+  wear_mix=nodes.new("ShaderNodeMixRGB"); wear_mix.name=name+"_layered_surface_age"; wear_mix.blend_type="MULTIPLY"; wear_mix.inputs["Fac"].default_value=0.24
+  wear_mix.inputs["Color1"].default_value=(*color,1.0); links.new(wear_ramp.outputs["Color"],wear_mix.inputs["Color2"]); links.new(wear_mix.outputs["Color"],p.inputs["Base Color"])
+  p.inputs["Roughness"].default_value=min(0.98,rough+0.04)
  if emission:
   p.inputs["Emission Color"].default_value=(*color,1); p.inputs["Emission Strength"].default_value=1.8
+ apply_4k_pbr(m)
  return m
 def box(name,loc,dim,ma,bevel=.06):
  bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=name; o.dimensions=dim; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma)

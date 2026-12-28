@@ -194,3 +194,36 @@
 - The character pipeline has a stronger skeletal/facial foundation but still lacks motion-capture data, a full facial blendshape/phoneme system, production deformation/skin weighting and handcrafted photorealistic hero sculpts.
 - Procedural geometry detail is not equivalent to hand-sculpted AAA topology. All models still need expert art-direction, close-up visual approval and final in-engine lighting/material review.
 - No physical Moto G67 Power 5G test has been performed. Android thermals, sustained FPS, memory, input latency and battery behaviour cannot be certified by desktop CI; APK/device acceptance remains outstanding.
+
+
+## AAA asset quality push — 28 December 2026
+
+- Corrected a false-negative regression assertion: each of the four fingers per hand is represented by two proximal/distal geometry segments, so a complete two-hand model contains 16 finger segment meshes and four thumb segment meshes. The prior check incorrectly compared segment-mesh counts to digit counts and failed all three protagonist checks despite the rig generator exporting the expected digit bones.
+- Split the full-library Blender preview pass into four independent shards. The previous single Blender process rendered only part of the 73-GLB library before its 30-minute step timeout; each shard now renders a bounded subset and uploads its own preview/contact sheet and geometry report.
+- The last completed runtime run captured a real Godot viewport image, imported all current GLBs, and passed script/Forward+ startup checks, but gameplay regression failed on the finger-segment count assertion. The 1,800-frame stress run was skipped as a consequence. This fix must pass a fresh workflow before the regression suite can be called green.
+- The previous visual review produced a partial artifact (not a complete visual sign-off). The four-shard workflow must complete and its contact sheets must be inspected before visual approval is claimed.
+- High-poly handcrafted sculpting, production 4K bespoke UV texture sets, universal authored surface wear, motion capture, full facial blendshapes/phoneme lip-sync, and physical Android performance/thermal/battery testing remain open. No claim of GTA VI parity is made.
+
+- Manual inspection of the partial Blender renders on 28 December found that representative Marcus, player sport sedan and apartment-block assets still read as stylized/low-poly rather than photorealistic AAA hero assets. Increased mesh counts and procedural detail are not accepted as visual approval. The complete 73-GLB review and artist-quality replacement pass remain open.
+
+- Added a new WorldKit material-generation pass that layers deterministic dirt mottling, fine directional abrasion and weathered roughness response into generated PBR materials. This is a procedural material improvement, not artist-authored per-asset wear and not a substitute for bespoke 4K UV texture sets. The asset regeneration workflow is enabled on this quality branch; regenerated GLBs must pass validation and visual inspection before acceptance.
+
+- Added six authored mouth-mesh morph targets to the three generated protagonists (four visemes: A/E/O/M, plus smile and jaw-open) and a runtime viseme-control API. The director can drive explicit viseme keys or use a simple fallback cycle while a character is speaking. This is blendshape/viseme support, not phoneme extraction from recorded dialogue and not motion-capture data. The asset-build workflow now checks the exported GLB morph-target names; generation and runtime regression must pass before this is accepted.
+
+## Regenerated AAA material and facial batch — 28 December 2026
+
+- Asset build run 52331315088 completed successfully and committed regenerated runtime assets as commit `b329879`. The generator completed 60 WorldKit assets, 14 wildlife/role assets, 10 detailed traffic variants and 11 rigged character GLBs. The validation step passed GLB integrity, embedded PBR texture bindings, required traffic geometry nodes, and all six facial blendshape targets plus gameplay animation clips on every character GLB.
+- WorldKit and traffic materials now include deterministic procedural dirt/abrasion and roughness variation; protagonist clothing materials include procedural fabric aging. This remains procedural weathering rather than handcrafted texture painting.
+- The new generated GLBs still do not meet the bespoke 4K UV texture requirement. The previous preview evidence also showed representative models remain stylized/low-poly. Full 73-asset visual review and Godot runtime regression must now be rerun against commit `b329879` before the regenerated batch is accepted.
+
+
+## 4K material and motion-capture pipeline — 28 December 2026
+
+- Added a Blender-generated 4096×4096 shared PBR detail set: albedo micro-detail, roughness response and tangent-space normal detail. The WorldKit, wildlife/role, traffic and protagonist material generators now layer these maps; a final GLB post-pass applies the maps to remaining committed assets, including player vehicle and train assets.
+- This is a shared procedural high-frequency detail layer, not a bespoke artist-painted 4K texture set per asset. Original material colours and procedural surface aging remain layered beneath it. UV coverage and final appearance still require visual approval.
+- Added Tools/Animation/retarget_bvh_to_glb.py to import a real BVH motion-capture take, map common CMU joints to the protagonist rig, bake animation and export a skinned GLB.
+- The asset workflow now downloads CMU Graphics Lab capture data/007/07_01.bvh (indexed as a walk take) and attempts to retarget it to Marcus, Felix and Damian. CMU's published terms permit inclusion in commercial products but prohibit reselling the raw data itself; credit is recorded in the project acknowledgements. Source: https://mocap.cs.cmu.edu/ and https://github.com/una-dinosauria/cmu-mocap
+- The new 4K generation, all-GLB integration, and six protagonist mocap exports passed GitHub Actions validation on 28 December 2026 (run 52354526785). The successful build generated and committed 79 GLBs, applied the 4K map layer to all 79, and validated all 11 rigged character GLBs plus six skinned mocap exports. These generated maps and mocap takes are not equivalent to bespoke photorealistic hand-painted hero assets, facial performance capture, or original Dhaka-specific actor performances.
+- Hand-sculpted photorealistic high-poly models, bespoke 4K material sets, full-body/face/hand performance capture, facial blendshape capture and phoneme-aligned dialogue remain separate AAA production tasks; this repository's procedural tools cannot honestly certify those as complete.
+
+- Generated runtime asset commit: `e75a7becb58db2bb96f8bd0a9dc0fe00ec72addd` on `aaa-asset-quality-dec28`.
