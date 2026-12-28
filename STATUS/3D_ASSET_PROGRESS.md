@@ -156,3 +156,11 @@
 - GitHub Actions run [52146473974](https://github.com/mahadihhassan8907-wq/Dhaka-Velocity-/actions/runs/52146473974) completed successfully, including generation of the WorldKit pack, ten detailed traffic models, 11 rigged character models, all asset validation and the runtime-asset commit.
 - The 10 generated variants are taxi sedan, sport coupe, luxury SUV, police cruiser, ambulance, city bus, delivery van, rickshaw, electric hatchback and heavy truck. Six earlier traffic classes remain available separately.
 - This pass adds procedural geometry detail; it does not transform the vehicles into hand-sculpted photorealistic AAA hero models. Unique high-resolution UV texture sets, bespoke interiors, physically accurate deformation, artist-authored topology and in-engine visual review remain open.
+
+
+## Character rig articulation update — 28 December 2026
+- Added separate proximal/distal finger bones for index, middle, ring, pinky and thumb on both hands, plus toe controls parented to the feet.
+- Finger geometry is now split into independently weighted phalanges with fingernail meshes instead of one rigid segment per finger.
+- Eye whites, irises and pupils are weighted to independent eye.L / eye.R bones; an Eye_Gaze NLA clip supports left/right gaze direction. Facial details now include ear concha, nostril, mouth cavity, upper/lower lips and a small teeth strip.
+- Asset CI now validates the eye bones, gaze clip, finger/toe bones, jaw, eyelids, dialogue and gameplay clips for every generated character GLB.
+- This improves the rig structure and facial/hand articulation foundation; it is not motion-capture data, a complete facial blendshape set, or a photorealistic handcrafted character sculpt.
