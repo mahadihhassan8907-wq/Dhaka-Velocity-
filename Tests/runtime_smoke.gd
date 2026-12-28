@@ -1211,6 +1211,7 @@ func _run_smoke_checks() -> void:
 				_check(hero_model.find_child("Body_Neck", true, false) != null, "each rigged protagonist must include a neck mesh")
 				var mouth_blend_mesh := hero_model.find_child("Face_Mouth_Cavity", true, false) as MeshInstance3D
 				_check(mouth_blend_mesh != null and mouth_blend_mesh.mesh is ArrayMesh and (mouth_blend_mesh.mesh as ArrayMesh).get_blend_shape_count() >= 6, "each rigged protagonist must export authored viseme, smile and jaw blend shapes")
+				_check(live_character_performance.call("set_viseme", hero_model, "viseme_a", 0.7), "dialogue director must accept an explicit phoneme-viseme timeline key for each protagonist")
 				_check(_count_named_nodes(hero_model, "Face_Iris_") == 2 and _count_named_nodes(hero_model, "Face_Pupil_") == 2, "each rigged protagonist must have separately modelled irises and pupils")
 				_check(_count_named_nodes(hero_model, "Face_Eyebrow_") == 2, "each rigged protagonist must have two shaped eyebrow meshes")
 				_check(_count_named_nodes(hero_model, "Hand_Finger_") == 16 and _count_named_nodes(hero_model, "Hand_Thumb_") == 4, "each rigged protagonist must have eight fingers and two thumbs, each represented by proximal and distal phalange meshes")
