@@ -41,7 +41,7 @@ jobs:
           from pathlib import Path
           for name in ('DHV_4K_AlbedoDetail.png','DHV_4K_Roughness.png','DHV_4K_Normal.png'):
               data=Path('Assets/PBR4K',name).read_bytes()
-              assert data[:8] == b'\${token}PNG\${token}\${token}\${token}\${token}'
+              assert data[:8] == b'\x89PNG\r\n\x1a\n'
               width,height=struct.unpack('>II',data[16:24])
               assert (width,height)==(4096,4096), (name,width,height)
               print('VALID_4K_PBR_MAP',name,width,height,len(data))
