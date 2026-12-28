@@ -23,7 +23,7 @@ def mat(name,color,metal=0.0,rough=.5,emission=False):
  if emission:
   p.inputs["Emission Color"].default_value=(*color,1); p.inputs["Emission Strength"].default_value=1.8
  apply_4k_pbr(m)
-    return m
+ return m
 def box(name,loc,dim,ma,bevel=.06):
  bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=name; o.dimensions=dim; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma)
  if bevel:
