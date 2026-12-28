@@ -54,7 +54,7 @@ jobs:
           from PIL import Image, ImageDraw, ImageFont
           import glob, json, os, math
           root='build/asset-visual-review'
-          root=os.path.join(root, 'shard-${{ matrix.shard }}-of-4')
+          root=os.path.join(root, 'shard-${{ matrix.shard + 1 }}-of-4')
           files=sorted(glob.glob(root+'/*.png'))
           if not files:
               raise SystemExit('No rendered preview images found')
