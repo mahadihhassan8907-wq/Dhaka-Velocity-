@@ -54,6 +54,25 @@ def build_rig(name):
         specs["shin." + side] = ((sign * 0.14, 0, 0.53), (sign * 0.14, -0.015, 0.14), "thigh." + side)
         specs["foot." + side] = ((sign * 0.14, -0.015, 0.14), (sign * 0.14, -0.24, 0.08), "shin." + side)
 
+    # Independent finger phalanges and toe controls give the exported rig
+    # useful hand/foot articulation instead of one rigid hand block.
+    for side, sign in (("L", -1), ("R", 1)):
+        for digit_index, digit in enumerate(("index", "middle", "ring", "pinky")):
+            x = sign * 0.43 + sign * (digit_index - 1.5) * 0.035
+            start = (x, -0.045, 0.82)
+            mid = (x + sign * 0.004, -0.053, 0.792)
+            tip = (x + sign * 0.008, -0.060, 0.755)
+            first = "finger." + digit + ".01." + side
+            second = "finger." + digit + ".02." + side
+            specs[first] = (start, mid, "hand." + side)
+            specs[second] = (mid, tip, first)
+        thumb_start = (sign * 0.355, -0.04, 0.86)
+        thumb_mid = (sign * 0.325, -0.052, 0.825)
+        thumb_tip = (sign * 0.315, -0.062, 0.785)
+        specs["finger.thumb.01." + side] = (thumb_start, thumb_mid, "hand." + side)
+        specs["finger.thumb.02." + side] = (thumb_mid, thumb_tip, "finger.thumb.01." + side)
+        specs["toe." + side] = ((sign * 0.14, -0.18, 0.10), (sign * 0.14, -0.31, 0.08), "foot." + side)
+
     bones = {}
     for bone_name, (head, tail, parent_name) in specs.items():
         bone = arm_data.edit_bones.new(bone_name)
@@ -175,6 +194,13 @@ def add_character_animations(arm, name):
         2: {"lid.L": (0.62, 0.0, 0.0), "lid.R": (0.62, 0.0, 0.0)},
         4: {"lid.L": (0.0, 0.0, 0.0), "lid.R": (0.0, 0.0, 0.0)},
     }, 4)
+
+    add_nla_clip("Eye_Gaze", {
+        1: {"eye.L": (0.0, 0.0, 0.0), "eye.R": (0.0, 0.0, 0.0)},
+        8: {"eye.L": (0.0, 0.10, 0.0), "eye.R": (0.0, 0.10, 0.0)},
+        16: {"eye.L": (0.0, -0.10, 0.0), "eye.R": (0.0, -0.10, 0.0)},
+        24: {"eye.L": (0.0, 0.0, 0.0), "eye.R": (0.0, 0.0, 0.0)},
+    }, 24)
 
     # Additional authored gameplay poses: social conversation, looking around,
     # crouched movement readiness and a non-violent impact recovery.
@@ -328,13 +354,25 @@ def build_character(index, config):
         segment("Jacket_Forearm_" + side, elbow, wrist, 0.085, jacket, arm, "forearm." + side, 0.09)
         ellipsoid("Hand_Palm_" + side, (wrist[0], -0.035, 0.84), (0.075, 0.045, 0.09),
                   skin, arm, "hand." + side)
-        for finger_index in range(4):
+        for finger_index, digit in enumerate(("index", "middle", "ring", "pinky")):
             fx = wrist[0] + sign * (finger_index - 1.5) * 0.035
-            segment("Hand_Finger_" + side + "_" + str(finger_index),
-                    (fx, -0.045, 0.82), (fx + sign * 0.008, -0.06, 0.755),
-                    0.018, skin, arm, "hand." + side, 0.018)
-        segment("Hand_Thumb_" + side, (wrist[0] - sign * 0.075, -0.04, 0.86),
-                (wrist[0] - sign * 0.11, -0.065, 0.80), 0.022, skin, arm, "hand." + side, 0.022)
+            mid = (fx + sign * 0.004, -0.053, 0.792)
+            tip = (fx + sign * 0.008, -0.060, 0.755)
+            segment("Hand_Finger_" + side + "_" + digit + "_Proximal",
+                    (fx, -0.045, 0.82), mid, 0.015, skin, arm,
+                    "finger." + digit + ".01." + side, 0.015)
+            segment("Hand_Finger_" + side + "_" + digit + "_Distal",
+                    mid, tip, 0.012, skin, arm,
+                    "finger." + digit + ".02." + side, 0.012)
+            ellipsoid("Hand_Fingernail_" + side + "_" + digit,
+                      (tip[0], -0.073, tip[2] + 0.010), (0.010, 0.004, 0.016),
+                      skin, arm, "finger." + digit + ".02." + side, 12, 8)
+        thumb_mid = (sign * 0.325, -0.052, 0.825)
+        thumb_tip = (sign * 0.315, -0.062, 0.785)
+        segment("Hand_Thumb_" + side + "_Proximal", (sign * 0.355, -0.04, 0.86),
+                thumb_mid, 0.020, skin, arm, "finger.thumb.01." + side, 0.020)
+        segment("Hand_Thumb_" + side + "_Distal", thumb_mid, thumb_tip,
+                0.016, skin, arm, "finger.thumb.02." + side, 0.016)
 
     # Neck and sculpted head.
     ellipsoid("Body_Neck", (0, 0, 1.63), (0.085, 0.085, 0.13), skin, arm, "neck")
@@ -347,16 +385,23 @@ def build_character(index, config):
         ellipsoid("Face_Ear_" + side, (sign * head_width * 0.98, 0, 1.78),
                   (0.035, 0.055, 0.065), skin, arm, "head")
         ellipsoid("Face_Eye_White_" + side, (sign * 0.052, -0.124, 1.805),
-                  (0.028, 0.018, 0.021), eye_white, arm, "head")
+                  (0.028, 0.018, 0.021), eye_white, arm, "eye." + side)
         ellipsoid("Face_Iris_" + side, (sign * 0.052, -0.142, 1.805),
-                  (0.014, 0.009, 0.015), iris, arm, "head")
+                  (0.014, 0.009, 0.015), iris, arm, "eye." + side)
         ellipsoid("Face_Pupil_" + side, (sign * 0.052, -0.149, 1.805),
-                  (0.007, 0.005, 0.009), dark, arm, "head")
+                  (0.007, 0.005, 0.009), dark, arm, "eye." + side)
+        ellipsoid("Face_Ear_Concha_" + side, (sign * head_width * 1.02, -0.043, 1.78),
+                  (0.014, 0.018, 0.030), beard, arm, "head", 16, 10)
+        ellipsoid("Face_Nostril_" + side, (sign * 0.020, -0.193, 1.742),
+                  (0.010, 0.006, 0.008), dark, arm, "head", 12, 8)
         segment("Face_Eyebrow_" + side, (sign * 0.105, -0.125, 1.845),
                 (sign * 0.018, -0.135, 1.85), 0.018, hair, arm, "head", 0.014)
     ellipsoid("Face_Nose_Bridge", (0, -0.145, 1.765), (0.026, 0.04, 0.052), skin, arm, "head")
     ellipsoid("Face_Nose_Tip", (0, -0.174, 1.744), (0.033, 0.028, 0.022), skin, arm, "head")
-    ellipsoid("Face_Lower_Lip", (0, -0.139, 1.695), (0.042, 0.012, 0.012), beard, arm, "jaw")
+    ellipsoid("Face_Mouth_Cavity", (0, -0.151, 1.704), (0.047, 0.010, 0.016), dark, arm, "jaw", 20, 12)
+    ellipsoid("Face_Upper_Lip", (0, -0.158, 1.713), (0.045, 0.012, 0.010), skin, arm, "jaw")
+    ellipsoid("Face_Lower_Lip", (0, -0.156, 1.692), (0.043, 0.013, 0.012), skin, arm, "jaw")
+    ellipsoid("Face_Upper_Teeth", (0, -0.164, 1.704), (0.031, 0.005, 0.006), eye_white, arm, "jaw", 20, 10)
     if index in (0, 2):
         ellipsoid("Face_Beard_Jaw", (0, -0.095, 1.675), (head_width * 0.77, 0.065, 0.06),
                   beard, arm, "head")
@@ -421,7 +466,7 @@ def build_character(index, config):
 
     add_character_animations(arm, name)
     arm["character_name"] = name
-    arm["asset_version"] = "1.0"
+    arm["asset_version"] = "1.1"
     bpy.context.scene.frame_set(1)
     bpy.ops.object.select_all(action="DESELECT")
     arm.select_set(True)
