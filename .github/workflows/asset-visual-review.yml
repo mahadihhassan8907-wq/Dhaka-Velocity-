@@ -7,6 +7,7 @@ on:
       - 'Assets/**/*.glb'
       - 'Tools/WorldKit/render_asset_visual_review.py'
       - '.github/workflows/asset-visual-review.yml'
+      - 'STATUS/3D_ASSET_PROGRESS.md'
   workflow_dispatch:
 
 permissions:
