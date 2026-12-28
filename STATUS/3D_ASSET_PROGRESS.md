@@ -164,3 +164,33 @@
 - Eye whites, irises and pupils are weighted to independent eye.L / eye.R bones; an Eye_Gaze NLA clip supports left/right gaze direction. Facial details now include ear concha, nostril, mouth cavity, upper/lower lips and a small teeth strip.
 - Asset CI now validates the eye bones, gaze clip, finger/toe bones, jaw, eyelids, dialogue and gameplay clips for every generated character GLB.
 - This improves the rig structure and facial/hand articulation foundation; it is not motion-capture data, a complete facial blendshape set, or a photorealistic handcrafted character sculpt.
+
+
+## Procedural asset detail and rig upgrade — 28 December 2026
+
+### Vehicle interiors and exterior detail
+- All ten expanded traffic variants now include transparent window glazing and a layered cabin: dashboard, instrument cluster/display, infotainment, centre console, gear selector, carpet/floor pan, front bucket seats, bolsters, headrests, seat belts, door cards, speaker grilles, headliner, rear-view mirror and pedals.
+- The city bus adds passenger seating rows and overhead grab rails; the heavy truck adds a utility dashboard/transmission tunnel; the rickshaw adds a passenger bench/backrest and handlebar.
+- Asset CI validates steering-wheel, dashboard and seat nodes for each generated traffic variant. The ten variants passed with 103–117 mesh entries each.
+
+### Character rig and facial detail
+- All eleven original character GLBs are rebuilt with separate proximal/distal phalange bones for each finger, toe controls, separately weighted eye bones and an Eye_Gaze animation clip.
+- Finger meshes are independently weighted and include fingernails. Faces add ear-concha, nostril, mouth-cavity, upper/lower-lip and teeth geometry.
+- CI validates jaw/eyelid/eye bones, finger/toe bones, Eye_Gaze, Talk_Jaw, Blink and authored gameplay clips for all eleven character assets.
+
+### Wildlife, military and civilian detail
+- Rebuilt fourteen WorldKit prototype/hero assets. Wildlife adds overlapping reptile/fish scales, fish gill/fin detail, layered bird primary/covert/tail feathers, talons, coat tufts, whiskers, paw pads/claws, dog collar/tag and cat tabby markings.
+- Military/police models add MOLLE webbing, shoulder piping, elbow/knee pads, boot laces, radio antenna, helmet straps and face details. Civilian models add eyes/ears/nose/mouth, cuffs and clothing seam detail.
+- CI validates the generated prototype GLBs and representative species/role detail nodes.
+
+### Build evidence
+- GitHub Actions [run 52227628054](https://github.com/mahadihhassan8907-wq/Dhaka-Velocity-/actions/runs/52227628054) succeeded: WorldKit generation, 14 prototype/wildlife assets, ten detailed traffic variants, eleven rigged character GLBs, GLB integrity and material/rig/detail-node validation, and runtime asset commit.
+- The current repository tree contains 73 GLBs: 60 WorldKit, 11 character, one player sport sedan and one train asset.
+- GitHub Actions [run 52227120332](https://github.com/mahadihhassan8907-wq/Dhaka-Velocity-/actions/runs/52227120332) also passed the standalone three-protagonist rig/preview pipeline.
+- A full-library Blender studio-preview/contact-sheet workflow is now installed and includes the player sport sedan. The first attempts exposed missing CI renderer dependencies; those were corrected and the latest review run is still pending. No completed full-library visual approval is claimed yet.
+
+### Remaining AAA work — explicitly not complete
+- The WorldKit generator still embeds 512px albedo/roughness detail and 256px normal detail; the traffic and protagonist generators do not yet provide bespoke 4K UV texture sets across every material. These are procedural/micro-detail materials, not 4K photogrammetry or artist-painted texture sets.
+- The character pipeline has a stronger skeletal/facial foundation but still lacks motion-capture data, a full facial blendshape/phoneme system, production deformation/skin weighting and handcrafted photorealistic hero sculpts.
+- Procedural geometry detail is not equivalent to hand-sculpted AAA topology. All models still need expert art-direction, close-up visual approval and final in-engine lighting/material review.
+- No physical Moto G67 Power 5G test has been performed. Android thermals, sustained FPS, memory, input latency and battery behaviour cannot be certified by desktop CI; APK/device acceptance remains outstanding.
