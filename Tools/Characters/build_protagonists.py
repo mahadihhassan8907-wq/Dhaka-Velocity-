@@ -253,6 +253,35 @@ def add_character_animations(arm, name):
     bpy.context.scene.frame_start = 1
     bpy.context.scene.frame_end = 40
 
+def add_face_blend_shapes(obj):
+    # Authored facial morph targets for a small dialogue viseme set. These
+    # targets are intentionally local to the mouth mesh so the head silhouette
+    # remains stable while the dialogue system drives mouth articulation.
+    basis = obj.shape_key_add(name="Basis")
+    base_coords = [vertex.co.copy() for vertex in basis.data]
+    center = sum(base_coords, Vector((0.0, 0.0, 0.0))) / max(1, len(base_coords))
+    for shape_name in ("viseme_A", "viseme_E", "viseme_O", "viseme_M", "smile", "jaw_open"):
+        shape = obj.shape_key_add(name=shape_name)
+        for vertex_index, base in enumerate(base_coords):
+            relative = base - center
+            front_weight = max(0.0, min(1.0, -relative.y / 0.012))
+            lower_weight = max(0.0, min(1.0, -relative.z / 0.006))
+            delta = Vector((0.0, 0.0, 0.0))
+            if shape_name == "viseme_A":
+                delta = Vector((relative.x * 0.12, -0.0025 * front_weight, -0.005 * lower_weight))
+            elif shape_name == "viseme_E":
+                delta = Vector((relative.x * 0.18, -0.0015 * front_weight, 0.001 * lower_weight))
+            elif shape_name == "viseme_O":
+                delta = Vector((-relative.x * 0.24, -0.0035 * front_weight, relative.z * 0.18))
+            elif shape_name == "viseme_M":
+                delta = Vector((-relative.x * 0.10, 0.0015 * front_weight, -relative.z * 0.18))
+            elif shape_name == "smile":
+                delta = Vector((relative.x * 0.16, -0.001 * front_weight, abs(relative.x) * 0.12))
+            elif shape_name == "jaw_open":
+                delta = Vector((0.0, -0.002 * front_weight, -0.007 * lower_weight))
+            shape.data[vertex_index].co = base + delta
+
+
 def build_character(index, config):
     clear_scene()
     name = config["name"]
@@ -398,7 +427,8 @@ def build_character(index, config):
                 (sign * 0.018, -0.135, 1.85), 0.018, hair, arm, "head", 0.014)
     ellipsoid("Face_Nose_Bridge", (0, -0.145, 1.765), (0.026, 0.04, 0.052), skin, arm, "head")
     ellipsoid("Face_Nose_Tip", (0, -0.174, 1.744), (0.033, 0.028, 0.022), skin, arm, "head")
-    ellipsoid("Face_Mouth_Cavity", (0, -0.151, 1.704), (0.047, 0.010, 0.016), dark, arm, "jaw", 20, 12)
+    mouth_mesh = ellipsoid("Face_Mouth_Cavity", (0, -0.151, 1.704), (0.047, 0.010, 0.016), dark, arm, "jaw", 20, 12)
+    add_face_blend_shapes(mouth_mesh)
     ellipsoid("Face_Upper_Lip", (0, -0.158, 1.713), (0.045, 0.012, 0.010), skin, arm, "jaw")
     ellipsoid("Face_Lower_Lip", (0, -0.156, 1.692), (0.043, 0.013, 0.012), skin, arm, "jaw")
     ellipsoid("Face_Upper_Teeth", (0, -0.164, 1.704), (0.031, 0.005, 0.006), eye_white, arm, "jaw", 20, 10)
