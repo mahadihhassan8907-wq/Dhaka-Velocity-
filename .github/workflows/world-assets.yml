@@ -2,7 +2,7 @@ name: Dhaka Velocity - Build and Commit World Asset Kit
 
 on:
   push:
-    branches: [godot-cloud-build, story-android-release-hardening]
+    branches: [godot-cloud-build, story-android-release-hardening, aaa-asset-quality-dec28]
     paths:
       - 'Tools/WorldKit/**'
       - 'Tools/Characters/**'
