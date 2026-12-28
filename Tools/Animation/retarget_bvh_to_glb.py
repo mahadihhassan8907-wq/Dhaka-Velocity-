@@ -58,6 +58,18 @@ def find_armature(objects, label):
 
 def bone_aliases(target_name):
     n = norm(target_name)
+    target_map = {
+        "root": ("hips",), "spine": ("lowerback", "spine"),
+        "neck": ("neck",), "head": ("head",),
+        "upperarml": ("leftarm",), "upperarmr": ("rightarm",),
+        "forearml": ("leftforearm",), "forearmr": ("rightforearm",),
+        "handl": ("lefthand",), "handr": ("righthand",),
+        "thighl": ("leftupleg",), "thighr": ("rightupleg",),
+        "shinl": ("leftleg",), "shinr": ("rightleg",),
+        "footl": ("leftfoot",), "footr": ("rightfoot",),
+    }
+    if n in target_map:
+        return target_map[n]
     for canonical, aliases in ALIASES.items():
         if n == norm(canonical) or any(n == norm(a) for a in aliases):
             return aliases + (canonical,)
