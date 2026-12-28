@@ -68,14 +68,20 @@ def render_one(path, index):
     aim(cam, center)
     scene = bpy.context.scene
     scene.camera = cam
-    try:\n        scene.render.engine = "BLENDER_EEVEE_NEXT"\n    except TypeError:\n        scene.render.engine = "BLENDER_EEVEE"
+    try:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    except TypeError:
+        scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 640
     scene.render.resolution_y = 640
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.filepath = os.path.join(OUT, f"{index:03d}_{os.path.basename(path)[:-4]}.png")
-    try:\n        scene.view_settings.view_transform = "AgX"\n    except TypeError:\n        scene.view_settings.view_transform = "Standard"
+    try:
+        scene.view_settings.view_transform = "AgX"
+    except TypeError:
+        scene.view_settings.view_transform = "Standard"
     bpy.ops.render.render(write_still=True)
     return {
         "asset": os.path.relpath(path, ROOT),
