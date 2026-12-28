@@ -84,9 +84,20 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=a.target_glb)
     target = find_armature(list(bpy.context.scene.objects), "target GLB")
-    bpy.ops.import_anim.bvh(filepath=a.source_bvh, global_scale=a.scale,
-                            frame_start=1, use_fps_scale=True,
-                            update_scene_fps=True)
+    bvh_operator = bpy.ops.import_anim.bvh
+    bvh_properties = {prop.identifier for prop in bvh_operator.get_rna_type().properties}
+    bvh_kwargs = {"filepath": a.source_bvh}
+    if "global_scale" in bvh_properties:
+        bvh_kwargs["global_scale"] = a.scale
+    elif "scale" in bvh_properties:
+        bvh_kwargs["scale"] = a.scale
+    if "frame_start" in bvh_properties:
+        bvh_kwargs["frame_start"] = 1
+    if "use_fps_scale" in bvh_properties:
+        bvh_kwargs["use_fps_scale"] = True
+    if "update_scene_fps" in bvh_properties:
+        bvh_kwargs["update_scene_fps"] = True
+    bvh_operator(**bvh_kwargs)
     source = find_armature([o for o in bpy.context.scene.objects if o != target], "BVH capture")
     source_map = {norm(b.name): b.name for b in source.pose.bones}
     mapped = []
