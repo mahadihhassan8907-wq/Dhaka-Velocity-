@@ -108,6 +108,13 @@ jobs:
           assert len(list(Path("Assets/Mocap").glob("*_CMU_Walk_Mocap.glb"))) == 3
           PY
 
+      - name: Apply shared 4K PBR detail to every runtime GLB
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/WorldKit/apply_4k_pbr_to_all_glbs.py Tools/WorldKit/pbr4k_materials.py
+          blender --background --factory-startup --python Tools/WorldKit/apply_4k_pbr_to_all_glbs.py 2>&1 | tee build/all-assets-4k-pbr.log
+          grep -q 'DHV_ALL_ASSETS_4K_PBR_COMPLETE' build/all-assets-4k-pbr.log
+
       - name: Validate generated GLB headers and size
         run: |
           python3 - <<'PY'
@@ -260,3 +267,4 @@ jobs:
             character-assets-build.log
             pbr4k-build.log
             build/mocap/*.log
+            build/all-assets-4k-pbr.log
