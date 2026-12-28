@@ -38,6 +38,16 @@ jobs:
           grep -q "WORLD_ASSET_KIT_COMPLETE" world-assets-build.log
           test "$(find Assets/WorldKit -maxdepth 1 -name '*.glb' | wc -l)" -ge 36
 
+      - name: Generate detailed wildlife and role-specific hero assets
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/WorldKit/build_prototype_hero_assets.py
+          blender --background --factory-startup --python Tools/WorldKit/build_prototype_hero_assets.py 2>&1 | tee prototype-hero-build.log
+          grep -q "PROTOTYPE_HERO_ASSET_PACK_COMPLETE" prototype-hero-build.log
+          for asset in Wildlife_Street_Dog Wildlife_Park_Cat Wildlife_Monitor_Lizard Wildlife_River_Fish Wildlife_Crow Wildlife_Kite Wildlife_Egret Wildlife_Kingfisher Character_Military_Guard Character_Police_Officer Character_Civilian_Pedestrian Character_Civilian_Pedestrian_Office Character_Civilian_Pedestrian_Worker Vehicle_Cockpit_Interior; do
+            test -s "Assets/WorldKit/${asset}.glb"
+          done
+
       - name: Generate detailed traffic vehicle variants
         run: |
           set -o pipefail
@@ -68,6 +78,12 @@ jobs:
               ]
           world_paths = [os.path.join("Assets", "WorldKit", name + ".glb") for name in generated_names]
           character_paths = glob.glob("Assets/Characters/*_Original.glb")
+          with open("prototype-hero-build.log", encoding="utf-8") as log:
+              prototype_names = [
+                  line.split("GENERATED_PROTOTYPE_HERO_ASSET ", 1)[1].strip()
+                  for line in log if "GENERATED_PROTOTYPE_HERO_ASSET " in line
+              ]
+          prototype_paths = [os.path.join("Assets", "WorldKit", name + ".glb") for name in prototype_names]
           with open("traffic-variants-build.log", encoding="utf-8") as log:
               traffic_names = [
                   line.split("GENERATED_VARIANT_VEHICLE ", 1)[1].strip()
@@ -76,6 +92,8 @@ jobs:
           traffic_paths = [os.path.join("Assets", "WorldKit", name + ".glb") for name in traffic_names]
           assert len(world_paths) >= 36, f"Expected at least 36 generated WorldKit GLBs, got {len(world_paths)}"
           assert len(character_paths) >= 11, f"Expected at least 11 character GLBs, got {len(character_paths)}"
+          assert len(prototype_paths) >= 14, f"Expected 14 detailed wildlife/role assets, got {len(prototype_paths)}"
+          assert all(os.path.isfile(path) for path in prototype_paths), "A generated wildlife/role GLB is missing"
           assert len(traffic_paths) >= 10, f"Expected at least 10 generated traffic variants, got {len(traffic_paths)}"
           assert all(os.path.isfile(path) for path in world_paths), "A generated WorldKit GLB is missing"
           assert all(os.path.isfile(path) for path in traffic_paths), "A generated traffic GLB is missing"
@@ -104,6 +122,29 @@ jobs:
 
           # Traffic models are authored by a separate geometry/material generator.
           # Check the full pack's GLB integrity and ensure the new wheel detail pass exists.
+          required_detail_nodes = {
+              "Wildlife_Monitor_Lizard": "lizard_overlapping_scale",
+              "Wildlife_River_Fish": "fish_overlapping_scale",
+              "Wildlife_Crow": "wing_primary_feather",
+              "Wildlife_Egret": "bird_talon",
+              "Character_Military_Guard": "vest_molle_webbing",
+              "Character_Police_Officer": "vest_molle_webbing",
+              "Character_Civilian_Pedestrian_Office": "shirt_stitch_line",
+              "Character_Civilian_Pedestrian_Worker": "shirt_stitch_line",
+              "Vehicle_Cockpit_Interior": "steering_wheel"
+          }
+          for path in prototype_paths:
+              data = validate_glb_header(path)
+              json_length = struct.unpack_from("<I", data, 12)[0]
+              document = json.loads(data[20:20 + json_length].decode("utf-8"))
+              node_names = [node.get("name", "").lower() for node in document.get("nodes", [])]
+              asset_name = os.path.basename(path).replace(".glb", "")
+              expected = required_detail_nodes.get(asset_name)
+              if expected:
+                  assert any(expected in name for name in node_names), f"Missing species/role detail {expected}: {path}"
+              assert document.get("meshes") and document.get("materials"), f"Missing prototype geometry/materials: {path}"
+              print(f"VALID_DETAILED_PROTOTYPE_GLB {asset_name} {len(data)} bytes meshes={len(document['meshes'])}")
+
           for path in traffic_paths:
               data = validate_glb_header(path)
               json_length = struct.unpack_from("<I", data, 12)[0]
