@@ -1210,7 +1210,7 @@ func _run_smoke_checks() -> void:
 				_check(hero_model.find_child("Body_Neck", true, false) != null, "each rigged protagonist must include a neck mesh")
 				_check(_count_named_nodes(hero_model, "Face_Iris_") == 2 and _count_named_nodes(hero_model, "Face_Pupil_") == 2, "each rigged protagonist must have separately modelled irises and pupils")
 				_check(_count_named_nodes(hero_model, "Face_Eyebrow_") == 2, "each rigged protagonist must have two shaped eyebrow meshes")
-				_check(_count_named_nodes(hero_model, "Hand_Finger_") == 8 and _count_named_nodes(hero_model, "Hand_Thumb_") == 2, "each rigged protagonist must have eight fingers and two thumbs")
+				_check(_count_named_nodes(hero_model, "Hand_Finger_") == 16 and _count_named_nodes(hero_model, "Hand_Thumb_") == 4, "each rigged protagonist must have eight fingers and two thumbs, each represented by proximal and distal phalange meshes")
 				_check(_count_named_nodes(hero_model, "Jacket_Chest_Pocket_") == 2, "each rigged protagonist must have two jacket chest pockets")
 				_check(_count_named_nodes(hero_model, "Shoes_Lace_") == 6, "each rigged protagonist must have detailed shoe laces")
 				var imported_animators: Array = hero_model.find_children("*", "AnimationPlayer", true, false)
