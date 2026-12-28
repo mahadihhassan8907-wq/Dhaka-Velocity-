@@ -205,3 +205,5 @@
 - High-poly handcrafted sculpting, production 4K bespoke UV texture sets, universal authored surface wear, motion capture, full facial blendshapes/phoneme lip-sync, and physical Android performance/thermal/battery testing remain open. No claim of GTA VI parity is made.
 
 - Manual inspection of the partial Blender renders on 28 December found that representative Marcus, player sport sedan and apartment-block assets still read as stylized/low-poly rather than photorealistic AAA hero assets. Increased mesh counts and procedural detail are not accepted as visual approval. The complete 73-GLB review and artist-quality replacement pass remain open.
+
+- Added a new WorldKit material-generation pass that layers deterministic dirt mottling, fine directional abrasion and weathered roughness response into generated PBR materials. This is a procedural material improvement, not artist-authored per-asset wear and not a substitute for bespoke 4K UV texture sets. The asset regeneration workflow is enabled on this quality branch; regenerated GLBs must pass validation and visual inspection before acceptance.
