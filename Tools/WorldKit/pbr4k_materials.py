@@ -22,6 +22,8 @@ def apply_4k_pbr(material):
         images[2].colorspace_settings.name = "Non-Color"
         _IMAGES = tuple(images)
     nodes, links = material.node_tree.nodes, material.node_tree.links
+    if any("4K albedo detail" in node.name for node in nodes):
+        return material
     p = nodes.get("Principled BSDF")
     if p is None:
         return
