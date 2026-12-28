@@ -117,6 +117,53 @@ def animal(name, coat, accent, kind):
         else:
             limb("Tail",(0,.48,.40),(0,.52,.92),.035,fur)
             uv("Chest patch",(0,.52,-.43),(.10,.13,.045),detail)
+    # Species-specific silhouette and surface-detail pass.
+    if kind == "lizard":
+        for row in range(3):
+            for i in range(11):
+                z = -.42 + i*.105
+                x = (row-1)*.105
+                uv("Lizard_Overlapping_Scale", (x,.565,z),(.038,.018,.052),detail,12,8)
+        for side in (-1,1):
+            for toe in range(4):
+                limb("Lizard_Toe_Claw",(side*.30,.16,-.36+toe*.08),(side*(.38+toe*.012),.12,-.40+toe*.08),.018,detail,12)
+        for i in range(8):
+            z=.42+i*.075
+            uv("Lizard_Tail_Keel_Scale",(0,.30,z),(.045,.035,.06),detail,12,8)
+    elif kind == "fish":
+        for side in (-1,1):
+            for row in range(4):
+                for i in range(8):
+                    z=-.30+i*.105
+                    y=-.08+row*.085
+                    uv("Fish_Overlapping_Scale",(side*(.19-row*.012),y,z),(.025,.035,.045),detail,12,8)
+            for gill in range(3):
+                limb("Fish_Gill_Ridge",(side*.17,.10,-.24+gill*.075),(side*.19,.0,-.24+gill*.075),.012,fur,12)
+            limb("Fish_Pectoral_Fin_Ray",(side*.18,-.02,-.05),(side*.33,-.12,.05),.012,detail,12)
+            uv("Fish_Reflective_Eye_Ring",(side*.165,.075,-.35),(.047,.045,.047),detail,20,12)
+        uv("Fish_Mouth",(0,.01,-.625),(.055,.045,.025),nose,16,10)
+    else:
+        # Individual coat tufts, whiskers, paw pads and claws break up the
+        # primitive body silhouette and create readable species detail.
+        for i in range(9):
+            z=-.28+i*.085
+            uv("Coat_Ridge_Tuft",(0,.72,z),(.045,.06,.075),detail,12,8)
+        for side in (-1,1):
+            for whisker in range(3):
+                limb("Muzzle_Whisker",(side*.08,.68,-.63),(side*(.22+whisker*.025),.69-whisker*.025,-.67),.006,detail,10)
+            for z in (-.28,.34):
+                uv("Paw_Pad",(side*.18,.145,z-.06),(.065,.022,.075),nose,16,10)
+                for claw in range(3):
+                    limb("Paw_Claw",(side*.18+(claw-1)*.035,.14,z-.10),(side*.18+(claw-1)*.04,.11,z-.15),.010,black,10)
+                uv("Shoulder_Fur_Tuft",(side*.23,.57,z),(.055,.08,.09),detail,12,8)
+        if kind == "dog":
+            bpy.ops.mesh.primitive_torus_add(major_radius=.18,minor_radius=.025,major_segments=32,minor_segments=10,location=(0,.60,-.31),rotation=(math.pi/2,0,0))
+            collar=bpy.context.object; collar.name="Dog_Collar"; collar.data.materials.append(detail)
+            cube("Dog_Collar_Tag",(0,.56,-.48),(.075,.10,.035),nose,.012)
+        else:
+            for side in (-1,1):
+                for stripe in range(3):
+                    uv("Cat_Tabby_Stripe",(side*.18,.59,-.20+stripe*.16),(.018,.10,.045),detail,12,8)
     export(name)
 
 def bird(name, body_color, wing_color, beak_color):
@@ -134,6 +181,22 @@ def bird(name, body_color, wing_color, beak_color):
             feather.rotation_euler[1]=side*.22
         uv("Eye",(side*.105,.17,-.32),(.022,.022,.022),eye,16,10)
     uv("Tail",(0,-.02,.40),(.12,.035,.22),wing)
+    # Layered primaries, secondaries, covert feathers and articulated-looking
+    # feet provide a richer bird silhouette for the existing wing animation.
+    for side in (-1,1):
+        for feather_i in range(8):
+            x=side*(.20+feather_i*.045)
+            feather=uv("Wing_Primary_Feather",(x,-.035,.10+feather_i*.018),(.12,.022,.045),wing,20,12)
+            feather.rotation_euler[1]=side*(.16+feather_i*.018)
+        for feather_i in range(5):
+            uv("Wing_Covert_Feather",(side*(.13+feather_i*.045),.018,-.02),(.075,.022,.05),body,16,10)
+        limb("Bird_Tarsus",(side*.075,-.02,.24),(side*.075,-.12,.38),.018,beak,12)
+        for toe in range(3):
+            limb("Bird_Talon",(side*.075,-.12,.38),(side*(.075+(toe-1)*.065),-.18,.46),.012,beak,10)
+        uv("Bird_Eye_Ring",(side*.105,.17,-.32),(.032,.028,.032),wing,16,10)
+    for feather_i in range(5):
+        tail=uv("Tail_Individual_Feather",((feather_i-2)*.045,-.015,.48),(.035,.025,.25),wing,16,10)
+        tail.rotation_euler[1]=(feather_i-2)*.09
     export(name)
 
 def human(name, uniform_color, vest_color, helmet_color, role):
@@ -172,6 +235,22 @@ def human(name, uniform_color, vest_color, helmet_color, role):
     else:
         cube("ID lanyard",(0,1.38,-.245),(.035,.20,.025),metal,.01)
         cube("Crossbody bag",(.42,.93,.02),(.20,.25,.16),boots,.045)
+    # Tactical/police uniform construction: seam piping, MOLLE rows, straps,
+    # radio hardware, elbow/knee protection and boot lace detail.
+    for y in (1.10,1.22,1.34):
+        cube("Vest_MOLLE_Webbing",(0,y,-.255),(.46,.025,.025),metal,.008)
+    for side in (-1,1):
+        cube("Shoulder_Seam_Piping",(side*.285,1.43,-.03),(.035,.34,.035),metal,.012)
+        cube("Elbow_Protective_Pad",(side*.40,1.12,-.04),(.19,.16,.10),vest,.025)
+        cube("Knee_Protective_Pad",(side*.17,.51,-.11),(.21,.17,.09),vest,.025)
+        for lace in range(4):
+            cube("Boot_Lace",(side*.17,.12-lace*.012,-.265),(.13,.012,.018),metal,.004)
+    cube("Chest_Utility_Radio_Antenna",(.24,1.53,-.18),(.018,.30,.018),metal,.006)
+    cube("Helmet_Chin_Straps",(0,1.78,-.16),(.035,.22,.035),boots,.008)
+    uv("Nose",(0,1.78,-.195),(.035,.055,.045),skin,16,10)
+    cube("Mouth_Line",(0,1.70,-.188),(.075,.012,.012),boots,.004)
+    for side in (-1,1):
+        uv("Ear",(side*.20,1.78,0),(.035,.065,.045),skin,16,10)
     export(name)
 
 def civilian(name, shirt_color, trouser_color, hair_color, skin_color, style):
@@ -206,6 +285,19 @@ def civilian(name, shirt_color, trouser_color, hair_color, skin_color, style):
         cube("Reflective strip",(0,1.25,-.198),(.46,.045,.018),material(name+"_Reflective",(.86,.68,.12),.18,.3),.008)
         cube("Work belt",(0,.93,-.01),(.56,.07,.31),shoes,.02)
         cube("Tool pouch",(.23,.99,-.18),(.13,.14,.07),accent,.02)
+    # Add visible garment seams, cuff stitching, finger separation, facial
+    # features and hair locks to distinguish close-up civilian silhouettes.
+    for side in (-1,1):
+        uv("Ear_Detail",(side*.19,1.77,0),(.035,.06,.04),skin,16,10)
+        uv("Iris",(side*.07,1.79,-.181),(.010,.009,.010),accent,12,8)
+        limb("Eyebrow",(side*.11,1.84,-.18),(side*.025,1.85,-.18),.012,hair,12)
+        limb("Finger_Detail",(side*.34,.89,-.13),(side*.34,.81,-.16),.018,skin,10)
+        cube("Sleeve_Cuff",(side*.33,1.01,-.02),(.19,.07,.19),accent,.02)
+        cube("Trouser_Stitch_Line",(side*.15,.55,-.09),(.012,.36,.012),accent,.004)
+    uv("Nose",(0,1.76,-.195),(.035,.05,.045),skin,16,10)
+    cube("Mouth_Line",(0,1.68,-.181),(.065,.012,.012),accent,.004)
+    for seam_y in (1.08,1.18,1.30):
+        cube("Shirt_Stitch_Line",(0,seam_y,-.151),(.42,.012,.012),accent,.004)
     export(name)
 
 def cockpit():
