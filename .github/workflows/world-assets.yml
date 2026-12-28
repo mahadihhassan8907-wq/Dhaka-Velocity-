@@ -30,6 +30,23 @@ jobs:
           sudo apt-get install -y blender python3-numpy libegl1 libgl1
           blender --version
 
+      - name: Generate shared 4K PBR texture library
+        run: |
+          set -o pipefail
+          python3 -m py_compile Tools/WorldKit/build_shared_4k_pbr_maps.py Tools/Animation/retarget_bvh_to_glb.py
+          blender --background --factory-startup --python Tools/WorldKit/build_shared_4k_pbr_maps.py 2>&1 | tee pbr4k-build.log
+          grep -q 'DHV_4K_PBR_LIBRARY_COMPLETE 4096 maps=3' pbr4k-build.log
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          for name in ('DHV_4K_AlbedoDetail.png','DHV_4K_Roughness.png','DHV_4K_Normal.png'):
+              data=Path('Assets/PBR4K',name).read_bytes()
+              assert data[:8] == b'\\x89PNG\\r\\n\\x1a\\n'
+              width,height=struct.unpack('>II',data[16:24])
+              assert (width,height)==(4096,4096), (name,width,height)
+              print('VALID_4K_PBR_MAP',name,width,height,len(data))
+          PY
+
       - name: Generate world asset kit
         run: |
           set -o pipefail
@@ -189,7 +206,7 @@ jobs:
             # Keep the newly generated binary files in the worktree while moving
             # the index to the newest remote head; binary GLBs cannot be line-merged.
             git reset --mixed "origin/${GITHUB_REF_NAME}"
-            git add Assets/WorldKit/*.glb Assets/Characters/*_Original.glb
+            git add Assets/WorldKit/*.glb Assets/Characters/*_Original.glb Assets/PBR4K/*.png
             if git diff --cached --quiet; then
               echo "Generated runtime assets are already current."
               exit 0
@@ -213,3 +230,4 @@ jobs:
             world-assets-build.log
             traffic-variants-build.log
             character-assets-build.log
+            pbr4k-build.log
