@@ -2,7 +2,9 @@
 """Attach shared 4K PBR detail textures to every exported GLB in Assets/."""
 import os
 import glob
+import sys
 import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pbr4k_materials
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
