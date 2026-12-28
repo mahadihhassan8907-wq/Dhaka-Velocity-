@@ -8,6 +8,13 @@ on:
       - 'Tools/WorldKit/render_asset_visual_review.py'
       - '.github/workflows/asset-visual-review.yml'
       - 'STATUS/3D_ASSET_PROGRESS.md'
+  pull_request:
+    branches: [story-android-release-hardening]
+    paths:
+      - 'Assets/**/*.glb'
+      - 'Tools/WorldKit/render_asset_visual_review.py'
+      - '.github/workflows/asset-visual-review.yml'
+      - 'STATUS/3D_ASSET_PROGRESS.md'
   workflow_dispatch:
 
 permissions:
@@ -19,13 +26,9 @@ concurrency:
 
 jobs:
   render-review:
-    name: Render committed GLB visual review shard ${{ matrix.shard }}
+    name: Render every committed GLB for visual inspection
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
     steps:
       - name: Checkout current game assets
         uses: actions/checkout@v4
@@ -41,7 +44,7 @@ jobs:
           mkdir -p build/asset-visual-review
           set -o pipefail
           export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
-          DHV_REVIEW_SHARD_INDEX="${{ matrix.shard }}" DHV_REVIEW_SHARD_COUNT=4 timeout 2400s blender --background --factory-startup --python Tools/WorldKit/render_asset_visual_review.py 2>&1 | tee build/asset-visual-review/blender-review.log
+          timeout 1800s blender --background --factory-startup --python Tools/WorldKit/render_asset_visual_review.py 2>&1 | tee build/asset-visual-review/blender-review.log
           grep -Fq 'ASSET_VISUAL_REVIEW_COMPLETE' build/asset-visual-review/blender-review.log
           python3 - <<'PY'
           from PIL import Image, ImageDraw, ImageFont
@@ -74,7 +77,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: DhakaVelocity-All-GLB-Visual-Review-Shard-${{ matrix.shard }}
+          name: DhakaVelocity-All-GLB-Visual-Review
           if-no-files-found: warn
           path: |
             build/asset-visual-review/*.png
