@@ -125,3 +125,13 @@
 - Integrated the authored asset into the live city-building path for eligible mid-rise commercial buildings, retaining the existing collision proxy and applying the existing landmark distance-visibility policy.
 - Raised CI WorldKit catalogue minimums to 37 so the new asset is required in both asset-generation and Godot validation workflows.
 - This is a new detailed authored environment asset, not a claim of photorealistic AAA completion; sculpted bespoke detail, 4K texture work and in-engine visual acceptance remain future work.
+
+
+## Phase 21 — Launch-critical hero assets and persistence
+- Added three original Blender hero GLBs: Dhaka_Performance_Garage_Hero, Dhaka_Arms_Store_Hero, and Dhaka_Modern_Urban_Home_Hero.
+- The performance garage includes a service-bay layout, lift structure, diagnostic station, cabinets, tyre stacks, alloy trim and integrated lighting.
+- The arms-store interior includes a secure sales counter, display cabinets, shelving, storefront glazing and display lighting. The catalogue remains fictional gameplay content.
+- The modern urban home adds a detailed facade, framed glazing, balconies, entrance canopy, rooftop pergola and planters; eligible low-rise city lots use this asset.
+- The two launch facilities load the authored GLBs with procedural fallback geometry if an asset is unavailable.
+- Launch feature state (weapon ownership/ammunition/equipped weapon and stored vehicle transform) is now written to the main save configuration.
+- These are bespoke game-ready hero assets with embedded micro PBR maps, not photorealistic AAA sculpts or 4K texture sets. Final visual review and Android-device testing remain required.
