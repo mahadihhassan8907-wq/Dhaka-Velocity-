@@ -1005,7 +1005,127 @@ def home_interior_kit(name, style):
     export(name)
 
 
-def heritage_commercial_block():
+
+
+def dhaka_performance_garage_hero():
+    reset()
+    concrete = mat("Garage honed concrete",(.22,.25,.28),.12,.72)
+    graphite = mat("Garage graphite steel",(.055,.075,.09),.72,.30)
+    glass = mat("Garage smoked glazing",(.035,.12,.17),.55,.16)
+    amber = mat("Garage amber safety enamel",(.95,.43,.055),.28,.34)
+    white = mat("Garage porcelain wall",(.72,.75,.76),.08,.55)
+    rubber = mat("Garage tyre rubber",(.025,.03,.035),.02,.88)
+    chrome = mat("Garage brushed alloy",(.48,.53,.58),.82,.22)
+    led = mat("Garage cool LED",(.42,.78,1.0),.05,.2,(.25,.62,1.0))
+    cube("Workshop floor", (0,.12,0),(16,.24,13),concrete,.08)
+    cube("Rear workshop wall",(0,3.0,6.25),(16,6,.35),white,.06)
+    cube("Left workshop wall",(-7.8,3,0),(.35,6,12.8),graphite,.06)
+    cube("Right workshop wall",(7.8,3,0),(.35,6,12.8),graphite,.06)
+    cube("Workshop roof",(0,6.0,0),(16,.35,13),graphite,.08)
+    cube("Front fascia",(0,5.15,-6.15),(16,1.55,.38),graphite,.06)
+    cube("Garage glass front",(0,2.55,-6.18),(13.6,4.6,.10),glass,.025)
+    for x in (-6.8,-3.4,0,3.4,6.8):
+        cube("Structural facade mullion",(x,2.6,-6.28),(.12,4.75,.16),chrome,.02)
+    for x in (-5.2,5.2):
+        cube("Lift post",(x,1.55,0),( .24,3.1,.24),amber,.04)
+        cube("Lift arm",(x*.55,.55,0),(2.1,.15,.22),chrome,.025)
+        cube("Lift top beam",(x,3.1,0),(.3,.18,3.4),graphite,.03)
+    for z in (-3.6,3.6):
+        cube("Service bay floor stripe",(0,.27,z),(10,.035,.13),amber,.01)
+    for x in (-5.8,-3.8,3.8,5.8):
+        cube("Ceiling LED strip",(x,5.72,0),(.10,.06,9.8),led,.015)
+    for x in (-6.4,6.4):
+        cube("Tool cabinet",(x,1.25,3.9),(1.6,2.5,.8),graphite,.05)
+        for y in (.55,1.2,1.85):
+            cube("Tool drawer",(x, y,3.45),(1.35,.08,.08),chrome,.015)
+    for i in range(4):
+        cylinder("Tyre stack",(5.0,.55+i*.28,-2.4),.56,.22,rubber,vertices=32)
+    cube("Parts counter",(0,1.15,5.55),(5.4,1.2,.8),graphite,.05)
+    cube("Parts counter alloy edge",(0,1.78,5.12),(5.5,.08,.08),amber,.02)
+    cube("Diagnostic monitor stand",(-2.7,1.35,4.8),(.75,1.5,.65),graphite,.04)
+    cube("Diagnostic monitor",(-2.7,2.15,4.78),(.9,.62,.12),glass,.025)
+    cube("Ceiling beam",(0,5.5,0),(15,.18,.22),chrome,.03)
+    cube("Garage brand sign",(0,4.85,-6.42),(7.4,.68,.12),graphite,.025)
+    for x in (-3.2,3.2):
+        cube("Brand sign luminous trim",(x,4.85,-6.50),(.05,.54,.04),amber,.01)
+    export("Dhaka_Performance_Garage_Hero")
+
+
+def dhaka_arms_store_hero():
+    reset()
+    charcoal = mat("Arms store charcoal",(.055,.075,.09),.48,.38)
+    wall = mat("Arms store warm plaster",(.48,.43,.35),.04,.72)
+    glass = mat("Arms store security glass",(.035,.13,.18),.62,.12)
+    brass = mat("Arms store brass trim",(.68,.43,.16),.78,.24)
+    wood = mat("Arms store walnut",(.16,.075,.035),.08,.48)
+    led = mat("Arms store display lighting",(.96,.69,.32),.08,.22,(.85,.42,.12))
+    floor = mat("Arms store stone floor",(.24,.26,.28),.04,.62)
+    cube("Retail floor",(0,.12,0),(12,.24,9),floor,.05)
+    cube("Retail rear wall",(0,2.25,4.3),(12,4.5,.3),wall,.04)
+    cube("Retail side wall",(-5.85,2.25,0),(.3,4.5,8.6),wall,.04)
+    cube("Retail side wall",(5.85,2.25,0),(.3,4.5,8.6),wall,.04)
+    cube("Retail ceiling",(0,4.55,0),(12,.22,9),charcoal,.04)
+    cube("Storefront fascia",(0,4.0,-4.3),(12,1.1,.35),charcoal,.04)
+    cube("Front glazing",(0,2.0,-4.35),(11.3,3.8,.10),glass,.02)
+    for x in (-5.4,-2.7,0,2.7,5.4):
+        cube("Front glass mullion",(x,2.0,-4.43),(.10,3.9,.14),brass,.02)
+    for x in (-4.2,4.2):
+        cube("Display cabinet base",(x,1.05,2.4),(2.3,2.1,1.0),wood,.04)
+        cube("Display cabinet glass",(x,2.05,2.4),(2.25,1.8,.08),glass,.02)
+        for y in (1.5,2.15,2.8):
+            cube("Display shelf",(x,y,2.0),(2.1,.07,.8),brass,.015)
+        cube("Display top light",(x,3.0,2.4),(2.15,.06,.75),led,.015)
+    cube("Secure sales counter",(0,1.0,-1.5),(5.2,1.7,.95),wood,.05)
+    cube("Counter brass trim",(0,1.85,-1.5),(5.3,.08,1.0),brass,.02)
+    cube("Back wall brand panel",(0,3.45,4.08),(5.5,.9,.08),charcoal,.025)
+    cube("Back wall sign inset",(0,3.45,4.0),(4.8,.55,.05),brass,.02)
+    for x in (-3.0,0,3.0):
+        cube("Recessed ceiling light",(x,4.38,0),(.16,.04,5.5),led,.015)
+    cube("Entry threshold",(0,.22,-4.52),(3.4,.12,.55),brass,.02)
+    export("Dhaka_Arms_Store_Hero")
+
+
+def dhaka_modern_urban_home_hero():
+    reset()
+    plaster = mat("Urban home ivory plaster",(.72,.68,.58),.02,.74)
+    stone = mat("Urban home slate stone",(.18,.22,.25),.18,.62)
+    glass = mat("Urban home blue glass",(.045,.16,.23),.48,.16)
+    wood = mat("Urban home teak",(.20,.095,.045),.04,.55)
+    metal = mat("Urban home dark bronze",(.11,.13,.15),.76,.28)
+    green = mat("Urban home planter foliage",(.045,.24,.12),.02,.85)
+    roof = mat("Urban home roof",(.12,.16,.18),.24,.48)
+    cube("Home ground slab",(0,.16,0),(12,.32,10),stone,.08)
+    cube("Home main volume",(0,5.2,0),(11.4,10,9.4),plaster,.10)
+    cube("Ground floor stone plinth",(0,1.0,0),(11.65,1.5,9.65),stone,.06)
+    cube("Upper floor cantilever",(0,6.1,-.1),(12.0,.28,9.8),metal,.04)
+    cube("Flat roof slab",(0,10.3,0),(12,.38,10),roof,.06)
+    for floor_y in (2.6,6.7,8.9):
+        for x in (-3.6,0,3.6):
+            cube("Tall glazed window",(x,floor_y,-4.78),(2.15,1.75,.08),glass,.025)
+            for dx in (-1.1,1.1):
+                cube("Window bronze frame",(x+dx,floor_y,-4.86),(.07,1.9,.08),metal,.015)
+            cube("Window sill",(x,floor_y-.95,-4.88),(2.3,.10,.16),stone,.02)
+    for x in (-4.0,4.0):
+        cube("Balcony deck",(x,6.2,-5.1),(3.0,.18,1.0),stone,.035)
+        cube("Balcony rail",(x,6.75,-5.52),(3.0,.08,.08),metal,.02)
+        for dx in (-1.35,-.9,-.45,0,.45,.9,1.35):
+            cube("Balcony baluster",(x+dx,6.48,-5.52),(.045,.52,.045),metal,.01)
+    cube("Entrance canopy",(0,3.3,-5.3),(4.8,.18,1.4),wood,.04)
+    cube("Entrance door",(0,1.65,-4.84),(1.7,2.8,.10),wood,.035)
+    cube("Entry sidelight",(-1.05,1.75,-4.85),(.28,2.55,.08),glass,.02)
+    for x in (-4.5,4.5):
+        cube("Facade vertical stone pier",(x,5.1,-4.86),(.28,9.7,.22),stone,.04)
+    for x in (-4.2,4.2):
+        cube("Rooftop planter",(x,10.65,2.4),(2.0,.45,1.3),stone,.06)
+        for dx in (-.55,0,.55):
+            sphere("Rooftop shrub",(x+dx,11.05,2.4),(.32,.42,.32),green)
+    cube("Rooftop pergola beam",(0,11.3,2.0),(8,.16,.16),metal,.025)
+    for x in (-3,-1.5,0,1.5,3):
+        cube("Pergola slat",(x,11.3,2.0),(.10,.14,3.5),wood,.02)
+    cube("Side service window",(5.78,4.0,1.0),(.08,1.5,2.1),glass,.02)
+    export("Dhaka_Modern_Urban_Home_Hero")
+
+\ndef dhaka_performance_garage_hero()\ndhaka_arms_store_hero()\ndhaka_modern_urban_home_hero()\nheritage_commercial_block():
     reset()
     concrete = mat("Heritage warm limestone",(.56,.48,.36),.04,.78)
     terracotta = mat("Dhaka terracotta ceramic",(.43,.16,.085),.08,.68)
