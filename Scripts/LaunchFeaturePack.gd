@@ -381,7 +381,7 @@ func fire_weapon() -> void:
 	var direction := -camera.global_transform.basis.z
 	var query := PhysicsRayQueryParameters3D.create(origin,origin+direction*120.0)
 	query.exclude = [player.get_rid(),car.get_rid()]
-	var hit := game.get_world_3d().direct_space_state.intersect_ray(query)
+	var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		var target = hit.get("collider")
 		if is_instance_valid(target) and target.has_method("apply_damage"):
