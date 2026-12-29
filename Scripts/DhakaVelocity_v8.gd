@@ -757,6 +757,8 @@ func _save_game_settings() -> void:
 	config.set_value("characters", "cash_balances", character_cash)
 	config.set_value("economy", "cash", cash_balance)
 	config.set_value("property_portfolio", "state", property_portfolio.get_save_data())
+	if is_instance_valid(launch_feature_pack):
+		config.set_value("launch_features", "state", launch_feature_pack.call("get_save_data"))
 	config.set_value("banking", "balance", bank_balance)
 	config.set_value("player", "driving_skill_level", driving_skill_level)
 	config.set_value("races", "state", race_system.get_save_data())
@@ -2451,7 +2453,7 @@ func _instantiate_world_asset(asset_name: String, parent: Node3D, local_position
 	# Apply distance visibility to imported GLB meshes so detailed props do not consume
 	# full mobile rendering cost across the entire open-world view.
 	var landmark_assets: Array[String] = [
-		"Dhaka_Office_Tower", "Dhaka_Apartment_Block", "Dhaka_Heritage_Commercial_Block", "Dhaka_Suburban_Townhouse",
+		"Dhaka_Office_Tower", "Dhaka_Apartment_Block", "Dhaka_Heritage_Commercial_Block", "Dhaka_Suburban_Townhouse", "Dhaka_Modern_Urban_Home_Hero",
 		"Dhaka_Industrial_Warehouse", "Dhaka_Commercial_Airliner", "Dhaka_River_Cargo_Launch",
 		"Dhaka_Fuel_Station", "Dhaka_Neighbourhood_Mosque", "Dhaka_Rural_School",
 		"Dhaka_Community_Clinic", "Dhaka_Rural_Community_Hall", "Dhaka_Rural_Police_Post"
@@ -3396,9 +3398,9 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 		city_window_material.emission_energy_multiplier = 0.0
 		city_window_materials.append(city_window_material)
 
-	# Use authored modular architecture for non-interactive buildings; keep a simple collision proxy.
-	var architecture_asset := "Dhaka_Heritage_Commercial_Block" if is_shop and height >= 10.0 and height < 24.0 else ("Dhaka_Office_Tower" if height >= 24.0 else "Dhaka_Apartment_Block")
-	var architecture_scale := Vector3(width / 12.0, height / 18.0, depth / 10.0) if architecture_asset == "Dhaka_Heritage_Commercial_Block" or architecture_asset == "Dhaka_Apartment_Block" else Vector3(width / 14.0, height / 30.0, depth / 12.0)
+	# Use authored modular hero architecture for non-interactive buildings; keep a simple collision proxy.
+	var architecture_asset := "Dhaka_Heritage_Commercial_Block" if is_shop and height >= 10.0 and height < 24.0 else ("Dhaka_Office_Tower" if height >= 24.0 else ("Dhaka_Modern_Urban_Home_Hero" if not is_shop and height >= 8.0 and height < 14.0 and width >= 8.0 else "Dhaka_Apartment_Block"))
+	var architecture_scale := Vector3(width / 12.0, height / 18.0, depth / 10.0) if architecture_asset in ["Dhaka_Heritage_Commercial_Block","Dhaka_Apartment_Block"] else (Vector3(width / 12.0,height / 11.0,depth / 10.0) if architecture_asset == "Dhaka_Modern_Urban_Home_Hero" else Vector3(width / 14.0, height / 30.0, depth / 12.0))
 	var authored_building := _instantiate_world_asset(architecture_asset, building, Vector3.ZERO, architecture_scale)
 	if authored_building != null:
 		return
