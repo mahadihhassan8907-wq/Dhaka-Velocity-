@@ -117,3 +117,11 @@
 - Added lightweight furniture collision proxies so the new interior props do not behave as purely decorative walk-through geometry.
 - Added CI assertions for all three imported home kits, minimum mesh detail, and collision coverage.
 - These are furnished ground-floor home interiors, not yet a full enterable multi-storey building/interior system.
+
+
+## Phase 20 — Dhaka heritage commercial hero architecture
+- Added an original Blender-generated five-storey mixed-use commercial block with recessed glazed shopfronts, individually framed upper-floor windows, projecting balconies and metal balustrades, terracotta facade piers and floor bands, fabric awnings, storefront sign panels, split-AC units, side-elevation windows, rooftop water tank and service room, and a sheltered street arcade.
+- Exported as the self-contained PBR GLB `Dhaka_Heritage_Commercial_Block.glb` through the existing WorldKit generator.
+- Integrated the authored asset into the live city-building path for eligible mid-rise commercial buildings, retaining the existing collision proxy and applying the existing landmark distance-visibility policy.
+- Raised CI WorldKit catalogue minimums to 37 so the new asset is required in both asset-generation and Godot validation workflows.
+- This is a new detailed authored environment asset, not a claim of photorealistic AAA completion; sculpted bespoke detail, 4K texture work and in-engine visual acceptance remain future work.
