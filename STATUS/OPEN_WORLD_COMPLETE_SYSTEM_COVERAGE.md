@@ -9,7 +9,7 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] City streets, rural roads, markings, sidewalks and crossings
 - [x] Forest belts, grassland, shrubs and authored tropical tree asset
 - [x] PBR shader set for terrain, asphalt, architecture, sand, foliage, sea and river
-- [x] 37 authored WorldKit GLB assets generated and import-checked
+- [x] 40 authored WorldKit GLB assets generated and import-checked
 
 ## City, rural and public infrastructure
 - [x] Apartments, office tower, warehouse, townhouse and rural house
@@ -18,7 +18,9 @@ This checklist defines the scope of Story Roam / Open World work. It is delibera
 - [x] Streetlights, traffic signals, speed cameras, utility poles and transit street-furniture kits (bins, bollards, planters)
 - [x] Lakeside pavilion, cargo launch and commercial airliner asset
 - [x] Three distinct furnished protagonist home interiors with imported PBR furniture kits and collision proxies
-- [x] One detailed bespoke Dhaka heritage commercial hero building integrated into eligible mid-rise commercial lots\n- [ ] Full bespoke enterable multi-storey interiors and high-detail unique architecture pass
+- [x] One detailed bespoke Dhaka heritage commercial hero building integrated into eligible mid-rise commercial lots
+- [x] Bespoke performance garage and arms-store interior hero assets integrated into launch facilities
+- [x] Bespoke modern urban home hero facade integrated into eligible low-rise city lots\n- [ ] Full bespoke enterable multi-storey interiors and high-detail unique architecture pass
 - [ ] More varied signage, decals, district-specific clutter and fully bespoke enterable architecture
 
 ## Vehicles, people and ambient life
