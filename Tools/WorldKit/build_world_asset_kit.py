@@ -1126,7 +1126,7 @@ def dhaka_modern_urban_home_hero():
     export("Dhaka_Modern_Urban_Home_Hero")
 
 
-heritage_commercial_block():
+def heritage_commercial_block():
     reset()
     concrete = mat("Heritage warm limestone",(.56,.48,.36),.04,.78)
     terracotta = mat("Dhaka terracotta ceramic",(.43,.16,.085),.08,.68)
