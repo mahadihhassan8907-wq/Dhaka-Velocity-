@@ -19,6 +19,8 @@ var car: CharacterBody3D
 var camera: Camera3D
 var shop_positions: Array[Vector3] = [Vector3(74.0,0.0,28.0), Vector3(-78.0,0.0,76.0)]
 var garage_position := Vector3(34.0,0.0,48.0)
+var parking_positions: Array[Vector3] = []
+var active_parking_position := Vector3(34.0,0.0,48.0)
 var shop_button: Button
 var garage_button: Button
 var fire_button: Button
@@ -89,6 +91,25 @@ func _build_world_facilities() -> void:
 		lamp.omni_range = 10.0
 		store.add_child(lamp)
 
+	parking_positions.append(garage_position)
+	var home_positions: Array = game.get("character_home_positions")
+	for home_index in range(home_positions.size()):
+		var home_position: Vector3 = home_positions[home_index]
+		var home_park := home_position + Vector3(8.0,0.0,1.5)
+		parking_positions.append(home_park)
+		var pad := Node3D.new()
+		pad.name = "Home_Personal_Parking_%d" % (home_index + 1)
+		pad.position = home_park
+		game.add_child(pad)
+		_box(pad,Vector3(5.4,0.16,9.0),Vector3.ZERO,Color(0.22,0.24,0.25))
+		_box(pad,Vector3(0.12,0.08,8.5),Vector3(-2.35,0.12,0.0),Color(0.92,0.76,0.30))
+		_box(pad,Vector3(0.12,0.08,8.5),Vector3(2.35,0.12,0.0),Color(0.92,0.76,0.30))
+		var home_sign := Label3D.new()
+		home_sign.text = "PRIVATE PARKING"
+		home_sign.font_size = 20
+		home_sign.position = Vector3(0.0,1.2,-4.7)
+		home_sign.modulate = Color(0.95,0.80,0.42)
+		pad.add_child(home_sign)
 	var garage := Node3D.new()
 	garage.name = "Personal_Vehicle_Garage"
 	garage.position = garage_position
@@ -213,8 +234,16 @@ func _process(delta: float) -> void:
 				break
 	active_shop_index = near_store
 	shop_button.visible = near_store >= 0 and not panel.visible
-	var near_garage := player.global_position.distance_to(garage_position) < 13.0 or (bool(game.get("driving")) and car.global_position.distance_to(garage_position) < 13.0)
-	garage_button.visible = near_garage and not panel.visible
+	var reference_position: Vector3 = car.global_position if bool(game.get("driving")) else player.global_position
+	var near_parking := false
+	var nearest_parking_distance := 14.0
+	for parking_position in parking_positions:
+		var parking_distance := reference_position.distance_to(parking_position)
+		if parking_distance < nearest_parking_distance:
+			nearest_parking_distance = parking_distance
+			active_parking_position = parking_position
+			near_parking = true
+	garage_button.visible = near_parking and not panel.visible
 	garage_button.text = "RETRIEVE VEHICLE" if stored_vehicle and not bool(game.get("driving")) else "PARK VEHICLE"
 	fire_button.visible = not panel.visible and not bool(game.get("driving")) and not selected_id.is_empty() and owned.has(selected_id)
 	cycle_button.visible = fire_button.visible
@@ -351,7 +380,7 @@ func _garage_action() -> void:
 			_refresh_status("GET IN YOUR VEHICLE FIRST")
 			return
 		stored_vehicle_transform = car.global_transform
-		stored_vehicle_transform.origin = garage_position + Vector3(0.0,0.65,0.0)
+		stored_vehicle_transform.origin = active_parking_position + Vector3(0.0,0.65,0.0)
 		car.global_transform = stored_vehicle_transform
 		car.velocity = Vector3.ZERO
 		car.set_physics_process(false)
@@ -359,7 +388,7 @@ func _garage_action() -> void:
 		stored_vehicle = true
 		game.set("driving",false)
 		player.visible = true
-		player.global_position = garage_position + Vector3(0.0,0.0,-9.0)
+		player.global_position = active_parking_position + Vector3(0.0,0.0,-7.0)
 		player.velocity = Vector3.ZERO
 		game.call("_update_control_visibility")
 		_refresh_status("VEHICLE PARKED  •  Saved in your personal garage")
