@@ -2440,7 +2440,7 @@ func _instantiate_world_asset(asset_name: String, parent: Node3D, local_position
 	# Apply distance visibility to imported GLB meshes so detailed props do not consume
 	# full mobile rendering cost across the entire open-world view.
 	var landmark_assets: Array[String] = [
-		"Dhaka_Office_Tower", "Dhaka_Apartment_Block", "Dhaka_Suburban_Townhouse",
+		"Dhaka_Office_Tower", "Dhaka_Apartment_Block", "Dhaka_Heritage_Commercial_Block", "Dhaka_Suburban_Townhouse",
 		"Dhaka_Industrial_Warehouse", "Dhaka_Commercial_Airliner", "Dhaka_River_Cargo_Launch",
 		"Dhaka_Fuel_Station", "Dhaka_Neighbourhood_Mosque", "Dhaka_Rural_School",
 		"Dhaka_Community_Clinic", "Dhaka_Rural_Community_Hall", "Dhaka_Rural_Police_Post"
