@@ -20,6 +20,7 @@ const PublicTransportModel = preload("res://Scripts/PublicTransportSystem.gd")
 const StoryDirector = preload("res://Scripts/StoryDirector.gd")
 const WorldVisualFidelity = preload("res://Scripts/WorldVisualFidelity.gd")
 const WorldSystemsAudit = preload("res://Scripts/WorldSystemsAudit.gd")
+const LaunchFeaturePack = preload("res://Scripts/LaunchFeaturePack.gd")
 
 # Expand the existing mainland around the unchanged playable city core.
 const MAINLAND_SCALE := 1.8
@@ -472,6 +473,7 @@ var main_menu_backdrop: ColorRect
 var settings_panel: PanelContainer
 var credits_panel: PanelContainer
 var garage_scroll: ScrollContainer
+var launch_feature_pack: Node
 var master_volume_linear := 1.0
 var settings_return_to_pause := false
 var credits_return_to_main := true
@@ -498,6 +500,13 @@ func _ready() -> void:
 	police_pursuit_system.connect("player_arrested", _on_player_arrested)
 	_build_camera()
 	_build_ui()
+	launch_feature_pack = LaunchFeaturePack.new()
+	launch_feature_pack.name = "Launch_Feature_Pack"
+	add_child(launch_feature_pack)
+	launch_feature_pack.call("configure", self)
+	var launch_config := ConfigFile.new()
+	if launch_config.load("user://dhaka_velocity.cfg") == OK:
+		launch_feature_pack.call("load_save_data", launch_config.get_value("launch_features", "state", {}))
 	_build_vehicle_audio()
 	_apply_master_volume()
 	_apply_graphics_upgrade()
@@ -774,7 +783,9 @@ func _save_game_settings() -> void:
 	config.set_value("side_jobs", "time_remaining", side_job_time_remaining)
 	config.set_value("story", "mission_steps", character_mission_steps)
 	config.set_value("story", "mission_active", character_mission_active)
-	config.set_value("story", "mission_completed", character_mission_completed)
+\tconfig.set_value("story", "mission_completed", character_mission_completed)
+	if is_instance_valid(launch_feature_pack):
+		config.set_value("launch_features", "state", launch_feature_pack.call("get_save_data"))
 	var error := config.save("user://dhaka_velocity.cfg")
 	if error != OK:
 		push_warning("Could not save Dhaka Velocity settings: %s" % error_string(error))
