@@ -51,7 +51,7 @@ jobs:
           import glob, os, struct, json
           world_paths = glob.glob("Assets/WorldKit/*.glb")
           character_paths = glob.glob("Assets/Characters/*_Original.glb")
-          assert len(world_paths) >= 37, f"Expected at least 36 world GLBs, got {len(world_paths)}"
+          assert len(world_paths) >= 37, f"Expected at least 37 world GLBs, got {len(world_paths)}"
           assert len(character_paths) >= 11, f"Expected at least 11 character GLBs, got {len(character_paths)}"
 
           def validate_glb_header(path):
