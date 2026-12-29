@@ -9520,9 +9520,17 @@ func _toggle_vehicle() -> void:
 			engine_audio.stop()
 		if horn_audio and horn_audio.playing:
 			horn_audio.stop()
+		# GTA-style exit: place the character beside the driver's door, then restore on-foot control.
 		var exit_offset := Vector3(-1.15 if bike_selected else -2.15, 0.0, 0.15).rotated(Vector3.UP, car.global_rotation.y)
-		player.global_position = car.global_position + exit_offset
-		player.global_position.y = car.global_position.y
+		var exit_position := car.global_position + exit_offset
+		exit_position.y = car.global_position.y
+		# Avoid spawning the character inside a wall or another solid object.
+		var exit_probe := player.global_transform
+		exit_probe.origin = exit_position
+		if player.test_move(exit_probe, Vector3.UP * 0.05):
+			exit_position += Vector3(0.0, 0.0, 1.0).rotated(Vector3.UP, car.global_rotation.y)
+		player.global_position = exit_position
+		player.velocity = Vector3.ZERO
 		player.rotation.y = car.global_rotation.y
 		player.visible = true
 		var active_visual := character_visuals[character_index]
@@ -9553,6 +9561,10 @@ func _toggle_vehicle() -> void:
 			status_label.text = "Walk closer to your vehicle to enter"
 			return
 		vehicle_action_busy = true
+		# Freeze foot movement during the door/seat animation so input cannot pull the player away.
+		player.velocity = Vector3.ZERO
+		move_dir = Vector2.ZERO
+		run_pressed = false
 		var side_offset := Vector3(-0.95 if bike_selected else -1.65, 0.0, -0.45).rotated(Vector3.UP, car.global_rotation.y)
 		var door_approach := car.global_position + side_offset
 		door_approach.y = player.global_position.y
@@ -9572,6 +9584,9 @@ func _toggle_vehicle() -> void:
 		sit_tween.tween_property(active_visual, "scale", Vector3(0.88, 0.88, 0.88), 0.38)
 		await sit_tween.finished
 		player.visible = false
+		player.velocity = Vector3.ZERO
+		# Keep the vehicle simulation authoritative once the character is seated.
+		car.set_physics_process(true)
 		if not bike_selected and not vehicle_door_jammed and not vehicle_door_detached:
 			var close_tween := create_tween()
 			close_tween.tween_property(vehicle_door_pivot, "rotation:y", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
