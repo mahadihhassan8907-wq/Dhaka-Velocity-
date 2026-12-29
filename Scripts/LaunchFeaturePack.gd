@@ -74,24 +74,21 @@ func _build_world_facilities() -> void:
 		store.name = "Dhaka_Arms_Store_%02d" % (i + 1)
 		store.position = shop_positions[i]
 		game.add_child(store)
-		_box(store, Vector3(12.0,0.28,9.0), Vector3(0.0,0.14,0.0), Color(0.16,0.18,0.20))
-		_box(store, Vector3(11.4,3.8,0.35), Vector3(0.0,1.9,-4.25), Color(0.23,0.28,0.31))
-		_box(store, Vector3(0.35,3.8,8.5), Vector3(-5.7,1.9,0.0), Color(0.23,0.28,0.31))
-		_box(store, Vector3(0.35,3.8,8.5), Vector3(5.7,1.9,0.0), Color(0.23,0.28,0.31))
-		_box(store, Vector3(11.4,3.8,0.35), Vector3(0.0,1.9,4.25), Color(0.23,0.28,0.31))
-		_box(store, Vector3(11.4,0.3,8.5), Vector3(0.0,3.8,0.0), Color(0.12,0.15,0.18))
-		_box(store, Vector3(3.2,2.7,0.12), Vector3(0.0,1.45,-4.45), Color(0.035,0.09,0.12))
-		var sign := Label3D.new()
-		sign.text = "DHAKA ARMS  •  LICENSED STORE"
-		sign.font_size = 30
-		sign.position = Vector3(0.0,4.35,-4.65)
-		sign.modulate = Color(0.95,0.72,0.28)
-		sign.outline_size = 8
-		store.add_child(sign)
-		for shelf_x in [-4.0,4.0]:
-			_box(store, Vector3(2.0,1.8,0.7), Vector3(shelf_x,1.0,0.7), Color(0.16,0.19,0.21))
-			for shelf_y in [0.75,1.45,2.15]:
-				_box(store, Vector3(1.65,0.06,0.78), Vector3(shelf_x,shelf_y,0.65), Color(0.72,0.53,0.27))
+		if not _attach_hero_asset(store,"Dhaka_Arms_Store_Hero"):
+			_box(store, Vector3(12.0,0.28,9.0), Vector3(0.0,0.14,0.0), Color(0.16,0.18,0.20))
+			_box(store, Vector3(11.4,3.8,0.35), Vector3(0.0,1.9,-4.25), Color(0.23,0.28,0.31))
+			_box(store, Vector3(0.35,3.8,8.5), Vector3(-5.7,1.9,0.0), Color(0.23,0.28,0.31))
+			_box(store, Vector3(0.35,3.8,8.5), Vector3(5.7,1.9,0.0), Color(0.23,0.28,0.31))
+			_box(store, Vector3(11.4,3.8,0.35), Vector3(0.0,1.9,4.25), Color(0.23,0.28,0.31))
+			_box(store, Vector3(11.4,0.3,8.5), Vector3(0.0,3.8,0.0), Color(0.12,0.15,0.18))
+			_box(store, Vector3(3.2,2.7,0.12), Vector3(0.0,1.45,-4.45), Color(0.035,0.09,0.12))
+			var sign := Label3D.new()
+			sign.text = "DHAKA ARMS  •  LICENSED STORE"
+			sign.font_size = 30
+			sign.position = Vector3(0.0,4.35,-4.65)
+			sign.modulate = Color(0.95,0.72,0.28)
+			sign.outline_size = 8
+			store.add_child(sign)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0.0,3.0,0.0)
 		lamp.light_energy = 1.1
@@ -121,20 +118,35 @@ func _build_world_facilities() -> void:
 	garage.name = "Personal_Vehicle_Garage"
 	garage.position = garage_position
 	game.add_child(garage)
-	_box(garage, Vector3(16.0,0.28,13.0), Vector3(0.0,0.14,0.0), Color(0.18,0.19,0.20))
-	_box(garage, Vector3(16.0,5.0,0.45), Vector3(0.0,2.5,6.25), Color(0.28,0.30,0.32))
-	_box(garage, Vector3(0.45,5.0,13.0), Vector3(-7.75,2.5,0.0), Color(0.28,0.30,0.32))
-	_box(garage, Vector3(0.45,5.0,13.0), Vector3(7.75,2.5,0.0), Color(0.28,0.30,0.32))
-	_box(garage, Vector3(16.0,0.35,13.0), Vector3(0.0,5.0,0.0), Color(0.16,0.18,0.20))
-	_box(garage, Vector3(9.0,0.18,0.18), Vector3(0.0,4.6,-6.55), Color(0.85,0.58,0.22))
+	if not _attach_hero_asset(garage,"Dhaka_Performance_Garage_Hero"):
+		_box(garage, Vector3(16.0,0.28,13.0), Vector3(0.0,0.14,0.0), Color(0.18,0.19,0.20))
+		_box(garage, Vector3(16.0,5.0,0.45), Vector3(0.0,2.5,6.25), Color(0.28,0.30,0.32))
+		_box(garage, Vector3(0.45,5.0,13.0), Vector3(-7.75,2.5,0.0), Color(0.28,0.30,0.32))
+		_box(garage, Vector3(0.45,5.0,13.0), Vector3(7.75,2.5,0.0), Color(0.28,0.30,0.32))
+		_box(garage, Vector3(16.0,0.35,13.0), Vector3(0.0,5.0,0.0), Color(0.16,0.18,0.20))
+		_box(garage, Vector3(9.0,0.18,0.18), Vector3(0.0,4.6,-6.55), Color(0.85,0.58,0.22))
 	var garage_sign := Label3D.new()
 	garage_sign.text = "VEHICLE WORKS  •  PERSONAL GARAGE"
 	garage_sign.font_size = 30
 	garage_sign.position = Vector3(0.0,5.7,-6.7)
 	garage_sign.modulate = Color(0.92,0.76,0.42)
 	garage.add_child(garage_sign)
-	_box(garage, Vector3(0.12,0.08,9.0), Vector3(-5.4,0.3,0.0), Color(0.95,0.72,0.25))
-	_box(garage, Vector3(0.12,0.08,9.0), Vector3(5.4,0.3,0.0), Color(0.95,0.72,0.25))
+
+func _attach_hero_asset(parent: Node3D, asset_name: String) -> bool:
+	var path := "res://Assets/WorldKit/%s.glb" % asset_name
+	if not ResourceLoader.exists(path):
+		return false
+	var packed := load(path) as PackedScene
+	if packed == null:
+		push_warning("Hero asset failed to load: " + path)
+		return false
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		push_warning("Hero asset root is not Node3D: " + path)
+		return false
+	instance.name = asset_name
+	parent.add_child(instance)
+	return true
 
 func _box(parent: Node3D, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
 	var mesh_node := MeshInstance3D.new()
