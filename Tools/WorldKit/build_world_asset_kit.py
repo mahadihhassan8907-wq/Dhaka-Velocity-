@@ -1004,6 +1004,77 @@ def home_interior_kit(name, style):
     cylinder("Interior wall clock face",(0,2.38,3.62),.22,.035,cream,(math.pi/2,0,0),24)
     export(name)
 
+
+def heritage_commercial_block():
+    reset()
+    concrete = mat("Heritage warm limestone",(.56,.48,.36),.04,.78)
+    terracotta = mat("Dhaka terracotta ceramic",(.43,.16,.085),.08,.68)
+    dark = mat("Deep bronze storefront metal",(.045,.065,.068),.72,.28)
+    glass = mat("Low iron storefront glazing",(.025,.105,.13),.38,.16)
+    brass = mat("Aged brass trim",(.58,.38,.14),.78,.24)
+    cream = mat("Warm signboard enamel",(.88,.72,.43),.12,.48)
+    canopy = mat("Deep teal fabric awning",(.025,.22,.20),.05,.88)
+    # Five-storey mixed-use Dhaka commercial block; 12 x 18 x 10 m module.
+    cube("Heritage_commercial_main_mass",(0,9,0),(12,18,10),concrete,.18)
+    cube("Heritage_commercial_ground_podium",(0,1.65,-.10),(12.12,3.30,10.16),dark,.10)
+    # Recessed shopfronts, framed glazing, roller shutters and transoms.
+    for bay,x in enumerate((-4.0,0.0,4.0)):
+        cube("Shopfront_recess",(x,1.62,-5.12),(3.48,2.65,.10),dark,.04)
+        cube("Shopfront_glass",(x,1.62,-5.20),(2.78,2.22,.055),glass,.025)
+        for dx in (-1.48,1.48):
+            cube("Shopfront_bronze_jamb",(x+dx,1.62,-5.27),(.10,2.70,.12),brass,.025)
+        cube("Shopfront_transom",(x,2.90,-5.28),(3.02,.12,.12),brass,.025)
+        cube("Shopfront_awning",(x,3.12,-5.62),(3.38,.16,.92),canopy,.07)
+        for stripe in range(7):
+            cube("Awning_seam",(x-1.38+stripe*.46,3.12,-6.09),(.035,.17,.035),cream,.008)
+        cube("Shop_sign_panel",(x,3.55,-5.23),(3.22,.48,.14),cream,.045)
+        cube("Shop_sign_dark_inset",(x,3.55,-5.32),(2.96,.30,.04),dark,.02)
+        # upper floors: deep-set windows, projecting balconies and metal balustrades.
+        for floor in range(1,5):
+            y=4.2+floor*2.72
+            cube("Upper_window_glazing",(x,y,-5.08),(2.25,1.62,.06),glass,.035)
+            for dx in (-1.20,1.20):
+                cube("Upper_window_pilaster",(x+dx,y,-5.17),(.10,1.86,.12),brass,.025)
+            cube("Upper_window_sill",(x,y-.92,-5.23),(2.48,.12,.18),terracotta,.025)
+            cube("Balcony_floor",(x,y-1.08,-5.58),(2.85,.16,.88),concrete,.04)
+            for rail in range(9):
+                rx=x-1.30+rail*.325
+                cube("Balcony_iron_baluster",(rx,y-.60,-5.98),(.045,.82,.045),dark,.012)
+            cube("Balcony_handrail",(x,y-.18,-5.98),(2.72,.075,.075),brass,.025)
+            if (bay+floor)%2==0:
+                cube("Split_AC_outdoor_unit",(x+1.52,y-.32,-5.38),(.52,.42,.38),dark,.045)
+                for vent in range(5):
+                    cube("AC_vent_slats",(x+1.52,y-.46+vent*.055,-5.59),(.36,.018,.02),brass,.004)
+        cube("Vertical_terracotta_pier",(x-1.72,10.0,-5.13),(.16,13.4,.20),terracotta,.035)
+    # Side elevations and corner pilasters prevent a one-sided facade.
+    for side in (-1,1):
+        for floor in range(5):
+            y=4.0+floor*2.72
+            for z in (-3.0,0.0,3.0):
+                cube("Side_elevation_window",(side*6.08,y,z),(.06,1.55,1.72),glass,.025)
+                cube("Side_window_lintel",(side*6.13,y+.84,z),(.08,.10,1.90),brass,.018)
+        cube("Side_corner_pilaster",(side*6.12,9.0,-4.8),(.18,18.0,.22),terracotta,.035)
+    # Continuous cornice, parapet, rooftop services and water tank.
+    for y in (3.45,6.95,9.68,12.40,15.12,17.82):
+        cube("Facade_horizontal_belt",(0,y,-5.15),(12.18,.13,.20),terracotta,.025)
+    cube("Roof_cornice",(0,18.18,0),(12.35,.38,10.28),brass,.06)
+    cube("Roof_parapet",(0,18.48,0),(12.15,.38,10.08),concrete,.07)
+    for x in (-4.1,-2.4):
+        for z in (1.4,3.0):
+            cube("Water_tank_support",(x,19.18,z),(.14,1.05,.14),dark,.025)
+    cylinder("Rooftop_water_tank",(-3.25,19.95,2.2),.82,1.42,mat("Rooftop tank teal polymer",(.035,.18,.19),.12,.5),vertices=32)
+    cylinder("Rooftop_water_tank_lid",(-3.25,20.69,2.2),.84,.10,brass,vertices=32)
+    cube("Rooftop_service_room",(3.45,19.45,2.6),(2.2,1.9,2.2),terracotta,.08)
+    cube("Rooftop_louver",(3.45,19.5,1.45),(1.4,.72,.06),dark,.025)
+    # Street-level columns and a sheltered arcade.
+    for x in (-5.35,-2.7,0,2.7,5.35):
+        cube("Arcade_column",(x,1.70,-4.55),(.24,3.35,.28),brass,.04)
+    cube("Arcade_soffit",(0,3.34,-4.80),(12.0,.20,.72),terracotta,.04)
+    export("Dhaka_Heritage_Commercial_Block")
+
+
+heritage_commercial_block()
+
 street_furniture_kit()
 home_interior_kit("Dhaka_Home_Interior_Bedroom", "bedroom")
 home_interior_kit("Dhaka_Home_Interior_Living", "living")
