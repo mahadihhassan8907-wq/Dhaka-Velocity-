@@ -1125,7 +1125,8 @@ def dhaka_modern_urban_home_hero():
     cube("Side service window",(5.78,4.0,1.0),(.08,1.5,2.1),glass,.02)
     export("Dhaka_Modern_Urban_Home_Hero")
 
-\ndef dhaka_performance_garage_hero()\ndhaka_arms_store_hero()\ndhaka_modern_urban_home_hero()\nheritage_commercial_block():
+
+heritage_commercial_block():
     reset()
     concrete = mat("Heritage warm limestone",(.56,.48,.36),.04,.78)
     terracotta = mat("Dhaka terracotta ceramic",(.43,.16,.085),.08,.68)
@@ -1193,6 +1194,9 @@ def dhaka_modern_urban_home_hero():
     export("Dhaka_Heritage_Commercial_Block")
 
 
+dhaka_performance_garage_hero()
+dhaka_arms_store_hero()
+dhaka_modern_urban_home_hero()
 heritage_commercial_block()
 
 street_furniture_kit()
