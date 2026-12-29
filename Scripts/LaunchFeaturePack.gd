@@ -59,6 +59,13 @@ func load_save_data(data: Dictionary) -> void:
 		stored_vehicle_transform = saved_transform
 	if not selected_id.is_empty() and not owned.has(selected_id):
 		selected_id = ""
+	if stored_vehicle and is_instance_valid(car):
+		car.global_transform = stored_vehicle_transform
+		car.set_physics_process(false)
+		car.set_collision_layer_value(1,false)
+		game.set("driving",false)
+		if is_instance_valid(player):
+			player.visible = true
 	_refresh_interface()
 
 func _build_world_facilities() -> void:
@@ -206,6 +213,39 @@ func _build_interface() -> void:
 	content.add_child(close)
 	close.pressed.connect(func(): panel.visible = false)
 
+
+func _update_weapon_visual() -> void:
+	if not is_instance_valid(gun_visual):
+		return
+	for child in gun_visual.get_children():
+		child.queue_free()
+	if selected_id.is_empty() or not owned.has(selected_id):
+		gun_visual.visible = false
+		return
+	var item := _weapon_info(selected_id)
+	var weapon_class := String(item.get("class","SIDEARM"))
+	var weapon_color: Color = item.get("color",Color(0.18,0.20,0.22))
+	var length := 0.42
+	var width := 0.14
+	if weapon_class == "SMG":
+		length = 0.58
+		width = 0.16
+	elif weapon_class == "SHOTGUN":
+		length = 0.78
+		width = 0.15
+	elif weapon_class == "RIFLE":
+		length = 0.82
+		width = 0.17
+	elif weapon_class == "MARKSMAN":
+		length = 1.02
+		width = 0.15
+	_box(gun_visual,Vector3(width,0.13,length),Vector3(0.0,0.0,-length*0.12),weapon_color)
+	_box(gun_visual,Vector3(width*0.72,0.22,0.14),Vector3(0.0,-0.16,0.06),Color(0.11,0.13,0.15))
+	_box(gun_visual,Vector3(width*0.48,0.065,0.18),Vector3(0.0,0.02,-length*0.62),Color(0.07,0.08,0.09))
+	if weapon_class in ["RIFLE","MARKSMAN","SMG"]:
+		_box(gun_visual,Vector3(0.10,0.10,0.26),Vector3(0.0,0.11,-length*0.05),Color(0.12,0.14,0.15))
+	gun_visual.visible = true
+
 func _build_weapon_visual() -> void:
 	if not is_instance_valid(camera):
 		return
@@ -283,6 +323,7 @@ func _refresh_interface() -> void:
 			row.add_child(ammo_button)
 			ammo_button.pressed.connect(_buy_ammo.bind(weapon_id))
 	info_label.text = "CASH  $%d  •  Owned weapons persist with your save." % int(game.get("cash_balance"))
+	_update_weapon_visual()
 
 func _on_weapon_action(weapon_id: String) -> void:
 	if owned.has(weapon_id):
