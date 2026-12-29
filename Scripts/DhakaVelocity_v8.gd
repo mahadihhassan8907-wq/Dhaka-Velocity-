@@ -3386,8 +3386,8 @@ func _build_city_building(world_position: Vector3, width: float, depth: float, h
 		city_window_materials.append(city_window_material)
 
 	# Use authored modular architecture for non-interactive buildings; keep a simple collision proxy.
-	var architecture_asset := "Dhaka_Office_Tower" if height >= 24.0 else "Dhaka_Apartment_Block"
-	var architecture_scale := Vector3(width / 14.0, height / 30.0, depth / 12.0) if architecture_asset == "Dhaka_Office_Tower" else Vector3(width / 12.0, height / 18.0, depth / 10.0)
+	var architecture_asset := "Dhaka_Heritage_Commercial_Block" if is_shop and height >= 10.0 and height < 24.0 else ("Dhaka_Office_Tower" if height >= 24.0 else "Dhaka_Apartment_Block")
+	var architecture_scale := Vector3(width / 12.0, height / 18.0, depth / 10.0) if architecture_asset == "Dhaka_Heritage_Commercial_Block" or architecture_asset == "Dhaka_Apartment_Block" else Vector3(width / 14.0, height / 30.0, depth / 12.0)
 	var authored_building := _instantiate_world_asset(architecture_asset, building, Vector3.ZERO, architecture_scale)
 	if authored_building != null:
 		return
