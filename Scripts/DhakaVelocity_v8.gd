@@ -783,7 +783,7 @@ func _save_game_settings() -> void:
 	config.set_value("side_jobs", "time_remaining", side_job_time_remaining)
 	config.set_value("story", "mission_steps", character_mission_steps)
 	config.set_value("story", "mission_active", character_mission_active)
-\tconfig.set_value("story", "mission_completed", character_mission_completed)
+	config.set_value("story", "mission_completed", character_mission_completed)
 	if is_instance_valid(launch_feature_pack):
 		config.set_value("launch_features", "state", launch_feature_pack.call("get_save_data"))
 	var error := config.save("user://dhaka_velocity.cfg")
