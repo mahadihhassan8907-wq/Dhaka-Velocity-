@@ -81,6 +81,17 @@ jobs:
               print(f"VALID_RIGGED_CHARACTER_GLB {os.path.basename(path)} {len(data)} bytes")
           PY
 
+      - name: Audit every exported GLB and record honest classification
+        run: |
+          python3 -m py_compile Tools/WorldKit/validate_asset_inventory.py
+          python3 Tools/WorldKit/validate_asset_inventory.py
+
+      - name: Upload asset audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: DhakaVelocity-AssetAudit
+          path: build-reports/asset-audit.json
+
       - name: Commit generated runtime assets
         run: |
           set -e
