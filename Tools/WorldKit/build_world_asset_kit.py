@@ -1232,12 +1232,12 @@ def military_fighter_jet():
     sphere("Fighter cockpit canopy",(0,2.05,-2.65),(.48,.38,1.28),canopy,40,24)
     for side in (-1,1):
         wing=cube("Swept delta wing",(side*2.0,1.35,.15),(3.65,.16,3.85),paint,.10)
-        wing.rotation.y=side*-.22
+        wing.rotation_euler.y=side*-.22
         cube("Wingtip stabilizer",(side*3.72,1.42,.95),(.16,.18,1.05),paint,.05)
         cube("Missile pylon",(side*1.85,1.08,-.15),(.18,.20,1.65),dark,.04)
         cylinder("Underwing store",(side*1.85,.96,-.55),.11,1.35,accent,(math.pi/2,0,0),20)
         fin=cube("Vertical tail fin",(side*.38,2.15,4.75),(.12,1.05,1.55),paint,.05)
-        fin.rotation.z=side*-.20
+        fin.rotation_euler.z=side*-.20
     for side in (-1,1):
         cylinder("Jet engine nacelle",(side*.34,1.48,5.25),.29,1.85,dark,(math.pi/2,0,0),32)
         cylinder("Engine exhaust",(side*.34,1.48,6.18),.19,.10,accent,(math.pi/2,0,0),32)
@@ -1261,12 +1261,12 @@ def military_helicopter():
     cylinder("Tail rotor axle",(.35,2.0,5.0),.09,.75,metal,(0,0,math.pi/2),20)
     for angle in (0,math.pi/2,math.pi,math.pi*1.5):
         blade=cube("Tail rotor blade",(.75,2.0,5.0),(.08,1.25,.14),metal,.035)
-        blade.rotation.x=angle
+        blade.rotation_euler.x=angle
     cylinder("Main rotor mast",(0,2.85,.0),.10,1.25,metal,vertices=24)
     cylinder("Main rotor hub",(0,3.5,0),.28,.18,metal,vertices=24)
     for angle in (0,math.pi/2,math.pi,math.pi*1.5):
         blade=cube("Main rotor blade",(math.cos(angle)*3.0,3.53,math.sin(angle)*3.0),(6.0,.10,.22),metal,.04)
-        blade.rotation.y=-angle
+        blade.rotation_euler.y=-angle
     export("Dhaka_Military_Helicopter")
 
 
