@@ -2757,6 +2757,7 @@ func _build_outer_districts() -> void:
 		aircraft_shape.position.y = 0.0
 		aircraft_collision.add_child(aircraft_shape)
 		airliner.add_child(aircraft_collision)
+		_build_generic_vehicle_occupants(airliner, "commercial_airliner", 10, 1.25, 1.35, 1.15)
 
 	# Air traffic control tower gives the airport a distinct vertical landmark.
 	var control_tower := StaticBody3D.new()
@@ -2831,6 +2832,13 @@ func _build_outer_districts() -> void:
 			military_craft.rotation.y = float(craft_info["rotation"])
 			military_craft.set_meta("military_craft", true)
 			military_craft.set_meta("craft_asset", String(craft_info["asset"]))
+			var craft_asset_name := String(craft_info["asset"])
+			if craft_asset_name == "Dhaka_Military_Tank":
+				_build_generic_vehicle_occupants(military_craft, "tank_crew", 2, 0.92, 0.45, 0.55)
+			elif craft_asset_name == "Dhaka_Military_Fighter_Jet":
+				_build_generic_vehicle_occupants(military_craft, "fighter_pilot", 1, 0.88)
+			else:
+				_build_generic_vehicle_occupants(military_craft, "helicopter_crew", 3, 0.95, 0.75, 0.72)
 
 	# A two-bay emergency vehicle garage keeps the ambulances visible in the city.
 	var emergency_depot := Node3D.new()
@@ -2842,6 +2850,7 @@ func _build_outer_districts() -> void:
 		if is_instance_valid(ambulance):
 			ambulance.name = "Parked_Emergency_Ambulance_%02d" % (ambulance_index + 1)
 			ambulance.set_meta("emergency_vehicle", true)
+			_build_generic_vehicle_occupants(ambulance, "ambulance_crew", 2, 0.82, 0.62, 0.72)
 
 	# SOUTH: river port with container stacks, warehouse and quay.
 	var port := Node3D.new()
@@ -2865,6 +2874,7 @@ func _build_outer_districts() -> void:
 			patrol.name = "Buriganga_Patrol_Craft_%02d" % (patrol_index + 1)
 			patrol.rotation.y = PI if patrol_index == 1 else 0.0
 			patrol.set_meta("watercraft_asset", "Dhaka_Military_Patrol_Boat")
+			_build_generic_vehicle_occupants(patrol, "patrol_boat_crew", 4, 0.72, 0.9, 0.95)
 
 	# RIVER SURFACE: a lightweight animated shader plane continues beyond the quay.
 	var river_water := Node3D.new()
@@ -2893,6 +2903,7 @@ func _build_outer_districts() -> void:
 	var cargo_launch_asset := _instantiate_world_asset("Dhaka_River_Cargo_Launch", cargo_launch)
 	if is_instance_valid(cargo_launch_asset):
 		cargo_launch_asset.set_meta("vessel_asset", "Dhaka_River_Cargo_Launch")
+		_build_generic_vehicle_occupants(cargo_launch_asset, "cargo_launch_crew", 6, 0.88, 0.95, 0.82)
 		_add_district_sign(cargo_launch, "RIVER CARGO LAUNCH", Vector3(0.0, 10.0, 0.0), Color(0.58, 0.90, 0.94))
 
 	# A compact gantry crane frames the container yard and gives the quay a clear landmark.
@@ -8950,6 +8961,7 @@ func _build_city_buses() -> void:
 			for old_bus_visual in bus.get_children():
 				if old_bus_visual is MeshInstance3D and String(old_bus_visual.name) != "Bus_Wheel":
 					old_bus_visual.visible = false
+		_build_generic_vehicle_occupants(bus, "city_bus", 12, 1.25, 1.25, 1.05)
 
 
 func _update_city_buses(delta: float) -> void:
@@ -10544,6 +10556,43 @@ func _get_traffic_following_speed(vehicle_index: int, base_speed: float, directi
 			var safe_follow_speed := maxf(0.0, (gap - 3.0) * 0.5)
 			base_speed = minf(base_speed, safe_follow_speed)
 	return base_speed
+
+
+func _build_generic_vehicle_occupants(vehicle: Node3D, vehicle_kind: String, seat_count: int, seat_height: float, row_spacing: float = 0.82, lateral_spacing: float = 0.62) -> void:
+	# Shared seated NPC population for non-road traffic craft and public-service vehicles.
+	if not is_instance_valid(vehicle) or seat_count <= 0 or vehicle.find_child("Vehicle_NPC_Occupants", false, false) != null:
+		return
+	var cabin := Node3D.new()
+	cabin.name = "Vehicle_NPC_Occupants"
+	vehicle.add_child(cabin)
+	var skin_palette: Array[Color] = [Color(0.48, 0.31, 0.22), Color(0.70, 0.48, 0.34), Color(0.34, 0.22, 0.17), Color(0.62, 0.42, 0.30)]
+	var clothing_palette: Array[Color] = [Color(0.12, 0.22, 0.34), Color(0.30, 0.18, 0.12), Color(0.12, 0.28, 0.20), Color(0.18, 0.30, 0.24)]
+	for seat_index in range(seat_count):
+		var occupant := Node3D.new()
+		occupant.name = "Vehicle_NPC_Driver" if seat_index == 0 else "Vehicle_NPC_Passenger_%02d" % seat_index
+		var row := int(floor(float(seat_index) / 2.0))
+		var side := -1.0 if seat_index % 2 == 0 else 1.0
+		occupant.position = Vector3(side * lateral_spacing * 0.5, seat_height, -row * row_spacing)
+		cabin.add_child(occupant)
+		var palette_index := (seat_index + vehicle_kind.length()) % skin_palette.size()
+		var torso := _city_box(occupant, Vector3(0.34, 0.48, 0.25), Vector3(0.0, 0.46, 0.0), clothing_palette[palette_index])
+		torso.name = "NPC_Upper_Body"
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.145
+		head_mesh.height = 0.29
+		head.mesh = head_mesh
+		head.position = Vector3(0.0, 0.82, -0.025)
+		head.material_override = _city_material(skin_palette[palette_index])
+		head.name = "NPC_Head"
+		occupant.add_child(head)
+		for arm_side in [-1.0, 1.0]:
+			var arm := _city_box(occupant, Vector3(0.11, 0.34, 0.12), Vector3(arm_side * 0.23, 0.48, -0.12), clothing_palette[palette_index])
+			arm.rotation.z = -arm_side * 0.18
+			arm.name = "NPC_Arm"
+		for leg_side in [-1.0, 1.0]:
+			var leg := _city_box(occupant, Vector3(0.14, 0.38, 0.16), Vector3(leg_side * 0.105, 0.12, 0.12), Color(0.08, 0.10, 0.13))
+			leg.name = "NPC_Leg"
 
 
 func _move_traffic(delta: float) -> void:
