@@ -9717,8 +9717,8 @@ func _take_over_traffic_vehicle(traffic: Node3D) -> void:
 	if not is_instance_valid(traffic) or vehicle_action_busy or driving:
 		return
 	vehicle_action_busy = true
-	# Stop the selected traffic car and freeze the player while the carjacking
-	# sequence plays. The occupant is a visible procedural NPC seated in the car.
+	# Claim the vehicle immediately so traffic simulation cannot move it during
+	# the complete door / driver-ejection / player-entry sequence.
 	traffic.set_meta("traffic_player_controlled", true)
 	controlled_traffic_vehicle = traffic
 	traffic.set_meta("traffic_speed", 0.0)
@@ -9729,46 +9729,79 @@ func _take_over_traffic_vehicle(traffic: Node3D) -> void:
 	move_dir = Vector2.ZERO
 	run_pressed = false
 	var car_transform := traffic.global_transform
-	var door_side := Vector3(-1.45, 0.0, -0.15).rotated(Vector3.UP, traffic.global_rotation.y)
-	var door_position := traffic.global_position + door_side
+	var car_yaw := traffic.global_rotation.y
+	var door_position := traffic.global_position + Vector3(-1.45, 0.0, -0.15).rotated(Vector3.UP, car_yaw)
 	door_position.y = player.global_position.y
 	var approach := create_tween()
-	approach.tween_property(player, "global_position", door_position, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	approach.tween_property(player, "global_position", door_position, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await approach.finished
+	# Build a physical ragdoll body from the seated NPC's visible body parts.
+	# The complete occupant is detached from the cabin and receives a real
+	# physics impulse, gravity and angular momentum instead of a fake tween fall.
 	if is_instance_valid(victim):
-		# Open-door beat, then pull the seated driver out and throw them clear.
-		var door_open := create_tween()
-		door_open.tween_property(victim, "rotation:y", -0.22, 0.16)
-		await door_open.finished
-		var shove_direction := Vector3(-2.15, 0.0, 0.1).rotated(Vector3.UP, traffic.global_rotation.y)
-		var shove_target := victim.global_position + shove_direction + Vector3.UP * 0.08
-		var eject := create_tween()
-		eject.set_parallel(true)
-		eject.tween_property(victim, "global_position", shove_target, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		eject.tween_property(victim, "rotation:z", -1.25, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		eject.tween_property(victim, "scale", Vector3(0.92, 0.92, 0.92), 0.38)
-		await eject.finished
-		victim.visible = false
-	# Player enters from the driver side: lean/slide into the seat, then hide
-	# the on-foot model only after the entry movement has completed.
+		var victim_transform := victim.global_transform
+		var ragdoll := RigidBody3D.new()
+		ragdoll.name = "Carjacking_Driver_Ragdoll"
+		ragdoll.mass = 72.0
+		ragdoll.gravity_scale = 1.0
+		ragdoll.linear_damp = 0.7
+		ragdoll.angular_damp = 1.8
+		ragdoll.continuous_cd = true
+		add_child(ragdoll)
+		ragdoll.global_transform = victim_transform
+		var ragdoll_shape := CollisionShape3D.new()
+		var ragdoll_capsule := CapsuleShape3D.new()
+		ragdoll_capsule.radius = 0.27
+		ragdoll_capsule.height = 1.18
+		ragdoll_shape.shape = ragdoll_capsule
+		ragdoll_shape.position = Vector3(0.0, 0.48, 0.0)
+		ragdoll.add_child(ragdoll_shape)
+		victim.reparent(ragdoll, true)
+		victim.position = Vector3.ZERO
+		victim.rotation = Vector3.ZERO
+		victim.scale = Vector3.ONE
+		var shove_direction := Vector3(-1.0, 0.0, 0.12).rotated(Vector3.UP, car_yaw).normalized()
+		ragdoll.linear_velocity = shove_direction * 2.4 + Vector3.UP * 1.8
+		ragdoll.angular_velocity = Vector3(2.8, 0.7, -3.2)
+		ragdoll.apply_impulse(shove_direction * 4.8 + Vector3.UP * 2.2)
+		# Give the driver time to hit the ground and settle before the player enters.
+		await get_tree().create_timer(0.78).timeout
+	# Door swing and player body entry are staged separately so the character
+	# does not disappear until the seat-entry movement has finished.
+	var door_hinge := Node3D.new()
+	door_hinge.name = "Temporary_Carjacking_Door_Hinge"
+	door_hinge.position = Vector3(-0.82, 0.52, -0.12)
+	traffic.add_child(door_hinge)
+	var door_panel := _city_box(door_hinge, Vector3(0.075, 0.58, 0.92), Vector3(-0.36, 0.0, 0.0), Color(0.08, 0.16, 0.22))
+	door_panel.name = "Temporary_Carjacking_Door"
+	var door_swing := create_tween()
+	door_swing.tween_property(door_hinge, "rotation:y", -1.12, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await door_swing.finished
 	var active_visual: Node3D = character_visuals[character_index] if character_index < character_visuals.size() else null
 	if is_instance_valid(active_visual):
 		active_visual.visible = true
-		var enter_tween := create_tween()
-		enter_tween.set_parallel(true)
-		enter_tween.tween_property(active_visual, "position", Vector3(-0.12, -0.38, -0.18), 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		enter_tween.tween_property(active_visual, "scale", Vector3(0.88, 0.88, 0.88), 0.22)
-		await enter_tween.finished
-		var seat_tween := create_tween()
-		seat_tween.set_parallel(true)
-		seat_tween.tween_property(active_visual, "position", Vector3(0.0, -0.42, 0.0), 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		seat_tween.tween_property(active_visual, "scale", Vector3(0.82, 0.82, 0.82), 0.30)
-		await seat_tween.finished
+		var entry_tween := create_tween()
+		entry_tween.set_parallel(true)
+		entry_tween.tween_property(active_visual, "position", Vector3(-0.34, -0.12, -0.20), 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		entry_tween.tween_property(active_visual, "rotation", Vector3(-0.08, -0.12, -0.28), 0.20)
+		await entry_tween.finished
+		var slide_tween := create_tween()
+		slide_tween.set_parallel(true)
+		slide_tween.tween_property(active_visual, "position", Vector3(0.0, -0.42, 0.0), 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		slide_tween.tween_property(active_visual, "rotation", Vector3.ZERO, 0.32)
+		slide_tween.tween_property(active_visual, "scale", Vector3(0.82, 0.82, 0.82), 0.32)
+		await slide_tween.finished
 		active_visual.visible = false
+		active_visual.position = Vector3.ZERO
+		active_visual.rotation = Vector3.ZERO
+		active_visual.scale = Vector3.ONE
+	# Close the temporary door after the character is seated.
+	var close_door := create_tween()
+	close_door.tween_property(door_hinge, "rotation:y", 0.0, 0.18)
+	await close_door.finished
+	door_hinge.queue_free()
 	controlled_traffic_vehicle = traffic
 	driving_npc_vehicle = true
-	# Reuse the proven player vehicle physics/controller while rendering the actual
-	# traffic vehicle as its visible body. The traffic AI stays paused until exit.
 	car.global_transform = car_transform
 	car.visible = false
 	traffic.visible = true
@@ -9782,8 +9815,6 @@ func _take_over_traffic_vehicle(traffic: Node3D) -> void:
 		visual.visible = false
 	driving = true
 	camera_yaw = 0.0
-	# Vehicle theft is a witnessed serious crime: dispatch and wanted-star logic
-	# are handled by the same pursuit manager as the game's other crimes.
 	if is_instance_valid(police_pursuit_system):
 		police_pursuit_system.call("report_crime", 2.0)
 	status_label.text = "CARJACKING  •  Police alerted — evade the pursuit!"
@@ -9807,9 +9838,13 @@ func _exit_npc_traffic_vehicle() -> void:
 	brake_pressed = false
 	move_dir = Vector2.ZERO
 	speed = 0.0
+	# A stolen vehicle remains abandoned where the player leaves it. It is
+	# permanently removed from ambient traffic AI rather than resuming its route.
 	controlled_traffic_vehicle.global_transform = car.global_transform
 	controlled_traffic_vehicle.set_meta("traffic_speed", 0.0)
+	controlled_traffic_vehicle.set_meta("traffic_target_speed", 0.0)
 	controlled_traffic_vehicle.set_meta("traffic_player_controlled", false)
+	controlled_traffic_vehicle.set_meta("traffic_stolen", true)
 	controlled_traffic_vehicle.visible = true
 	car.visible = true
 	var exit_offset := Vector3(-2.1, 0.0, 0.2).rotated(Vector3.UP, car.global_rotation.y)
@@ -9825,7 +9860,7 @@ func _exit_npc_traffic_vehicle() -> void:
 	driving = false
 	driving_npc_vehicle = false
 	controlled_traffic_vehicle = null
-	status_label.text = "Exited traffic vehicle • The NPC vehicle has returned to city traffic"
+	status_label.text = "Exited stolen vehicle • Vehicle remains abandoned"
 	if is_instance_valid(enter_exit_button):
 		enter_exit_button.text = "ENTER VEHICLE"
 	vehicle_action_busy = false
@@ -10518,7 +10553,7 @@ func _move_traffic(delta: float) -> void:
 		traffic_pace = 1.18
 	for i in range(traffic_cars.size()):
 		var traffic := traffic_cars[i]
-		if traffic == controlled_traffic_vehicle:
+		if traffic == controlled_traffic_vehicle or bool(traffic.get_meta("traffic_stolen", false)):
 			continue
 		var direction := 1.0 if i % 2 == 0 else -1.0
 		var approaching_signal := (i % 2 == 0 and traffic.position.z >= -13.0 and traffic.position.z <= -5.0) or (i % 2 == 1 and traffic.position.z >= 5.0 and traffic.position.z <= 13.0)
