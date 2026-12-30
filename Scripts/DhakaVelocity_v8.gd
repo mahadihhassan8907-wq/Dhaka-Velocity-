@@ -9717,14 +9717,59 @@ func _take_over_traffic_vehicle(traffic: Node3D) -> void:
 	if not is_instance_valid(traffic) or vehicle_action_busy or driving:
 		return
 	vehicle_action_busy = true
+	# Stop the selected traffic car and freeze the player while the carjacking
+	# sequence plays. The occupant is a visible procedural NPC seated in the car.
+	traffic.set_meta("traffic_player_controlled", true)
+	traffic.set_meta("traffic_speed", 0.0)
+	traffic.set_meta("traffic_target_speed", 0.0)
+	var occupants := traffic.find_child("Traffic_NPC_Occupants", true, false) as Node3D
+	var victim: Node3D = occupants.find_child("Traffic_NPC_Driver", false, false) as Node3D if is_instance_valid(occupants) else null
+	player.velocity = Vector3.ZERO
+	move_dir = Vector2.ZERO
+	run_pressed = false
+	var car_transform := traffic.global_transform
+	var door_side := Vector3(-1.45, 0.0, -0.15).rotated(Vector3.UP, traffic.global_rotation.y)
+	var door_position := traffic.global_position + door_side
+	door_position.y = player.global_position.y
+	var approach := create_tween()
+	approach.tween_property(player, "global_position", door_position, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await approach.finished
+	if is_instance_valid(victim):
+		# Open-door beat, then pull the seated driver out and throw them clear.
+		var door_open := create_tween()
+		door_open.tween_property(victim, "rotation:y", -0.22, 0.16)
+		await door_open.finished
+		var shove_direction := Vector3(-2.15, 0.0, 0.1).rotated(Vector3.UP, traffic.global_rotation.y)
+		var shove_target := victim.global_position + shove_direction + Vector3.UP * 0.08
+		var eject := create_tween()
+		eject.set_parallel(true)
+		eject.tween_property(victim, "global_position", shove_target, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		eject.tween_property(victim, "rotation:z", -1.25, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		eject.tween_property(victim, "scale", Vector3(0.92, 0.92, 0.92), 0.38)
+		await eject.finished
+		victim.visible = false
+	# Player enters from the driver side: lean/slide into the seat, then hide
+	# the on-foot model only after the entry movement has completed.
+	var active_visual: Node3D = character_visuals[character_index] if character_index < character_visuals.size() else null
+	if is_instance_valid(active_visual):
+		active_visual.visible = true
+		var enter_tween := create_tween()
+		enter_tween.set_parallel(true)
+		enter_tween.tween_property(active_visual, "position", Vector3(-0.12, -0.38, -0.18), 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		enter_tween.tween_property(active_visual, "scale", Vector3(0.88, 0.88, 0.88), 0.22)
+		await enter_tween.finished
+		var seat_tween := create_tween()
+		seat_tween.set_parallel(true)
+		seat_tween.tween_property(active_visual, "position", Vector3(0.0, -0.42, 0.0), 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		seat_tween.tween_property(active_visual, "scale", Vector3(0.82, 0.82, 0.82), 0.30)
+		await seat_tween.finished
+		active_visual.visible = false
 	controlled_traffic_vehicle = traffic
 	driving_npc_vehicle = true
 	# Reuse the proven player vehicle physics/controller while rendering the actual
-	# traffic vehicle as its visible body. The traffic AI is paused for this vehicle.
-	car.global_transform = traffic.global_transform
+	# traffic vehicle as its visible body. The traffic AI stays paused until exit.
+	car.global_transform = car_transform
 	car.visible = false
-	traffic.set_meta("traffic_player_controlled", true)
-	traffic.set_meta("traffic_speed", 0.0)
 	traffic.visible = true
 	speed = 0.0
 	throttle_input = 0.0
@@ -9736,7 +9781,11 @@ func _take_over_traffic_vehicle(traffic: Node3D) -> void:
 		visual.visible = false
 	driving = true
 	camera_yaw = 0.0
-	status_label.text = "Traffic vehicle taken over • Drive it, then tap EXIT to leave"
+	# Vehicle theft is a witnessed serious crime: dispatch and wanted-star logic
+	# are handled by the same pursuit manager as the game's other crimes.
+	if is_instance_valid(police_pursuit_system):
+		police_pursuit_system.call("report_crime", 2.0)
+	status_label.text = "CARJACKING  •  Police alerted — evade the pursuit!"
 	if is_instance_valid(enter_exit_button):
 		enter_exit_button.text = "EXIT VEHICLE"
 	vehicle_action_busy = false
