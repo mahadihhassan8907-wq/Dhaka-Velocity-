@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "project": "Dhaka Velocity",
+  "target": "artist-authored photorealistic AAA production assets",
+  "status_policy": "A task is complete only when source .blend, approved reference, final GLB, texture set, in-engine review and CI evidence all exist. Procedural blockouts are never marked handcrafted.",
+  "asset_groups": [
+    {
+      "id": "protagonists_npcs",
+      "priority": "critical",
+      "items": [
+        "3 protagonists",
+        "named NPC cast",
+        "crowd variants",
+        "face and hair sets"
+      ]
+    },
+    {
+      "id": "vehicles",
+      "priority": "critical",
+      "items": [
+        "player cars",
+        "traffic cars",
+        "buses",
+        "motorcycles",
+        "CNG and utility vehicles",
+        "ambulance and police vehicles",
+        "military tanks and ground craft"
+      ]
+    },
+    {
+      "id": "aircraft",
+      "priority": "high",
+      "items": [
+        "passenger aircraft",
+        "fighter aircraft",
+        "helicopters"
+      ]
+    },
+    {
+      "id": "watercraft",
+      "priority": "high",
+      "items": [
+        "cargo launch",
+        "patrol boats",
+        "civilian boats"
+      ]
+    },
+    {
+      "id": "architecture",
+      "priority": "critical",
+      "items": [
+        "landmark buildings",
+        "residential blocks",
+        "shops and markets",
+        "interior kits",
+        "military base buildings",
+        "service buildings"
+      ]
+    },
+    {
+      "id": "environment",
+      "priority": "high",
+      "items": [
+        "roads and bridges",
+        "riverbanks and shorelines",
+        "trees and vegetation",
+        "terrain materials",
+        "street furniture"
+      ]
+    },
+    {
+      "id": "props",
+      "priority": "medium",
+      "items": [
+        "weapons and mission props",
+        "furniture",
+        "signage",
+        "street clutter",
+        "interactive objects"
+      ]
+    }
+  ],
+  "required_deliverables": [
+    "approved real-world visual reference sheet with provenance",
+    "native editable Blender .blend source with named collections and clean topology",
+    "high-resolution sculpt/high-poly source where appropriate",
+    "game-ready retopologized mesh with documented LOD0/LOD1/LOD2",
+    "UV layout with no unintended overlaps",
+    "PBR texture set: base color, normal, roughness, metallic/AO as applicable; target 4K for hero assets and 2K/1K for background assets based on measured need",
+    "real material response and physically plausible scale",
+    "rig, skin weights, animation clips and collision proxies where applicable",
+    "GLB export with embedded textures and correct transforms",
+    "Godot in-engine lighting/material/scale review screenshot",
+    "automated GLB integrity and project regression test evidence"
+  ],
+  "workflow": [
+    "Inventory current runtime assets and identify replacements by priority.",
+    "Collect licensed/reference imagery and define a visual target per asset.",
+    "Create a greybox/blockout and approve silhouette and scale.",
+    "Sculpt/model the high-poly source in Blender; do not call procedural primitives handcrafted.",
+    "Retopologize, UV unwrap, bake and author PBR textures.",
+    "Create LODs, collision proxies, rigs and animation where required.",
+    "Export GLB and integrate into the actual Godot scene.",
+    "Review in-engine under day/night/rain lighting and fix material/scale issues.",
+    "Run CI, gameplay regression and Android device profiling.",
+    "Only then update asset status to approved."
+  ],
+  "asset_record_template": {
+    "id": "unique_asset_id",
+    "display_name": "Asset name",
+    "category": "vehicle|character|architecture|environment|prop",
+    "status": "blocked|reference_ready|blockout|highpoly|retopo|textured|integrated|approved",
+    "handcrafted": false,
+    "source_blend": null,
+    "reference_sheet": null,
+    "final_glb": null,
+    "texture_resolution": null,
+    "lods": [],
+    "rigged": false,
+    "in_engine_review": null,
+    "ci_run": null,
+    "notes": "Do not set handcrafted=true until a human-authored Blender source and review evidence exist."
+  },
+  "current_known_blockers": [
+    "No verified artist-authored high-poly source project for every existing runtime asset.",
+    "The latest WorldKit build previously failed at fighter-jet rotation assignment; code correction has been committed but not yet validated by a new CI run.",
+    "Procedural GLBs are useful blockouts/placeholder assets, not proof of handcrafted photorealism.",
+    "No artist-approved reference and in-engine review evidence exists for the complete asset inventory."
+  ]
+}
