@@ -272,6 +272,9 @@ var mission_points: Array[Vector3] = [
 ]
 var mission_names: Array[String] = ["FIRST DRIVE", "NORTH GATE", "WEST AVENUE"]
 var traffic_cars: Array[Node3D] = []
+var controlled_traffic_vehicle: Node3D = null
+var driving_npc_vehicle := false
+var nearest_traffic_vehicle: Node3D = null
 var pedestrians: Array[Dictionary] = []
 var npc_talk_button: Button
 var nearest_pedestrian_index := -1
@@ -9589,6 +9592,9 @@ func _toggle_vehicle() -> void:
 	last_vehicle_toggle_msec = now_msec
 
 	if driving:
+		if driving_npc_vehicle:
+			_exit_npc_traffic_vehicle()
+			return
 		vehicle_action_busy = true
 		# Stop the car before the character opens the door and steps out.
 		speed = 0.0
@@ -9646,6 +9652,11 @@ func _toggle_vehicle() -> void:
 		if distance_to_car > vehicle_interaction_range:
 			status_label.text = "Walk closer to your vehicle to enter"
 			return
+		# Prefer the closest moving traffic vehicle when the player is beside one.
+		var nearby_traffic := _find_nearest_traffic_vehicle()
+		if is_instance_valid(nearby_traffic):
+			_take_over_traffic_vehicle(nearby_traffic)
+			return
 		vehicle_action_busy = true
 		# Freeze foot movement during the door/seat animation so input cannot pull the player away.
 		player.velocity = Vector3.ZERO
@@ -9688,6 +9699,88 @@ func _toggle_vehicle() -> void:
 
 	vehicle_action_busy = false
 	_update_control_visibility()
+
+func _find_nearest_traffic_vehicle() -> Node3D:
+	var nearest: Node3D = null
+	var nearest_distance := vehicle_interaction_range
+	for traffic in traffic_cars:
+		if not is_instance_valid(traffic) or traffic == controlled_traffic_vehicle or not traffic.visible:
+			continue
+		var distance := player.global_position.distance_to(traffic.global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = traffic
+	return nearest
+
+
+func _take_over_traffic_vehicle(traffic: Node3D) -> void:
+	if not is_instance_valid(traffic) or vehicle_action_busy or driving:
+		return
+	vehicle_action_busy = true
+	controlled_traffic_vehicle = traffic
+	driving_npc_vehicle = true
+	# Reuse the proven player vehicle physics/controller while rendering the actual
+	# traffic vehicle as its visible body. The traffic AI is paused for this vehicle.
+	car.global_transform = traffic.global_transform
+	car.visible = false
+	traffic.set_meta("traffic_player_controlled", true)
+	traffic.set_meta("traffic_speed", 0.0)
+	traffic.visible = true
+	speed = 0.0
+	throttle_input = 0.0
+	steer_input = 0.0
+	move_dir = Vector2.ZERO
+	player.velocity = Vector3.ZERO
+	player.visible = false
+	for visual in character_visuals:
+		visual.visible = false
+	driving = true
+	camera_yaw = 0.0
+	status_label.text = "Traffic vehicle taken over • Drive it, then tap EXIT to leave"
+	if is_instance_valid(enter_exit_button):
+		enter_exit_button.text = "EXIT VEHICLE"
+	vehicle_action_busy = false
+	_update_control_visibility()
+
+
+func _exit_npc_traffic_vehicle() -> void:
+	if not is_instance_valid(controlled_traffic_vehicle):
+		driving_npc_vehicle = false
+		controlled_traffic_vehicle = null
+		car.visible = true
+		driving = false
+		player.visible = true
+		return
+	vehicle_action_busy = true
+	throttle_input = 0.0
+	steer_input = 0.0
+	brake_pressed = false
+	move_dir = Vector2.ZERO
+	speed = 0.0
+	controlled_traffic_vehicle.global_transform = car.global_transform
+	controlled_traffic_vehicle.set_meta("traffic_speed", 0.0)
+	controlled_traffic_vehicle.set_meta("traffic_player_controlled", false)
+	controlled_traffic_vehicle.visible = true
+	car.visible = true
+	var exit_offset := Vector3(-2.1, 0.0, 0.2).rotated(Vector3.UP, car.global_rotation.y)
+	player.global_position = car.global_position + exit_offset
+	player.global_position.y = car.global_position.y
+	player.rotation.y = car.global_rotation.y
+	player.velocity = Vector3.ZERO
+	player.visible = true
+	if character_index < character_visuals.size():
+		character_visuals[character_index].visible = not first_person_mode
+		character_visuals[character_index].position = Vector3.ZERO
+		character_visuals[character_index].scale = Vector3.ONE
+	driving = false
+	driving_npc_vehicle = false
+	controlled_traffic_vehicle = null
+	status_label.text = "Exited traffic vehicle • The NPC vehicle has returned to city traffic"
+	if is_instance_valid(enter_exit_button):
+		enter_exit_button.text = "ENTER VEHICLE"
+	vehicle_action_busy = false
+	_update_control_visibility()
+
 
 func _advance_city_tour() -> void:
 	mission_index += 1
@@ -9853,8 +9946,9 @@ func _check_speed_cameras() -> void:
 func _refresh_interaction_proximity() -> void:
 	if is_instance_valid(enter_exit_button):
 		var car_distance_for_prompt := player.global_position.distance_to(car.global_position)
-		enter_exit_button.visible = driving or (not vehicle_action_busy and car_distance_for_prompt <= vehicle_interaction_range)
-		enter_exit_button.text = "EXIT" if driving else "ENTER VEHICLE"
+		nearest_traffic_vehicle = _find_nearest_traffic_vehicle() if not driving else null
+		enter_exit_button.visible = driving or (not vehicle_action_busy and (car_distance_for_prompt <= vehicle_interaction_range or is_instance_valid(nearest_traffic_vehicle)))
+		enter_exit_button.text = "EXIT VEHICLE" if driving else ("STEAL TRAFFIC CAR" if is_instance_valid(nearest_traffic_vehicle) else "ENTER VEHICLE")
 	if not driving and is_instance_valid(shop_door_pivot) and is_instance_valid(shop_interaction_button):
 		var shop_distance := player.global_position.distance_to(shop_entrance_position)
 		shop_interaction_button.visible = shop_distance < 4.8
@@ -10374,6 +10468,8 @@ func _move_traffic(delta: float) -> void:
 		traffic_pace = 1.18
 	for i in range(traffic_cars.size()):
 		var traffic := traffic_cars[i]
+		if traffic == controlled_traffic_vehicle:
+			continue
 		var direction := 1.0 if i % 2 == 0 else -1.0
 		var approaching_signal := (i % 2 == 0 and traffic.position.z >= -13.0 and traffic.position.z <= -5.0) or (i % 2 == 1 and traffic.position.z >= 5.0 and traffic.position.z <= 13.0)
 		var green_for_lane := traffic_light_phase == 0 if i % 2 == 0 else traffic_light_phase == 2
@@ -10495,6 +10591,9 @@ func _physics_process(delta: float) -> void:
 			exhaust_audio.volume_db = lerpf(-31.0, -21.0, throttle_load)
 		_update_turn_signals(delta)
 		_update_reverse_lights(throttle_input < 0.0 and absf(speed) < 5.0)
+		if driving_npc_vehicle and is_instance_valid(controlled_traffic_vehicle):
+			controlled_traffic_vehicle.global_transform = car.global_transform
+			controlled_traffic_vehicle.set_meta("traffic_speed", absf(speed))
 		var bike_top_speed := 21.0 if using_nitro else 14.5
 		var vehicle_top_speed := bike_top_speed if bike_selected else (24.0 if using_nitro else 16.0)
 		var target_speed := 0.0 if brake_pressed or handbrake_pressed else (vehicle_top_speed * (1.0 + float(engine_upgrade_level) * 0.08)) if throttle_input > 0.0 else throttle_input * (7.0 if bike_selected else 8.0)
