@@ -1654,6 +1654,27 @@ func _run_smoke_checks() -> void:
 		_check(not bool(facilities.train_driving(100,1).get("success",false)), "driving lessons must reject insufficient funds")
 		_check(not bool(facilities.train_driving(10000,3).get("success",false)), "driving academy must enforce its maximum skill level")
 
+	# Every instantiated road, public transport, emergency, air and water vehicle class must carry NPC occupants.
+	var occupied_vehicle_expectations: Array[Dictionary] = [
+		{"name":"City_Bus_1","count":12},
+		{"name":"Airport_Authored_Commercial_Airliner","count":10},
+		{"name":"Base_Main_Battle_Tank_01","count":2},
+		{"name":"Base_Fighter_Jet_01","count":1},
+		{"name":"Base_Military_Helicopter_01","count":3},
+		{"name":"Parked_Emergency_Ambulance_01","count":2},
+		{"name":"Buriganga_Patrol_Craft_01","count":4},
+		{"name":"Buriganga_Cargo_Launch","count":6}
+	]
+	for vehicle_expectation in occupied_vehicle_expectations:
+		var occupied_vehicle := game.find_child(String(vehicle_expectation["name"]), true, false) as Node3D
+		_check(is_instance_valid(occupied_vehicle), "vehicle fixture %s must exist in the world" % String(vehicle_expectation["name"]))
+		if is_instance_valid(occupied_vehicle):
+			var occupant_root := occupied_vehicle.find_child("Vehicle_NPC_Occupants", false, false) as Node3D
+			_check(is_instance_valid(occupant_root), "%s must contain a visible NPC crew/passenger root" % String(vehicle_expectation["name"]))
+			if is_instance_valid(occupant_root):
+				_check(occupant_root.get_child_count() == int(vehicle_expectation["count"]), "%s must have the configured number of seated NPC occupants" % String(vehicle_expectation["name"]))
+				_check(occupant_root.find_child("Vehicle_NPC_Driver", false, false) != null, "%s must include a driver or pilot NPC" % String(vehicle_expectation["name"]))
+
 	# Public transport buses follow fixed city routes and pause at designated stops.
 	var transport_script := load("res://Scripts/PublicTransportSystem.gd") as Script
 	_check(transport_script != null, "public transport system script must load")
