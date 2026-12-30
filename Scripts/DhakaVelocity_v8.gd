@@ -2454,7 +2454,7 @@ func _instantiate_world_asset(asset_name: String, parent: Node3D, local_position
 	# full mobile rendering cost across the entire open-world view.
 	var landmark_assets: Array[String] = [
 		"Dhaka_Office_Tower", "Dhaka_Apartment_Block", "Dhaka_Heritage_Commercial_Block", "Dhaka_Suburban_Townhouse", "Dhaka_Modern_Urban_Home_Hero",
-		"Dhaka_Industrial_Warehouse", "Dhaka_Commercial_Airliner", "Dhaka_River_Cargo_Launch",
+		"Dhaka_Industrial_Warehouse", "Dhaka_Commercial_Airliner", "Dhaka_River_Cargo_Launch",\n\t\t"Dhaka_Military_Tank", "Dhaka_Military_Fighter_Jet", "Dhaka_Military_Helicopter", "Dhaka_Military_Patrol_Boat", "Dhaka_Emergency_Ambulance",
 		"Dhaka_Fuel_Station", "Dhaka_Neighbourhood_Mosque", "Dhaka_Rural_School",
 		"Dhaka_Community_Clinic", "Dhaka_Rural_Community_Hall", "Dhaka_Rural_Police_Post"
 	]
@@ -2811,6 +2811,34 @@ func _build_outer_districts() -> void:
 	_city_solid_box(base, Vector3(12.0, 4.0, 9.0), Vector3(0.0, 2.0, -48.0), Color(0.48, 0.52, 0.43))
 	_add_district_sign(base, "DEFENCE TRAINING AREA  •  RESTRICTED", Vector3(0.0, 13.0, -44.0), Color(0.92, 0.78, 0.35))
 
+	# Authored military fleet: two main battle tanks, two fighter jets and two helicopters.
+	var military_fleet: Array[Dictionary] = [
+		{"asset":"Dhaka_Military_Tank","name":"Base_Main_Battle_Tank_01","position":Vector3(-42.0,0.0,-12.0),"rotation":0.0},
+		{"asset":"Dhaka_Military_Tank","name":"Base_Main_Battle_Tank_02","position":Vector3(42.0,0.0,12.0),"rotation":PI},
+		{"asset":"Dhaka_Military_Fighter_Jet","name":"Base_Fighter_Jet_01","position":Vector3(-28.0,0.15,30.0),"rotation":0.0},
+		{"asset":"Dhaka_Military_Fighter_Jet","name":"Base_Fighter_Jet_02","position":Vector3(28.0,0.15,-30.0),"rotation":PI},
+		{"asset":"Dhaka_Military_Helicopter","name":"Base_Military_Helicopter_01","position":Vector3(-48.0,0.0,38.0),"rotation":0.0},
+		{"asset":"Dhaka_Military_Helicopter","name":"Base_Military_Helicopter_02","position":Vector3(48.0,0.0,-38.0),"rotation":PI}
+	]
+	for craft_info in military_fleet:
+		var military_craft := _instantiate_world_asset(String(craft_info["asset"]), base, craft_info["position"])
+		if is_instance_valid(military_craft):
+			military_craft.name = String(craft_info["name"])
+			military_craft.rotation.y = float(craft_info["rotation"])
+			military_craft.set_meta("military_craft", true)
+			military_craft.set_meta("craft_asset", String(craft_info["asset"]))
+
+	# A two-bay emergency vehicle garage keeps the ambulances visible in the city.
+	var emergency_depot := Node3D.new()
+	emergency_depot.name = "Dhaka_Emergency_Vehicle_Depot"
+	emergency_depot.position = Vector3(18.0, 0.0, 24.0)
+	add_child(emergency_depot)
+	for ambulance_index in range(2):
+		var ambulance := _instantiate_world_asset("Dhaka_Emergency_Ambulance", emergency_depot, Vector3(float(ambulance_index) * 3.4 - 1.7, 0.0, 0.0))
+		if is_instance_valid(ambulance):
+			ambulance.name = "Parked_Emergency_Ambulance_%02d" % (ambulance_index + 1)
+			ambulance.set_meta("emergency_vehicle", true)
+
 	# SOUTH: river port with container stacks, warehouse and quay.
 	var port := Node3D.new()
 	port.name = "South_River_Port"
@@ -2825,6 +2853,14 @@ func _build_outer_districts() -> void:
 	_city_solid_box(port, Vector3(54.0, 10.0, 28.0), Vector3(48.0, 5.0, -18.0), Color(0.46, 0.49, 0.47))
 	_city_box(port, Vector3(58.0, 1.0, 32.0), Vector3(48.0, 10.5, -18.0), Color(0.17, 0.23, 0.27))
 	_add_district_sign(port, "BURIGANGA FREIGHT TERMINAL", Vector3(0.0, 16.0, 5.0))
+
+	# Two detailed patrol craft are moored beside the freight quay.
+	for patrol_index in range(2):
+		var patrol := _instantiate_world_asset("Dhaka_Military_Patrol_Boat", port, Vector3(-48.0 + float(patrol_index) * 22.0, 0.0, 48.0))
+		if is_instance_valid(patrol):
+			patrol.name = "Buriganga_Patrol_Craft_%02d" % (patrol_index + 1)
+			patrol.rotation.y = PI if patrol_index == 1 else 0.0
+			patrol.set_meta("watercraft_asset", "Dhaka_Military_Patrol_Boat")
 
 	# RIVER SURFACE: a lightweight animated shader plane continues beyond the quay.
 	var river_water := Node3D.new()
