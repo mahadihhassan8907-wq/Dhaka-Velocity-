@@ -177,3 +177,12 @@ A row marked “Added” means code exists; it does not mean the full production
 - Added a new authored lakeside pavilion GLB with a raised stone deck, timber columns, slatted roof, built-in seating, glass screens and lantern details.
 - Integrated the pavilion into the eastern lakeside park with a connecting pedestrian path, extra benches and warm street lighting tied to the day/night system.
 - Added a runtime asset-presence check and raised the WorldKit CI requirement to 32 GLBs.
+
+
+## Handcrafted AAA asset production — pipeline established (not asset-complete)
+
+- Added `Docs/AAA_ASSET_PRODUCTION_PIPELINE.md` defining the artist-authored production workflow, required deliverables and acceptance gates.
+- Added `Tools/WorldKit/aaa_asset_manifest.json` to track asset groups, production order, evidence requirements and blockers.
+- The manifest deliberately does not mark procedural outputs as handcrafted. An asset can only be approved after an editable artist-authored Blender source, reference provenance, production UV/PBR maps, LODs, in-engine review and CI evidence are present.
+- This establishes the production process; it does not mean every existing asset has been replaced. The complete asset inventory still needs artist-authored modelling, texturing, rigging/animation and in-engine approval.
+- The fighter-jet/helicopter rotation API correction is committed as `26ddaec9c2231d49a3e83aeae6827375c760593d`; the associated world asset and Godot validation workflows are currently running.
