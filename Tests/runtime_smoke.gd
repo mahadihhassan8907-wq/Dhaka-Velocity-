@@ -1845,6 +1845,31 @@ func _run_smoke_checks() -> void:
 		var life_positions: Array = life_director.call("get_character_positions")
 		_check(life_positions.size() == 3, "daily-life simulation must retain a world position for all three protagonists")
 
+
+	# Player can take over a live NPC traffic car, drive it through the player
+	# vehicle controller, and return it to autonomous traffic on exit.
+	var takeover_traffic := Node3D.new()
+	takeover_traffic.name = "Takeover_Test_Traffic_Car"
+	takeover_traffic.position = Vector3(12.0, 0.0, 8.0)
+	game.add_child(takeover_traffic)
+	var traffic_list: Array = game.get("traffic_cars")
+	traffic_list.append(takeover_traffic)
+	game.set("traffic_cars", traffic_list)
+	game.get("player").global_position = takeover_traffic.global_position + Vector3(1.0, 0.0, 0.0)
+	game.set("vehicle_action_busy", false)
+	game.set("driving", false)
+	game.call("_take_over_traffic_vehicle", takeover_traffic)
+	_check(bool(game.get("driving")) and bool(game.get("driving_npc_vehicle")), "taking over an NPC car must enter the player driving state")
+	_check(game.get("controlled_traffic_vehicle") == takeover_traffic, "the selected NPC car must become the controlled traffic vehicle")
+	_check(not bool(game.get("car").visible) and not bool(game.get("player").visible), "takeover must hide the parked player chassis and seated character")
+	_check(bool(takeover_traffic.get_meta("traffic_player_controlled", false)), "traffic AI must mark the taken-over vehicle as player controlled")
+	game.call("_exit_npc_traffic_vehicle")
+	_check(not bool(game.get("driving")) and not bool(game.get("driving_npc_vehicle")), "exiting an NPC car must restore on-foot state")
+	_check(game.get("controlled_traffic_vehicle") == null, "exiting must release the NPC vehicle control reference")
+	_check(bool(game.get("car").visible) and bool(game.get("player").visible), "exiting must restore the player chassis and character")
+	_check(not bool(takeover_traffic.get_meta("traffic_player_controlled", true)), "exiting must return the NPC vehicle to autonomous traffic")
+	takeover_traffic.queue_free()
+
 	if failed:
 		push_error("Dhaka Velocity gameplay regression smoke checks failed.")
 		quit(1)
