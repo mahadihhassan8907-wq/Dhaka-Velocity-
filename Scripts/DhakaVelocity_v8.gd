@@ -9735,6 +9735,17 @@ func _take_over_traffic_vehicle(traffic: Node3D) -> void:
 	var approach := create_tween()
 	approach.tween_property(player, "global_position", door_position, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await approach.finished
+	# Door swing and player body entry are staged separately so the character
+	# does not disappear until the seat-entry movement has finished.
+	var door_hinge := Node3D.new()
+	door_hinge.name = "Temporary_Carjacking_Door_Hinge"
+	door_hinge.position = Vector3(-0.82, 0.52, -0.12)
+	traffic.add_child(door_hinge)
+	var door_panel := _city_box(door_hinge, Vector3(0.075, 0.58, 0.92), Vector3(-0.36, 0.0, 0.0), Color(0.08, 0.16, 0.22))
+	door_panel.name = "Temporary_Carjacking_Door"
+	var door_swing := create_tween()
+	door_swing.tween_property(door_hinge, "rotation:y", -1.12, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await door_swing.finished
 	# Build a physical ragdoll body from the seated NPC's visible body parts.
 	# The complete occupant is detached from the cabin and receives a real
 	# physics impulse, gravity and angular momentum instead of a fake tween fall.
@@ -9766,17 +9777,6 @@ func _take_over_traffic_vehicle(traffic: Node3D) -> void:
 		ragdoll.apply_impulse(shove_direction * 4.8 + Vector3.UP * 2.2)
 		# Give the driver time to hit the ground and settle before the player enters.
 		await get_tree().create_timer(0.78).timeout
-	# Door swing and player body entry are staged separately so the character
-	# does not disappear until the seat-entry movement has finished.
-	var door_hinge := Node3D.new()
-	door_hinge.name = "Temporary_Carjacking_Door_Hinge"
-	door_hinge.position = Vector3(-0.82, 0.52, -0.12)
-	traffic.add_child(door_hinge)
-	var door_panel := _city_box(door_hinge, Vector3(0.075, 0.58, 0.92), Vector3(-0.36, 0.0, 0.0), Color(0.08, 0.16, 0.22))
-	door_panel.name = "Temporary_Carjacking_Door"
-	var door_swing := create_tween()
-	door_swing.tween_property(door_hinge, "rotation:y", -1.12, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	await door_swing.finished
 	var active_visual: Node3D = character_visuals[character_index] if character_index < character_visuals.size() else null
 	if is_instance_valid(active_visual):
 		active_visual.visible = true
