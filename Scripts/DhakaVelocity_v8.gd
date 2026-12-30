@@ -6017,7 +6017,56 @@ func _build_traffic() -> void:
 			for old_visual in traffic.get_children():
 				if old_visual is MeshInstance3D and not car_brake_lamps.has(old_visual):
 					old_visual.visible = false
+		_build_traffic_occupants(traffic, i, paint)
 		traffic_cars.append(traffic)
+
+
+func _build_traffic_occupants(traffic: Node3D, vehicle_index: int, vehicle_paint: Color) -> void:
+	# Populate the moving city fleet with seated NPC silhouettes so traffic reads as
+	# occupied vehicles instead of empty shells. Occupants remain children of their car.
+	var cabin_root := Node3D.new()
+	cabin_root.name = "Traffic_NPC_Occupants"
+	traffic.add_child(cabin_root)
+	var skin_palette: Array[Color] = [Color(0.48, 0.31, 0.22), Color(0.70, 0.48, 0.34), Color(0.34, 0.22, 0.17), Color(0.62, 0.42, 0.30)]
+	var clothing_palette: Array[Color] = [Color(0.12, 0.22, 0.34), Color(0.30, 0.18, 0.12), Color(0.12, 0.28, 0.20), vehicle_paint.darkened(0.32)]
+	var occupant_count := 1
+	if vehicle_index == 2 or vehicle_index == 4 or vehicle_index == 5:
+		occupant_count = 2
+	for seat_index in range(occupant_count):
+		var occupant := Node3D.new()
+		occupant.name = "Traffic_NPC_Driver" if seat_index == 0 else "Traffic_NPC_Passenger"
+		var seat_x := -0.34 if seat_index == 0 else 0.34
+		occupant.position = Vector3(seat_x, 0.0, 0.0)
+		cabin_root.add_child(occupant)
+		var torso := _city_box(occupant, Vector3(0.34, 0.43, 0.24), Vector3(0.0, 0.43, -0.10), clothing_palette[(vehicle_index + seat_index) % clothing_palette.size()])
+		torso.name = "NPC_Upper_Body"
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.145
+		head_mesh.height = 0.29
+		head.mesh = head_mesh
+		head.position = Vector3(0.0, 0.76, -0.14)
+		head.material_override = _city_material(skin_palette[(vehicle_index + seat_index) % skin_palette.size()])
+		head.name = "NPC_Head"
+		occupant.add_child(head)
+		for arm_side in [-1.0, 1.0]:
+			var arm := _city_box(occupant, Vector3(0.11, 0.34, 0.12), Vector3(arm_side * 0.22, 0.43, -0.30), clothing_palette[(vehicle_index + seat_index) % clothing_palette.size()])
+			arm.rotation.x = -0.58
+			arm.rotation.z = -arm_side * 0.30
+			arm.name = "NPC_Arm"
+		# Driver hands sit forward toward the steering wheel; passenger arms stay relaxed.
+		if seat_index == 0:
+			for hand_side in [-1.0, 1.0]:
+				var hand := MeshInstance3D.new()
+				var hand_mesh := SphereMesh.new()
+				hand_mesh.radius = 0.055
+				hand_mesh.height = 0.11
+				hand.mesh = hand_mesh
+				hand.position = Vector3(hand_side * 0.18, 0.47, -0.62)
+				hand.material_override = _city_material(skin_palette[(vehicle_index + seat_index) % skin_palette.size()])
+				hand.name = "NPC_Driver_Hand"
+				occupant.add_child(hand)
+	traffic.set_meta("npc_occupants_built", true)
 
 
 func _build_checkpoint() -> void:
