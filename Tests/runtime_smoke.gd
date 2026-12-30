@@ -1868,7 +1868,7 @@ func _run_smoke_checks() -> void:
 	await game.call("_take_over_traffic_vehicle", takeover_traffic)
 	var ragdoll := game.get_node_or_null("Carjacking_Driver_Ragdoll") as RigidBody3D
 	_check(is_instance_valid(ragdoll), "carjacked driver must be ejected into a physical ragdoll body")
-	_check(not test_driver.is_ancestor_of(test_occupants), "driver must be detached from the vehicle cabin")
+	_check(is_instance_valid(ragdoll) and test_driver.get_parent() == ragdoll, "driver must be detached from the vehicle cabin and parented to the ragdoll")
 	_check(is_instance_valid(ragdoll) and ragdoll.mass >= 60.0 and ragdoll.linear_velocity.length() > 0.1, "driver ragdoll must receive mass, gravity and a physical ejection impulse")
 	_check(bool(game.get("driving")) and bool(game.get("driving_npc_vehicle")), "taking over an NPC car must enter the player driving state")
 	_check(game.get("controlled_traffic_vehicle") == takeover_traffic, "the selected NPC car must become the controlled traffic vehicle")
