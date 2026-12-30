@@ -235,6 +235,11 @@ func _run_smoke_checks() -> void:
 				has_authored_body = true
 				break
 		_check(has_authored_body, "traffic vehicle %d must use its authored GLB body" % traffic_index)
+		var traffic_occupants := traffic_node.find_child("Traffic_NPC_Occupants", false, false) as Node3D
+		_check(is_instance_valid(traffic_occupants), "traffic vehicle %d must contain its seated NPC cabin" % traffic_index)
+		if is_instance_valid(traffic_occupants):
+			var traffic_driver := traffic_occupants.find_child("Traffic_NPC_Driver", false, false)
+			_check(is_instance_valid(traffic_driver), "traffic vehicle %d must have a visible NPC driver" % traffic_index)
 	var player_suv := game.get("suv_model") as Node3D
 	_check(is_instance_valid(player_suv), "the selectable player SUV must use its authored GLB model")
 	if is_instance_valid(player_suv):
