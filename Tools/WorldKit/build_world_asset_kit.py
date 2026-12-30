@@ -1194,6 +1194,131 @@ def heritage_commercial_block():
     export("Dhaka_Heritage_Commercial_Block")
 
 
+
+def military_tank():
+    reset()
+    olive=mat("Armoured olive ceramic",(.16,.22,.14),.38,.46)
+    dark=mat("Track rubber composite",(.025,.035,.03),.08,.82)
+    steel=mat("Gunmetal",(.12,.15,.16),.78,.28)
+    glass=mat("Optic glass",(.035,.12,.15),.55,.12)
+    cube("Tank lower hull",(0,.92,0),(3.15,1.05,6.1),olive,.28)
+    cube("Tank upper glacis",(0,1.55,-.55),(2.85,.55,3.9),olive,.22)
+    cube("Tank rear engine deck",(0,1.65,2.15),(2.7,.48,1.35),steel,.16)
+    for side in (-1,1):
+        cube("Tank continuous track",(side*1.55,.62,0),(.42,.92,6.35),dark,.18)
+        for z in range(-5,6):
+            cylinder("Track road wheel",(side*1.79,.62,z*.48),.31,.14,steel,(0,0,math.pi/2),24)
+        cube("Track outer guard",(side*1.72,1.12,0),(.12,.14,5.8),olive,.05)
+        for z in (-2.5,-1.5,-.5,.5,1.5,2.5):
+            cube("Track tread cleat",(side*1.80,.62,z),(.08,.12,.28),steel,.025)
+    cylinder("Tank turret ring",(0,1.92,-.15),1.28,.25,steel,vertices=48)
+    sphere("Tank turret",(0,2.22,-.18),(1.22,.55,1.42),olive,40,24)
+    cylinder("Tank main cannon",(0,2.35,-2.05),.16,3.5,steel,(math.pi/2,0,0),32)
+    cylinder("Tank muzzle brake",(0,2.35,-3.78),.23,.38,steel,(math.pi/2,0,0),32)
+    cube("Tank commander hatch",(.62,2.70,.12),(.62,.16,.72),steel,.08)
+    for x in (-.88,.88):
+        cube("Tank headlamp",(x,1.45,-3.06),(.28,.18,.08),glass,.04)
+    export("Dhaka_Military_Tank")
+
+
+def military_fighter_jet():
+    reset()
+    paint=mat("Stealth airframe coating",(.22,.27,.29),.68,.30)
+    canopy=mat("Cockpit smoked canopy",(.025,.11,.16),.72,.12)
+    dark=mat("Engine titanium",(.055,.07,.08),.88,.24)
+    accent=mat("Squadron markings",(.78,.79,.72),.35,.34)
+    sphere("Fighter fuselage",(0,1.55,0),(.62,.62,6.8),paint,48,28)
+    sphere("Fighter nose",(0,1.55,-6.0),(.34,.34,1.15),paint,40,24)
+    sphere("Fighter cockpit canopy",(0,2.05,-2.65),(.48,.38,1.28),canopy,40,24)
+    for side in (-1,1):
+        wing=cube("Swept delta wing",(side*2.0,1.35,.15),(3.65,.16,3.85),paint,.10)
+        wing.rotation.y=side*-.22
+        cube("Wingtip stabilizer",(side*3.72,1.42,.95),(.16,.18,1.05),paint,.05)
+        cube("Missile pylon",(side*1.85,1.08,-.15),(.18,.20,1.65),dark,.04)
+        cylinder("Underwing store",(side*1.85,.96,-.55),.11,1.35,accent,(math.pi/2,0,0),20)
+        fin=cube("Vertical tail fin",(side*.38,2.15,4.75),(.12,1.05,1.55),paint,.05)
+        fin.rotation.z=side*-.20
+    for side in (-1,1):
+        cylinder("Jet engine nacelle",(side*.34,1.48,5.25),.29,1.85,dark,(math.pi/2,0,0),32)
+        cylinder("Engine exhaust",(side*.34,1.48,6.18),.19,.10,accent,(math.pi/2,0,0),32)
+    export("Dhaka_Military_Fighter_Jet")
+
+
+def military_helicopter():
+    reset()
+    olive=mat("Helicopter military composite",(.18,.25,.17),.48,.38)
+    glass=mat("Armoured cockpit glazing",(.025,.12,.16),.62,.13)
+    metal=mat("Rotor and landing gear alloy",(.10,.13,.14),.82,.25)
+    sphere("Helicopter fuselage",(0,1.75,0),(1.25,1.05,2.65),olive,40,24)
+    sphere("Helicopter nose",(0,1.70,-2.05),(.96,.78,1.25),olive,40,24)
+    for side in (-1,1):
+        cube("Cockpit side glazing",(side*.83,2.0,-2.35),(.06,.75,1.0),glass,.12)
+        cube("Cabin side glazing",(side*1.18,2.0,-.35),(.06,.66,1.05),glass,.10)
+        cylinder("Landing skid strut",(side*.78,.78,.1),.07,1.55,metal,(0,0,.18),16)
+        cylinder("Landing skid rail",(side*.82,.38,.0),.07,4.6,metal,(math.pi/2,0,0),16)
+    cube("Tail boom",(0,1.92,3.25),(.36,.38,3.9),olive,.12)
+    cube("Tail fin",(0,2.0,5.12),(.16,1.2,.72),olive,.05)
+    cylinder("Tail rotor axle",(.35,2.0,5.0),.09,.75,metal,(0,0,math.pi/2),20)
+    for angle in (0,math.pi/2,math.pi,math.pi*1.5):
+        blade=cube("Tail rotor blade",(.75,2.0,5.0),(.08,1.25,.14),metal,.035)
+        blade.rotation.x=angle
+    cylinder("Main rotor mast",(0,2.85,.0),.10,1.25,metal,vertices=24)
+    cylinder("Main rotor hub",(0,3.5,0),.28,.18,metal,vertices=24)
+    for angle in (0,math.pi/2,math.pi,math.pi*1.5):
+        blade=cube("Main rotor blade",(math.cos(angle)*3.0,3.53,math.sin(angle)*3.0),(6.0,.10,.22),metal,.04)
+        blade.rotation.y=-angle
+    export("Dhaka_Military_Helicopter")
+
+
+def military_patrol_boat():
+    reset()
+    hull=mat("Naval hull deep graphite",(.035,.09,.12),.72,.30)
+    deck=mat("Naval deck coating",(.19,.25,.25),.38,.48)
+    glass=mat("Bridge ballistic glazing",(.025,.12,.17),.65,.12)
+    orange=mat("Rescue safety orange",(.92,.34,.06),.22,.36)
+    metal=mat("Marine stainless steel",(.52,.60,.62),.82,.22)
+    cube("Patrol boat deep hull",(0,.62,0),(3.0,.95,9.2),hull,.30)
+    cube("Patrol boat bow",(0,.70,-4.55),(2.3,.78,1.25),hull,.28)
+    cube("Patrol boat deck",(0,1.12,0),(2.82,.18,8.3),deck,.10)
+    cube("Patrol boat cabin",(0,2.05,-.65),(1.95,1.65,3.0),deck,.16)
+    for side in (-1,1):
+        cube("Bridge side glazing",(side*.99,2.20,-.65),(.05,.82,1.72),glass,.03)
+        cube("Hull safety stripe",(side*1.48,.88,.25),(.06,.18,6.6),orange,.025)
+        cylinder("Rail stanchion",(side*1.32,1.65,2.4),.035,1.1,metal,vertices=12)
+        cylinder("Rail top",(side*1.32,2.18,2.4),.035,4.0,metal,(math.pi/2,0,0),12)
+    cube("Bridge windscreen",(0,2.40,-2.18),(1.55,.68,.06),glass,.04)
+    cube("Radar mast",(0,3.25,.10),(.12,1.5,.12),metal,.03)
+    cube("Radar crossbar",(0,3.92,.10),(1.45,.08,.16),metal,.03)
+    cylinder("Navigation dome",(0,3.25,.15),.24,.36,orange,vertices=24)
+    for side in (-1,1):
+        cube("Navigation lamp",(side*.82,2.95,-1.9),(.14,.14,.14),orange,.03)
+    export("Dhaka_Military_Patrol_Boat")
+
+
+def emergency_ambulance():
+    vehicle("Dhaka_Emergency_Ambulance","microbus",(.88,.88,.82),(1.82,1.02,4.35))
+    reset()
+    white=mat("Ambulance medical white",(.88,.90,.88),.16,.32)
+    red=mat("Emergency red enamel",(.78,.025,.02),.22,.30)
+    glass=mat("Emergency light lens",(.03,.10,.15),.42,.18)
+    cube("Ambulance body",(0,.0,0),(1.82,1.02,4.35),white,.16)
+    cube("Ambulance cabin",(0,.90,-.05),(1.48,.88,2.35),white,.13)
+    for side in (-1,1):
+        cube("Ambulance red side stripe",(side*.92,.22,0),(.035,.18,3.7),red,.02)
+        cube("Ambulance side window",(side*.75,1.0,-.12),(.04,.48,.78),glass,.025)
+    cube("Ambulance roof lightbar",(0,1.52,-.25),(1.15,.18,.28),red,.05)
+    cube("Ambulance rear doors",(0,.70,2.18),(1.5,.92,.05),white,.05)
+    cube("Ambulance medical cross",(0,.92,2.22),(.42,.42,.06),red,.04)
+    cube("Ambulance windshield",(0,1.05,-1.25),(1.25,.55,.05),glass,.04)
+    export("Dhaka_Emergency_Ambulance")
+
+
+military_tank()
+military_fighter_jet()
+military_helicopter()
+military_patrol_boat()
+emergency_ambulance()
+
 dhaka_performance_garage_hero()
 dhaka_arms_store_hero()
 dhaka_modern_urban_home_hero()
