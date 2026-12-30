@@ -9720,6 +9720,7 @@ func _take_over_traffic_vehicle(traffic: Node3D) -> void:
 	# Stop the selected traffic car and freeze the player while the carjacking
 	# sequence plays. The occupant is a visible procedural NPC seated in the car.
 	traffic.set_meta("traffic_player_controlled", true)
+	controlled_traffic_vehicle = traffic
 	traffic.set_meta("traffic_speed", 0.0)
 	traffic.set_meta("traffic_target_speed", 0.0)
 	var occupants := traffic.find_child("Traffic_NPC_Occupants", true, false) as Node3D
