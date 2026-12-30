@@ -1846,11 +1846,17 @@ func _run_smoke_checks() -> void:
 		_check(life_positions.size() == 3, "daily-life simulation must retain a world position for all three protagonists")
 
 
-	# Player can take over a live NPC traffic car, drive it through the player
-	# vehicle controller, and return it to autonomous traffic on exit.
+	# GTA-style carjacking: the seated driver is ejected before the player
+	# enters, and the theft raises the same police wanted system used elsewhere.
 	var takeover_traffic := Node3D.new()
 	takeover_traffic.name = "Takeover_Test_Traffic_Car"
 	takeover_traffic.position = Vector3(12.0, 0.0, 8.0)
+	var test_occupants := Node3D.new()
+	test_occupants.name = "Traffic_NPC_Occupants"
+	takeover_traffic.add_child(test_occupants)
+	var test_driver := Node3D.new()
+	test_driver.name = "Traffic_NPC_Driver"
+	test_occupants.add_child(test_driver)
 	game.add_child(takeover_traffic)
 	var traffic_list: Array = game.get("traffic_cars")
 	traffic_list.append(takeover_traffic)
@@ -1858,11 +1864,14 @@ func _run_smoke_checks() -> void:
 	game.get("player").global_position = takeover_traffic.global_position + Vector3(1.0, 0.0, 0.0)
 	game.set("vehicle_action_busy", false)
 	game.set("driving", false)
-	game.call("_take_over_traffic_vehicle", takeover_traffic)
+	var pursuit_before_theft := int(game.get("police_pursuit_system").get("wanted_level"))
+	await game.call("_take_over_traffic_vehicle", takeover_traffic)
+	_check(not test_driver.visible, "NPC driver must be thrown clear and hidden before player takes the seat")
 	_check(bool(game.get("driving")) and bool(game.get("driving_npc_vehicle")), "taking over an NPC car must enter the player driving state")
 	_check(game.get("controlled_traffic_vehicle") == takeover_traffic, "the selected NPC car must become the controlled traffic vehicle")
 	_check(not bool(game.get("car").visible) and not bool(game.get("player").visible), "takeover must hide the parked player chassis and seated character")
 	_check(bool(takeover_traffic.get_meta("traffic_player_controlled", false)), "traffic AI must mark the taken-over vehicle as player controlled")
+	_check(int(game.get("police_pursuit_system").get("wanted_level")) >= mini(5, pursuit_before_theft + 2), "carjacking must add two wanted stars through the police pursuit manager")
 	game.call("_exit_npc_traffic_vehicle")
 	_check(not bool(game.get("driving")) and not bool(game.get("driving_npc_vehicle")), "exiting an NPC car must restore on-foot state")
 	_check(game.get("controlled_traffic_vehicle") == null, "exiting must release the NPC vehicle control reference")
