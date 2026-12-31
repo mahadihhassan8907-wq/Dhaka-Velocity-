@@ -2903,7 +2903,7 @@ func _build_outer_districts() -> void:
 	var cargo_launch_asset := _instantiate_world_asset("Dhaka_River_Cargo_Launch", cargo_launch)
 	if is_instance_valid(cargo_launch_asset):
 		cargo_launch_asset.set_meta("vessel_asset", "Dhaka_River_Cargo_Launch")
-		_build_generic_vehicle_occupants(cargo_launch_asset, "cargo_launch_crew", 6, 0.88, 0.95, 0.82)
+		_build_generic_vehicle_occupants(cargo_launch, "cargo_launch_crew", 6, 0.88, 0.95, 0.82)
 		_add_district_sign(cargo_launch, "RIVER CARGO LAUNCH", Vector3(0.0, 10.0, 0.0), Color(0.58, 0.90, 0.94))
 
 	# A compact gantry crane frames the container yard and gives the quay a clear landmark.
