@@ -3,6 +3,8 @@ from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "Assets", "WorldKit")
+ALBEDO_RESOLUTION = 256
+NORMAL_RESOLUTION = 128
 os.makedirs(OUT, exist_ok=True)
 
 def reset():
@@ -13,10 +15,10 @@ def _micro_albedo(name, color):
     # avoids noisy distance shimmer while giving large surfaces real texture.
     seed = zlib.crc32(name.encode("utf-8"))
     rng = random.Random(seed)
-    image = bpy.data.images.new(name + "_AlbedoMicro", width=64, height=64, alpha=False, float_buffer=False)
+    image = bpy.data.images.new(name + "_AlbedoMicro", width=ALBEDO_RESOLUTION, height=ALBEDO_RESOLUTION, alpha=False, float_buffer=False)
     pixels = []
-    for _y in range(64):
-        for _x in range(64):
+    for _y in range(ALBEDO_RESOLUTION):
+        for _x in range(ALBEDO_RESOLUTION):
             grain = rng.uniform(0.965, 1.035)
             pixels.extend((max(0.0, min(1.0, channel * grain)) for channel in color))
             pixels.append(1.0)
@@ -27,12 +29,12 @@ def _micro_albedo(name, color):
 
 def _micro_normal(name):
     # A subtle, seamless tangent-space normal texture for rough materials.
-    image = bpy.data.images.new(name + "_NormalMicro", width=64, height=64, alpha=False, float_buffer=False)
+    image = bpy.data.images.new(name + "_NormalMicro", width=NORMAL_RESOLUTION, height=NORMAL_RESOLUTION, alpha=False, float_buffer=False)
     pixels = []
-    for y in range(64):
-        for x in range(64):
-            u = (2.0 * math.pi * x) / 64.0
-            v = (2.0 * math.pi * y) / 64.0
+    for y in range(NORMAL_RESOLUTION):
+        for x in range(NORMAL_RESOLUTION):
+            u = (2.0 * math.pi * x) / NORMAL_RESOLUTION
+            v = (2.0 * math.pi * y) / NORMAL_RESOLUTION
             nx = -0.018 * math.cos(5.0 * u) * math.sin(4.0 * v)
             ny = 0.018 * math.sin(5.0 * u) * math.cos(4.0 * v)
             length = math.sqrt(nx * nx + ny * ny + 1.0)
@@ -55,7 +57,7 @@ def mat(name, color, metallic=0.0, rough=.42, emission=None):
 
     albedo = nodes.new("ShaderNodeTexImage")
     albedo.name = name + " embedded micro-albedo"
-    albedo.label = "Embedded 64px surface grain"
+    albedo.label = "Embedded 256px surface grain"
     albedo.image = _micro_albedo(name, color)
     albedo.interpolation = "Linear"
     albedo.extension = "REPEAT"
